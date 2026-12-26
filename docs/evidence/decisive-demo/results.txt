@@ -1,4 +1,4 @@
-PASS clean.boot boot_to_ready_ms=5325 markers=RTC,ROOTFS,INIT,FB image_sha256=c183b75714006fad68eb77ec2e3dbe265f29b8ddad81432bc360aa05642d037f
+PASS clean.boot boot_to_ready_ms=3003 markers=RTC,ROOTFS,INIT,FB image_sha256=c183b75714006fad68eb77ec2e3dbe265f29b8ddad81432bc360aa05642d037f
 PASS fs.mkdir path=/tmp/demo
 PASS fs.mkdir_tree path=/tmp/demo/a/b
 PASS fs.write bytes_gt_0

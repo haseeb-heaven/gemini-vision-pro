@@ -23,7 +23,7 @@ released binary, kernel, or configuration file is changed.
 
 | Check | Result |
 |---|---|
-| `clean.boot` | PASS — `REUNIX_RTC_OK`, `REUNIX_ROOTFS_OK`, `REUNIX_INIT_OK`, `REUNIX_FB_OK`; boot-to-ready 5325 ms in the committed run (earlier runs of the same runner on an idle host measured 1673–2717 ms); VM still alive after readiness |
+| `clean.boot` | PASS — `REUNIX_RTC_OK`, `REUNIX_ROOTFS_OK`, `REUNIX_INIT_OK`, `REUNIX_FB_OK`; boot-to-ready 3003 ms in the committed run (repeated runs of the same runner measured 1495–5325 ms depending on host load); VM still alive after readiness |
 
 ## 2. Filesystem
 
