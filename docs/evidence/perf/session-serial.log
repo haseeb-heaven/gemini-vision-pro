@@ -1,0 +1,357 @@
+    0.844 Thompson-Ritchie Kernel -- ReUnix
+    0.844 mem = 31684 KiB (detected=32252 KiB, usable=31684 KiB, reserved=568 KiB)
+    0.847 REUNIX_RTC_OK utc=1798311986
+    0.962 REUNIX_ROOTFS_OK
+    0.968 REUNIX_INIT_OK
+    1.944 PERF_PROFILE_START
+    2.901 PERF_PROFILE_READY
+    2.993 PERF_UDE_SPAWNED
+   10.859 # REUNIX_FB_OK 1280x720x32 phys=0xFD000000
+   11.384 REUNIX_UDE_READY 1280x720x32
+   12.158 REUNIX_SESSION_LOGIN user=root
+   12.161 REUNIX_ACTION action=2 ok=1 ms=0
+   12.170 REUNIX_ACTION action=1 ok=1 ms=0
+   12.823 echo PERF_BEGIN_1013; echo READY; echo PERF_END_1013
+   12.919 PERF_BEGIN_1013
+   12.994 READY
+   13.050 PERF_END_1013
+   13.091 # echo PERF_BEGIN_1017; /usr/bin/vmstat; echo PERF_END_1017
+   13.159 PERF_BEGIN_1017
+   13.180 procs    r: 2   total: 7
+   13.182 memory   detected: 32252 KiB   reserved: 568 KiB   usable: 31684 KiB
+   13.183 memory   free: 27504 KiB   allocated: 4180 KiB
+   13.183 cpu      user: 44   sys: 505   idle: 147 (ticks)
+   13.184 swap     total: 32000   free: 31984 (blocks)
+   13.185 uptime   0 seconds
+   13.243 PERF_END_1017
+   21.251 # echo PERF_BEGIN_1026; /usr/bin/vmstat; echo PERF_END_1026
+   21.307 PERF_BEGIN_1026
+   21.325 procs    r: 1   total: 7
+   21.326 memory   detected: 32252 KiB   reserved: 568 KiB   usable: 31684 KiB
+   21.327 memory   free: 27504 KiB   allocated: 4180 KiB
+   21.328 cpu      user: 75   sys: 513   idle: 594 (ticks)
+   21.329 swap     total: 32000   free: 31984 (blocks)
+   21.329 uptime   8 seconds
+   21.384 PERF_END_1026
+   21.410 # echo PERF_BEGIN_1035; /usr/bin/mkdir /tmp/perf300; echo PERF_END_1035
+   21.470 PERF_BEGIN_1035
+   21.655 PERF_END_1035
+   21.676 # echo PERF_BEGIN_1038; /bin/sh /perf_mk300; echo PERF_END_1038
+   21.749 PERF_BEGIN_1038
+   22.842 PERF_END_1038
+   22.893 # echo PERF_BEGIN_1041; ls /tmp/perf300 > /tmp/perf300.list; /usr/bin/wc -l < /tmp/perf300.list; echo PERF_END_1041
+   22.952 PERF_BEGIN_1041
+   23.048     300 
+   23.104 PERF_END_1041
+   23.153 # echo PERF_BEGIN_1045; /bin/sh /perf_rm300; /usr/bin/rmdir /tmp/perf300; echo PERF_END_1045
+   23.211 PERF_BEGIN_1045
+   25.807 PERF_END_1045
+   26.098 # REUNIX_ACTION action=1 ok=1 ms=0
+   26.435 REUNIX_ACTION action=2 ok=1 ms=0
+   26.848 REUNIX_ACTION action=3 ok=1 ms=0
+   27.114 REUNIX_ACTION action=4 ok=1 ms=0
+   27.373 REUNIX_SNAKE_APP_LAUNCHED grid=28x18
+   27.373 REUNIX_ACTION action=31 ok=1 ms=0
+   27.530 REUNIX_SNAKE_APP_EXIT score=0 steps=0
+   27.831 REUNIX_ACTION action=17 ok=1 ms=0
+   28.141 REUNIX_ACTION action=17 ok=1 ms=0
+   28.447 REUNIX_ACTION action=17 ok=1 ms=0
+   28.879 REUNIX_ACTION action=17 ok=1 ms=0
+   29.170 REUNIX_ACTION action=17 ok=1 ms=0
+   29.877 REUNIX_ACTION action=17 ok=1 ms=0
+   30.083 echo PERF_BEGIN_1061; /usr/bin/vmstat; echo PERF_END_1061
+   30.139 PERF_BEGIN_1061
+   30.163 procs    r: 1   total: 8
+   30.164 memory   detected: 32252 KiB   reserved: 568 KiB   usable: 31684 KiB
+   30.165 memory   free: 27464 KiB   allocated: 4220 KiB
+   30.166 cpu      user: 235   sys: 738   idle: 737 (ticks)
+   30.167 swap     total: 32000   free: 31984 (blocks)
+   30.167 uptime   17 seconds
+   30.223 PERF_END_1061
+   30.263 # REUNIX_ACTION action=17 ok=1 ms=0
+   31.946 REUNIX_ACTION action=17 ok=1 ms=0
+   33.300 REUNIX_ACTION action=17 ok=1 ms=0
+   34.961 REUNIX_ACTION action=17 ok=1 ms=0
+   36.326 REUNIX_ACTION action=17 ok=1 ms=0
+   38.030 REUNIX_ACTION action=17 ok=1 ms=0
+   39.363 REUNIX_ACTION action=17 ok=1 ms=0
+   40.880 REUNIX_ACTION action=17 ok=1 ms=0
+   42.401 REUNIX_ACTION action=17 ok=1 ms=0
+   43.920 REUNIX_ACTION action=17 ok=1 ms=0
+   45.430 REUNIX_ACTION action=17 ok=1 ms=0
+   46.951 REUNIX_ACTION action=17 ok=1 ms=0
+   48.480 REUNIX_ACTION action=17 ok=1 ms=0
+   50.146 REUNIX_ACTION action=17 ok=1 ms=0
+   51.518 REUNIX_ACTION action=17 ok=1 ms=0
+   53.042 REUNIX_ACTION action=17 ok=1 ms=0
+   54.563 REUNIX_ACTION action=17 ok=1 ms=0
+   56.088 REUNIX_ACTION action=17 ok=1 ms=0
+   57.627 REUNIX_ACTION action=17 ok=1 ms=0
+   60.625 REUNIX_ACTION action=17 ok=1 ms=0
+   60.632 echo PERF_BEGIN_1089; /usr/bin/vmstat; echo PERF_END_1089
+   60.718 PERF_BEGIN_1089
+   60.748 procs    r: 1   total: 8
+   60.748 memory   detected: 32252 KiB   reserved: 568 KiB   usable: 31684 KiB
+   60.750 memory   free: 27464 KiB   allocated: 4220 KiB
+   60.752 cpu      user: 867   sys: 789   idle: 1869 (ticks)
+   60.759 swap     total: 32000   free: 31984 (blocks)
+   60.759 uptime   47 seconds
+   60.843 PERF_END_1089
+   60.921 # REUNIX_ACTION action=17 ok=1 ms=0
+   62.453 REUNIX_ACTION action=17 ok=1 ms=0
+   63.988 REUNIX_ACTION action=17 ok=1 ms=0
+   65.506 REUNIX_ACTION action=17 ok=1 ms=0
+   67.027 REUNIX_ACTION action=17 ok=1 ms=0
+   68.543 REUNIX_ACTION action=17 ok=1 ms=0
+   70.262 REUNIX_ACTION action=17 ok=1 ms=0
+   71.577 REUNIX_ACTION action=17 ok=1 ms=0
+   73.438 REUNIX_ACTION action=17 ok=1 ms=0
+   74.621 REUNIX_ACTION action=17 ok=1 ms=0
+   76.328 REUNIX_ACTION action=17 ok=1 ms=0
+   77.664 REUNIX_ACTION action=17 ok=1 ms=0
+   79.200 REUNIX_ACTION action=17 ok=1 ms=0
+   80.715 REUNIX_ACTION action=17 ok=1 ms=0
+   82.228 REUNIX_ACTION action=17 ok=1 ms=0
+   83.767 REUNIX_ACTION action=17 ok=1 ms=0
+   85.267 REUNIX_ACTION action=17 ok=1 ms=0
+   86.775 REUNIX_ACTION action=17 ok=1 ms=0
+   88.287 REUNIX_ACTION action=17 ok=1 ms=0
+   89.809 REUNIX_ACTION action=17 ok=1 ms=0
+   91.312 echo PERF_BEGIN_1119; /usr/bin/vmstat; echo PERF_END_1119
+   91.379 PERF_BEGIN_1119
+   91.405 procs    r: 1   total: 8
+   91.406 memory   detected: 32252 KiB   reserved: 568 KiB   usable: 31684 KiB
+   91.407 memory   free: 27464 KiB   allocated: 4220 KiB
+   91.408 cpu      user: 1357   sys: 836   idle: 3170 (ticks)
+   91.409 swap     total: 32000   free: 31984 (blocks)
+   91.409 uptime   78 seconds
+   91.468 PERF_END_1119
+   91.540 # REUNIX_ACTION action=17 ok=1 ms=0
+   93.056 REUNIX_ACTION action=17 ok=1 ms=0
+   94.566 REUNIX_ACTION action=17 ok=1 ms=0
+   96.262 REUNIX_ACTION action=17 ok=1 ms=0
+   97.603 REUNIX_ACTION action=17 ok=1 ms=0
+   99.311 REUNIX_ACTION action=17 ok=1 ms=0
+  100.636 REUNIX_ACTION action=17 ok=1 ms=0
+  102.313 REUNIX_ACTION action=17 ok=1 ms=0
+  103.665 REUNIX_ACTION action=17 ok=1 ms=0
+  105.395 REUNIX_ACTION action=17 ok=1 ms=0
+  106.730 REUNIX_ACTION action=17 ok=1 ms=0
+  108.412 REUNIX_ACTION action=17 ok=1 ms=0
+  109.787 REUNIX_ACTION action=17 ok=1 ms=0
+  111.445 REUNIX_ACTION action=17 ok=1 ms=0
+  112.830 REUNIX_ACTION action=17 ok=1 ms=0
+  114.359 REUNIX_ACTION action=17 ok=1 ms=0
+  115.882 REUNIX_ACTION action=17 ok=1 ms=0
+  117.394 REUNIX_ACTION action=17 ok=1 ms=0
+  118.916 REUNIX_ACTION action=17 ok=1 ms=0
+  120.432 REUNIX_ACTION action=17 ok=1 ms=0
+  121.939 echo PERF_BEGIN_1148; /usr/bin/vmstat; echo PERF_END_1148
+  122.009 PERF_BEGIN_1148
+  122.044 procs    r: 1   total: 8
+  122.046 memory   detected: 32252 KiB   reserved: 568 KiB   usable: 31684 KiB
+  122.047 memory   free: 27464 KiB   allocated: 4220 KiB
+  122.048 cpu      user: 1865   sys: 878   idle: 4449 (ticks)
+  122.049 swap     total: 32000   free: 31984 (blocks)
+  122.049 uptime   108 seconds
+  122.119 PERF_END_1148
+  122.170 # REUNIX_ACTION action=17 ok=1 ms=0
+  123.687 REUNIX_ACTION action=17 ok=1 ms=0
+  125.210 REUNIX_ACTION action=17 ok=1 ms=0
+  126.733 REUNIX_ACTION action=17 ok=1 ms=0
+  128.460 REUNIX_ACTION action=17 ok=1 ms=0
+  129.766 REUNIX_ACTION action=17 ok=1 ms=0
+  131.495 REUNIX_ACTION action=17 ok=1 ms=0
+  132.794 REUNIX_ACTION action=17 ok=1 ms=0
+  134.478 REUNIX_ACTION action=17 ok=1 ms=0
+  135.828 REUNIX_ACTION action=17 ok=1 ms=0
+  137.462 REUNIX_ACTION action=17 ok=1 ms=0
+  138.871 REUNIX_ACTION action=17 ok=1 ms=0
+  140.396 REUNIX_ACTION action=17 ok=1 ms=0
+  141.903 REUNIX_ACTION action=17 ok=1 ms=0
+  143.528 REUNIX_ACTION action=17 ok=1 ms=0
+  144.964 REUNIX_ACTION action=17 ok=1 ms=0
+  146.561 REUNIX_ACTION action=17 ok=1 ms=0
+  147.974 REUNIX_ACTION action=17 ok=1 ms=0
+  149.498 REUNIX_ACTION action=17 ok=1 ms=0
+  151.027 REUNIX_ACTION action=17 ok=1 ms=0
+  152.528 echo PERF_BEGIN_1177; /usr/bin/vmstat; echo PERF_END_1177
+  152.598 PERF_BEGIN_1177
+  152.623 procs    r: 1   total: 8
+  152.625 memory   detected: 32252 KiB   reserved: 568 KiB   usable: 31684 KiB
+  152.625 memory   free: 27464 KiB   allocated: 4220 KiB
+  152.626 cpu      user: 2323   sys: 922   idle: 5778 (ticks)
+  152.627 swap     total: 32000   free: 31984 (blocks)
+  152.628 uptime   139 seconds
+  152.700 PERF_END_1177
+  152.758 # REUNIX_ACTION action=17 ok=1 ms=0
+  154.273 REUNIX_ACTION action=17 ok=1 ms=0
+  155.785 REUNIX_ACTION action=17 ok=1 ms=0
+  157.493 REUNIX_ACTION action=17 ok=1 ms=0
+  158.856 REUNIX_ACTION action=17 ok=1 ms=0
+  160.492 REUNIX_ACTION action=17 ok=1 ms=0
+  161.896 REUNIX_ACTION action=17 ok=1 ms=0
+  163.577 REUNIX_ACTION action=17 ok=1 ms=0
+  164.927 REUNIX_ACTION action=17 ok=1 ms=0
+  166.593 REUNIX_ACTION action=17 ok=1 ms=0
+  167.965 REUNIX_ACTION action=17 ok=1 ms=0
+  169.484 REUNIX_ACTION action=17 ok=1 ms=0
+  171.016 REUNIX_ACTION action=17 ok=1 ms=0
+  172.529 REUNIX_ACTION action=17 ok=1 ms=0
+  174.043 REUNIX_ACTION action=17 ok=1 ms=0
+  175.554 REUNIX_ACTION action=17 ok=1 ms=0
+  177.067 REUNIX_ACTION action=17 ok=1 ms=0
+  178.597 REUNIX_ACTION action=17 ok=1 ms=0
+  180.116 REUNIX_ACTION action=17 ok=1 ms=0
+  181.635 REUNIX_ACTION action=17 ok=1 ms=0
+  183.133 echo PERF_BEGIN_1206; /usr/bin/vmstat; echo PERF_END_1206
+  183.212 PERF_BEGIN_1206
+  183.237 procs    r: 1   total: 8
+  183.238 memory   detected: 32252 KiB   reserved: 568 KiB   usable: 31684 KiB
+  183.240 memory   free: 27464 KiB   allocated: 4220 KiB
+  183.242 cpu      user: 2809   sys: 960   idle: 7088 (ticks)
+  183.244 swap     total: 32000   free: 31984 (blocks)
+  183.244 uptime   169 seconds
+  183.490 PERF_END_1206
+  183.527 # REUNIX_ACTION action=17 ok=1 ms=0
+  185.042 REUNIX_ACTION action=17 ok=1 ms=0
+  186.566 REUNIX_ACTION action=17 ok=1 ms=0
+  188.079 REUNIX_ACTION action=17 ok=1 ms=0
+  189.602 REUNIX_ACTION action=17 ok=1 ms=0
+  191.118 REUNIX_ACTION action=17 ok=1 ms=0
+  192.636 REUNIX_ACTION action=17 ok=1 ms=0
+  194.153 REUNIX_ACTION action=17 ok=1 ms=0
+  195.671 REUNIX_ACTION action=17 ok=1 ms=0
+  197.188 REUNIX_ACTION action=17 ok=1 ms=0
+  198.711 REUNIX_ACTION action=17 ok=1 ms=0
+  200.222 REUNIX_ACTION action=17 ok=1 ms=0
+  201.746 REUNIX_ACTION action=17 ok=1 ms=0
+  203.264 REUNIX_ACTION action=17 ok=1 ms=0
+  204.782 REUNIX_ACTION action=17 ok=1 ms=0
+  206.321 REUNIX_ACTION action=17 ok=1 ms=0
+  207.842 REUNIX_ACTION action=17 ok=1 ms=0
+  209.357 REUNIX_ACTION action=17 ok=1 ms=0
+  210.879 REUNIX_ACTION action=17 ok=1 ms=0
+  212.393 REUNIX_ACTION action=17 ok=1 ms=0
+  213.892 echo PERF_BEGIN_1235; /usr/bin/vmstat; echo PERF_END_1235
+  213.956 PERF_BEGIN_1235
+  213.979 procs    r: 1   total: 8
+  213.981 memory   detected: 32252 KiB   reserved: 568 KiB   usable: 31684 KiB
+  213.983 memory   free: 27464 KiB   allocated: 4220 KiB
+  213.985 cpu      user: 3281   sys: 1002   idle: 8413 (ticks)
+  213.986 swap     total: 32000   free: 31984 (blocks)
+  213.986 uptime   200 seconds
+  214.052 PERF_END_1235
+  214.121 # REUNIX_ACTION action=17 ok=1 ms=0
+  215.644 REUNIX_ACTION action=17 ok=1 ms=0
+  217.162 REUNIX_ACTION action=17 ok=1 ms=0
+  218.677 REUNIX_ACTION action=17 ok=1 ms=0
+  220.196 REUNIX_ACTION action=17 ok=1 ms=0
+  221.712 REUNIX_ACTION action=17 ok=1 ms=0
+  223.235 REUNIX_ACTION action=17 ok=1 ms=0
+  224.759 REUNIX_ACTION action=17 ok=1 ms=0
+  226.281 REUNIX_ACTION action=17 ok=1 ms=0
+  227.796 REUNIX_ACTION action=17 ok=1 ms=0
+  229.318 REUNIX_ACTION action=17 ok=1 ms=0
+  230.843 REUNIX_ACTION action=17 ok=1 ms=0
+  232.360 REUNIX_ACTION action=17 ok=1 ms=0
+  233.879 REUNIX_ACTION action=17 ok=1 ms=0
+  235.396 REUNIX_ACTION action=17 ok=1 ms=0
+  236.910 REUNIX_ACTION action=17 ok=1 ms=0
+  238.726 REUNIX_ACTION action=17 ok=1 ms=0
+  239.944 REUNIX_ACTION action=17 ok=1 ms=0
+  241.724 REUNIX_ACTION action=17 ok=1 ms=0
+  242.988 REUNIX_ACTION action=17 ok=1 ms=0
+  244.485 echo PERF_BEGIN_1264; /usr/bin/vmstat; echo PERF_END_1264
+  244.718 PERF_BEGIN_1264
+  244.740 procs    r: 1   total: 8
+  244.741 memory   detected: 32252 KiB   reserved: 568 KiB   usable: 31684 KiB
+  244.742 memory   free: 27464 KiB   allocated: 4220 KiB
+  244.743 cpu      user: 3733   sys: 1037   idle: 9768 (ticks)
+  244.744 swap     total: 32000   free: 31984 (blocks)
+  244.745 uptime   231 seconds
+  244.810 PERF_END_1264
+  244.873 # REUNIX_ACTION action=17 ok=1 ms=0
+  246.388 REUNIX_ACTION action=17 ok=1 ms=0
+  247.901 REUNIX_ACTION action=17 ok=1 ms=0
+  249.419 REUNIX_ACTION action=17 ok=1 ms=0
+  250.942 REUNIX_ACTION action=17 ok=1 ms=0
+  252.691 REUNIX_ACTION action=17 ok=1 ms=0
+  253.976 REUNIX_ACTION action=17 ok=1 ms=0
+  255.492 REUNIX_ACTION action=17 ok=1 ms=0
+  257.002 REUNIX_ACTION action=17 ok=1 ms=0
+  258.708 REUNIX_ACTION action=17 ok=1 ms=0
+  260.041 REUNIX_ACTION action=17 ok=1 ms=0
+  261.675 REUNIX_ACTION action=17 ok=1 ms=0
+  263.081 REUNIX_ACTION action=17 ok=1 ms=0
+  264.790 REUNIX_ACTION action=17 ok=1 ms=0
+  266.119 REUNIX_ACTION action=17 ok=1 ms=0
+  267.808 REUNIX_ACTION action=17 ok=1 ms=0
+  269.164 REUNIX_ACTION action=17 ok=1 ms=0
+  270.808 REUNIX_ACTION action=17 ok=1 ms=0
+  272.211 REUNIX_ACTION action=17 ok=1 ms=0
+  273.731 REUNIX_ACTION action=17 ok=1 ms=0
+  275.240 echo PERF_BEGIN_1293; /usr/bin/vmstat; echo PERF_END_1293
+  275.317 PERF_BEGIN_1293
+  275.342 procs    r: 1   total: 8
+  275.345 memory   detected: 32252 KiB   reserved: 568 KiB   usable: 31684 KiB
+  275.346 memory   free: 27464 KiB   allocated: 4220 KiB
+  275.348 cpu      user: 4190   sys: 1070   idle: 11112 (ticks)
+  275.349 swap     total: 32000   free: 31984 (blocks)
+  275.350 uptime   261 seconds
+  275.413 PERF_END_1293
+  275.464 # REUNIX_ACTION action=17 ok=1 ms=0
+  276.980 REUNIX_ACTION action=17 ok=1 ms=0
+  278.491 REUNIX_ACTION action=17 ok=1 ms=0
+  280.003 REUNIX_ACTION action=17 ok=1 ms=0
+  281.516 REUNIX_ACTION action=17 ok=1 ms=0
+  283.033 REUNIX_ACTION action=17 ok=1 ms=0
+  284.875 REUNIX_ACTION action=17 ok=1 ms=0
+  286.098 REUNIX_ACTION action=17 ok=1 ms=0
+  287.823 REUNIX_ACTION action=17 ok=1 ms=0
+  289.176 REUNIX_ACTION action=17 ok=1 ms=0
+  290.875 REUNIX_ACTION action=17 ok=1 ms=0
+  292.192 REUNIX_ACTION action=17 ok=1 ms=0
+  293.925 REUNIX_ACTION action=17 ok=1 ms=0
+  295.233 REUNIX_ACTION action=17 ok=1 ms=0
+  296.940 REUNIX_ACTION action=17 ok=1 ms=0
+  298.295 REUNIX_ACTION action=17 ok=1 ms=0
+  300.007 REUNIX_ACTION action=17 ok=1 ms=0
+  301.324 REUNIX_ACTION action=17 ok=1 ms=0
+  303.023 REUNIX_ACTION action=17 ok=1 ms=0
+  304.368 REUNIX_ACTION action=17 ok=1 ms=0
+  305.894 echo PERF_BEGIN_1322; /usr/bin/vmstat; echo PERF_END_1322
+  306.022 PERF_BEGIN_1322
+  306.057 procs    r: 2   total: 8
+  306.058 memory   detected: 32252 KiB   reserved: 568 KiB   usable: 31684 KiB
+  306.059 memory   free: 27464 KiB   allocated: 4220 KiB
+  306.060 cpu      user: 4732   sys: 1112   idle: 12357 (ticks)
+  306.061 swap     total: 32000   free: 31984 (blocks)
+  306.062 uptime   292 seconds
+  306.128 PERF_END_1322
+  306.339 # REUNIX_ACTION action=17 ok=1 ms=0
+  307.683 REUNIX_ACTION action=17 ok=1 ms=0
+  309.215 REUNIX_ACTION action=17 ok=1 ms=0
+  311.041 REUNIX_ACTION action=17 ok=1 ms=0
+  312.290 REUNIX_ACTION action=17 ok=1 ms=0
+  314.041 REUNIX_ACTION action=17 ok=1 ms=0
+  315.326 REUNIX_ACTION action=17 ok=1 ms=0
+  317.022 REUNIX_ACTION action=17 ok=1 ms=0
+  318.360 REUNIX_ACTION action=17 ok=1 ms=0
+  320.091 REUNIX_ACTION action=17 ok=1 ms=0
+  321.393 REUNIX_ACTION action=17 ok=1 ms=0
+  323.090 REUNIX_ACTION action=17 ok=1 ms=0
+  324.426 REUNIX_ACTION action=17 ok=1 ms=0
+  325.956 REUNIX_ACTION action=17 ok=1 ms=0
+  327.465 REUNIX_ACTION action=17 ok=1 ms=0
+  328.982 REUNIX_ACTION action=17 ok=1 ms=0
+  330.481 echo PERF_BEGIN_1347; /usr/bin/vmstat; echo PERF_END_1347
+  330.558 PERF_BEGIN_1347
+  330.587 procs    r: 1   total: 8
+  330.588 memory   detected: 32252 KiB   reserved: 568 KiB   usable: 31684 KiB
+  330.589 memory   free: 27464 KiB   allocated: 4220 KiB
+  330.590 cpu      user: 5183   sys: 1146   idle: 13341 (ticks)
+  330.591 swap     total: 32000   free: 31984 (blocks)
+  330.592 uptime   316 seconds
+  330.660 PERF_END_1347
+  330.923 # REUNIX_ACTION action=17 ok=1 ms=0

@@ -57,3 +57,6 @@ dist/
 
 # Stray UDE auth test fixture directories
 /reunix-ude-auth-*/
+
+# Python bytecode from host-side helper scripts
+__pycache__/

@@ -1,0 +1,35 @@
+    0.153 Thompson-Ritchie Kernel -- ReUnix
+    0.154 mem = 31684 KiB (detected=32252 KiB, usable=31684 KiB, reserved=568 KiB)
+    0.155 REUNIX_RTC_OK utc=1798311952
+    0.159 REUNIX_ROOTFS_OK
+    0.161 REUNIX_INIT_OK
+    0.288 PERF_PROFILE_START
+    0.698 PERF_PROFILE_READY
+    0.756 PERF_UDE_SPAWNED
+    1.718 # REUNIX_FB_OK 1280x720x32 phys=0xFD000000
+    1.925 REUNIX_UDE_READY 1280x720x32
+    2.607 REUNIX_SESSION_LOGIN user=root
+    2.608 REUNIX_ACTION action=2 ok=1 ms=0
+    2.616 REUNIX_ACTION action=1 ok=1 ms=0
+    3.246 echo PERF_BEGIN_1013; echo READY; echo PERF_END_1013
+    3.303 PERF_BEGIN_1013
+    3.351 READY
+    3.400 PERF_END_1013
+    3.463 # echo PERF_BEGIN_1017; /usr/bin/vmstat; echo PERF_END_1017
+    3.519 PERF_BEGIN_1017
+    3.542 procs    r: 1   total: 7
+    3.543 memory   detected: 32252 KiB   reserved: 568 KiB   usable: 31684 KiB
+    3.544 memory   free: 27504 KiB   allocated: 4180 KiB
+    3.545 cpu      user: 32   sys: 101   idle: 71 (ticks)
+    3.546 swap     total: 32000   free: 31984 (blocks)
+    3.546 uptime   0 seconds
+    3.604 PERF_END_1017
+   11.631 # echo PERF_BEGIN_1026; /usr/bin/vmstat; echo PERF_END_1026
+   11.909 PERF_BEGIN_1026
+   12.179 procs    r: 1   total: 7
+   12.218 memory   detected: 32252 KiB   reserved: 568 KiB   usable: 31684 KiB
+   12.219 memory   free: 27504 KiB   allocated: 4180 KiB
+   12.221 cpu      user: 61   sys: 132   idle: 523 (ticks)
+   12.226 swap     total: 32000   free: 31984 (blocks)
+   12.226 uptime   8 seconds
+   13.293 PERF_END_1026
