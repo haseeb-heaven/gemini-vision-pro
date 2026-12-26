@@ -926,3 +926,61 @@ int fflush(FILE *stream)
     (void)stream;
     return 0;
 }
+
+int vfprintf(FILE *stream, const char *format, va_list args)
+{
+    char buffer[1024];
+    int len = vsnprintf(buffer, sizeof(buffer), format, args);
+    if (len > 0 && stream != NULL && stream->fd >= 0) {
+        size_t out_len = (size_t)len < sizeof(buffer) ? (size_t)len : sizeof(buffer) - 1U;
+        v7_write(stream->fd, buffer, out_len);
+    }
+    return len;
+}
+
+int vprintf(const char *format, va_list args)
+{
+    return vfprintf(stdout, format, args);
+}
+
+void rewind(FILE *stream)
+{
+    if (stream == NULL)
+        return;
+    (void)fseek(stream, 0L, SEEK_SET);
+    stream->eof = 0;
+    stream->error = 0;
+    stream->unget = -1;
+}
+
+FILE *tmpfile(void)
+{
+    static int counter = 0;
+    char path[64];
+    int fd;
+    FILE *file;
+    int i;
+    for (i = 0; i < 100; i++) {
+        counter++;
+        snprintf(path, sizeof(path), "/tmp/.reunix-tmp-%d", counter);
+        fd = v7_creat(path, 0600);
+        if (fd >= 0) {
+            v7_close(fd);
+            fd = v7_open(path, V7_O_RDWR);
+            v7_unlink(path);
+        }
+        if (fd >= 0) {
+            file = (FILE *)malloc(sizeof(FILE));
+            if (file == NULL) {
+                v7_close(fd);
+                return NULL;
+            }
+            file->fd = fd;
+            file->error = 0;
+            file->eof = 0;
+            file->unget = -1;
+            return file;
+        }
+    }
+    return NULL;
+}

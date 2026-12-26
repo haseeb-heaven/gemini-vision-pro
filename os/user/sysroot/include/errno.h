@@ -42,6 +42,9 @@ extern int errno;
 #define ENOMSG  42
 #define ENOSYS  38
 #define EILSEQ  84
+#define EDEADLK 45
+#define EOVERFLOW 79
+#define ENOTSOCK 88
 #define EAFNOSUPPORT 97
 #define EADDRINUSE   98
 #define ECONNREFUSED 111

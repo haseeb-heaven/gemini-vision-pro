@@ -1,0 +1,77 @@
+#!/bin/sh
+# ReUnix project code; not part of original Research Unix V7.
+# IA-32 C++ cross driver for the ReUnix True Unix sysroot (header-only libc++
+# headers, no C++ runtime library).  Used by C++ upstream sources such as
+# HarfBuzz.
+set -eu
+
+ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
+SYSROOT="${REUNIX_SYSROOT:-$ROOT/build-x86/sysroot}"
+OVERLAY="${REUNIX_W3_PREFIX:-$ROOT/build-x86/w3}"
+CLANG="${REUNIX_CLANG:-clang}"
+LD="${REUNIX_LD:-ld.lld}"
+CXXINC="${REUNIX_CXXINC:-/opt/homebrew/Cellar/llvm/23.1.8/include/c++/v1}"
+
+case "${1:-}" in
+    --version|-dumpmachine|-dumpversion|-print-*|--print-*)
+        exec $CLANG -target i386-unknown-none-elf -m32 "$@" ;;
+esac
+
+case " $* " in
+    *" -Wl,--version "*|*" -print-file-name="*) echo "LLD 18.0 (ReUnix i386)"; exit 0 ;;
+esac
+
+BASE="-target i386-unknown-none-elf -march=i486 -m32 -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdinc -nostdinc++ -isystem $CXXINC -isystem $OVERLAY/usr/include -isystem $SYSROOT/usr/include -D_LIBCPP_DISABLE_AVAILABILITY -D__linux__ "
+
+is_compile=0
+for arg in "$@"; do
+    case "$arg" in -c|-E|-S|-M|-MM) is_compile=1 ;; esac
+done
+
+if [ "$is_compile" -eq 1 ]; then
+    exec $CLANG $BASE "$@"
+fi
+
+OUT="a.out"
+SHARED=0
+OBJS=""
+SRCS=""
+LIBS=""
+CPPFLAGS=""
+PREV=""
+for arg in "$@"; do
+    if [ "$PREV" = "-o" ]; then OUT="$arg"; PREV=""; continue; fi
+    case "$arg" in
+        -o) PREV="-o" ;;
+        -shared|--shared) SHARED=1 ;;
+        -l*) LIBS="$LIBS $arg" ;;
+        -L*) ;;
+        -Wl,*|-nostdlib|-nodefaultlibs|-nostartfiles|-static|-s|-v) ;;
+        *.o|*.a|*.so|*.so.*) OBJS="$OBJS $arg" ;;
+        *.cc|*.cpp|*.cxx|*.C|*.c|*.S|*.s) SRCS="$SRCS $arg" ;;
+        -D*|-I*|-U*|-std=*|-W*|-f*|-O*|-g*|-m*|-pthread) CPPFLAGS="$CPPFLAGS $arg" ;;
+        *) ;;
+    esac
+done
+
+TMP=$(mktemp -d)
+trap 'rm -rf "$TMP"' EXIT
+
+IDX=0
+for src in $SRCS; do
+    IDX=$((IDX + 1))
+    obj="$TMP/src_$IDX.o"
+    $CLANG $BASE $CPPFLAGS -c "$src" -o "$obj"
+    OBJS="$OBJS $obj"
+done
+
+if [ "$SHARED" = 1 ]; then
+    exec $LD -m elf_i386 -shared -L"$OVERLAY/usr/lib" -L"$SYSROOT/usr/lib" -o "$OUT" $OBJS $LIBS
+fi
+
+LDEXTRA=""
+[ -f "$SYSROOT/usr/lib/s4_syscalls.o" ] && LDEXTRA="-z norelro"
+
+exec $LD -m elf_i386 $LDEXTRA -L"$OVERLAY/usr/lib" -L"$SYSROOT/usr/lib" -T "$SYSROOT/usr/lib/linker.ld" -o "$OUT" \
+    "$SYSROOT/usr/lib/crt0.o" $OBJS $LIBS \
+    "$SYSROOT/usr/lib/libc.a" "$SYSROOT/usr/lib/libdl.a" "$SYSROOT/usr/lib/libpthread.a"

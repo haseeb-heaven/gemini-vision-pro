@@ -156,6 +156,12 @@ S4_UNSUPPORTED v7_socketcall
 S4_UNSUPPORTED v7_ipccall
 S4_UNSUPPORTED v7_setprio
 
+/* The V7/ReUnix W5 multiplex syscall has no SVR4.2 counterpart. */
+S4_UNSUPPORTED v7_w5sys
+
+S4_SYSCALL v7_sync, 36
+S4_SYSCALL v7_stime, 25
+
 /*
  * SVR4.2 has no futex.  v7_futex(op, addr, val) keeps the V7 futex contract:
  * WAIT (0) blocks while *addr == val, WAKE (1) is a no-op because waiters poll.

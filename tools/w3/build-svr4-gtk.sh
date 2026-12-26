@@ -1,0 +1,385 @@
+#!/bin/sh
+# ReUnix project code; not part of original Research Unix V7.
+# Cross-build the upstream GTK-3 graphics chain for AT&T SVR4.2 (UnixWare 1.0)
+# into build-x86/w3-s4: FreeType 2.13.2, Expat 2.6.0, Fontconfig 2.14.2,
+# pixman 0.42.2, Cairo 1.18.0 (+ cairo-gobject), fribidi 1.0.13, gdk-pixbuf
+# 2.42.10 and ATK 2.38.0.  HarfBuzz/Pango/GTK are attempted but blocked on a
+# C++ standard library for the freestanding IA-32 sysroot (see
+# docs/SVR4_GTK3_CHAIN.md).
+#
+# usage: tools/w3/build-svr4-gtk.sh [all|freetype|expat|fontconfig|pixman|cairo|glib|fribidi|gdk-pixbuf|atk]
+set -eu
+
+ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
+MODE="${1:-all}"
+export REUNIX_SYSROOT="$ROOT/build-x86/sysroot-s4"
+export REUNIX_W3_PREFIX="$ROOT/build-x86/w3-s4"
+OVERLAY="$REUNIX_W3_PREFIX"
+WORK="$OVERLAY/upstream"
+SOURCES="${REUNIX_W3_SOURCES:-$HOME/.capy/work/reunix-w3/sources}"
+CC="$ROOT/tools/w3/i386-reunix-cc"
+CXX="$ROOT/tools/w3/i386-reunix-cxx"
+PKG_CONFIG="$ROOT/tools/w3/i386-reunix-pkg-config"
+LOGS="$OVERLAY/logs"
+LOCK="$OVERLAY/.gtk-chain.lock"
+
+mkdir -p "$WORK" "$LOGS" "$OVERLAY/usr/lib" "$OVERLAY/usr/include"
+[ -f "$SOURCES/zlib-1.3.1.tar.gz" ] || sh "$ROOT/tools/w3/fetch-sources.sh"
+sh "$ROOT/tools/w3/build-svr4-sysroot.sh" > "$LOGS/sysroot-gtk.log" 2>&1
+
+CROSS="$WORK/cross-i386-reunix.txt"
+cat > "$CROSS" <<CROSSEOF
+[binaries]
+c = '${CC}'
+cpp = '${CXX}'
+ar = 'llvm-ar'
+strip = 'llvm-strip'
+pkg-config = '${PKG_CONFIG}'
+
+[host_machine]
+system = 'reunix'
+cpu_family = 'x86'
+cpu = 'i386'
+endian = 'little'
+
+[properties]
+needs_exe_wrapper = true
+CROSSEOF
+
+write_pc_files() {
+    cat > "$OVERLAY/usr/lib/pkgconfig/zlib.pc" <<'PCEOF'
+prefix=/usr
+libdir=${prefix}/lib
+includedir=${prefix}/include
+
+Name: zlib
+Description: zlib compression library
+Version: 1.3.1
+Libs: -L${libdir} -lz
+Cflags: -I${includedir}
+PCEOF
+    cat > "$OVERLAY/usr/lib/pkgconfig/expat.pc" <<'PCEOF'
+prefix=/usr
+libdir=${prefix}/lib
+includedir=${prefix}/include
+
+Name: expat
+Description: XML parser library
+Version: 2.6.0
+Libs: -L${libdir} -lexpat
+Cflags: -I${includedir}
+PCEOF
+    cat > "$OVERLAY/usr/lib/pkgconfig/cairo.pc" <<'PCEOF'
+prefix=/usr
+libdir=${prefix}/lib
+includedir=${prefix}/include
+
+Name: cairo
+Description: 2D graphics library
+Version: 1.18.0
+Requires: pixman-1 freetype2 fontconfig
+Libs: -L${libdir} -lcairo
+Cflags: -I${includedir}/cairo
+PCEOF
+    for sub in ft fc; do
+        case "$sub" in
+            ft) desc="Cairo FreeType font backend" ;;
+            fc) desc="Cairo Fontconfig backend" ;;
+        esac
+        cat > "$OVERLAY/usr/lib/pkgconfig/cairo-$sub.pc" <<PCEOF
+prefix=/usr
+libdir=\${prefix}/lib
+includedir=\${prefix}/include
+
+Name: cairo-$sub
+Description: $desc
+Version: 1.18.0
+Requires: cairo freetype2 fontconfig
+Libs: -L\${libdir} -lcairo
+Cflags: -I\${includedir}/cairo
+PCEOF
+    done
+    cat > "$OVERLAY/usr/lib/pkgconfig/cairo-gobject.pc" <<'PCEOF'
+prefix=/usr
+libdir=${prefix}/lib
+includedir=${prefix}/include
+
+Name: cairo-gobject
+Description: cairo-gobject library
+Version: 1.18.0
+Requires: cairo gobject-2.0 glib-2.0
+Libs: -L${libdir} -lcairo-gobject
+Cflags: -I${includedir}/cairo
+PCEOF
+    cat > "$OVERLAY/usr/lib/pkgconfig/gdk-pixbuf-2.0.pc" <<'PCEOF'
+prefix=/usr
+libdir=${prefix}/lib
+includedir=${prefix}/include
+
+Name: GdkPixbuf
+Description: Image loading and scaling
+Version: 2.42.10
+Requires: glib-2.0 gobject-2.0 gmodule-no-export-2.0 gio-2.0
+Libs: -L${libdir} -lgdk_pixbuf-2.0
+Cflags: -I${includedir}/gdk-pixbuf-2.0
+PCEOF
+    cat > "$OVERLAY/usr/lib/pkgconfig/atk.pc" <<'PCEOF'
+prefix=/usr
+libdir=${prefix}/lib
+includedir=${prefix}/include
+
+Name: Atk
+Description: Accessibility Toolkit
+Version: 2.38.0
+Requires: glib-2.0 gobject-2.0
+Libs: -L${libdir} -latk-1.0
+Cflags: -I${includedir}/atk-1.0
+PCEOF
+}
+
+glib_install() {
+    G="$WORK/glib-2.74.7"
+    B="$G/build-i386"
+    I="$OVERLAY/usr/include/glib-2.0"
+    mkdir -p "$I/glib" "$I/gobject" "$I/gio" "$I/gmodule"
+    cp -R "$G/glib/." "$I/glib/"
+    cp -R "$G/gobject/." "$I/gobject/"
+    cp -R "$G/gio/." "$I/gio/"
+    cp -R "$G/gmodule/." "$I/gmodule/"
+    cp "$G/glib/"*.h "$G/gio/"*.h "$G/gobject/"*.h "$G/gmodule/"*.h "$I/"
+    cp "$B/glib/glibconfig.h" "$I/glibconfig.h"
+    cp "$B/glib/glibconfig.h" "$I/glib/glibconfig.h"
+    cp "$B/gobject/"*.h "$I/gobject/" 2>/dev/null || true
+    cp "$B/gio/"*.h "$I/gio/" 2>/dev/null || true
+    # Meson emits thin archives; rebuild them fat so they can be linked from
+    # the overlay after the build tree moves or is cleaned.
+    for spec in "glib/libglib-2.0.a" "gobject/libgobject-2.0.a" \
+                "gio/libgio-2.0.a" "gmodule/libgmodule-2.0.a" \
+                "subprojects/pcre2-10.40/libpcre2-8.a" \
+                "subprojects/proxy-libintl/libintl.a" \
+                "glib/libcharset/libcharset.a" "glib/gnulib/libgnulib.a" \
+                "gio/xdgmime/libxdgmime.a"; do
+        [ -f "$B/$spec" ] || continue
+        (
+            cd "$B"
+            objs=""
+            for m in $(llvm-ar t "$spec"); do
+                if [ -f "$m" ]; then
+                    objs="$objs $m"
+                else
+                    objs="$objs $(find . -path '*.a.p/*' -name "$(basename "$m")" | head -1)"
+                fi
+            done
+            rm -f "$OVERLAY/usr/lib/$(basename "$spec")"
+            llvm-ar rcs "$OVERLAY/usr/lib/$(basename "$spec")" $objs
+        )
+    done
+    cat > "$OVERLAY/usr/lib/pkgconfig/glib-2.0.pc" <<'PCEOF'
+prefix=/usr
+libdir=${prefix}/lib
+includedir=${prefix}/include
+Name: GLib
+Description: C utility library
+Version: 2.74.7
+Libs: -L${libdir} -lglib-2.0
+Libs.private: -L${libdir} -lpcre2-8 -lintl -lcharset -lgnulib
+Cflags: -I${includedir}/glib-2.0 -I${includedir}/glib-2.0/glib
+PCEOF
+    cat > "$OVERLAY/usr/lib/pkgconfig/gobject-2.0.pc" <<'PCEOF'
+prefix=/usr
+libdir=${prefix}/lib
+includedir=${prefix}/include
+Name: GObject
+Description: GLib Type, Object, Parameter and Signal Library
+Version: 2.74.7
+Requires: glib-2.0
+Libs: -L${libdir} -lgobject-2.0 -lffi
+Cflags: -I${includedir}/glib-2.0
+PCEOF
+    cat > "$OVERLAY/usr/lib/pkgconfig/gio-2.0.pc" <<'PCEOF'
+prefix=/usr
+libdir=${prefix}/lib
+includedir=${prefix}/include
+Name: GIO
+Description: glib I/O library
+Version: 2.74.7
+Requires: glib-2.0 gobject-2.0
+Libs: -L${libdir} -lgio-2.0 -lz
+Cflags: -I${includedir}/glib-2.0
+PCEOF
+    cp "$OVERLAY/usr/lib/pkgconfig/gio-2.0.pc" "$OVERLAY/usr/lib/pkgconfig/gio-unix-2.0.pc"
+    cat > "$OVERLAY/usr/lib/pkgconfig/gmodule-2.0.pc" <<'PCEOF'
+prefix=/usr
+libdir=${prefix}/lib
+includedir=${prefix}/include
+Name: GModule
+Description: Dynamic module loader for GLib
+Version: 2.74.7
+Requires: glib-2.0
+Libs: -L${libdir} -lgmodule-2.0
+Cflags: -I${includedir}/glib-2.0
+gmodule_supported=true
+PCEOF
+    cp "$OVERLAY/usr/lib/pkgconfig/gmodule-2.0.pc" "$OVERLAY/usr/lib/pkgconfig/gmodule-no-export-2.0.pc"
+}
+
+build_freetype() {
+    cd "$WORK"
+    rm -rf freetype-2.13.2
+    tar xzf "$SOURCES/freetype-2.13.2.tar.gz"
+    cd freetype-2.13.2
+    meson setup build-i386 --cross-file "$CROSS" --prefix="$OVERLAY/usr" \
+        -Ddefault_library=static -Dtests=disabled -Dharfbuzz=disabled \
+        -Dbrotli=disabled -Dbzip2=disabled -Dpng=disabled -Dzlib=system \
+        > "$LOGS/freetype-setup.log" 2>&1
+    ninja -C build-i386 > "$LOGS/freetype-build.log" 2>&1
+    meson install -C build-i386 > "$LOGS/freetype-install.log" 2>&1
+    echo "freetype 2.13.2: installed $OVERLAY/usr/lib/libfreetype.a"
+}
+
+build_expat() {
+    cd "$WORK"
+    rm -rf expat-2.6.0
+    tar xJf "$SOURCES/expat-2.6.0.tar.xz"
+    cd expat-2.6.0
+    CC="$CC" AR=llvm-ar RANLIB=llvm-ranlib CFLAGS="-fPIC -O2" \
+        ./configure --host=i386-unknown-elf --prefix="$OVERLAY/usr" \
+        --disable-shared --without-xmlwf --without-docbook \
+        > "$LOGS/expat-config.log" 2>&1
+    make -C lib -j4 > "$LOGS/expat-build.log" 2>&1
+    cp lib/.libs/libexpat.a "$OVERLAY/usr/lib/"
+    cp lib/expat.h lib/expat_external.h expat_config.h "$OVERLAY/usr/include/"
+    echo "expat 2.6.0: installed $OVERLAY/usr/lib/libexpat.a"
+}
+
+build_fontconfig() {
+    cd "$WORK"
+    rm -rf fontconfig-2.14.2
+    tar xzf "$SOURCES/fontconfig-2.14.2.tar.gz"
+    cd fontconfig-2.14.2
+    meson setup build-i386 --cross-file "$CROSS" --prefix="$OVERLAY/usr" \
+        -Ddefault_library=static -Dtools=disabled -Dtests=disabled \
+        -Ddoc-man=disabled -Ddoc-pdf=disabled -Ddoc-html=disabled -Dnls=disabled \
+        > "$LOGS/fontconfig-setup.log" 2>&1
+    ninja -C build-i386 > "$LOGS/fontconfig-build.log" 2>&1
+    meson install -C build-i386 > "$LOGS/fontconfig-install.log" 2>&1
+    echo "fontconfig 2.14.2: installed $OVERLAY/usr/lib/libfontconfig.a"
+}
+
+build_pixman() {
+    cd "$WORK"
+    rm -rf pixman-0.42.2
+    tar xzf "$SOURCES/pixman-0.42.2.tar.gz"
+    cd pixman-0.42.2
+    meson setup build-i386 --cross-file "$CROSS" --prefix="$OVERLAY/usr" \
+        -Ddefault_library=static -Dtests=disabled -Dgtk=disabled \
+        -Dlibpng=disabled -Dopenmp=disabled > "$LOGS/pixman-setup.log" 2>&1
+    ninja -C build-i386 > "$LOGS/pixman-build.log" 2>&1
+    meson install -C build-i386 > "$LOGS/pixman-install.log" 2>&1
+    echo "pixman 0.42.2: installed $OVERLAY/usr/lib/libpixman-1.a"
+}
+
+build_cairo() {
+    cd "$WORK"
+    rm -rf cairo-1.18.0
+    tar xJf "$SOURCES/cairo-1.18.0.tar.xz"
+    cd cairo-1.18.0
+    python3 - <<'PYEOF'
+p = 'src/cairo-ft-private.h'
+s = open(p).read()
+if 'typedef struct FT_Color_ FT_Color;' not in s.split('#if HAVE_FT_SVG_DOCUMENT')[0]:
+    s = s.replace('#if HAVE_FT_SVG_DOCUMENT\n\ntypedef struct FT_Color_ FT_Color;\n',
+                  'typedef struct FT_Color_ FT_Color;\n\n#if HAVE_FT_SVG_DOCUMENT\n')
+    open(p, 'w').write(s)
+PYEOF
+    meson setup build-i386 --cross-file "$CROSS" --prefix="$OVERLAY/usr" \
+        -Ddefault_library=static -Dtests=disabled -Dpng=disabled -Dzlib=enabled \
+        -Dfreetype=enabled -Dfontconfig=enabled -Dxlib=disabled -Dxcb=disabled \
+        -Dgtk_doc=false -Dglib=enabled > "$LOGS/cairo-setup.log" 2>&1
+    ninja -C build-i386 src/libcairo.a util/cairo-gobject/libcairo-gobject.a \
+        > "$LOGS/cairo-build.log" 2>&1
+    mkdir -p "$OVERLAY/usr/include/cairo"
+    cp src/cairo*.h build-i386/src/cairo-features.h build-i386/src/cairo-version.h \
+        "$OVERLAY/usr/include/cairo/" 2>/dev/null || true
+    cp util/cairo-gobject/cairo-gobject.h "$OVERLAY/usr/include/cairo/"
+    cp build-i386/util/cairo-gobject/*.h "$OVERLAY/usr/include/cairo/" 2>/dev/null || true
+    cp build-i386/src/libcairo.a build-i386/util/cairo-gobject/libcairo-gobject.a "$OVERLAY/usr/lib/"
+    echo "cairo 1.18.0: installed libcairo.a + libcairo-gobject.a"
+}
+
+build_fribidi() {
+    cd "$WORK"
+    rm -rf fribidi-1.0.13
+    tar xJf "$SOURCES/fribidi-1.0.13.tar.xz"
+    cd fribidi-1.0.13
+    meson setup build-i386 --cross-file "$CROSS" --prefix="$OVERLAY/usr" \
+        -Ddefault_library=static -Dtests=false -Ddocs=false -Dbin=false \
+        > "$LOGS/fribidi-setup.log" 2>&1
+    ninja -C build-i386 > "$LOGS/fribidi-build.log" 2>&1
+    meson install -C build-i386 > "$LOGS/fribidi-install.log" 2>&1
+    echo "fribidi 1.0.13: installed $OVERLAY/usr/lib/libfribidi.a"
+}
+
+build_gdk_pixbuf() {
+    cd "$WORK"
+    rm -rf gdk-pixbuf-2.42.10
+    tar xJf "$SOURCES/gdk-pixbuf-2.42.10.tar.xz"
+    cd gdk-pixbuf-2.42.10
+    meson setup build-i386 --cross-file "$CROSS" --prefix="$OVERLAY/usr" \
+        -Ddefault_library=static -Dtests=false -Ddocs=false \
+        -Dintrospection=disabled -Dpng=disabled -Djpeg=disabled -Dtiff=disabled \
+        -Dbuiltin_loaders=none -Drelocatable=false -Dgio_sniffing=false \
+        > "$LOGS/gdk-pixbuf-setup.log" 2>&1
+    ninja -C build-i386 gdk-pixbuf/libgdk_pixbuf-2.0.a \
+        > "$LOGS/gdk-pixbuf-build.log" 2>&1
+    I="$OVERLAY/usr/include/gdk-pixbuf-2.0"
+    mkdir -p "$I/gdk-pixbuf"
+    cp gdk-pixbuf/*.h "$I/gdk-pixbuf/"
+    cp build-i386/gdk-pixbuf/*.h "$I/gdk-pixbuf/" 2>/dev/null || true
+    cp build-i386/gdk-pixbuf/libgdk_pixbuf-2.0.a "$OVERLAY/usr/lib/"
+    echo "gdk-pixbuf 2.42.10: installed libgdk_pixbuf-2.0.a"
+}
+
+build_atk() {
+    cd "$WORK"
+    rm -rf atk-2.38.0
+    tar xJf "$SOURCES/atk-2.38.0.tar.xz"
+    cd atk-2.38.0
+    meson setup build-i386 --cross-file "$CROSS" --prefix="$OVERLAY/usr" \
+        -Ddefault_library=static -Dintrospection=false -Ddocs=false \
+        > "$LOGS/atk-setup.log" 2>&1
+    ninja -C build-i386 atk/libatk-1.0.a > "$LOGS/atk-build.log" 2>&1
+    I="$OVERLAY/usr/include/atk-1.0"
+    mkdir -p "$I/atk"
+    cp atk/*.h "$I/atk/"
+    cp build-i386/atk/*.h "$I/atk/" 2>/dev/null || true
+    cp build-i386/atk/libatk-1.0.a "$OVERLAY/usr/lib/"
+    echo "atk 2.38.0: installed libatk-1.0.a"
+}
+
+run_stage() {
+    case "$1" in
+        freetype) build_freetype ;;
+        expat) build_expat ;;
+        fontconfig) build_fontconfig ;;
+        pixman) build_pixman ;;
+        cairo) build_cairo ;;
+        glib) glib_install ;;
+        fribidi) build_fribidi ;;
+        gdk-pixbuf) build_gdk_pixbuf ;;
+        atk) build_atk ;;
+    esac
+}
+
+if [ "$MODE" = all ] || [ "$MODE" = chain ]; then
+    sh "$ROOT/tools/w3/build-svr4-chain.sh" all > "$LOGS/base-chain.log" 2>&1
+    write_pc_files
+    for stage in freetype expat fontconfig pixman cairo glib fribidi gdk-pixbuf atk; do
+        echo "== $stage"
+        run_stage "$stage"
+    done
+    exit 0
+fi
+
+write_pc_files
+run_stage "$MODE"

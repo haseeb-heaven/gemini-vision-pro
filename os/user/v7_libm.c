@@ -464,3 +464,97 @@ float ldexpf(float value, int exponent)
 {
     return (float)ldexp((double)value, exponent);
 }
+
+double hypot(double x, double y)
+{
+    double ax = fabs(x);
+    double ay = fabs(y);
+    if (ax < ay) {
+        double t = ax;
+        ax = ay;
+        ay = t;
+    }
+    if (ax == 0.0)
+        return 0.0;
+    {
+        double r = ay / ax;
+        return ax * sqrt(1.0 + r * r);
+    }
+}
+
+double fmax(double x, double y)
+{
+    if (isnan(x))
+        return y;
+    if (isnan(y))
+        return x;
+    return x > y ? x : y;
+}
+
+double fmin(double x, double y)
+{
+    if (isnan(x))
+        return y;
+    if (isnan(y))
+        return x;
+    return x < y ? x : y;
+}
+
+double copysign(double x, double y)
+{
+    v7_double_bits bx, by;
+    bx.value = x;
+    by.value = y;
+    bx.bits = (bx.bits & ~V7_DOUBLE_SIGN) | (by.bits & V7_DOUBLE_SIGN);
+    return bx.value;
+}
+
+double cbrt(double x)
+{
+    if (x == 0.0)
+        return 0.0;
+    {
+        double sign = x < 0.0 ? -1.0 : 1.0;
+        double ax = fabs(x);
+        double g = exp(log(ax) / 3.0);
+        g = (2.0 * g + ax / (g * g)) / 3.0;
+        g = (2.0 * g + ax / (g * g)) / 3.0;
+        return sign * g;
+    }
+}
+
+long lrint(double x)
+{
+    return (long)round(x);
+}
+
+long lround(double x)
+{
+    return (long)round(x);
+}
+
+long long llrint(double x)
+{
+    return (long long)round(x);
+}
+
+long long llround(double x)
+{
+    return (long long)round(x);
+}
+
+void sincos(double x, double *s, double *c)
+{
+    if (s != NULL)
+        *s = sin(x);
+    if (c != NULL)
+        *c = cos(x);
+}
+
+void sincosf(float x, float *s, float *c)
+{
+    if (s != NULL)
+        *s = (float)sin((double)x);
+    if (c != NULL)
+        *c = (float)cos((double)x);
+}

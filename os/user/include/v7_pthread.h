@@ -38,3 +38,16 @@ int v7_thread_tls_set(uint32_t key, void *val);
 void *v7_thread_tls_get(uint32_t key);
 
 #endif
+
+/* User-space cooperative thread layer (os/user/v7_threads.c). */
+uint32_t v7_thread_self(void);
+int v7_thread_multi(void);
+void v7_thread_yield(void);
+void v7_thread_yield_if_multi(void);
+int v7_thread_create(uint32_t *thread, void *(*start)(void *), void *arg);
+int v7_thread_join(uint32_t thread, void **result);
+void v7_thread_exit(void *result);
+int v7_thread_set_blocked(void);
+int v7_thread_set_runnable(int index);
+int v7_thread_tls_set(uint32_t key, void *value);
+void *v7_thread_tls_get(uint32_t key);

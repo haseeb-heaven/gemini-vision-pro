@@ -4,6 +4,7 @@
 #define REUNIX_USER_STDLIB_H
 
 #include <stddef.h>
+#define alloca(size) __builtin_alloca(size)
 
 void *malloc(size_t size);
 void *calloc(size_t count, size_t size);
@@ -41,4 +42,13 @@ int atexit(void (*function)(void));
 #define EXIT_FAILURE 1
 #define RAND_MAX 2147483647
 #define MB_CUR_MAX 4
+char *realpath(const char *path, char *resolved);
+typedef struct { long quot; long rem; } ldiv_t;
+typedef struct { long long quot; long long rem; } lldiv_t;
+ldiv_t ldiv(long x, long y);
+lldiv_t lldiv(long long x, long long y);
+int rand(void);
+void srand(unsigned int seed);
+long lrand48(void);
+void srand48(long seed);
 #endif
