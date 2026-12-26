@@ -1,0 +1,15 @@
+PASS	boot-kde-session	SVR4.2 booted straight into the graphical KDE 1.1.2 session
+PASS	guest-is-att-svr4.2	uname reports AT&T UNIX System V Release 4.2
+PASS	kde-kwm-running	KDE window manager kwm is running
+PASS	kde-kpanel-running	KDE panel kpanel is running
+PASS	kde-kfm-running	KDE file manager kfm is running
+PASS	kde-kvt-running	KDE terminal kvt is running
+PASS	kde-kedit-running	KDE editor kedit is running
+PASS	kde-kcalc-running	KDE calculator kcalc is running
+PASS	hybrid-apps-installed	hybrid C11 reunix-ed and reunix-fm binaries present in the image
+PASS	hybrid-ed-window	hybrid reunix-ed window launched on DISPLAY=:0
+PASS	hybrid-fm-window	hybrid reunix-fm window launched on DISPLAY=:0
+PASS	hybrid-windows-visible	hybrid windows changed the KDE desktop framebuffer
+FAIL	lock-logout-entries	ORIGINAL labelled Lock Screen and Log Out KDE desktop entries present
+PASS	lock-screen-hook	/usr/X/bin/xlock (AT&T X11R5) exists in the image
+FAIL	logout-hook	xdm logout helper and direct-session autostart hook present

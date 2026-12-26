@@ -1,0 +1,80 @@
+{
+  "generated_by": "tests/e2e/run-all.sh",
+  "images": {
+    "v7": "reunix-v7-0.1.0-x86.img",
+    "svr4-desktop": "reunix-sysv-desktop-1.0.img",
+    "kde112": "reunix-sysv-kde112.img"
+  },
+  "results": [
+    {
+      "os": "v10",
+      "status": "PASS",
+      "checks": [
+      {"name": "boot", "status": "PASS", "detail": "kernel booted to ReUnix login prompt on IA-32"},
+      {"name": "login", "status": "PASS", "detail": "root/root console login"},
+      {"name": "network-connectivity", "status": "PASS", "detail": "ping 10.0.2.2 (QEMU user-mode network) from guest"},
+      {"name": "package-install", "status": "PASS", "detail": "upkg install + verify on the V10 image"},
+      {"name": "desktop-startup", "status": "PASS", "detail": "UDE framebuffer 1280x720 rendered (non-black, colour)"},
+      {"name": "login-desktop", "status": "PASS", "detail": "UDE sign-in with root/root opened the desktop"},
+      {"name": "mouse-cursor", "status": "PASS", "detail": "pointer movement changed the framebuffer at its destination"},
+      {"name": "panel-menu", "status": "PASS", "detail": "Applications panel opened from the top bar"},
+      {"name": "window-manager", "status": "PASS", "detail": "taskbar minimize + restore of the active window"},
+      {"name": "launch-terminal-app", "status": "PASS", "detail": "Terminal launched from the dock"},
+      {"name": "launch-files-app", "status": "PASS", "detail": "Files launched from the dock"},
+      {"name": "launch-editor-app", "status": "PASS", "detail": "Editor launched from the dock"},
+      {"name": "launch-calculator-app", "status": "PASS", "detail": "Calculator launched from the menu"},
+      {"name": "launch-monitor-app", "status": "PASS", "detail": "System Monitor launched from the menu"},
+      {"name": "workspaces", "status": "PASS", "detail": "workspace 1 -> 2 -> 1 via the top-bar switcher"},
+      {"name": "lock-screen", "status": "PASS", "detail": "KRunner Lock Session showed the lock screen"},
+      {"name": "lock-wrong-password", "status": "PASS", "detail": "wrong password kept the session locked"},
+      {"name": "unlock-right-password", "status": "PASS", "detail": "root password restored the running session"},
+      {"name": "settings-persist-change", "status": "PASS", "detail": "settings window applied the Paper Light theme"},
+      {"name": "app-crash-recovery", "status": "PASS", "detail": "desktop stayed alive and a new terminal opened after the child shell was killed"},
+      {"name": "sustained-operation", "status": "PASS", "detail": "desktop remained live and responsive after repeated interaction"},
+      {"name": "logout-shell-prompt", "status": "PASS", "detail": "Log Out closed the UDE session and returned to the V10 shell prompt"},
+      {"name": "editor-save-readback", "status": "PASS", "detail": "Ctrl+S in UDE Editor wrote /tmp/notes.txt"},
+      {"name": "terminal-execution", "status": "PASS", "detail": "command typed in the UDE Terminal executed in the real V10 shell"},
+      {"name": "clipboard-copy-paste", "status": "PASS", "detail": "Editor Ctrl+C line copied and pasted into Terminal with Ctrl+V"},
+      {"name": "app-crash-recovery-file", "status": "PASS", "detail": "post-crash terminal wrote /tmp/e2e-recover.txt"},
+      {"name": "logout-login", "status": "PASS", "detail": "relaunching UDE and signing in with root/root starts a fresh session"},
+      {"name": "settings-persistence", "status": "PASS", "detail": "saved light theme survives logout and a fresh UDE sign-in"}
+      ]
+    },
+    {
+      "os": "svr4-desktop",
+      "status": "PASS",
+      "checks": [
+      {"name": "boot-desktop", "status": "PASS", "detail": "SVR4.2 booted straight into the ReUnix Desktop 1.0 framebuffer"},
+      {"name": "guest-is-att-svr4.2", "status": "PASS", "detail": "uname reports AT&T UNIX System V Release 4.2"},
+      {"name": "desktop-processes", "status": "PASS", "detail": "X :0 and /usr/local/bin/reunix-desktop are running"},
+      {"name": "applications-menu", "status": "PASS", "detail": "Applications menu opened from the panel"},
+      {"name": "launch-files", "status": "PASS", "detail": "Files window opened from Applications menu"},
+      {"name": "launch-editor", "status": "PASS", "detail": "Text Editor window opened from Applications menu"},
+      {"name": "editor-save-file", "status": "PASS", "detail": "Ctrl+S wrote the editor buffer to /work/reunix/notes.txt"},
+      {"name": "launch-system-info", "status": "PASS", "detail": "System Info window opened from Applications menu"}
+      ]
+    },
+    {
+      "os": "kde112",
+      "status": "FAIL",
+      "checks": [
+      {"name": "boot-kde-session", "status": "PASS", "detail": "SVR4.2 booted straight into the graphical KDE 1.1.2 session"},
+      {"name": "guest-is-att-svr4.2", "status": "PASS", "detail": "uname reports AT&T UNIX System V Release 4.2"},
+      {"name": "kde-kwm-running", "status": "PASS", "detail": "KDE window manager kwm is running"},
+      {"name": "kde-kpanel-running", "status": "PASS", "detail": "KDE panel kpanel is running"},
+      {"name": "kde-kfm-running", "status": "PASS", "detail": "KDE file manager kfm is running"},
+      {"name": "kde-kvt-running", "status": "PASS", "detail": "KDE terminal kvt is running"},
+      {"name": "kde-kedit-running", "status": "PASS", "detail": "KDE editor kedit is running"},
+      {"name": "kde-kcalc-running", "status": "PASS", "detail": "KDE calculator kcalc is running"},
+      {"name": "hybrid-apps-installed", "status": "PASS", "detail": "hybrid C11 reunix-ed and reunix-fm binaries present in the image"},
+      {"name": "hybrid-ed-window", "status": "PASS", "detail": "hybrid reunix-ed window launched on DISPLAY=:0"},
+      {"name": "hybrid-fm-window", "status": "PASS", "detail": "hybrid reunix-fm window launched on DISPLAY=:0"},
+      {"name": "hybrid-windows-visible", "status": "PASS", "detail": "hybrid windows changed the KDE desktop framebuffer"},
+      {"name": "lock-logout-entries", "status": "FAIL", "detail": "ORIGINAL labelled Lock Screen and Log Out KDE desktop entries present"},
+      {"name": "lock-screen-hook", "status": "PASS", "detail": "/usr/X/bin/xlock (AT&T X11R5) exists in the image"},
+      {"name": "logout-hook", "status": "FAIL", "detail": "xdm logout helper and direct-session autostart hook present"}
+      ]
+    }
+  ],
+  "overall": "FAIL"
+}
