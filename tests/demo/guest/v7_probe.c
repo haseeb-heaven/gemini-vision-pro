@@ -24,7 +24,7 @@ extern int close();
 extern int sleep();
 
 int parse_int(s)
-char *s;
+char *s; /* NOSONAR: V7 cc is pre-ANSI and rejects ANSI prototypes */
 {
     int v;
 
@@ -37,7 +37,7 @@ char *s;
 }
 
 int do_stat(path)
-char *path;
+char *path; /* NOSONAR: V7 cc is pre-ANSI and rejects ANSI prototypes */
 {
     struct stat st;
 
@@ -52,7 +52,7 @@ char *path;
 }
 
 int do_hash(path)
-char *path;
+char *path; /* NOSONAR: V7 cc is pre-ANSI and rejects ANSI prototypes */
 {
     unsigned int h;
     unsigned char buf[256];
@@ -72,8 +72,10 @@ char *path;
         n = read(fd, buf, 256);
         if (n <= 0)
             break;
-        for (i = 0; i < n; i++) {
+        i = 0;
+        while (i < n) {
             h = (h ^ buf[i]) * 16777619;
+            i++;
         }
         total += n;
     }
@@ -83,8 +85,8 @@ char *path;
 }
 
 int do_write(path, size)
-char *path;
-int size;
+char *path; /* NOSONAR: V7 cc is pre-ANSI and rejects ANSI prototypes */
+int size; /* NOSONAR: V7 cc is pre-ANSI and rejects ANSI prototypes */
 {
     int fd;
     int i;
@@ -97,12 +99,14 @@ int size;
         return 1;
     }
     ok = 1;
-    for (i = 0; i < size; i++) {
+    i = 0;
+    while (i < size) {
         b = (unsigned char)(i % 251);
         if (write(fd, &b, 1) != 1) {
             ok = 0;
             break;
         }
+        i++;
     }
     close(fd);
     printf("WROTE size=%d ok=%d\n", size, ok);
@@ -182,8 +186,8 @@ int do_uid()
 }
 
 int main(argc, argv)
-int argc;
-char **argv;
+int argc; /* NOSONAR: V7 cc is pre-ANSI and rejects ANSI prototypes */
+char **argv; /* NOSONAR: V7 cc is pre-ANSI and rejects ANSI prototypes */
 {
     char mode;
 

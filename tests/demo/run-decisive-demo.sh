@@ -51,6 +51,12 @@ done
 
 SAMPLES=$((SOAK_SECONDS / 60))
 if [ "$SAMPLES" -lt 1 ]; then SAMPLES=1; fi
+SAMPLE_LIST=""
+k=1
+while [ "$k" -le "$SAMPLES" ]; do
+    SAMPLE_LIST="$SAMPLE_LIST $k"
+    k=$((k + 1))
+done
 
 if [ -z "$IMAGE" ]; then
     IMAGE="${REUNIX_IMAGE:-$CACHE_DIR/reunix-v10-0.2.0-x86.img}"
@@ -74,7 +80,7 @@ if [ ! -f "$IMAGE" ]; then
     fi
     mkdir -p "$(dirname "$IMAGE")"
     echo "downloading $RELEASE_URL"
-    curl -sSL -o "$IMAGE" "$RELEASE_URL" || fail_early "image_download_failed"
+    curl --proto '=https' --proto-redir '=https' -sSL -o "$IMAGE" "$RELEASE_URL" || fail_early "image_download_failed"
     GOT_SHA=$(shasum -a 256 "$IMAGE" | awk '{print $1}')
     if [ "$GOT_SHA" != "$RELEASE_SHA" ]; then
         fail_early "download_sha_mismatch got=$GOT_SHA want=$RELEASE_SHA"
@@ -110,11 +116,13 @@ record() {
         FAIL) FAILED=$((FAILED + 1)) ;;
         UNSUPPORTED) UNSUPPORTED=$((UNSUPPORTED + 1)) ;;
         PASS) PASSED=$((PASSED + 1)) ;;
+        *) printf 'unknown status: %s\n' "$st" >&2 ;;
     esac
 }
 
 clean_log() {
-    tr -d '\000' < "$1" | tr -d '\r'
+    local log_path="$1"
+    tr -d '\000' < "$log_path" | tr -d '\r'
 }
 
 QEMU_VERSION=$("$QEMU_BIN" --version 2>/dev/null | head -1)
@@ -190,6 +198,7 @@ cp "$IMAGE" "$DEMO_IMG"
 "$V7FS" put "$DEMO_IMG" a "$ROOT/tests/demo/guest/c11_probe.c" /c11_probe.c 0644 >/dev/null
 sed -e "s/@SOAK_SECONDS@/$SOAK_SECONDS/g" \
     -e "s/@SAMPLES@/$SAMPLES/g" \
+    -e "s/@SAMPLE_LIST@/$SAMPLE_LIST/g" \
     -e "s/@TCP_PORT@/$TCP_PORT/g" \
     -e "s/@UDP_PORT@/$UDP_PORT/g" \
     -e "s/@IN_PORT@/$IN_PORT/g" \
@@ -303,10 +312,13 @@ done < "$WORK/guest_results.txt"
 
 # Helper to read the first STAT line for a path.
 stat_line() {
-    awk -v p="path=$1" '$1 == "STAT" && $2 == p { print; exit }' "$DEMO"
+    local want_path="$1"
+    awk -v p="path=$want_path" '$1 == "STAT" && $2 == p { print; exit }' "$DEMO"
 }
 stat_field() {
-    printf '%s\n' "$1" | tr ' ' '\n' | sed -n "s/^$2=//p" | head -1
+    local stat_text="$1"
+    local stat_key="$2"
+    printf '%s\n' "$stat_text" | tr ' ' '\n' | sed -n "s/^$stat_key=//p" | head -1
 }
 
 # ---------------------------------------------------------------------------

@@ -92,7 +92,8 @@ echo "root data" > /tmp/root_only.txt
 chmod 600 /tmp/root_only.txt
 cp /tmp/v7_probe /setuid_probe
 chown root /setuid_probe
-chmod 4755 /setuid_probe
+chmod 755 /setuid_probe
+chmod u+s /setuid_probe
 ls -ld /root /home/reunix
 ls -l /root/secret.txt /tmp/root_only.txt /etc/shadow /bin/passwd /setuid_probe
 /tmp/v7_probe stat /etc/shadow
@@ -138,8 +139,7 @@ SHELLPID=$!
 echo "SOAK_SHELL_PID=$SHELLPID"
 sleep 2
 ps
-n=0
-while test $n -lt @SAMPLES@
+for n in @SAMPLE_LIST@
 do
     cc -o /tmp/soak_app /demo_app.c
     echo "SOAK_COMPILE iter=$n rc=$?"
@@ -147,7 +147,6 @@ do
     cc -o /tmp/soak_app /demo_app.c
     echo "SOAK_COMPILE iter=$n rc=$?"
     sleep 30
-    n=`expr $n + 1`
     echo "SOAK_SAMPLE_BEGIN n=$n"
     date
     vmstat

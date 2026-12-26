@@ -6,16 +6,18 @@
 #include <stdio.h>
 
 int main(argc, argv)
-int argc;
-char **argv;
+int argc; /* NOSONAR: V7 cc is pre-ANSI and rejects ANSI prototypes */
+char **argv; /* NOSONAR: V7 cc is pre-ANSI and rejects ANSI prototypes */
 {
     int i;
     int acc;
 
     acc = 1;
     printf("DEMO_APP start argc=%d\n", argc);
-    for (i = 1; i <= 12; i++) {
+    i = 1;
+    while (i <= 12) {
         acc = (acc * 31 + i) % 1000003;
+        i++;
     }
     printf("DEMO_APP result=%d\n", acc);
     if (argc > 1 && argv[1][0] == 'f') {

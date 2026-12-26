@@ -10,9 +10,7 @@ int main(int argc, char **argv)
 {
     int size = (argc > 1) ? atoi(argv[1]) : 4096;
     uint32_t h = 0x811c9dc5u;
-    int i;
-
-    for (i = 0; i < size; i++) {
+    for (int i = 0; i < size; i++) {
         h ^= (uint8_t)(i % 251);
         h *= 16777619u;
     }
