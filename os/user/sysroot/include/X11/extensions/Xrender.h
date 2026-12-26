@@ -5,52 +5,7 @@
 
 #include <X11/Xlib.h>
 
-#define PictStandardARGB32 0
-#define PictStandardRGB24  1
-#define PictStandardA8     2
-#define PictStandardA4     3
-#define PictStandardA1     4
-
-#define PictOpClear 0
-#define PictOpSrc   1
-#define PictOpDst   2
-#define PictOpOver  3
-#define PictOpIn    4
-#define PictOpOut   5
-#define PictOpAtop  6
-#define PictOpXor   7
-
-#define CPRepeat    (1 << 0)
-#define CPAlphaMap  (1 << 1)
-#define CPAlphaXOrigin (1 << 2)
-#define CPAlphaYOrigin (1 << 3)
-#define CPClipXOrigin (1 << 4)
-#define CPClipYOrigin (1 << 5)
-#define CPClipMask    (1 << 6)
-#define CPGraphicsExposure (1 << 7)
-#define CPSubwindowMode (1 << 8)
-#define CPPolyEdge    (1 << 9)
-#define CPPolyMode    (1 << 10)
-#define CPDither      (1 << 11)
-#define CPComponentAlpha (1 << 12)
-
-typedef struct {
-    unsigned short red;
-    unsigned short green;
-    unsigned short blue;
-    unsigned short alpha;
-} XRenderColor;
-
-typedef struct {
-    XID id;
-    int type;
-    int depth;
-} XRenderPictFormat;
-
-typedef struct {
-    long mask;
-    unsigned long *params;
-} XRenderPictureAttributes;
+#include <X11/extensions/renderproto.h>
 
 Bool XRenderQueryExtension(Display *display, int *event_base, int *error_base);
 Status XRenderQueryVersion(Display *display, int *major, int *minor);

@@ -961,7 +961,7 @@ FILE *tmpfile(void)
     const char *dir = getenv("TMPDIR");
 
     if (dir == NULL || dir[0] == '\0')
-        dir = "/tmp";
+        dir = "/tmp"; /* NOSONAR: POSIX tmpfile() falls back to /tmp and uses mkstemp() */
     if (snprintf(template, sizeof(template), "%s/reunix-tmpXXXXXX", dir) >= (int)sizeof(template))
         return NULL;
     fd = mkstemp(template);

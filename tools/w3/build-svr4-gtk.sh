@@ -359,7 +359,8 @@ build_atk() {
 }
 
 run_stage() {
-    case "$1" in
+    stage="$1"
+    case "$stage" in
         freetype) build_freetype ;;
         expat) build_expat ;;
         fontconfig) build_fontconfig ;;
@@ -369,7 +370,7 @@ run_stage() {
         fribidi) build_fribidi ;;
         gdk-pixbuf) build_gdk_pixbuf ;;
         atk) build_atk ;;
-        *) echo "unknown stage: $1" >&2 ; exit 2 ;;
+        *) echo "unknown stage: $stage" >&2 ; exit 2 ;;
     esac
 }
 
