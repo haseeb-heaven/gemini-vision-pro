@@ -2,7 +2,47 @@
 
 All notable changes to ReUnix are documented in this file. The format follows
 [Keep a Changelog](https://keepachangelog.com/), and release tags use the
-`v<VERSION>` scheme (for example `v0.2.0-v10`).
+`v<VERSION>` scheme (for example `v0.2.1-v10`).
+
+## [0.2.1-v10] — 2026-12-27
+
+**ReUnix Original** refresh: the Research Unix V10 userland on the ReUnix
+IA-32 AT&T Research Unix V7 kernel with the native C11 UDE desktop, now with
+the complete W6 desktop app suite, pointer cursor, Snake game and the W5
+system services. Published as `reunix-v10-0.2.1-x86.img`,
+`reunix-v10-0.2.1-x86.iso` and `SHA256SUMS` under tag `v0.2.1-v10`.
+Supersedes the deleted `v0.2.0-v10` release.
+
+### Added
+
+- **UDE pointer cursor** (`gui/ude/cursor.c`): a real 7-shape cursor (arrow,
+  hand, text, move, resize-h, resize-v, crosshair) with hotspots, blitted
+  into every full and partial present. The desktop framebuffer moved to
+  16-bit RGB565 so the 1280x720 surface fits the V7/x86 4 MiB user address
+  space and the guest no longer hits `SIGNAL 11` on login.
+- **GUI app suite** (`gui/ude/UAppsExtra.c`, `upkg` v2): Archive Manager
+  (`cpio`/`compress`), Screenshot tool (real PPM writer), Disk Usage
+  analyzer, Package Manager UI (`upkg` with `/etc/upkg.db`, dependency
+  install, `repo-add`, `upgrade`, `rollback`, CRC32 seal), Menu Editor
+  (`/etc/ude-menu.conf`), Clock & Stopwatch, HTTP Browser (plain HTTP over
+  V7 sockets), and Document Viewer (text; PDF rendering is out of scope and
+  stated on screen).
+- **Desktop features:** ORIGINAL / MODERN / HYBRID labels on every launcher
+  entry, multiple workspaces (`Ctrl+Alt+Left/Right`), Alt+Tab task switcher,
+  notifications, themes and wallpaper, keyboard shortcuts, Display and
+  Accessibility settings tabs, pty-backed Terminal on `/dev/ptym*`, and File
+  Manager Find / Permissions actions.
+- **Snake:** a complete MODERN native C11 Snake game (`gui/ude/USnake.c`)
+  with a 28x18 board, growing snake, food, score, pause, restart, game over,
+  keyboard (arrows/WASD, Space, Enter, R, Q) and mouse controls, launched
+  from the app launcher/desktop icon.
+- **W5 system services and hardware infrastructure:** init supervision
+  (`usvc`), logging (`syslogd`, `logger`), device manager (`devmgr`), network
+  configuration (`netcfg`), time (`ntpdate`), mount manager (`mountmgr`),
+  audio (`audioctl`, kernel `/dev/pcaudio`), printing (`lpd`, `lpr`, `lpq`,
+  `lprm`, kernel `/dev/lp`), `poweroff`, `ulimit` and `svctest`.
+- **Release verification tooling:** `src/tools/v7mon.c` QEMU monitor driver
+  and `tests/kernel/run-qemu-w6-ude-test.sh` guest desktop validation.
 
 ## [0.2.0-v10] — 2026-12-26
 
@@ -107,7 +147,7 @@ system with the native C11 UDE desktop described in
 [`0.0.4-alpha`](#004-alpha--2026-12-25); the earlier `v0.0.4-alpha` and
 `v0.0.3-mwm-alpha` GitHub releases were deleted in the consolidation. The
 `v0.1.0-v7` GitHub release is no longer published; the live image for this
-lineage is ReUnix Original `v0.2.0-v10`.
+lineage is ReUnix Original `v0.2.1-v10`.
 
 ## [0.1.0-sysv-uw] — 2026-12-25
 
