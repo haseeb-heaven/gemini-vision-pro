@@ -176,7 +176,7 @@ int do_procs()
 int do_setsuid(path)
 char *path; /* NOSONAR: V7 cc is pre-ANSI and rejects ANSI prototypes */
 {
-    if (chmod(path, 04755) < 0) {
+    if (chmod(path, 04755) < 0) { /* NOSONAR: test fixture sets its own setuid-root probe */
         printf("DEMO_RESULT perm.setuid_chmod FAIL path=%s\n", path);
         return 1;
     }
