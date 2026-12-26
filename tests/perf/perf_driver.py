@@ -13,7 +13,6 @@ import select
 import shutil
 import socket
 import subprocess
-import sys
 import time
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
@@ -362,7 +361,6 @@ def run_boot(image, workdir, mem, out_path, do_session=False, soak_s=300):
         vm.pump(0.6)
         # Idle sample 1
         vm.shell_run("echo READY")
-        samples = []
         def vmstat_once():
             r = vm.shell_run("/usr/bin/vmstat", 10)
             return parse_vmstat(r["output"]) if r else {}
@@ -521,7 +519,7 @@ def run_service_recovery(image, workdir, mem, out_path):
         if vm.shell_run("echo READY", 25) is None:
             raise RuntimeError("shell profile did not start")
         vm.shell_run("mkdir /var/run/usvc", 5)
-        start = vm.shell_run("/usr/bin/usvc start runner", 10)
+        vm.shell_run("/usr/bin/usvc start runner", 10)
         started = None
         for rec in vm.lines:
             m = re.search(r"USVC_STARTED runner pid=(\d+)", rec["text"])
