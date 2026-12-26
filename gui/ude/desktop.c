@@ -4027,7 +4027,7 @@ static const char *desktop_screenshot_status_bridge(const void *context)
     return ude_desktop_screenshot_status((const ude_desktop *)context);
 }
 
-bool ude_desktop_execute_action(ude_desktop *desktop, ude_desktop_action action)
+static bool ude_desktop_execute_action_impl(ude_desktop *desktop, ude_desktop_action action)
 {
     switch ((int)action) {
     case UDE_DESKTOP_ACTION_LAUNCH_TERMINAL:
@@ -4378,6 +4378,17 @@ bool ude_desktop_execute_action(ude_desktop *desktop, ude_desktop_action action)
         return false;
     }
 }
+
+bool ude_desktop_execute_action(ude_desktop *desktop, ude_desktop_action action)
+{
+    uint64_t perf_start = ude_platform_ticks_milliseconds();
+    bool perf_result = ude_desktop_execute_action_impl(desktop, action);
+    uint64_t perf_elapsed = ude_platform_ticks_milliseconds() - perf_start;
+    fprintf(stderr, "REUNIX_ACTION action=%d ok=%d ms=%u\n", (int)action,
+            perf_result ? 1 : 0, (unsigned int)perf_elapsed);
+    return perf_result;
+}
+
 
 static bool handle_popup_menus_click(ude_desktop *desktop, int x, int y)
 {

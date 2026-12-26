@@ -1,0 +1,46 @@
+    0.200 Thompson-Ritchie Kernel -- ReUnix
+    0.202 mem = 31684 KiB (detected=32252 KiB, usable=31684 KiB, reserved=568 KiB)
+    0.204 REUNIX_RTC_OK utc=1798318354
+    0.211 REUNIX_ROOTFS_OK
+    0.212 REUNIX_INIT_OK
+    0.412 PERF_PROFILE_START
+    1.509 # echo PERF_BEGIN_1006; echo READY; echo PERF_END_1006
+    1.583 PERF_BEGIN_1006
+    1.647 READY
+    1.710 PERF_END_1006
+    1.733 # echo PERF_BEGIN_1010; mkdir /var/run/usvc; echo PERF_END_1010
+    1.790 PERF_BEGIN_1010
+    1.865 /var/run/usvc: error
+    1.930 PERF_END_1010
+    1.947 # echo PERF_BEGIN_1014; /usr/bin/usvc start runner; echo PERF_END_1014
+    2.000 PERF_BEGIN_1014
+    2.224 USVC_STARTED runner pid=13
+    2.281 PERF_END_1014
+    2.364 # echo PERF_BGBEGIN_2018; /usr/bin/usvc supervise runner --cycles 120 --interval 100 & echo PERF_BGEND_2018
+    2.435 PERF_BGBEGIN_2018
+    2.437 16
+    2.495 PERF_BGEND_2018
+    2.536 # USVC_SUPERVISOR_START targets=1
+    2.999 kill 13
+    3.059 # USVC_RESTART runner attempt=1 pid=19
+    3.120 echo PERF_BEGIN_1025; /usr/bin/usvc stop runner; echo PERF_END_1025
+    3.196 PERF_BEGIN_1025
+    3.245 USVC_STOPPED runner pid=19
+    3.312 PERF_END_1025
+    3.342 # echo PERF_BEGIN_1029; /usr/bin/usvc start flaky; echo PERF_END_1029
+    3.421 USVC_RESTART runner attempt=2 pid=24
+    3.443 PERF_BEGIN_1029
+    3.625 USVC_STARTED flaky pid=26
+    3.685 PERF_END_1029
+    3.726 # echo PERF_BEGIN_1034; /usr/bin/usvc supervise flaky --cycles 40 --interval 100; echo PERF_END_1034
+    3.783 PERF_BEGIN_1034
+    3.821 USVC_SUPERVISOR_START targets=1
+    3.907 USVC_RESTART flaky attempt=1 pid=30
+    4.141 USVC_RESTART flaky attempt=2 pid=31
+    4.277 USVC_GAVE_UP flaky restarts=2 last_status=7
+    5.621 USVC_SUPERVISOR_DONE cycles=40
+    5.673 PERF_END_1034
+    5.691 # echo PERF_BEGIN_1042; /usr/bin/usvc status flaky; echo PERF_END_1042
+    5.743 PERF_BEGIN_1042
+    5.779 USVC_FAILED flaky status=7 restarts=2
+    5.830 PERF_END_1042
