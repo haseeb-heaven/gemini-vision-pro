@@ -7,8 +7,8 @@ against the released **ReUnix Original** image `v0.2.0-v10`
 
 - Host: macOS arm64 (Apple Silicon), QEMU 11.2.0, `qemu-system-i386`.
 - Command: `tests/demo/run-decisive-demo.sh --image ~/.capy/work/reun-62/reunix-v10.img --soak-seconds 600`
-- Run date (UTC): 2026-12-26, from `run-meta.txt`.
-- Matrix: **PASS 50 · FAIL 0 · UNSUPPORTED 1** (see `results.txt` and
+- Run date (UTC): 2026-12-26, from `run-meta.txt` (final refreshed run at 23:19Z).
+- Matrix: **PASS 51 · FAIL 0 · UNSUPPORTED 1** (see `results.txt` and
   `demo-serial.log` for the raw guest serial output; `clean-boot-serial.log`,
   `host-tcp-server.log`, `host-udp-server.log`, `host-tcp-client.log`, and
   `soak-samples.tsv` hold the supporting raw logs).
@@ -23,7 +23,7 @@ released binary, kernel, or configuration file is changed.
 
 | Check | Result |
 |---|---|
-| `clean.boot` | PASS — `REUNIX_RTC_OK`, `REUNIX_ROOTFS_OK`, `REUNIX_INIT_OK`, `REUNIX_FB_OK`; boot-to-ready 3003 ms in the committed run (repeated runs of the same runner measured 1495–5325 ms depending on host load); VM still alive after readiness |
+| `clean.boot` | PASS — `REUNIX_RTC_OK`, `REUNIX_ROOTFS_OK`, `REUNIX_INIT_OK`, `REUNIX_FB_OK`; boot-to-ready 1494 ms in the committed run (repeated runs of the same runner measured 1494–5325 ms depending on host load); VM still alive after readiness |
 
 ## 2. Filesystem
 
@@ -79,6 +79,7 @@ ARP, routing and `netstat` output were also captured in `demo-serial.log`
 | `perm.own_write`, `perm.chmod_own` | PASS — `reunix` (uid 1000) writes and chmods its own file |
 | `perm.read_root_only_file`, `perm.read_shadow`, `perm.read_root_dir`, `perm.write_root_only_file`, `perm.chmod_root_file`, `perm.chown_root_file` | PASS — all denied (non-zero status) as `reunix` |
 | `perm.passwd_setuid`, `perm.setuid_binary` | PASS — `/bin/passwd` and the demo `/setuid_probe` are mode 4755 root |
+| `perm.setuid_chmod` | PASS — the guest probe applied mode 4755 to `/setuid_probe` |
 | `perm.setuid_effective`, `perm.setuid_probe` | PASS — running `/setuid_probe uid` as uid 1000 reads root-only `/etc/shadow` (`uid=1000 gid=1000 shadow_read=1`), proving setuid-root elevation works |
 
 ## 7. Sustained stability (10-minute soak)

@@ -1,6 +1,6 @@
 Thompson-Ritchie Kernel -- ReUnix
 mem = 129900 KiB (detected=130556 KiB, usable=129900 KiB, reserved=656 KiB)
-REUNIX_RTC_OK utc=1798321702
+REUNIX_RTC_OK utc=1798326534
 REUNIX_ROOTFS_OK
 REUNIX_INIT_OK
 ===DEMO_START===
@@ -9,7 +9,7 @@ ReUnix ReUnix 0.0.2 Research Unix V7 i386
 /pgrp.s:
 PROBE_CC_RC=0
 UID uid=0 gid=0 shadow_read=1
-/dev/hd0a 4597
+/dev/hd0a 4594
 /dev/hd0e 225187
 hd0e on /usr
 hd0e on /usr
@@ -26,16 +26,16 @@ DEMO_RESULT fs.delete PASS removed
 ===DEMO_STEP step2_fill_checksum===
 WROTE size=4096 ok=1
 HASH size=4096 fnv=893128677
--rw-rw-rw- 1 root     4096 Dec 26 16:48 /tmp/demo/pattern.bin
-/dev/hd0a 4586
+-rw-rw-rw- 1 root     4096 Dec 26 18:09 /tmp/demo/pattern.bin
+/dev/hd0a 4583
 /dev/hd0e 225187
 ===DEMO_STEP step3_processes===
 REUNIX_FB_OK 1280x720x32 phys=0xFD000000
  PID PPID USER       STAT PRI NICE CPU COMMAND
-   0    0 root       S      0   20 224 swapper
+   0    0 root       S      0   20 181 swapper
    1    0 root       S     30   20   0 init
    2    1 root       S     30   20   0 sh
-  46    2 root       R     50   20   0 ps
+  46    2 root       R     50   20   1 ps
 BG_START pid=47
 REUNIX_FB_OK 1280x720x32 phys=0xFD000000
 DEMO_RESULT proc.start_bg PASS pid=47
@@ -44,11 +44,11 @@ REUNIX_FB_OK 1280x720x32 phys=0xFD000000
    0    0 root       S      0   20  92 swapper
    1    0 root       S     30   20   0 init
    2    1 root       S     30   20   0 sh
-  47    2 root       R     55   20  80 sleep
+  47    2 root       R     54   20  65 sleep
   53    2 root       R     50   20   1 ps
 DEMO_KILL_RC pid=47 rc=0
-/demo_suite.shPROC_SELF pid=57 pgrp=2
-: 47 Terminated
+/demo_suite.sh: PROC_SELF pid=57 pgrp=2
+47 Terminated
 PROC_EXIT raw=10752 exit=42
 DEMO_RESULT proc.exit_status PASS exit_code=42
 PROC_PGRP pid=57 pgrp=57
@@ -111,18 +111,19 @@ APP_FAIL_RC=7
 "/c11_probe.c", line 11: type_identifier not expected
 C11_CC_RC=1
 ===DEMO_STEP step6_permissions===
-drwx------ 2 reunix     32 Dec 26 16:48 /home/reunix
-drwx------ 2 root       48 Dec 26 16:48 /root
+DEMO_RESULT perm.setuid_chmod PASS path=/setuid_probe mode=4755
+drwx------ 2 reunix     32 Dec 26 18:09 /home/reunix
+drwx------ 2 root       48 Dec 26 18:09 /root
 -rwsr-xr-x 1 root    13056 Oct  3  2007 /bin/passwd
 -rw------- 1 root      360 Dec 31  1969 /etc/shadow
--rw------- 1 root       12 Dec 26 16:48 /root/secret.txt
--rwsr-xr-x 1 root     9584 Dec 26 16:48 /setuid_probe
--rw------- 1 root       10 Dec 26 16:48 /tmp/root_only.txt
+-rw------- 1 root       12 Dec 26 18:09 /root/secret.txt
+-rwsr-xr-x 1 root     9920 Dec 26 18:09 /setuid_probe
+-rw------- 1 root       10 Dec 26 18:09 /tmp/root_only.txt
 STAT path=/etc/shadow mode=600 uid=0 gid=0 size=360 nlink=1
 STAT path=/root mode=700 uid=0 gid=0 size=48 nlink=2
 STAT path=/home/reunix mode=700 uid=1000 gid=0 size=32 nlink=2
 STAT path=/tmp/root_only.txt mode=600 uid=0 gid=0 size=10 nlink=1
-STAT path=/setuid_probe mode=4755 uid=0 gid=0 size=9584 nlink=1
+STAT path=/setuid_probe mode=4755 uid=0 gid=0 size=9920 nlink=1
 STAT path=/bin/passwd mode=4755 uid=0 gid=3 size=13056 nlink=1
 uid=1000(reunix) gid=1000(reunix)
 USER_RC own_write 0
@@ -136,68 +137,69 @@ USER_RC chmod_root_file 1
 USER_RC chown_root_file 1
 UID uid=1000 gid=1000 shadow_read=1
 USER_RC setuid_probe 0
--rw------- 1 reunix     10 Dec 26 16:48 /home/reunix/user.txt
+-rw------- 1 reunix     10 Dec 26 18:09 /home/reunix/user.txt
 SU_RC=0
 ===DEMO_STEP step7_soak===
-SOAK_UDE_PID=142
-SOAK_SHELL_PID=144
+SOAK_UDE_PID=141
+SOAK_SHELL_PID=143
 REUNIX_FB_OK 1280x720x32 phys=0xFD000000
  PID PPID USER       STAT PRI NICE CPU COMMAND
-   0    0 root       S      0   20  20 swapper
+   0    0 root       S      0   20  17 swapper
    1    0 root       S     30   20   0 init
    2    1 root       S     30   20   0 sh
- 142    2 root       S     26   20  54 ude
- 144    2 root       S     30   20   0 sh
- 149    2 root       R     50   20   0 ps
- 148  144 root       R     52   20  35 sleep
+ 141    2 root       R     20   20  25 sh
+ 143    2 root       S     30   20   0 sh
+ 148    2 root       R     50   20   1 ps
+ 147  143 root       R     52   20  44 sleep
+REUNIX_FB_OK 1280x720x32 phys=0xFD000000
 SOAK_COMPILE iter=1 rc=0
 SOAK_COMPILE iter=1 rc=0
 SOAK_SAMPLE_BEGIN n=1
-Sat Dec 26 16:50:01 EST 2026
+Sat Dec 26 18:10:25 EST 2026
 procs    r: 2   total: 7
 memory   detected: 130556 KiB   reserved: 656 KiB   usable: 129900 KiB
 memory   free: 125708 KiB   allocated: 4192 KiB
-cpu      user: 178   sys: 5027   idle: 744 (ticks)
+cpu      user: 166   sys: 4801   idle: 503 (ticks)
 swap     total: 32000   free: 31992 (blocks)
 uptime   0 seconds
 SOAK_PROCS
  PID PPID USER       STAT PRI NICE CPU COMMAND
-   0    0 root       S      0   20   0 swapper
+   0    0 root       S      0   20   1 swapper
    1    0 root       S     30   20   0 init
    2    1 root       S     30   20   0 sh
- 142    2 root       S     26   20  11 ude
- 144    2 root       S     30   20   0 sh
- 194    2 root       R     50   20   1 ps
- 189  144 root       R     55   20  80 sleep
+ 141    2 root       S     26   20  11 ude
+ 143    2 root       S     30   20   0 sh
+ 193    2 root       R     50   20   0 ps
+ 188  143 root       R     55   20  80 sleep
 SOAK_SAMPLE_END n=1
 SOAK_COMPILE iter=2 rc=0
 SOAK_COMPILE iter=2 rc=0
 SOAK_SAMPLE_BEGIN n=2
-Sat Dec 26 16:51:04 EST 2026
+Sat Dec 26 18:11:27 EST 2026
 procs    r: 2   total: 7
 memory   detected: 130556 KiB   reserved: 656 KiB   usable: 129900 KiB
 memory   free: 125708 KiB   allocated: 4192 KiB
-cpu      user: 376   sys: 8647   idle: 745 (ticks)
+cpu      user: 294   sys: 8411   idle: 503 (ticks)
 swap     total: 32000   free: 31992 (blocks)
-uptime   63 seconds
+uptime   62 seconds
 SOAK_PROCS
  PID PPID USER       STAT PRI NICE CPU COMMAND
    0    0 root       S      0   20   0 swapper
    1    0 root       S     30   20   0 init
    2    1 root       S     30   20   0 sh
- 142    2 root       S     26   20  10 ude
- 144    2 root       S     30   20   0 sh
- 242    2 root       R     50   20   2 ps
- 237  144 root       R     55   20  85 sleep
+ 141    2 root       S     26   20  10 ude
+ 143    2 root       S     30   20   0 sh
+ 239    2 root       R     50   20   2 ps
+ 234  143 root       R     56   20  99 sleep
 SOAK_SAMPLE_END n=2
 SOAK_COMPILE iter=3 rc=0
 SOAK_COMPILE iter=3 rc=0
 SOAK_SAMPLE_BEGIN n=3
-Sat Dec 26 16:52:07 EST 2026
+Sat Dec 26 18:12:31 EST 2026
 procs    r: 2   total: 7
 memory   detected: 130556 KiB   reserved: 656 KiB   usable: 129900 KiB
 memory   free: 125708 KiB   allocated: 4192 KiB
-cpu      user: 538   sys: 12233   idle: 745 (ticks)
+cpu      user: 435   sys: 12090   idle: 503 (ticks)
 swap     total: 32000   free: 31992 (blocks)
 uptime   126 seconds
 SOAK_PROCS
@@ -205,167 +207,167 @@ SOAK_PROCS
    0    0 root       S      0   20   0 swapper
    1    0 root       S     30   20   0 init
    2    1 root       S     30   20   0 sh
- 142    2 root       S     26   20  10 ude
- 144    2 root       S     30   20   0 sh
- 288    2 root       R     50   20   0 ps
- 283  144 root       R     56   20 101 sleep
+ 141    2 root       S     26   20  11 ude
+ 143    2 root       S     30   20   0 sh
+ 287    2 root       R     50   20   1 ps
+ 282  143 root       R     54   20  79 sleep
 SOAK_SAMPLE_END n=3
 SOAK_COMPILE iter=4 rc=0
 SOAK_COMPILE iter=4 rc=0
 SOAK_SAMPLE_BEGIN n=4
-Sat Dec 26 16:53:10 EST 2026
+Sat Dec 26 18:13:33 EST 2026
 procs    r: 2   total: 7
 memory   detected: 130556 KiB   reserved: 656 KiB   usable: 129900 KiB
 memory   free: 125708 KiB   allocated: 4192 KiB
-cpu      user: 682   sys: 15861   idle: 745 (ticks)
+cpu      user: 555   sys: 15698   idle: 503 (ticks)
 swap     total: 32000   free: 31992 (blocks)
-uptime   189 seconds
+uptime   188 seconds
 SOAK_PROCS
  PID PPID USER       STAT PRI NICE CPU COMMAND
    0    0 root       S      0   20   0 swapper
    1    0 root       S     30   20   0 init
    2    1 root       S     30   20   0 sh
- 142    2 root       S     26   20  15 ude
- 144    2 root       S     30   20   0 sh
- 336    2 root       R     50   20   1 ps
- 331  144 root       R     54   20  69 sleep
+ 141    2 root       S     26   20  10 ude
+ 143    2 root       S     30   20   0 sh
+ 333    2 root       R     50   20   1 ps
+ 328  143 root       R     56   20  99 sleep
 SOAK_SAMPLE_END n=4
 SOAK_COMPILE iter=5 rc=0
 SOAK_COMPILE iter=5 rc=0
 SOAK_SAMPLE_BEGIN n=5
-Sat Dec 26 16:54:12 EST 2026
-procs    r: 2   total: 7
+Sat Dec 26 18:14:37 EST 2026
+procs    r: 3   total: 7
 memory   detected: 130556 KiB   reserved: 656 KiB   usable: 129900 KiB
 memory   free: 125708 KiB   allocated: 4192 KiB
-cpu      user: 807   sys: 19463   idle: 745 (ticks)
+cpu      user: 692   sys: 19390   idle: 503 (ticks)
 swap     total: 32000   free: 31992 (blocks)
-uptime   251 seconds
+uptime   252 seconds
 SOAK_PROCS
  PID PPID USER       STAT PRI NICE CPU COMMAND
    0    0 root       S      0   20   0 swapper
    1    0 root       S     30   20   0 init
    2    1 root       S     30   20   0 sh
- 142    2 root       S     26   20  10 ude
- 144    2 root       S     30   20   0 sh
- 382    2 root       R     50   20   1 ps
- 377  144 root       R     56   20  99 sleep
+ 141    2 root       R     50   20  10 ude
+ 143    2 root       S     30   20   0 sh
+ 381    2 root       R     50   20   1 ps
+ 376  143 root       R     54   20  79 sleep
 SOAK_SAMPLE_END n=5
 SOAK_COMPILE iter=6 rc=0
 SOAK_COMPILE iter=6 rc=0
 SOAK_SAMPLE_BEGIN n=6
-Sat Dec 26 16:55:15 EST 2026
-procs    r: 2   total: 7
+Sat Dec 26 18:15:40 EST 2026
+procs    r: 3   total: 7
 memory   detected: 130556 KiB   reserved: 656 KiB   usable: 129900 KiB
 memory   free: 125708 KiB   allocated: 4192 KiB
-cpu      user: 925   sys: 23119   idle: 745 (ticks)
+cpu      user: 789   sys: 23114   idle: 503 (ticks)
 swap     total: 32000   free: 31992 (blocks)
-uptime   314 seconds
+uptime   315 seconds
 SOAK_PROCS
  PID PPID USER       STAT PRI NICE CPU COMMAND
    0    0 root       S      0   20   0 swapper
    1    0 root       S     30   20   0 init
    2    1 root       S     30   20   0 sh
- 142    2 root       S     26   20  10 ude
- 144    2 root       S     30   20   0 sh
- 430    2 root       R     50   20   1 ps
- 425  144 root       R     54   20  70 sleep
+ 141    2 root       S     26   20  10 ude
+ 143    2 root       S     30   20   0 sh
+ 429    2 root       R     50   20   1 ps
+ 424  143 root       R     55   20  82 sleep
 SOAK_SAMPLE_END n=6
 SOAK_COMPILE iter=7 rc=0
 SOAK_COMPILE iter=7 rc=0
 SOAK_SAMPLE_BEGIN n=7
-Sat Dec 26 16:56:17 EST 2026
+Sat Dec 26 18:16:43 EST 2026
 procs    r: 2   total: 7
 memory   detected: 130556 KiB   reserved: 656 KiB   usable: 129900 KiB
 memory   free: 125708 KiB   allocated: 4192 KiB
-cpu      user: 1054   sys: 26725   idle: 745 (ticks)
+cpu      user: 889   sys: 26763   idle: 503 (ticks)
 swap     total: 32000   free: 31992 (blocks)
-uptime   376 seconds
+uptime   378 seconds
 SOAK_PROCS
  PID PPID USER       STAT PRI NICE CPU COMMAND
-   0    0 root       S      0   20   0 swapper
+   0    0 root       S      0   20   1 swapper
    1    0 root       S     30   20   0 init
    2    1 root       S     30   20   0 sh
- 142    2 root       S     26   20  10 ude
- 144    2 root       S     30   20   0 sh
- 476    2 root       R     50   20   1 ps
- 471  144 root       R     56   20  97 sleep
+ 141    2 root       S     26   20  10 ude
+ 143    2 root       S     30   20   0 sh
+ 475    2 root       R     50   20   1 ps
+ 470  143 root       R     56   20  99 sleep
 SOAK_SAMPLE_END n=7
 SOAK_COMPILE iter=8 rc=0
 SOAK_COMPILE iter=8 rc=0
 SOAK_SAMPLE_BEGIN n=8
-Sat Dec 26 16:57:21 EST 2026
+Sat Dec 26 18:17:47 EST 2026
 procs    r: 2   total: 7
 memory   detected: 130556 KiB   reserved: 656 KiB   usable: 129900 KiB
 memory   free: 125708 KiB   allocated: 4192 KiB
-cpu      user: 1162   sys: 30441   idle: 745 (ticks)
+cpu      user: 992   sys: 30493   idle: 503 (ticks)
 swap     total: 32000   free: 31992 (blocks)
-uptime   440 seconds
+uptime   442 seconds
 SOAK_PROCS
  PID PPID USER       STAT PRI NICE CPU COMMAND
    0    0 root       S      0   20   0 swapper
    1    0 root       S     30   20   0 init
    2    1 root       S     30   20   0 sh
- 142    2 root       S     26   20  11 ude
- 144    2 root       S     30   20   0 sh
- 524    2 root       R     50   20   1 ps
- 519  144 root       R     55   20  80 sleep
+ 141    2 root       S     26   20  10 ude
+ 143    2 root       S     30   20   0 sh
+ 523    2 root       R     50   20   1 ps
+ 518  143 root       R     54   20  78 sleep
 SOAK_SAMPLE_END n=8
 SOAK_COMPILE iter=9 rc=0
 SOAK_COMPILE iter=9 rc=0
 SOAK_SAMPLE_BEGIN n=9
-Sat Dec 26 16:58:24 EST 2026
+Sat Dec 26 18:18:50 EST 2026
 procs    r: 2   total: 7
 memory   detected: 130556 KiB   reserved: 656 KiB   usable: 129900 KiB
 memory   free: 125708 KiB   allocated: 4192 KiB
-cpu      user: 1309   sys: 34112   idle: 746 (ticks)
+cpu      user: 1114   sys: 34169   idle: 503 (ticks)
 swap     total: 32000   free: 31992 (blocks)
-uptime   503 seconds
+uptime   505 seconds
 SOAK_PROCS
  PID PPID USER       STAT PRI NICE CPU COMMAND
    0    0 root       S      0   20   0 swapper
    1    0 root       S     30   20   0 init
    2    1 root       S     30   20   0 sh
- 142    2 root       S     26   20  10 ude
- 144    2 root       S     30   20   0 sh
- 572    2 root       R     50   20   1 ps
- 567  144 root       R     55   20  82 sleep
+ 141    2 root       S     26   20   9 ude
+ 143    2 root       S     30   20   0 sh
+ 569    2 root       R     50   20   1 ps
+ 564  143 root       R     56   20  99 sleep
 SOAK_SAMPLE_END n=9
 SOAK_COMPILE iter=10 rc=0
 SOAK_COMPILE iter=10 rc=0
 SOAK_SAMPLE_BEGIN n=10
-Sat Dec 26 16:59:27 EST 2026
-procs    r: 2   total: 7
+Sat Dec 26 18:19:54 EST 2026
+procs    r: 3   total: 7
 memory   detected: 130556 KiB   reserved: 656 KiB   usable: 129900 KiB
 memory   free: 125708 KiB   allocated: 4192 KiB
-cpu      user: 1420   sys: 37759   idle: 746 (ticks)
+cpu      user: 1219   sys: 37883   idle: 503 (ticks)
 swap     total: 32000   free: 31992 (blocks)
-uptime   566 seconds
+uptime   569 seconds
 SOAK_PROCS
  PID PPID USER       STAT PRI NICE CPU COMMAND
    0    0 root       S      0   20   0 swapper
    1    0 root       S     30   20   0 init
    2    1 root       S     30   20   0 sh
- 142    2 root       S     26   20  10 ude
- 144    2 root       S     30   20   0 sh
- 618    2 root       R     50   20   2 ps
- 613  144 root       R     56   20  97 sleep
+ 141    2 root       R     50   20   8 ude
+ 143    2 root       S     30   20   0 sh
+ 617    2 root       R     50   20   1 ps
+ 612  143 root       R     54   20  78 sleep
 SOAK_SAMPLE_END n=10
-/demo_suite.sh: 142 Terminated
-/demo_suite.sh: 144 Terminated
+/demo_suite.sh: 141 Terminated
+/demo_suite.sh: 143 Terminated
 ===SOAK_FINAL===
 REUNIX_FB_OK 1280x720x32 phys=0xFD000000
 procs    r: 2   total: 5
 memory   detected: 130556 KiB   reserved: 656 KiB   usable: 129900 KiB
 memory   free: 129768 KiB   allocated: 132 KiB
-cpu      user: 1420   sys: 37776   idle: 746 (ticks)
+cpu      user: 1222   sys: 37896   idle: 503 (ticks)
 swap     total: 32000   free: 31992 (blocks)
-uptime   566 seconds
+uptime   569 seconds
 REUNIX_FB_OK 1280x720x32 phys=0xFD000000
  PID PPID USER       STAT PRI NICE CPU COMMAND
    0    0 root       S      0   20   0 swapper
    1    0 root       S     30   20   0 init
    2    1 root       S     30   20   0 sh
- 624    2 root       R     50   20   1 ps
- 613    1 root       R     56   20  98 sleep
+ 623    2 root       R     50   20   1 ps
+ 612    1 root       R     54   20  78 sleep
 DEMO_RESULT soak.completed PASS duration_s=600 samples=10
 ===DEMO_END===
