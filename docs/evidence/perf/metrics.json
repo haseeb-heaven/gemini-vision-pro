@@ -1,0 +1,391 @@
+{
+  "image": "/Users/haseeb-mir/.capy/worktrees/jam_01MAS6BK56M99QHT5V7NFS1KD9/reunix/build-x86/reunix-v10-0.2.0-x86.img",
+  "image_sha256": "41bdcc8e606354476fed79c784ad8f67bc5bc5a0df78ee310de723106b082b2d",
+  "qemu_version": "QEMU emulator version 11.2.0",
+  "host_os": "macOS arm64",
+  "boot_runs": [
+    {
+      "qemu": "qemu-system-i386 -M pc -m 32M -rtc base=utc -drive file=/Users/haseeb-mir/.capy/work/reun63/baseline-work/boot1/test.img,format=raw,media=disk -vga std -display none -serial stdio -monitor none -nic none -qmp unix:/Users/haseeb-mir/.capy/work/reun63/baseline-work/boot1/qmp.sock,server,nowait",
+      "mem": "32M",
+      "markers": {
+        "Thompson-Ritchie Kernel -- ReUnix": 0.17077229099231772,
+        "REUNIX_RTC_OK": 0.17374349999590777,
+        "REUNIX_ROOTFS_OK": 0.17741120800201315,
+        "REUNIX_INIT_OK": 0.1793877909949515,
+        "PERF_PROFILE_START": 0.35803616599878296,
+        "PERF_PROFILE_READY": 0.8427566250029486,
+        "PERF_UDE_SPAWNED": 0.9007660829956876,
+        "REUNIX_UDE_READY": 2.418134374995134
+      },
+      "boot_to_initial_ready_ms": 2418.1,
+      "ude_start_ms": 1517.4,
+      "profile_setup_ms": 484.7,
+      "login_submit_to_session_ms": 198.9,
+      "login_keys_to_session_ms": 414.5,
+      "idle_start": {
+        "runnable_procs": 1,
+        "total_procs": 7,
+        "free_kib": 27504,
+        "allocated_kib": 4180,
+        "user_ticks": 42,
+        "sys_ticks": 138,
+        "idle_ticks": 56,
+        "uptime_s": 0
+      },
+      "idle_end": {
+        "runnable_procs": 2,
+        "total_procs": 7,
+        "free_kib": 27504,
+        "allocated_kib": 4180,
+        "user_ticks": 68,
+        "sys_ticks": 145,
+        "idle_ticks": 512,
+        "uptime_s": 9
+      },
+      "idle_window_s": 9,
+      "idle_cpu": {
+        "user_ticks": 26,
+        "sys_ticks": 7,
+        "idle_ticks": 456,
+        "total_ticks": 489,
+        "idle_pct": 93.25,
+        "busy_pct": 6.75
+      }
+    },
+    {
+      "qemu": "qemu-system-i386 -M pc -m 32M -rtc base=utc -drive file=/Users/haseeb-mir/.capy/work/reun63/baseline-work/boot2/test.img,format=raw,media=disk -vga std -display none -serial stdio -monitor none -nic none -qmp unix:/Users/haseeb-mir/.capy/work/reun63/baseline-work/boot2/qmp.sock,server,nowait",
+      "mem": "32M",
+      "markers": {
+        "Thompson-Ritchie Kernel -- ReUnix": 0.15252374998817686,
+        "REUNIX_RTC_OK": 0.15544641599990427,
+        "REUNIX_ROOTFS_OK": 0.15904254099586979,
+        "REUNIX_INIT_OK": 0.1610202909942018,
+        "PERF_PROFILE_START": 0.2881124579871539,
+        "PERF_PROFILE_READY": 0.6980717909900704,
+        "PERF_UDE_SPAWNED": 0.7558867909974651,
+        "REUNIX_UDE_READY": 1.9252395829971647
+      },
+      "boot_to_initial_ready_ms": 1925.2,
+      "ude_start_ms": 1169.4,
+      "profile_setup_ms": 410.0,
+      "login_submit_to_session_ms": 125.5,
+      "login_keys_to_session_ms": 322.8,
+      "idle_start": {
+        "runnable_procs": 1,
+        "total_procs": 7,
+        "free_kib": 27504,
+        "allocated_kib": 4180,
+        "user_ticks": 32,
+        "sys_ticks": 101,
+        "idle_ticks": 71,
+        "uptime_s": 0
+      },
+      "idle_end": {
+        "runnable_procs": 1,
+        "total_procs": 7,
+        "free_kib": 27504,
+        "allocated_kib": 4180,
+        "user_ticks": 61,
+        "sys_ticks": 132,
+        "idle_ticks": 523,
+        "uptime_s": 8
+      },
+      "idle_window_s": 8,
+      "idle_cpu": {
+        "user_ticks": 29,
+        "sys_ticks": 31,
+        "idle_ticks": 452,
+        "total_ticks": 512,
+        "idle_pct": 88.28,
+        "busy_pct": 11.72
+      }
+    },
+    {
+      "qemu": "qemu-system-i386 -M pc -m 32M -rtc base=utc -drive file=/Users/haseeb-mir/.capy/work/reun63/baseline-work/boot3/test.img,format=raw,media=disk -vga std -display none -serial stdio -monitor none -nic none -qmp unix:/Users/haseeb-mir/.capy/work/reun63/baseline-work/boot3/qmp.sock,server,nowait",
+      "mem": "32M",
+      "markers": {
+        "Thompson-Ritchie Kernel -- ReUnix": 1.3384696669963887,
+        "REUNIX_RTC_OK": 1.382640416995855,
+        "REUNIX_ROOTFS_OK": 1.4272124999988591,
+        "REUNIX_INIT_OK": 1.4325504580046982,
+        "PERF_PROFILE_START": 2.3360518330009654,
+        "PERF_PROFILE_READY": 4.05131395799981,
+        "PERF_UDE_SPAWNED": 4.170752083009575,
+        "REUNIX_UDE_READY": 8.485228582998388
+      },
+      "boot_to_initial_ready_ms": 8485.2,
+      "ude_start_ms": 4314.5,
+      "profile_setup_ms": 1715.3,
+      "login_submit_to_session_ms": 308.9,
+      "login_keys_to_session_ms": 536.6,
+      "idle_start": {
+        "runnable_procs": 1,
+        "total_procs": 7,
+        "free_kib": 27504,
+        "allocated_kib": 4180,
+        "user_ticks": 91,
+        "sys_ticks": 290,
+        "idle_ticks": 179,
+        "uptime_s": 0
+      },
+      "idle_end": {
+        "runnable_procs": 1,
+        "total_procs": 7,
+        "free_kib": 27504,
+        "allocated_kib": 4180,
+        "user_ticks": 145,
+        "sys_ticks": 306,
+        "idle_ticks": 606,
+        "uptime_s": 8
+      },
+      "idle_window_s": 8,
+      "idle_cpu": {
+        "user_ticks": 54,
+        "sys_ticks": 16,
+        "idle_ticks": 427,
+        "total_ticks": 497,
+        "idle_pct": 85.92,
+        "busy_pct": 14.08
+      }
+    }
+  ],
+  "mem": "32M",
+  "session_run": {
+    "qemu": "qemu-system-i386 -M pc -m 32M -rtc base=utc -drive file=/Users/haseeb-mir/.capy/work/reun63/baseline-work/session/test.img,format=raw,media=disk -vga std -display none -serial stdio -monitor none -nic none -qmp unix:/Users/haseeb-mir/.capy/work/reun63/baseline-work/session/qmp.sock,server,nowait",
+    "mem": "32M",
+    "markers": {
+      "Thompson-Ritchie Kernel -- ReUnix": 0.8442343329952564,
+      "REUNIX_RTC_OK": 0.8466597910010023,
+      "REUNIX_ROOTFS_OK": 0.9621666659950279,
+      "REUNIX_INIT_OK": 0.9679574579931796,
+      "PERF_PROFILE_START": 1.9435097079986008,
+      "PERF_PROFILE_READY": 2.901315583003452,
+      "PERF_UDE_SPAWNED": 2.993478624994168,
+      "REUNIX_UDE_READY": 11.3841672080016
+    },
+    "boot_to_initial_ready_ms": 11384.2,
+    "ude_start_ms": 8390.7,
+    "profile_setup_ms": 957.8,
+    "login_submit_to_session_ms": 219.8,
+    "login_keys_to_session_ms": 419.7,
+    "idle_start": {
+      "runnable_procs": 2,
+      "total_procs": 7,
+      "free_kib": 27504,
+      "allocated_kib": 4180,
+      "user_ticks": 44,
+      "sys_ticks": 505,
+      "idle_ticks": 147,
+      "uptime_s": 0
+    },
+    "idle_end": {
+      "runnable_procs": 1,
+      "total_procs": 7,
+      "free_kib": 27504,
+      "allocated_kib": 4180,
+      "user_ticks": 75,
+      "sys_ticks": 513,
+      "idle_ticks": 594,
+      "uptime_s": 8
+    },
+    "idle_window_s": 8,
+    "idle_cpu": {
+      "user_ticks": 31,
+      "sys_ticks": 8,
+      "idle_ticks": 447,
+      "total_ticks": 486,
+      "idle_pct": 91.98,
+      "busy_pct": 8.02
+    },
+    "session": {
+      "file_create_300_ms": 1092.9,
+      "file_list_300_ms": 151.2,
+      "file_list_300_lines": [
+        "300"
+      ],
+      "file_delete_300_ms": 2596.8,
+      "app_launch": {
+        "Terminal": {
+          "latency_ms": 61.2,
+          "action_ms": 0
+        },
+        "Files": {
+          "latency_ms": 79.1,
+          "action_ms": 0
+        },
+        "Editor": {
+          "latency_ms": 176.1,
+          "action_ms": 0
+        },
+        "Settings": {
+          "latency_ms": 24.0,
+          "action_ms": 0
+        },
+        "Snake": {
+          "latency_ms": 24.6,
+          "action_ms": 0
+        }
+      },
+      "window_toggle_ms": [
+        24.4,
+        24.0,
+        23.7,
+        145.4,
+        23.6
+      ],
+      "frame_change_ms": 201.3,
+      "soak": [
+        {
+          "runnable_procs": 1,
+          "total_procs": 8,
+          "free_kib": 27464,
+          "allocated_kib": 4220,
+          "user_ticks": 235,
+          "sys_ticks": 738,
+          "idle_ticks": 737,
+          "uptime_s": 17,
+          "elapsed_s": 0.2
+        },
+        {
+          "runnable_procs": 1,
+          "total_procs": 8,
+          "free_kib": 27464,
+          "allocated_kib": 4220,
+          "user_ticks": 867,
+          "sys_ticks": 789,
+          "idle_ticks": 1869,
+          "uptime_s": 47,
+          "elapsed_s": 30.8
+        },
+        {
+          "runnable_procs": 1,
+          "total_procs": 8,
+          "free_kib": 27464,
+          "allocated_kib": 4220,
+          "user_ticks": 1357,
+          "sys_ticks": 836,
+          "idle_ticks": 3170,
+          "uptime_s": 78,
+          "elapsed_s": 61.4
+        },
+        {
+          "runnable_procs": 1,
+          "total_procs": 8,
+          "free_kib": 27464,
+          "allocated_kib": 4220,
+          "user_ticks": 1865,
+          "sys_ticks": 878,
+          "idle_ticks": 4449,
+          "uptime_s": 108,
+          "elapsed_s": 92.1
+        },
+        {
+          "runnable_procs": 1,
+          "total_procs": 8,
+          "free_kib": 27464,
+          "allocated_kib": 4220,
+          "user_ticks": 2323,
+          "sys_ticks": 922,
+          "idle_ticks": 5778,
+          "uptime_s": 139,
+          "elapsed_s": 122.7
+        },
+        {
+          "runnable_procs": 1,
+          "total_procs": 8,
+          "free_kib": 27464,
+          "allocated_kib": 4220,
+          "user_ticks": 2809,
+          "sys_ticks": 960,
+          "idle_ticks": 7088,
+          "uptime_s": 169,
+          "elapsed_s": 153.4
+        },
+        {
+          "runnable_procs": 1,
+          "total_procs": 8,
+          "free_kib": 27464,
+          "allocated_kib": 4220,
+          "user_ticks": 3281,
+          "sys_ticks": 1002,
+          "idle_ticks": 8413,
+          "uptime_s": 200,
+          "elapsed_s": 184.0
+        },
+        {
+          "runnable_procs": 1,
+          "total_procs": 8,
+          "free_kib": 27464,
+          "allocated_kib": 4220,
+          "user_ticks": 3733,
+          "sys_ticks": 1037,
+          "idle_ticks": 9768,
+          "uptime_s": 231,
+          "elapsed_s": 214.8
+        },
+        {
+          "runnable_procs": 1,
+          "total_procs": 8,
+          "free_kib": 27464,
+          "allocated_kib": 4220,
+          "user_ticks": 4190,
+          "sys_ticks": 1070,
+          "idle_ticks": 11112,
+          "uptime_s": 261,
+          "elapsed_s": 245.4
+        },
+        {
+          "runnable_procs": 2,
+          "total_procs": 8,
+          "free_kib": 27464,
+          "allocated_kib": 4220,
+          "user_ticks": 4732,
+          "sys_ticks": 1112,
+          "idle_ticks": 12357,
+          "uptime_s": 292,
+          "elapsed_s": 276.1
+        },
+        {
+          "runnable_procs": 1,
+          "total_procs": 8,
+          "free_kib": 27464,
+          "allocated_kib": 4220,
+          "user_ticks": 5183,
+          "sys_ticks": 1146,
+          "idle_ticks": 13341,
+          "uptime_s": 316,
+          "elapsed_s": 300.6
+        }
+      ],
+      "soak_cycles": 196,
+      "soak_crashed": false,
+      "post_soak_toggle_ms": 23.5
+    }
+  },
+  "service_recovery": {
+    "qemu": "qemu-system-i386 -M pc -m 32M -rtc base=utc -drive file=/Users/haseeb-mir/.capy/work/reun63/svc-only2/test.img,format=raw,media=disk -vga std -display none -serial stdio -monitor none -nic none -qmp unix:/Users/haseeb-mir/.capy/work/reun63/svc-only2/qmp.sock,server,nowait",
+    "mem": "32M",
+    "supervisor_background": true,
+    "kill_to_restart_ms": 60.4,
+    "runner_initial_pid": 13,
+    "restart_marker": "# USVC_RESTART runner attempt=1 pid=19",
+    "runner_markers": [
+      {
+        "t": 2.224,
+        "text": "USVC_STARTED runner pid=13"
+      },
+      {
+        "t": 3.059,
+        "text": "# USVC_RESTART runner attempt=1 pid=19"
+      }
+    ],
+    "flaky_markers": [
+      "USVC_RESTART flaky attempt=1 pid=30",
+      "USVC_RESTART flaky attempt=2 pid=31",
+      "USVC_GAVE_UP flaky restarts=2 last_status=7"
+    ],
+    "flaky_status": [
+      "USVC_FAILED flaky status=7 restarts=2"
+    ]
+  }
+}

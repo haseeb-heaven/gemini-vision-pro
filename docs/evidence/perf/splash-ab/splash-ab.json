@@ -1,0 +1,64 @@
+{
+  "before": [
+    {
+      "run": 1,
+      "boot_to_ready_ms": 5612.1,
+      "ude_spawn_to_ready_ms": 1416.2,
+      "init_ok_ms": 785.0,
+      "profile_setup_ms": 2392.7
+    },
+    {
+      "run": 2,
+      "boot_to_ready_ms": 2057.8,
+      "ude_spawn_to_ready_ms": 1198.8,
+      "init_ok_ms": 174.3,
+      "profile_setup_ms": 483.3
+    },
+    {
+      "run": 3,
+      "boot_to_ready_ms": 2268.0,
+      "ude_spawn_to_ready_ms": 1164.1,
+      "init_ok_ms": 396.9,
+      "profile_setup_ms": 490.1
+    },
+    {
+      "run": 4,
+      "boot_to_ready_ms": 2094.2,
+      "ude_spawn_to_ready_ms": 1128.2,
+      "init_ok_ms": 223.1,
+      "profile_setup_ms": 502.5
+    }
+  ],
+  "after": [
+    {
+      "run": 1,
+      "boot_to_ready_ms": 2164.6,
+      "ude_spawn_to_ready_ms": 1282.8,
+      "init_ok_ms": 150.3,
+      "profile_setup_ms": 516.0
+    },
+    {
+      "run": 2,
+      "boot_to_ready_ms": 1838.2,
+      "ude_spawn_to_ready_ms": 1101.5,
+      "init_ok_ms": 133.0,
+      "profile_setup_ms": 412.6
+    },
+    {
+      "run": 3,
+      "boot_to_ready_ms": 1889.7,
+      "ude_spawn_to_ready_ms": 1037.5,
+      "init_ok_ms": 131.1,
+      "profile_setup_ms": 481.5
+    },
+    {
+      "run": 4,
+      "boot_to_ready_ms": 1994.8,
+      "ude_spawn_to_ready_ms": 1154.9,
+      "init_ok_ms": 133.4,
+      "profile_setup_ms": 527.1
+    }
+  ],
+  "before_median_ude_spawn_to_ready_ms": 1181.4,
+  "after_median_ude_spawn_to_ready_ms": 1128.2
+}
