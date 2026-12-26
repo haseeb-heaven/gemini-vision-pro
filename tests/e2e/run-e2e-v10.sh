@@ -25,11 +25,11 @@ blocked() {
 
 command -v "$QEMU_BIN" >/dev/null 2>&1 || blocked "missing $QEMU_BIN"
 command -v "$CC_BIN" >/dev/null 2>&1 || blocked "missing C compiler $CC_BIN"
-[ -f "$IMAGE" ] || blocked "missing release image $IMAGE (set REUNIX_E2E_V10_IMAGE)"
+[[ -f "$IMAGE" ]] || blocked "missing release image $IMAGE (set REUNIX_E2E_V10_IMAGE)"
 ACTUAL_SHA="$(shasum -a 256 "$IMAGE" | awk '{print $1}')"
-[ "$ACTUAL_SHA" = "$EXPECTED_SHA" ] || blocked "image sha256 mismatch: $ACTUAL_SHA (expected $EXPECTED_SHA)"
+[[ "$ACTUAL_SHA" = "$EXPECTED_SHA" ]] || blocked "image sha256 mismatch: $ACTUAL_SHA (expected $EXPECTED_SHA)"
 
-if [ ! -x "$V7FS" ]; then
+if [[ ! -x "$V7FS" ]]; then
     if ! cmake -S "$REPO" -B "$REPO/build" >/dev/null 2>&1; then
         blocked "could not configure v7fs_tool"
     fi
@@ -37,7 +37,7 @@ if [ ! -x "$V7FS" ]; then
         blocked "could not build v7fs_tool"
     fi
 fi
-[ -x "$V7FS" ] || blocked "missing $V7FS"
+[[ -x "$V7FS" ]] || blocked "missing $V7FS"
 
 mkdir -p "$WORK" "$EVIDENCE"
 BIN="$WORK/e2e_v10"
@@ -74,7 +74,7 @@ REUNIX_E2E_QEMU="$(command -v "$QEMU_BIN")" "$BIN" "$TEST_IMG" "$WORK" "$EVIDENC
 RC=$?
 cp "$WORK/qemu.log" "$EVIDENCE/v10-qemu.log" 2>/dev/null || true
 rm -f "$TEST_IMG"
-if [ "$RC" -eq 0 ]; then
+if [[ "$RC" -eq 0 ]]; then
     echo "V10_RESULT=PASS"
 else
     echo "V10_RESULT=FAIL"

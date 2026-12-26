@@ -24,11 +24,11 @@ run_one() {
 }
 
 REPORT_ONLY=0
-if [ "${1:-}" = "--report-only" ]; then
+if [[ "${1:-}" = "--report-only" ]]; then
     REPORT_ONLY=1
 fi
 
-if [ "$REPORT_ONLY" -eq 0 ]; then
+if [[ "$REPORT_ONLY" -eq 0 ]]; then
     run_one v10 "$HERE/run-e2e-v10.sh"
     run_one svr4-desktop "$HERE/run-e2e-sysv-desktop.sh"
     run_one kde112 "$HERE/run-e2e-kde.sh"
@@ -38,7 +38,7 @@ overall=0
 fail_count=0
 blocked_count=0
 for os in v10 svr4-desktop kde112; do
-    if [ "$REPORT_ONLY" -eq 0 ]; then
+    if [[ "$REPORT_ONLY" -eq 0 ]]; then
         rc="$(cat "$EVIDENCE/.${os}.rc" 2>/dev/null || echo 1)"
         case "$rc" in
             0) status="PASS" ;;
@@ -47,7 +47,7 @@ for os in v10 svr4-desktop kde112; do
         esac
     else
         tsv="$EVIDENCE/${os}.checks.tsv"
-        if [ ! -f "$tsv" ]; then
+        if [[ ! -f "$tsv" ]]; then
             status="BLOCKED"
             blocked_count=$((blocked_count + 1))
         elif awk -F '\t' '$1 == "FAIL" {f=1} END {exit f ? 0 : 1}' "$tsv"; then
@@ -59,9 +59,9 @@ for os in v10 svr4-desktop kde112; do
     fi
     echo "$status" > "$EVIDENCE/.${os}.status"
 done
-if [ "$fail_count" -gt 0 ]; then
+if [[ "$fail_count" -gt 0 ]]; then
     overall=1
-elif [ "$blocked_count" -gt 0 ]; then
+elif [[ "$blocked_count" -gt 0 ]]; then
     overall=2
 fi
 
@@ -79,7 +79,7 @@ JSON="$EVIDENCE/report.json"
         tsv="$EVIDENCE/${os}.checks.tsv"
         total=0
         failed=0
-        if [ -f "$tsv" ]; then
+        if [[ -f "$tsv" ]]; then
             total="$(wc -l < "$tsv" | tr -d ' ')"
             failed="$(awk -F '\t' '$1 == "FAIL" {n++} END {print n + 0}' "$tsv")"
         fi
@@ -87,6 +87,7 @@ JSON="$EVIDENCE/report.json"
             v10) label="ReUnix Research Unix V10 + UDE" ;;
             svr4-desktop) label="ReUnix Desktop 1.0 Preview" ;;
             kde112) label="KDE 1.1.2" ;;
+            *) label="$os" ;;
         esac
         echo "| $label | $os | $status | $total | $failed |"
     done
@@ -98,7 +99,7 @@ JSON="$EVIDENCE/report.json"
         echo
         echo "| Check | Result | Evidence |"
         echo "| --- | --- | --- |"
-        if [ -f "$tsv" ]; then
+        if [[ -f "$tsv" ]]; then
             awk -F '\t' '{
                 detail = $3;
                 gsub(/\|/, "\\|", detail);
@@ -109,7 +110,7 @@ JSON="$EVIDENCE/report.json"
         fi
         echo
         log="$EVIDENCE/${os}-e2e.log"
-        if [ -f "$log" ]; then
+        if [[ -f "$log" ]]; then
             echo "Log: \`docs/evidence/e2e/${os}-e2e.log\`"
             echo
         fi
@@ -129,13 +130,13 @@ JSON="$EVIDENCE/report.json"
     for os in v10 svr4-desktop kde112; do
         status="$(cat "$EVIDENCE/.${os}.status" 2>/dev/null || echo FAIL)"
         tsv="$EVIDENCE/${os}.checks.tsv"
-        if [ "$first" -eq 0 ]; then echo ","; fi
+        if [[ "$first" -eq 0 ]]; then echo ","; fi
         first=0
         echo "    {"
         echo "      \"os\": \"$os\","
         echo "      \"status\": \"$status\","
         echo "      \"checks\": ["
-        if [ -f "$tsv" ]; then
+        if [[ -f "$tsv" ]]; then
             awk -F '\t' '{
                 d = $3;
                 gsub(/\\/, "\\\\", d);
@@ -149,9 +150,9 @@ JSON="$EVIDENCE/report.json"
     done
     echo
     echo "  ],"
-    if [ "$overall" -eq 0 ]; then
+    if [[ "$overall" -eq 0 ]]; then
         overall_word="PASS"
-    elif [ "$overall" -eq 2 ]; then
+    elif [[ "$overall" -eq 2 ]]; then
         overall_word="BLOCKED"
     else
         overall_word="FAIL"

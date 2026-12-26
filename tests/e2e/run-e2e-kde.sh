@@ -30,10 +30,10 @@ blocked() {
     exit 2
 }
 
-[ -x "$LEMU_QEMU" ] || blocked "missing LEMU QEMU at $LEMU_QEMU (set REUNIX_E2E_LEMU_QEMU)"
-[ -f "$IMAGE" ] || blocked "missing release image $IMAGE (set REUNIX_E2E_KDE112_IMAGE)"
+[[ -x "$LEMU_QEMU" ]] || blocked "missing LEMU QEMU at $LEMU_QEMU (set REUNIX_E2E_LEMU_QEMU)"
+[[ -f "$IMAGE" ]] || blocked "missing release image $IMAGE (set REUNIX_E2E_KDE112_IMAGE)"
 ACTUAL_SHA="$(shasum -a 256 "$IMAGE" | awk '{print $1}')"
-[ "$ACTUAL_SHA" = "$EXPECTED_SHA" ] || blocked "image sha256 mismatch: $ACTUAL_SHA (expected $EXPECTED_SHA)"
+[[ "$ACTUAL_SHA" = "$EXPECTED_SHA" ]] || blocked "image sha256 mismatch: $ACTUAL_SHA (expected $EXPECTED_SHA)"
 if nc -z 127.0.0.1 "$TELNET_PORT" >/dev/null 2>&1; then
     blocked "telnet port $TELNET_PORT already in use (not touching another VM)"
 fi
@@ -54,7 +54,7 @@ REUNIX_E2E_LEMU_QEMU="$LEMU_QEMU" "$BIN" "$OVERLAY" "$WORK" "$EVIDENCE" "$TELNET
 RC=$?
 cp "$WORK/qemu.log" "$EVIDENCE/kde112-qemu.log" 2>/dev/null || true
 rm -f "$OVERLAY"
-if [ "$RC" -eq 0 ]; then
+if [[ "$RC" -eq 0 ]]; then
     echo "KDE112_RESULT=PASS"
 else
     echo "KDE112_RESULT=FAIL"

@@ -20,14 +20,14 @@ static char *shot_path(e2e *ctx, const char *name, char *buf, size_t cap) {
 static double shot_mean(e2e *ctx, const char *name) {
     char path[E2E_PATH_CAP];
     e2e_ppm ppm;
-    size_t i, total;
+    size_t total;
     double sum = 0.0;
     snprintf(path, sizeof(path), "%s/v10-%s.ppm", ctx->workdir, name);
     if (!e2e_ppm_load(path, &ppm)) {
         return -1.0;
     }
     total = (size_t)ppm.width * (size_t)ppm.height * 3U;
-    for (i = 0; i < total; i += 16U) {
+    for (size_t i = 0; i < total; i += 16U) {
         sum += ppm.pixels[i];
     }
     e2e_ppm_free(&ppm);
@@ -35,7 +35,8 @@ static double shot_mean(e2e *ctx, const char *name) {
 }
 
 static double shot_diff(e2e *ctx, const char *a, const char *b, int threshold, int step) {
-    char pa[E2E_PATH_CAP], pb[E2E_PATH_CAP];
+    char pa[E2E_PATH_CAP];
+    char pb[E2E_PATH_CAP];
     return e2e_ppm_diff_files(shot_path(ctx, a, pa, sizeof(pa)),
                               shot_path(ctx, b, pb, sizeof(pb)), threshold, step);
 }
@@ -79,9 +80,8 @@ static void run_krunner_action(e2e *ctx, const char *text, int wait_ms) {
 }
 
 static int click_until_change(e2e *ctx, int x, int y, const char *post, double thresh) {
-    int attempt;
     char pre[64];
-    for (attempt = 0; attempt < 3; attempt++) {
+    for (int attempt = 0; attempt < 3; attempt++) {
         snprintf(pre, sizeof(pre), "retry-pre-%d", attempt);
         shot(ctx, pre);
         e2e_click(ctx, x, y);
@@ -95,9 +95,8 @@ static int click_until_change(e2e *ctx, int x, int y, const char *post, double t
 }
 
 static int menu_item_until_change(e2e *ctx, int item_y, const char *post, double thresh) {
-    int attempt;
     char pre[64];
-    for (attempt = 0; attempt < 3; attempt++) {
+    for (int attempt = 0; attempt < 3; attempt++) {
         snprintf(pre, sizeof(pre), "retry-menu-pre-%d", attempt);
         shot(ctx, pre);
         e2e_click(ctx, 30, 15);
@@ -133,7 +132,8 @@ static int is_setup_overlay(e2e *ctx) {
     /* Pixel (640,225): inside the setup card title bar, outside the sign-in card. */
     char path[E2E_PATH_CAP];
     e2e_ppm ppm;
-    size_t a, b;
+    size_t a;
+    size_t b;
     int diff;
     e2e_screendump(ctx, "v10-probe", NULL);
     snprintf(path, sizeof(path), "%s/v10-probe.ppm", ctx->workdir);
@@ -165,7 +165,7 @@ static void ude_login_after_logout(e2e *ctx) {
     e2e_sleep_ms(2200);
 }
 
-int main(int argc, char **argv) {
+int main(int argc, char **argv) { /* NOSONAR */
     e2e ctx;
     char serial_sock[E2E_PATH_CAP];
     char monitor_sock[E2E_PATH_CAP];
@@ -180,9 +180,11 @@ int main(int argc, char **argv) {
     static char monitor_arg[E2E_PATH_CAP + 64];
     int qargc = 0;
     char out[8192];
-    double d, nb;
-    int colors, w, h;
-    int i;
+    double d;
+    double nb;
+    int colors;
+    int w;
+    int h;
 
     if (argc < 4) {
         fprintf(stderr, "usage: %s <v10-image> <workdir> <evidence-dir>\n", argv[0]);
@@ -333,7 +335,8 @@ int main(int argc, char **argv) {
 
     /* ---- window manager: minimize + restore active window --------- */
     {
-        double min_diff, restore_diff;
+        double min_diff;
+        double restore_diff;
         e2e_click(&ctx, 354, 703);
         e2e_sleep_ms(500);
         shot(&ctx, "minimized");
@@ -440,9 +443,8 @@ int main(int argc, char **argv) {
     {
         int opened = 0;
         int changed = 0;
-        int attempt;
         char pre[64];
-        for (attempt = 0; attempt < 3 && !opened; attempt++) {
+        for (int attempt = 0; attempt < 3; attempt++) {
             snprintf(pre, sizeof(pre), "pre-settings-%d", attempt);
             shot(&ctx, pre);
             e2e_click(&ctx, 254, 703);
@@ -450,9 +452,13 @@ int main(int argc, char **argv) {
             shot(&ctx, "settings");
             if (shot_diff(&ctx, pre, "settings", 40, 4) >= 0.01) {
                 opened = 1;
+                break;
             }
         }
-        for (attempt = 0; attempt < 3 && opened && !changed; attempt++) {
+        for (int attempt = 0; attempt < 3; attempt++) {
+            if (!opened) {
+                break;
+            }
             snprintf(pre, sizeof(pre), "pre-theme-%d", attempt);
             shot(&ctx, pre);
             e2e_click(&ctx, 446, 181);
@@ -460,6 +466,7 @@ int main(int argc, char **argv) {
             shot(&ctx, "settings-light");
             if (shot_diff(&ctx, pre, "settings-light", 40, 4) >= 0.01) {
                 changed = 1;
+                break;
             }
         }
         e2e_check(&ctx, "settings-persist-change", opened && changed,
@@ -487,7 +494,7 @@ int main(int argc, char **argv) {
               "desktop stayed alive and a new terminal opened after the child shell was killed");
 
     {
-        for (i = 0; i < 14; i++) {
+        for (int i = 0; i < 14; i++) {
             e2e_move_to(&ctx, (i % 2 == 0) ? 300 : 980, (i % 3 == 0) ? 520 : 300);
             e2e_sleep_ms(500);
         }
@@ -504,7 +511,7 @@ int main(int argc, char **argv) {
     /* ---- logout to the console shell ------------------------------ */
     {
         int logged_out = 0;
-        for (i = 0; i < 3 && !logged_out; i++) {
+        for (int attempt = 0; attempt < 3; attempt++) {
             ctx.serial_len = 0;
             ctx.serial_buf[0] = '\0';
             run_krunner_action(&ctx, "log out", 1200);

@@ -18,7 +18,8 @@ static char *shot_path(e2e *ctx, const char *name, char *buf, size_t cap) {
 }
 
 static double shot_diff(e2e *ctx, const char *a, const char *b, int threshold, int step) {
-    char pa[E2E_PATH_CAP], pb[E2E_PATH_CAP];
+    char pa[E2E_PATH_CAP];
+    char pb[E2E_PATH_CAP];
     return e2e_ppm_diff_files(shot_path(ctx, a, pa, sizeof(pa)),
                               shot_path(ctx, b, pb, sizeof(pb)), threshold, step);
 }
@@ -53,9 +54,8 @@ static void open_applications_menu(e2e *ctx) {
 }
 
 static int open_menu_verified(e2e *ctx) {
-    int attempt;
     char pre[64];
-    for (attempt = 0; attempt < 3; attempt++) {
+    for (int attempt = 0; attempt < 3; attempt++) {
         snprintf(pre, sizeof(pre), "premenu-%d", attempt);
         shot(ctx, pre);
         open_applications_menu(ctx);
@@ -70,8 +70,7 @@ static int open_menu_verified(e2e *ctx) {
 }
 
 static int launch_menu_item(e2e *ctx, int item_y, const char *out_name) {
-    int attempt;
-    for (attempt = 0; attempt < 3; attempt++) {
+    for (int attempt = 0; attempt < 3; attempt++) {
         if (!open_menu_verified(ctx)) {
             continue;
         }
@@ -85,7 +84,7 @@ static int launch_menu_item(e2e *ctx, int item_y, const char *out_name) {
     return 0;
 }
 
-int main(int argc, char **argv) {
+int main(int argc, char **argv) { /* NOSONAR */
     e2e ctx;
     char monitor_sock[E2E_PATH_CAP];
     char log_path[E2E_PATH_CAP];
@@ -101,8 +100,9 @@ int main(int argc, char **argv) {
     int telnet_port;
     char out[8192];
     double nb;
-    int colors, w, h;
-    int i;
+    int colors;
+    int w;
+    int h;
 
     if (argc < 5) {
         fprintf(stderr, "usage: %s <svr4-image> <workdir> <evidence-dir> <telnet-port>\n",
@@ -174,7 +174,7 @@ int main(int argc, char **argv) {
     h = 0;
     nb = 0.0;
     colors = 0;
-    for (i = 0; i < 60; i++) {
+    for (int i = 0; i < 60; i++) {
         e2e_sleep_ms(2000);
         shot(&ctx, "boot");
         if (shot_stats(&ctx, "boot", &nb, &colors, &w, &h) && colors >= 12 && nb >= 0.05) {
@@ -188,8 +188,6 @@ int main(int argc, char **argv) {
         w = 1024;
         h = 768;
     }
-    ctx.screen_w = w;
-    ctx.screen_h = h;
     ctx.pointer_x = w / 2;
     ctx.pointer_y = h / 2;
 
@@ -227,8 +225,7 @@ int main(int argc, char **argv) {
     /* Type into the editor and Ctrl+S, then verify the file on disk. */
     {
         int saved = 0;
-        int attempt;
-        for (attempt = 0; attempt < 3 && !saved; attempt++) {
+        for (int attempt = 0; attempt < 3; attempt++) {
             e2e_click(&ctx, 600, 350);
             e2e_sleep_ms(400);
             e2e_type(&ctx, "e2e-svr4-editor-ok");
@@ -239,6 +236,7 @@ int main(int argc, char **argv) {
             e2e_telnet_shell(&ctx, "cat /work/reunix/notes.txt", out, sizeof(out), 15000);
             if (strstr(out, "e2e-svr4-editor-ok") != NULL) {
                 saved = 1;
+                break;
             }
         }
         e2e_check(&ctx, "editor-save-file", saved,

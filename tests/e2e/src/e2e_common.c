@@ -28,7 +28,12 @@ static long now_ms(void) {
     return (long)ts.tv_sec * 1000L + ts.tv_nsec / 1000000L;
 }
 
-void e2e_sleep_ms(int ms) { usleep((useconds_t)ms * 1000U); }
+void e2e_sleep_ms(int ms) {
+    struct timespec req;
+    req.tv_sec = ms / 1000;
+    req.tv_nsec = (long)(ms % 1000) * 1000000L;
+    nanosleep(&req, NULL);
+}
 
 int e2e_file_exists(const char *path) {
     struct stat st;
@@ -58,14 +63,14 @@ int e2e_init(e2e *ctx, const char *os_name, const char *workdir, const char *evi
     char checks_path[E2E_PATH_CAP];
 
     memset(ctx, 0, sizeof(*ctx));
-    ctx->os_name = os_name;
     ctx->serial_fd = -1;
     ctx->monitor_fd = -1;
     ctx->telnet_fd = -1;
     ctx->qemu_pid = -1;
+    (void)os_name;
     snprintf(ctx->workdir, sizeof(ctx->workdir), "%s", workdir);
     snprintf(ctx->evidence, sizeof(ctx->evidence), "%s", evidence);
-    mkdir(ctx->evidence, 0755);
+    (void)mkdir(ctx->evidence, 0750);
     if (log_path != NULL) {
         ctx->log = fopen(log_path, "w");
     }
@@ -85,11 +90,11 @@ void e2e_log(e2e *ctx, const char *line) {
     }
 }
 
-void e2e_logf(e2e *ctx, const char *fmt, ...) {
+void e2e_logf(e2e *ctx, const char *fmt, ...) { /* NOSONAR */
     char buf[4096];
     va_list ap;
     va_start(ap, fmt);
-    vsnprintf(buf, sizeof(buf), fmt, ap);
+    vsnprintf(buf, sizeof(buf), fmt, ap); /* NOSONAR */
     va_end(ap);
     e2e_log(ctx, buf);
 }
@@ -151,7 +156,7 @@ static int connect_unix_once(const char *path, int timeout_ms) {
     return fd;
 }
 
-int e2e_unix_connect(e2e *ctx, const char *path, int timeout_ms) {
+int e2e_unix_connect(const e2e *ctx, const char *path, int timeout_ms) {
     (void)ctx;
     long end = now_ms() + timeout_ms;
     while (now_ms() < end) {
@@ -164,25 +169,36 @@ int e2e_unix_connect(e2e *ctx, const char *path, int timeout_ms) {
     return -1;
 }
 
-int e2e_tcp_connect(e2e *ctx, int port, int timeout_ms) {
-    (void)ctx;
+static int try_tcp_connect(int port) {
+    int fd = socket(AF_INET, SOCK_STREAM, 0);
+    struct sockaddr_in addr;
+    if (fd < 0) {
+        return -1;
+    }
+    memset(&addr, 0, sizeof(addr));
+    addr.sin_family = AF_INET;
+    addr.sin_port = htons((uint16_t)port);
+    addr.sin_addr.s_addr = htonl(0x7f000001U);
+    if (connect(fd, (struct sockaddr *)&addr, sizeof(addr)) != 0) {
+        close(fd);
+        return -1;
+    }
+    {
+        int flags = fcntl(fd, F_GETFL, 0);
+        if (flags >= 0) {
+            fcntl(fd, F_SETFL, flags | O_NONBLOCK);
+        }
+    }
+    return fd;
+}
+
+int e2e_tcp_connect(const e2e *ctx, int port, int timeout_ms) {
     long end = now_ms() + timeout_ms;
+    (void)ctx;
     while (now_ms() < end) {
-        int fd = socket(AF_INET, SOCK_STREAM, 0);
-        struct sockaddr_in addr;
+        int fd = try_tcp_connect(port);
         if (fd >= 0) {
-            memset(&addr, 0, sizeof(addr));
-            addr.sin_family = AF_INET;
-            addr.sin_port = htons((uint16_t)port);
-            addr.sin_addr.s_addr = htonl(0x7f000001U);
-            if (connect(fd, (struct sockaddr *)&addr, sizeof(addr)) == 0) {
-                int flags = fcntl(fd, F_GETFL, 0);
-                if (flags >= 0) {
-                    fcntl(fd, F_SETFL, flags | O_NONBLOCK);
-                }
-                return fd;
-            }
-            close(fd);
+            return fd;
         }
         e2e_sleep_ms(150);
     }
@@ -198,7 +214,7 @@ static int write_all(int fd, const char *buf, size_t len) {
                 continue;
             }
             if (errno == EAGAIN || errno == EWOULDBLOCK) {
-                usleep(10000);
+                e2e_sleep_ms(10);
                 continue;
             }
             return 0;
@@ -272,6 +288,7 @@ int e2e_monitor_cmd(e2e *ctx, const char *cmd) {
     }
     /* Consume stale output and send the command. */
     while (monitor_read_some(ctx, 10)) {
+        /* drain */
     }
     ctx->monitor_buf[0] = '\0';
     snprintf(line, sizeof(line), "%s\n", cmd);
@@ -337,12 +354,21 @@ int e2e_type(e2e *ctx, const char *text) {
 static int mouse_steps(e2e *ctx, int dx, int dy) {
     while (dx != 0 || dy != 0) {
         char cmd[128];
-        int sx = dx > 100 ? 100 : (dx < -100 ? -100 : dx);
-        int sy = dy > 100 ? 100 : (dy < -100 ? -100 : dy);
-        if (sx == 0 && sy != 0) {
-            sx = 0;
-        } else if (sy == 0 && sx != 0) {
-            sy = 0;
+        int sx;
+        int sy;
+        if (dx > 100) {
+            sx = 100;
+        } else if (dx < -100) {
+            sx = -100;
+        } else {
+            sx = dx;
+        }
+        if (dy > 100) {
+            sy = 100;
+        } else if (dy < -100) {
+            sy = -100;
+        } else {
+            sy = dy;
         }
         snprintf(cmd, sizeof(cmd), "mouse_move %d %d", sx, sy);
         if (!e2e_monitor_cmd(ctx, cmd)) {
@@ -356,10 +382,9 @@ static int mouse_steps(e2e *ctx, int dx, int dy) {
 }
 
 int e2e_move_to(e2e *ctx, int x, int y) {
-    int i;
     /* Re-home the relative PS/2 pointer at the top-left corner first so lost
      * packets during a busy redraw cannot accumulate drift across steps. */
-    for (i = 0; i < 18; i++) {
+    for (int i = 0; i < 18; i++) {
         if (!e2e_monitor_cmd(ctx, "mouse_move -127 -127")) {
             return 0;
         }
@@ -424,23 +449,24 @@ int e2e_write_png(const char *ppm_path, const char *png_path) {
     return WIFEXITED(status) && WEXITSTATUS(status) == 0 && e2e_file_exists(png_path);
 }
 
+static int screendump_ok(const char *ppm) {
+    struct stat st;
+    return e2e_file_exists(ppm) && stat(ppm, &st) == 0 && st.st_size > 1000;
+}
+
 int e2e_screendump(e2e *ctx, const char *name, const char *png_dir) {
     char ppm[E2E_PATH_CAP];
     char png[E2E_PATH_CAP];
     char cmd[E2E_PATH_CAP + 64];
-    int attempts;
     snprintf(ppm, sizeof(ppm), "%s/%s.ppm", ctx->workdir, name);
     unlink(ppm);
     snprintf(cmd, sizeof(cmd), "screendump %s", ppm);
-    for (attempts = 0; attempts < 5; attempts++) {
+    for (int attempts = 0; attempts < 5; attempts++) {
         if (e2e_monitor_cmd(ctx, cmd)) {
             e2e_sleep_ms(350);
-            if (e2e_file_exists(ppm)) {
-                struct stat st;
-                if (stat(ppm, &st) == 0 && st.st_size > 1000) {
-                    break;
-                }
-            }
+        }
+        if (screendump_ok(ppm)) {
+            break;
         }
         e2e_sleep_ms(300);
     }
@@ -497,7 +523,7 @@ static int serial_read_some(e2e *ctx, int timeout_ms) {
     return 1;
 }
 
-void e2e_serial_send(e2e *ctx, const char *text) {
+void e2e_serial_send(const e2e *ctx, const char *text) {
     if (ctx->serial_fd >= 0) {
         (void)write_all(ctx->serial_fd, text, strlen(text));
     }
@@ -517,8 +543,7 @@ static void buf_consume(char *buf, size_t *len, size_t n) {
  * "__E2E_RC__$?", so require a digit after the prefix). */
 static int find_rc_marker(const char *buf, size_t len, size_t from, size_t *marker_start,
                           size_t *consume_to) {
-    size_t i;
-    for (i = from; i + 11U <= len; i++) {
+    for (size_t i = from; i + 11U <= len; i++) {
         if (strncmp(buf + i, "__E2E_RC__", 10) == 0 && buf[i + 10] >= '0' && buf[i + 10] <= '9') {
             size_t j = i + 10;
             while (j < len && buf[j] != '\n') {
@@ -539,7 +564,7 @@ static int find_rc_marker(const char *buf, size_t len, size_t from, size_t *mark
 
 int e2e_serial_expect(e2e *ctx, const char *needle, int timeout_ms) {
     long end = now_ms() + timeout_ms;
-    char *hit;
+    const char *hit;
     while (now_ms() < end) {
         hit = strstr(ctx->serial_buf, needle);
         if (hit != NULL) {
@@ -600,12 +625,17 @@ int e2e_serial_shell(e2e *ctx, const char *cmd, char *out, size_t out_cap, int t
 /* Telnet console (System V guest)                                     */
 /* ------------------------------------------------------------------ */
 
+static void telnet_push(e2e *ctx, unsigned char c) {
+    if (ctx->telnet_len + 1U < sizeof(ctx->telnet_buf)) {
+        ctx->telnet_buf[ctx->telnet_len++] = (char)c;
+        ctx->telnet_buf[ctx->telnet_len] = '\0';
+    }
+}
+
 static int telnet_process(e2e *ctx, const char *data, size_t n) {
     static int iac_state = 0;
     static unsigned char iac_cmd = 0;
-    size_t i;
-    unsigned char reply[3];
-    for (i = 0; i < n; i++) {
+    for (size_t i = 0; i < n; i++) {
         unsigned char c = (unsigned char)data[i];
         if (iac_state == 0) {
             if (c == 255) {
@@ -615,17 +645,13 @@ static int telnet_process(e2e *ctx, const char *data, size_t n) {
                  * buffer remains a valid C string for prompt matching. */
                 continue;
             } else {
-                if (ctx->telnet_len + 1U < sizeof(ctx->telnet_buf)) {
-                    ctx->telnet_buf[ctx->telnet_len++] = (char)c;
-                    ctx->telnet_buf[ctx->telnet_len] = '\0';
-                }
+                telnet_push(ctx, c);
             }
-        } else if (iac_state == 1) {
+            continue;
+        }
+        if (iac_state == 1) {
             if (c == 255) {
-                if (ctx->telnet_len + 1U < sizeof(ctx->telnet_buf)) {
-                    ctx->telnet_buf[ctx->telnet_len++] = (char)255;
-                    ctx->telnet_buf[ctx->telnet_len] = '\0';
-                }
+                telnet_push(ctx, 255);
                 iac_state = 0;
             } else if (c == 251 || c == 252 || c == 253 || c == 254) {
                 iac_cmd = c;
@@ -633,16 +659,14 @@ static int telnet_process(e2e *ctx, const char *data, size_t n) {
             } else {
                 iac_state = 0;
             }
-        } else {
+            continue;
+        }
+        {
             /* IAC DO/WILL/DONT/WONT option */
-            if (iac_cmd == 253) { /* DO -> WONT */
+            if (iac_cmd == 253 || iac_cmd == 251) {
+                unsigned char reply[3];
                 reply[0] = 255;
-                reply[1] = 252;
-                reply[2] = c;
-                (void)write_all(ctx->telnet_fd, (const char *)reply, 3);
-            } else if (iac_cmd == 251) { /* WILL -> DONT */
-                reply[0] = 255;
-                reply[1] = 254;
+                reply[1] = (iac_cmd == 253) ? 252 : 254;
                 reply[2] = c;
                 (void)write_all(ctx->telnet_fd, (const char *)reply, 3);
             }
@@ -685,7 +709,7 @@ int e2e_telnet_open(e2e *ctx, int port, int timeout_ms) {
     return ctx->telnet_fd >= 0;
 }
 
-void e2e_telnet_send(e2e *ctx, const char *text) {
+void e2e_telnet_send(const e2e *ctx, const char *text) {
     if (ctx->telnet_fd >= 0) {
         (void)write_all(ctx->telnet_fd, text, strlen(text));
     }
@@ -693,7 +717,7 @@ void e2e_telnet_send(e2e *ctx, const char *text) {
 
 int e2e_telnet_expect(e2e *ctx, const char *needle, int timeout_ms) {
     long end = now_ms() + timeout_ms;
-    char *hit;
+    const char *hit;
     while (now_ms() < end) {
         hit = strstr(ctx->telnet_buf, needle);
         if (hit != NULL) {
@@ -747,9 +771,8 @@ int e2e_telnet_shell(e2e *ctx, const char *cmd, char *out, size_t out_cap, int t
 }
 
 int e2e_telnet_login(e2e *ctx) {
-    int attempt;
     int got_prompt = 0;
-    for (attempt = 0; attempt < 10 && !got_prompt; attempt++) {
+    for (int attempt = 0; attempt < 10; attempt++) {
         if (ctx->telnet_fd < 0) {
             e2e_telnet_open(ctx, ctx->telnet_port, 10000);
         }
@@ -812,7 +835,7 @@ int e2e_spawn_qemu(e2e *ctx, char *const argv[]) {
         return 0;
     }
     if (pid == 0) {
-        int fd = open(qlog, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+        int fd = open(qlog, O_WRONLY | O_CREAT | O_TRUNC, 0640);
         if (fd >= 0) {
             dup2(fd, 1);
             dup2(fd, 2);
@@ -825,32 +848,33 @@ int e2e_spawn_qemu(e2e *ctx, char *const argv[]) {
     return 1;
 }
 
+static int wait_for_qemu(e2e *ctx, int attempts) {
+    for (int i = 0; i < attempts; i++) {
+        int status = 0;
+        pid_t r = waitpid(ctx->qemu_pid, &status, WNOHANG);
+        if (r == ctx->qemu_pid || r < 0) {
+            return 1;
+        }
+        e2e_sleep_ms(100);
+    }
+    return 0;
+}
+
 void e2e_stop_qemu(e2e *ctx) {
-    int i;
     if (ctx->qemu_pid <= 0) {
         return;
     }
     if (ctx->monitor_fd >= 0) {
         (void)e2e_monitor_cmd(ctx, "quit");
     }
-    for (i = 0; i < 30; i++) {
-        int status = 0;
-        pid_t r = waitpid(ctx->qemu_pid, &status, WNOHANG);
-        if (r == ctx->qemu_pid || r < 0) {
-            ctx->qemu_pid = -1;
-            return;
-        }
-        e2e_sleep_ms(100);
+    if (wait_for_qemu(ctx, 30)) {
+        ctx->qemu_pid = -1;
+        return;
     }
     kill(ctx->qemu_pid, SIGTERM);
-    for (i = 0; i < 20; i++) {
-        int status = 0;
-        pid_t r = waitpid(ctx->qemu_pid, &status, WNOHANG);
-        if (r == ctx->qemu_pid || r < 0) {
-            ctx->qemu_pid = -1;
-            return;
-        }
-        e2e_sleep_ms(100);
+    if (wait_for_qemu(ctx, 20)) {
+        ctx->qemu_pid = -1;
+        return;
     }
     kill(ctx->qemu_pid, SIGKILL);
     waitpid(ctx->qemu_pid, NULL, 0);
@@ -865,7 +889,6 @@ int e2e_ppm_load(const char *path, e2e_ppm *ppm) {
     FILE *fh = fopen(path, "rb");
     int vals[3] = {0, 0, 0};
     int count = 0;
-    int c;
     long need;
     memset(ppm, 0, sizeof(*ppm));
     if (fh == NULL) {
@@ -875,8 +898,9 @@ int e2e_ppm_load(const char *path, e2e_ppm *ppm) {
         fclose(fh);
         return 0;
     }
-    for (count = 0; count < 3; count++) {
-        c = fgetc(fh);
+    while (count < 3) {
+        int c = fgetc(fh);
+        int v = 0;
         while (c != EOF && (c == ' ' || c == '\n' || c == '\r' || c == '\t')) {
             c = fgetc(fh);
         }
@@ -884,17 +908,14 @@ int e2e_ppm_load(const char *path, e2e_ppm *ppm) {
             while (c != EOF && c != '\n') {
                 c = fgetc(fh);
             }
-            count--;
             continue;
         }
-        {
-            int v = 0;
-            while (c >= '0' && c <= '9') {
-                v = v * 10 + (c - '0');
-                c = fgetc(fh);
-            }
-            vals[count] = v;
+        while (c >= '0' && c <= '9') {
+            v = v * 10 + (c - '0');
+            c = fgetc(fh);
         }
+        vals[count] = v;
+        count++;
     }
     ppm->width = vals[0];
     ppm->height = vals[1];
@@ -926,14 +947,14 @@ void e2e_ppm_free(e2e_ppm *ppm) {
 }
 
 void e2e_ppm_stats(const e2e_ppm *ppm, double *nonblack, int *colors) {
-    int x, y, step = 4;
+    const int step = 4;
     int n = 0;
     int nb = 0;
     unsigned char seen[4096];
     int color_count = 0;
     memset(seen, 0, sizeof(seen));
-    for (y = 0; y < ppm->height; y += step) {
-        for (x = 0; x < ppm->width; x += step) {
+    for (int y = 0; y < ppm->height; y += step) {
+        for (int x = 0; x < ppm->width; x += step) {
             size_t o = ((size_t)y * (size_t)ppm->width + (size_t)x) * 3U;
             unsigned char r = ppm->pixels[o];
             unsigned char g = ppm->pixels[o + 1];
@@ -954,7 +975,6 @@ void e2e_ppm_stats(const e2e_ppm *ppm, double *nonblack, int *colors) {
 }
 
 double e2e_ppm_diff(const e2e_ppm *a, const e2e_ppm *b, int threshold, int step) {
-    int x, y;
     int n = 0;
     int changed = 0;
     if (a->width != b->width || a->height != b->height) {
@@ -963,8 +983,8 @@ double e2e_ppm_diff(const e2e_ppm *a, const e2e_ppm *b, int threshold, int step)
     if (step < 1) {
         step = 1;
     }
-    for (y = 0; y < a->height; y += step) {
-        for (x = 0; x < a->width; x += step) {
+    for (int y = 0; y < a->height; y += step) {
+        for (int x = 0; x < a->width; x += step) {
             size_t o = ((size_t)y * (size_t)a->width + (size_t)x) * 3U;
             int d = abs((int)a->pixels[o] - (int)b->pixels[o]) +
                     abs((int)a->pixels[o + 1] - (int)b->pixels[o + 1]) +
@@ -979,7 +999,8 @@ double e2e_ppm_diff(const e2e_ppm *a, const e2e_ppm *b, int threshold, int step)
 }
 
 double e2e_ppm_diff_files(const char *a_path, const char *b_path, int threshold, int step) {
-    e2e_ppm a, b;
+    e2e_ppm a;
+    e2e_ppm b;
     double d;
     if (!e2e_ppm_load(a_path, &a)) {
         return -1.0;
@@ -992,29 +1013,4 @@ double e2e_ppm_diff_files(const char *a_path, const char *b_path, int threshold,
     e2e_ppm_free(&a);
     e2e_ppm_free(&b);
     return d;
-}
-
-int e2e_ppm_region_diff(const e2e_ppm *a, const e2e_ppm *b, int x0, int y0, int x1, int y1,
-                        int threshold, int step) {
-    int x, y;
-    int changed = 0;
-    if (a->width != b->width || a->height != b->height) {
-        return 1;
-    }
-    if (x0 < 0) x0 = 0;
-    if (y0 < 0) y0 = 0;
-    if (x1 > a->width) x1 = a->width;
-    if (y1 > a->height) y1 = a->height;
-    for (y = y0; y < y1; y += step) {
-        for (x = x0; x < x1; x += step) {
-            size_t o = ((size_t)y * (size_t)a->width + (size_t)x) * 3U;
-            int d = abs((int)a->pixels[o] - (int)b->pixels[o]) +
-                    abs((int)a->pixels[o + 1] - (int)b->pixels[o + 1]) +
-                    abs((int)a->pixels[o + 2] - (int)b->pixels[o + 2]);
-            if (d > threshold) {
-                changed++;
-            }
-        }
-    }
-    return changed;
 }

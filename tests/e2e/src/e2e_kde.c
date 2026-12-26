@@ -18,7 +18,8 @@ static char *shot_path(e2e *ctx, const char *name, char *buf, size_t cap) {
 }
 
 static double shot_diff(e2e *ctx, const char *a, const char *b, int threshold, int step) {
-    char pa[E2E_PATH_CAP], pb[E2E_PATH_CAP];
+    char pa[E2E_PATH_CAP];
+    char pb[E2E_PATH_CAP];
     return e2e_ppm_diff_files(shot_path(ctx, a, pa, sizeof(pa)),
                               shot_path(ctx, b, pb, sizeof(pb)), threshold, step);
 }
@@ -67,9 +68,11 @@ int main(int argc, char **argv) {
     int qargc = 0;
     int telnet_port;
     char out[8192];
-    double d, nb;
-    int colors, w, h;
-    int i;
+    double d;
+    double nb;
+    int colors;
+    int w;
+    int h;
 
     if (argc < 5) {
         fprintf(stderr, "usage: %s <kde112-image> <workdir> <evidence-dir> <telnet-port>\n",
@@ -140,7 +143,7 @@ int main(int argc, char **argv) {
     h = 0;
     nb = 0.0;
     colors = 0;
-    for (i = 0; i < 70; i++) {
+    for (int i = 0; i < 70; i++) {
         e2e_sleep_ms(2000);
         shot(&ctx, "boot");
         if (shot_stats(&ctx, "boot", &nb, &colors, &w, &h) && colors >= 12 && nb >= 0.05) {
