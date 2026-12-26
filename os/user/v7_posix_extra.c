@@ -1915,34 +1915,44 @@ static int v7_scan_literal(const char **ps, const char **pf)
     return 1;
 }
 
+static void v7_scan_count(const struct v7_scan_spec *sp, va_list *ap,
+                          const char *s, const char *str)
+{
+    int *out;
+
+    if (sp->suppress)
+        return;
+    out = va_arg(*ap, int *);
+    if (out != NULL)
+        *out = (int)(s - str);
+}
+
 int vsscanf(const char *str, const char *format, va_list ap)
 {
     const char *s = str;
     const char *f = format;
     int matched = 0;
+    int stop = 0;
 
     if (str == NULL || format == NULL)
         return 0;
-    while (*f != '\0') {
+    while (*f != '\0' && !stop) {
         struct v7_scan_spec sp;
         if (*f != '%' || f[1] == '%') {
             if (!v7_scan_literal(&s, &f))
-                break;
+                stop = 1;
             continue;
         }
         f++;
         v7_parse_scan_spec(&f, &sp);
         if (sp.conv == 'n') {
-            if (!sp.suppress) {
-                int *out = va_arg(ap, int *);
-                if (out != NULL)
-                    *out = (int)(s - str);
-            }
+            v7_scan_count(&sp, &ap, s, str);
             continue;
         }
         if (!v7_scan_one(&s, &f, &sp, (va_list *)&ap))
-            break;
-        matched++;
+            stop = 1;
+        else
+            matched++;
     }
     return matched;
 }
