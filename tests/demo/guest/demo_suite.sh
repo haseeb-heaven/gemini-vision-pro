@@ -92,8 +92,7 @@ echo "root data" > /tmp/root_only.txt
 chmod 600 /tmp/root_only.txt
 cp /tmp/v7_probe /setuid_probe
 chown root /setuid_probe
-chmod 755 /setuid_probe
-chmod u+s /setuid_probe
+/tmp/v7_probe setsuid /setuid_probe
 ls -ld /root /home/reunix
 ls -l /root/secret.txt /tmp/root_only.txt /etc/shadow /bin/passwd /setuid_probe
 /tmp/v7_probe stat /etc/shadow

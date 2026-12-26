@@ -22,6 +22,7 @@ extern int read();
 extern int write();
 extern int close();
 extern int sleep();
+extern int chmod();
 
 int parse_int(s)
 char *s; /* NOSONAR: V7 cc is pre-ANSI and rejects ANSI prototypes */
@@ -172,6 +173,17 @@ int do_procs()
     return 0;
 }
 
+int do_setsuid(path)
+char *path; /* NOSONAR: V7 cc is pre-ANSI and rejects ANSI prototypes */
+{
+    if (chmod(path, 04755) < 0) {
+        printf("DEMO_RESULT perm.setuid_chmod FAIL path=%s\n", path);
+        return 1;
+    }
+    printf("DEMO_RESULT perm.setuid_chmod PASS path=%s mode=4755\n", path);
+    return 0;
+}
+
 int do_uid()
 {
     int fd;
@@ -196,6 +208,8 @@ char **argv; /* NOSONAR: V7 cc is pre-ANSI and rejects ANSI prototypes */
         return 2;
     }
     mode = argv[1][0];
+    if (argv[1][1] == 'e')
+        return do_setsuid(argv[2]);
     if (mode == 's')
         return do_stat(argv[2]);
     if (mode == 'h')
