@@ -102,13 +102,16 @@ load; full logs in `docs/evidence/perf/splash-ab/`, `splash-ab.json`):
 The change is visual-equivalence only (the boot splash still shows the same
 final frame and "Press any key for recovery shell…" prompt).
 
-## Additional build fix required by the baseline
+## Branch and build notes
 
-`develop` at `53fc890` did not compile the UDE: the V10 userland merge left a
-duplicate `V7_SYSCALL v7_sync, 36` stub in `os/user/v7_syscalls.S` and a
-conflicting `void v7_sync(void)` declaration in `os/user/include/v7_sys.h`.
-Removing the duplicate line and the stale declaration is included in this PR;
-without it `tools/build-reunix-image.sh` fails at the `build-ude.sh` step.
+The baseline image was built from `develop` at `53fc890`, which still carried a
+duplicate `V7_SYSCALL v7_sync, 36` stub (left by an earlier V10 userland merge)
+that broke `tools/build-ude.sh`; the stub was fixed locally for the evidence
+build and later removed upstream by the W6 merge. This PR is rebased on
+`develop` `2b8f7fd` (W6 GUI app suite included) and its rebuilt image
+(`tools/build-reunix-image.sh`) passes `tools/test-boot.sh --no-build` and the
+44 host CTest tests. The numbers above remain the recorded measurements from
+the `53fc890`-based image hash listed at the top.
 
 ## Raw evidence layout
 
