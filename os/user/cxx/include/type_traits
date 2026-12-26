@@ -1,0 +1,72 @@
+#ifndef REUNIX_CXX_TYPE_TRAITS
+#define REUNIX_CXX_TYPE_TRAITS
+#include <cstddef>
+
+namespace std {
+template <class T, T v>
+struct integral_constant {
+    static constexpr T value = v;
+    typedef T value_type;
+    typedef integral_constant type;
+    constexpr operator T() const noexcept { return value; }
+    constexpr T operator()() const noexcept { return value; }
+};
+typedef integral_constant<bool, true> true_type;
+typedef integral_constant<bool, false> false_type;
+
+template <bool B, class T = void> struct enable_if {};
+template <class T> struct enable_if<true, T> { typedef T type; };
+template <bool B, class T = void> using enable_if_t = typename enable_if<B, T>::type;
+
+template <class T, class U> struct is_same : integral_constant<bool, __is_same(T, U)> {};
+template <class T, class U> constexpr bool is_same_v = is_same<T, U>::value;
+
+template <class T> struct is_const : integral_constant<bool, __is_const(T)> {};
+template <class T> struct is_reference : integral_constant<bool, __is_reference(T)> {};
+template <class T> struct is_pointer : integral_constant<bool, __is_pointer(T)> {};
+template <class T> struct is_void : integral_constant<bool, __is_void(T)> {};
+template <class T> struct is_integral : integral_constant<bool, __is_integral(T)> {};
+template <class T> struct is_floating_point : integral_constant<bool, __is_floating_point(T)> {};
+template <class T> struct is_arithmetic : integral_constant<bool, __is_arithmetic(T)> {};
+template <class T> struct is_signed : integral_constant<bool, __is_signed(T)> {};
+template <class T> struct is_enum : integral_constant<bool, __is_enum(T)> {};
+template <class T> struct is_class : integral_constant<bool, __is_class(T)> {};
+template <class T> struct is_array : integral_constant<bool, __is_array(T)> {};
+template <class T, class U> struct is_convertible : integral_constant<bool, __is_convertible(T, U)> {};
+template <class T> struct is_trivially_copyable : integral_constant<bool, __is_trivially_copyable(T)> {};
+template <class T> struct is_trivially_copy_assignable : integral_constant<bool, __is_trivially_assignable(T &, const T &)> {};
+template <class T> struct is_trivially_constructible : integral_constant<bool, __is_trivially_constructible(T)> {};
+template <class T> struct is_trivially_copy_constructible : integral_constant<bool, __is_trivially_constructible(T, const T &)> {};
+template <class T> struct is_trivially_destructible : integral_constant<bool, __is_trivially_destructible(T)> {};
+template <class T> struct is_default_constructible : integral_constant<bool, __is_constructible(T)> {};
+template <class T> struct is_copy_constructible : integral_constant<bool, __is_constructible(T, const T &)> {};
+template <class T> struct is_copy_assignable : integral_constant<bool, __is_assignable(T &, const T &)> {};
+
+template <bool B, class T, class F> struct conditional { typedef T type; };
+template <class T, class F> struct conditional<false, T, F> { typedef F type; };
+template <bool B, class T, class F> using conditional_t = typename conditional<B, T, F>::type;
+
+template <class T> struct remove_reference { typedef T type; };
+template <class T> struct remove_reference<T &> { typedef T type; };
+template <class T> struct remove_reference<T &&> { typedef T type; };
+template <class T> struct remove_const { typedef T type; };
+template <class T> struct remove_const<const T> { typedef T type; };
+template <class T> struct remove_cv { typedef T type; };
+template <class T> struct remove_cv<const T> { typedef T type; };
+template <class T> struct remove_cv<volatile T> { typedef T type; };
+template <class T> struct remove_cv<const volatile T> { typedef T type; };
+template <class T> struct remove_pointer { typedef T type; };
+template <class T> struct remove_pointer<T *> { typedef T type; };
+template <class T> struct remove_pointer<T *const> { typedef T type; };
+template <class T> struct decay {
+    typedef typename remove_cv<typename remove_reference<T>::type>::type type;
+};
+template <class T> using decay_t = typename decay<T>::type;
+template <class T> using remove_reference_t = typename remove_reference<T>::type;
+template <class T> struct add_lvalue_reference { typedef T &type; };
+template <class T> struct add_lvalue_reference<T &> { typedef T &type; };
+template <class T> struct add_lvalue_reference<T &&> { typedef T &type; };
+
+template <class T> T &&declval() noexcept;
+}
+#endif

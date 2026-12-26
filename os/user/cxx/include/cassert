@@ -1,0 +1,4 @@
+#ifndef REUNIX_CXX_CASSERT
+#define REUNIX_CXX_CASSERT
+#include <assert.h>
+#endif

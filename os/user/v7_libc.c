@@ -955,32 +955,27 @@ void rewind(FILE *stream)
 
 FILE *tmpfile(void)
 {
-    static int counter = 0;
-    char path[64];
+    char template[80];
     int fd;
     FILE *file;
-    int i;
-    for (i = 0; i < 100; i++) {
-        counter++;
-        snprintf(path, sizeof(path), "/tmp/.reunix-tmp-%d", counter);
-        fd = v7_creat(path, 0600);
-        if (fd >= 0) {
-            v7_close(fd);
-            fd = v7_open(path, V7_O_RDWR);
-            v7_unlink(path);
-        }
-        if (fd >= 0) {
-            file = (FILE *)malloc(sizeof(FILE));
-            if (file == NULL) {
-                v7_close(fd);
-                return NULL;
-            }
-            file->fd = fd;
-            file->error = 0;
-            file->eof = 0;
-            file->unget = -1;
-            return file;
-        }
+    const char *dir = getenv("TMPDIR");
+
+    if (dir == NULL || dir[0] == '\0')
+        dir = "/tmp";
+    if (snprintf(template, sizeof(template), "%s/reunix-tmpXXXXXX", dir) >= (int)sizeof(template))
+        return NULL;
+    fd = mkstemp(template);
+    if (fd < 0)
+        return NULL;
+    v7_unlink(template);
+    file = (FILE *)malloc(sizeof(FILE));
+    if (file == NULL) {
+        v7_close(fd);
+        return NULL;
     }
-    return NULL;
+    file->fd = fd;
+    file->error = 0;
+    file->eof = 0;
+    file->unget = -1;
+    return file;
 }

@@ -1,0 +1,4 @@
+#ifndef REUNIX_CXX_CLIMITS
+#define REUNIX_CXX_CLIMITS
+#include <limits.h>
+#endif

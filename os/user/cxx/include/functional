@@ -1,0 +1,24 @@
+#ifndef REUNIX_CXX_FUNCTIONAL
+#define REUNIX_CXX_FUNCTIONAL
+#include <cstddef>
+namespace std {
+template <class T> struct hash {
+    size_t operator()(const T &v) const noexcept
+    {
+        const unsigned char *p = reinterpret_cast<const unsigned char *>(&v);
+        size_t h = 1469598103934665603ULL;
+        for (size_t i = 0; i < sizeof(T); i++) {
+            h ^= p[i];
+            h *= 1099511628211ULL;
+        }
+        return h;
+    }
+};
+template <class T> struct less {
+    bool operator()(const T &a, const T &b) const { return a < b; }
+};
+template <class T> struct equal_to {
+    bool operator()(const T &a, const T &b) const { return a == b; }
+};
+}
+#endif

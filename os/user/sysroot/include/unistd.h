@@ -42,7 +42,7 @@ int execve(const char *pathname, char *const argv[], char *const envp[]);
 void _exit(int status);
 void *sbrk(int32_t increment);
 char *getcwd(char *buf, size_t size);
-int mkstemp(char *template);
+int mkstemp(char *tmpl);
 pid_t getpgrp(void);
 pid_t getpgid(pid_t pid);
 int setpgid(pid_t pid, pid_t pgid);

@@ -502,7 +502,8 @@ double fmin(double x, double y)
 
 double copysign(double x, double y)
 {
-    v7_double_bits bx, by;
+    v7_double_bits bx;
+    v7_double_bits by;
     bx.value = x;
     by.value = y;
     bx.bits = (bx.bits & ~V7_DOUBLE_SIGN) | (by.bits & V7_DOUBLE_SIGN);
@@ -557,4 +558,19 @@ void sincosf(float x, float *s, float *c)
         *s = (float)sin((double)x);
     if (c != NULL)
         *c = (float)cos((double)x);
+}
+
+float tanf(float value)
+{
+    return (float)tan((double)value);
+}
+
+float hypotf(float x, float y)
+{
+    return (float)hypot((double)x, (double)y);
+}
+
+float atanf(float value)
+{
+    return (float)atan((double)value);
 }

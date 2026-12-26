@@ -42,7 +42,7 @@ struct v7_direct {
 extern int v7_errno;
 extern char **environ;
 
-void v7_exit(int status);
+void v7_exit(int status) __attribute__((noreturn));
 int v7_fork(void);
 int v7_read(int fd, void *buffer, size_t count);
 int v7_write(int fd, const void *buffer, size_t count);

@@ -1,0 +1,4 @@
+#ifndef REUNIX_CXX_CSTDIO
+#define REUNIX_CXX_CSTDIO
+#include <stdio.h>
+#endif

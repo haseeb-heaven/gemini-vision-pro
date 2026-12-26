@@ -10,7 +10,7 @@ SYSROOT="${REUNIX_SYSROOT:-$ROOT/build-x86/sysroot}"
 OVERLAY="${REUNIX_W3_PREFIX:-$ROOT/build-x86/w3}"
 CLANG="${REUNIX_CLANG:-clang}"
 LD="${REUNIX_LD:-ld.lld}"
-CXXINC="${REUNIX_CXXINC:-/opt/homebrew/Cellar/llvm/23.1.8/include/c++/v1}"
+CXXINC="${REUNIX_CXXINC:-$ROOT/os/user/cxx/include}"
 
 case "${1:-}" in
     --version|-dumpmachine|-dumpversion|-print-*|--print-*)
@@ -21,7 +21,7 @@ case " $* " in
     *" -Wl,--version "*|*" -print-file-name="*) echo "LLD 18.0 (ReUnix i386)"; exit 0 ;;
 esac
 
-BASE="-target i386-unknown-none-elf -march=i486 -m32 -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdinc -nostdinc++ -isystem $CXXINC -isystem $OVERLAY/usr/include -isystem $SYSROOT/usr/include -D_LIBCPP_DISABLE_AVAILABILITY -D__linux__ "
+BASE="-target i386-unknown-none-elf -march=i486 -m32 -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdinc -nostdinc++ -isystem $CXXINC -isystem $OVERLAY/usr/include -isystem $SYSROOT/usr/include -DHB_NO_MT "
 
 is_compile=0
 for arg in "$@"; do

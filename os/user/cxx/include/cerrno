@@ -1,0 +1,4 @@
+#ifndef REUNIX_CXX_CERRNO
+#define REUNIX_CXX_CERRNO
+#include <errno.h>
+#endif

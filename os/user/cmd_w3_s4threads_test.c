@@ -5,6 +5,7 @@
 
 #include <stdio.h>
 #include <pthread.h>
+#include <sched.h>
 
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
 static pthread_key_t tls_key;
@@ -13,13 +14,12 @@ static int counter;
 static void *worker(void *arg)
 {
     int id = (int)(long)arg;
-    int i;
 
-    for (i = 0; i < 100; i++) {
+    for (int i = 0; i < 100; i++) {
         pthread_mutex_lock(&lock);
         counter++;
         pthread_mutex_unlock(&lock);
-        pthread_yield();
+        sched_yield();
     }
     pthread_setspecific(tls_key, (void *)(long)(id * 100));
     return (void *)(long)(id * 10 + (int)(long)pthread_getspecific(tls_key));
@@ -31,7 +31,8 @@ int main(void)
     pthread_t second = 0;
     void *ret1 = NULL;
     void *ret2 = NULL;
-    int rc1, rc2;
+    int rc1;
+    int rc2;
 
     if (pthread_key_create(&tls_key, NULL) != 0) {
         printf("REUNIX_S4_THREAD_FAIL key\n");

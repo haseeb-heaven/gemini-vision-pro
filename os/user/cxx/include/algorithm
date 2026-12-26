@@ -1,0 +1,28 @@
+#ifndef REUNIX_CXX_ALGORITHM
+#define REUNIX_CXX_ALGORITHM
+#include <cstddef>
+namespace std {
+template <class It, class T> It upper_bound(It first, It last, const T &value)
+{
+    auto count = last - first;
+    while (count > 0) {
+        auto step = count / 2;
+        auto it = first + step;
+        if (!(value < *it)) {
+            first = it + 1;
+            count -= step + 1;
+        } else {
+            count = step;
+        }
+    }
+    return first;
+}
+template <class T> const T &min(const T &a, const T &b) { return b < a ? b : a; }
+template <class T> const T &max(const T &a, const T &b) { return a < b ? b : a; }
+template <class It, class T> void fill(It first, It last, const T &value)
+{
+    for (; first != last; ++first)
+        *first = value;
+}
+}
+#endif

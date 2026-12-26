@@ -1,0 +1,17 @@
+#ifndef REUNIX_CXX_NEW
+#define REUNIX_CXX_NEW
+#include <cstddef>
+#include <stdlib.h>
+
+namespace std { struct nothrow_t {}; extern const nothrow_t nothrow; }
+inline void *operator new(std::size_t n) { return malloc(n); }
+inline void *operator new[](std::size_t n) { return malloc(n); }
+inline void operator delete(void *p) noexcept { free(p); }
+inline void operator delete[](void *p) noexcept { free(p); }
+inline void *operator new(std::size_t, void *p) noexcept { return p; }
+inline void *operator new[](std::size_t, void *p) noexcept { return p; }
+inline void operator delete(void *, void *) noexcept {}
+inline void operator delete[](void *, void *) noexcept {}
+inline void *operator new(std::size_t n, const std::nothrow_t &) noexcept { return malloc(n); }
+inline void operator delete(void *p, const std::nothrow_t &) noexcept { free(p); }
+#endif

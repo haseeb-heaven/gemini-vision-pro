@@ -1,0 +1,7 @@
+#ifndef REUNIX_CXX_MEMORY
+#define REUNIX_CXX_MEMORY
+#include <type_traits>
+namespace std {
+template <class T> constexpr T *addressof(T &r) noexcept { return __builtin_addressof(r); }
+}
+#endif

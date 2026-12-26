@@ -14,7 +14,9 @@
 int main(void)
 {
     FT_Library ft = NULL;
-    FT_Int major = 0, minor = 0, patch = 0;
+    FT_Int major = 0;
+    FT_Int minor = 0;
+    FT_Int patch = 0;
     int fc_version = 0;
     uint32_t pix_out = 0;
     cairo_surface_t *cs;

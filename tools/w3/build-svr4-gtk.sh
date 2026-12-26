@@ -85,6 +85,7 @@ PCEOF
         case "$sub" in
             ft) desc="Cairo FreeType font backend" ;;
             fc) desc="Cairo Fontconfig backend" ;;
+            *) echo "unknown cairo pkgconfig sub-target: $sub" >&2 ; exit 2 ;;
         esac
         cat > "$OVERLAY/usr/lib/pkgconfig/cairo-$sub.pc" <<PCEOF
 prefix=/usr
@@ -368,6 +369,7 @@ run_stage() {
         fribidi) build_fribidi ;;
         gdk-pixbuf) build_gdk_pixbuf ;;
         atk) build_atk ;;
+        *) echo "unknown stage: $1" >&2 ; exit 2 ;;
     esac
 }
 

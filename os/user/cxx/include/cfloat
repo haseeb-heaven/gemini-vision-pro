@@ -1,0 +1,4 @@
+#ifndef REUNIX_CXX_CFLOAT
+#define REUNIX_CXX_CFLOAT
+#include <float.h>
+#endif

@@ -43,6 +43,7 @@ int atexit(void (*function)(void));
 #define RAND_MAX 2147483647
 #define MB_CUR_MAX 4
 char *realpath(const char *path, char *resolved);
+int mkstemp(char *tmpl);
 typedef struct { long quot; long rem; } ldiv_t;
 typedef struct { long long quot; long long rem; } lldiv_t;
 ldiv_t ldiv(long x, long y);
