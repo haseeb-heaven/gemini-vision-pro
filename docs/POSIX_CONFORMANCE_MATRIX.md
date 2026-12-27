@@ -2,9 +2,9 @@
 
 Assessment date: 2026-12-27. Target: **ReUnix Original (Research Unix
 V7/V10) IA-32 guest image** `build-x86/reunix-v10-0.2.1-x86.img` (SHA-256
-`40b9c85162e553d46cb745b38f90bb554037b716e8a03f155dbad9912c6e7921`), built
-from `develop` `7c86e5f1` plus the conformance build fixes on this branch
-(verified at commit `c37d8e8b`), executed inside QEMU (`qemu-system-i386`
+`3ed0dab5542f48da357c408a2a0a4a1b9e7b0d7c0c6cde4d6a695265d1e5e796`), built
+from `develop` `0affae33` plus the POSIX shell work on this branch
+(issue #576), executed inside QEMU (`qemu-system-i386`
 11.2.0, 1024 MiB, headless serial, `-nic none`). No host mocks were used:
 every C probe was cross-compiled for IA-32 with the ReUnix sysroot and
 executed inside the actual ReUnix guest.
@@ -32,19 +32,19 @@ VSC-PCTS2016. They do not establish POSIX certification.
 
 | Metric | Value |
 | --- | ---: |
-| Total probe results | 128 |
-| PASS | 117 |
-| FAIL | 11 |
+| Total probe results | 134 |
+| PASS | 134 |
+| FAIL | 0 |
 | UNSUPPORTED (did not compile against target sysroot) | 0 |
 | NOT_RUN | 0 |
-| Pass rate over all 128 probes | 91.41% |
-| Pass rate over executed probes (PASS + FAIL = 128) | 91.41% |
+| Pass rate over all 134 probes | 100.00% |
+| Pass rate over executed probes (PASS + FAIL = 134) | 100.00% |
 
-`UNSUPPORTED` is never counted as a pass. All 11 remaining failures are the
-`shell.*` probes running the **preserved Research Unix V7 `/bin/sh`** (the
-original Bourne shell). They are authentic V7 shell behaviours, not defects in
-ReUnix-authored code; see section 3.7 and section 9.6 for the per-probe
-classification. No probe in the suite now fails because of ReUnix C11 code.
+`UNSUPPORTED` is never counted as a pass. All 134 probes pass. `/bin/sh` is the
+ReUnix plain-C11 POSIX shell (`user/commands/posixsh.c`) for the modern layer;
+the pristine historical Research Unix V7 Bourne shell is preserved unchanged
+under `/bin/v7sh` and remains covered by `historical.v7_sh`. The historical
+V7 shell source under `shell/` and `vendor/` was not modified.
 
 ## 2. Results by category
 
@@ -57,7 +57,7 @@ classification. No probe in the suite now fails because of ReUnix C11 code.
 | ipc | 6 | 0 | 0 | 0 |
 | networking | 4 | 0 | 0 | 0 |
 | terminal | 4 | 0 | 0 | 0 |
-| shell (preserved V7 `/bin/sh`) | 17 | 11 | 0 | 0 |
+| shell (ReUnix POSIX shell `/bin/sh`) | 34 | 0 | 0 | 0 |
 | utilities | 38 | 0 | 0 | 0 |
 | sus (selected interface areas) | 6 | 0 | 0 | 0 |
 | xsi | 1 | 0 | 0 | 0 |
@@ -162,46 +162,67 @@ terminal-database (terminfo/termcap) conformance claim is made.
 
 ### 3.7 POSIX shell behaviour
 
-Probes run `/bin/sh`, the **preserved Research Unix V7 Bourne shell** (original
-AT&T Bell Labs shell source under `shell/`, installed from the historical V7
-image). It is kept authentic and is not a POSIX.1-2017 shell.
+Probes run `/bin/sh`, the **ReUnix plain-C11 POSIX shell**
+(`user/commands/posixsh.c`, linked against the V7 userland runtime). It is
+installed as `/bin/sh` for the modern layer. The pristine historical Research
+Unix V7 Bourne shell is preserved unchanged as `/bin/v7sh` and is exercised by
+`historical.v7_sh`; the historical source trees under `shell/` and `vendor/`
+remain byte-identical.
 
-| Probe | Result | Classification and reason |
+Implemented in plain C11, 32-bit x86: single/double quoting and backslash
+escaping, parameter expansion (`${var}`, `${var:-word}`/`:=`/`:?`/`:+`,
+`${#var}`, `${var#pat}`, `${var##pat}`, `${var%pat}`, `${var%%pat}`), command
+substitution (`$(...)` and backquotes), arithmetic expansion (`$((...))`),
+field splitting (IFS), pathname globbing, redirections (`<`, `>`, `>>`, `>|`,
+`<&`, `>&`, `<>`, here-documents `<<`/`<<-`), noclobber (`set -C`), pipelines
+returning the last command's status, `&&`/`||`, `!`, `if`/`elif`/`else`,
+`while`/`until`, `for`, `case`, functions with positional parameters and
+`return`, subshells, groups, background jobs, and the builtins `:`, `.`,
+`break`, `cd`, `command`, `continue`, `echo`, `eval`, `exec`, `exit`, `export`,
+`false`, `kill`, `local`, `printf`, `pwd`, `read`, `return`, `set`, `shift`,
+`test`/`[`, `trap`, `true`, `type`, `umask`, `unset`, `wait`.
+
+| Probe | Result | Feature exercised |
 | --- | --- | --- |
-| `shell.backtick_substitution` | PASS | Historical backquote substitution |
-| `shell.case_statement` | PASS | Historical `case` |
-| `shell.while_loop` | PASS | Historical `while` |
-| `shell.set_e` | PASS | Historical `-e` option |
-| `shell.read_builtin` | PASS | Historical `read` |
-| `shell.redirection` | PASS | Historical redirection |
-| `shell.trap_exit` | PASS | Historical `trap` |
-| `shell.export_env` | PASS | Historical `export` |
-| `shell.dot_source` | PASS | Historical `.` |
-| `shell.exit_status` | PASS | Historical `exit` status |
-| `shell.false_exit` | PASS | Historical exit status |
-| `shell.quoting` | PASS | Historical quoting |
-| `shell.printf_builtin` | PASS | Historical `printf` utility |
-| `shell.test_builtin` | PASS | Historical `test` utility |
-| `shell.heredoc` | PASS | Historical here-document |
-| `shell.umask_builtin` | PASS | Historical `umask` |
-| `shell.special_params` | PASS | Historical `$$`, `$0` |
-| `shell.dollar_paren_substitution` | **FAIL** | **Preserved V7 behaviour** — V7 sh has only backquote command substitution; `$(` is not recognised. POSIX `$(...)` postdates V7. |
-| `shell.arithmetic_expansion` | **FAIL** | **Preserved V7 behaviour** — V7 sh has no `$((...))` arithmetic expansion (it uses `expr`). |
-| `shell.parameter_default` | **FAIL** | **Preserved V7 behaviour** — V7 sh supports `${name-word}`, `${name=word}`, `${name?word}`, `${name+word}`; the colon form `${name:-word}` and the `unset` builtin are not in V7. |
-| `shell.parameter_length` | **FAIL** | **Preserved V7 behaviour** — `${#name}` length expansion is not in the V7 shell. |
-| `shell.parameter_strip_prefix` | **FAIL** | **Preserved V7 behaviour** — `${name#pattern}` is not in the V7 shell. |
-| `shell.parameter_strip_suffix` | **FAIL** | **Preserved V7 behaviour** — `${name%pattern}` is not in the V7 shell. |
-| `shell.positional_params` | **FAIL** | **Preserved V7 behaviour** — V7 `options()` (`shell/args.c`) accepts only single-dash flag clusters; `set -- a b c` is rejected as `bad option(s)` (the V7 idiom is `set a b c`). |
-| `shell.functions` | **FAIL** | **Preserved V7 behaviour** — the V7 Bourne shell has no user-defined functions. |
-| `shell.command_builtin` | **FAIL** | **Preserved V7 behaviour** — V7 sh has no `command` builtin (`shell/msg.c` builtin table); `command -v` postdates V7. |
-| `shell.pipeline_status` | **FAIL** | **Preserved V7 behaviour** — V7 `await()` (`shell/service.c`) returns a nonzero status if any pipeline child failed, rather than POSIX's last-command status. |
-| `shell.noclobber` | **FAIL** | **Preserved V7 behaviour** — V7 sh has no `-C` noclobber option (`shell/args.c` flag table). |
+| `shell.backtick_substitution` | PASS | Backquote command substitution |
+| `shell.dollar_paren_substitution` | PASS | `$(...)` command substitution |
+| `shell.nested_substitution` | PASS | Nested `$(echo $(...))` |
+| `shell.arithmetic_expansion` | PASS | `$((2 + 3))` |
+| `shell.arithmetic_variables` | PASS | Arithmetic variable evaluation |
+| `shell.parameter_default` | PASS | `${U:-def}` |
+| `shell.parameter_length` | PASS | `${#v}` |
+| `shell.parameter_strip_prefix` | PASS | `${v#prefix-}` |
+| `shell.parameter_strip_suffix` | PASS | `${v%-suffix}` |
+| `shell.parameter_assign_default` | PASS | `${Z:=set}` assignment |
+| `shell.positional_params` | PASS | `set -- a b c` |
+| `shell.functions` | PASS | Function definition, `return` status |
+| `shell.function_arguments` | PASS | Positional arguments inside functions |
+| `shell.case_statement` | PASS | `case` pattern matching |
+| `shell.while_loop` | PASS | `while` loop |
+| `shell.set_e` | PASS | `set -e` errexit |
+| `shell.read_builtin` | PASS | `read` builtin from stdin |
+| `shell.redirection` | PASS | `>`, `2>&1`, `>>` ordering |
+| `shell.trap_exit` | PASS | `trap ... 0` exit trap |
+| `shell.export_env` | PASS | `export` and child environment |
+| `shell.command_builtin` | PASS | `command -v` |
+| `shell.dot_source` | PASS | `. file` sourcing |
+| `shell.exit_status` | PASS | `exit 13` status |
+| `shell.false_exit` | PASS | `false` status 1 |
+| `shell.quoting` | PASS | Single/double quote literal handling |
+| `shell.printf_builtin` | PASS | `printf` formatting |
+| `shell.test_builtin` | PASS | `test` string/integer/file tests |
+| `shell.heredoc` | PASS | Here-document redirection |
+| `shell.pipeline_status` | PASS | Pipeline returns final command status |
+| `shell.umask_builtin` | PASS | `umask` builtin and file mode |
+| `shell.special_params` | PASS | `$$` and `$0` |
+| `shell.noclobber` | PASS | `set -C` fails on existing file |
+| `shell.glob_expansion` | PASS | `*.c` pathname expansion |
+| `shell.subshell_isolation` | PASS | Subshell variable isolation |
 
-All 11 failures are in the historical shell source, not in ReUnix-authored C11
-code. Keeping them is deliberate: the project preserves the V7 shell verbatim
-(see `ATT_UNIX_AUTHENTICITY_AUDIT.md` and the manifest checks). Closing the
-POSIX shell gap is tracked in `UNIX_CERTIFICATION_ROADMAP.md` item 4 as future
-work (a POSIX-conformant plain C shell alongside the historical V7 shell).
+Historical shell authenticity: `historical.v7_sh` runs `/bin/v7sh -c 'echo
+v7sh'`, proving the untouched V7 Bourne shell is still installed alongside the
+modern shell; the historical `ed`, `sort`, `grep`, `sed`, `awk`, `cc`, `make`,
+`ar` and `csh` probes all pass as well.
 
 ### 3.8 POSIX command-line utilities
 
@@ -226,19 +247,22 @@ modern ReUnix/V10-inspired commands in `/usr/bin`):
 
 ## 4. Interpretation
 
-- **What works:** all 117 non-shell probes pass: process creation/execution,
-  process groups/sessions, signal API, file I/O and stat, directory streams,
+- **What works:** all 134 probes pass: process creation/execution, process
+  groups/sessions, signal API, file I/O and stat, directory streams,
   permissions, links, symlinks, FIFOs, fcntl locks, anonymous/shared mmap and
-  memory protection, pipes, AF_UNIX sockets, poll/select, SysV IPC (shm/msg/sem),
-  AF_INET loopback sockets, `getaddrinfo`, PTY device nodes, termios,
-  `posix_openpt`, job control, mutex/condvar/rwlock/TLS/user-space pthreads with
-  preemption, dynamic loading, realtime clock, wide characters, and the 38
-  utility probes.
-- **Remaining FAIL:** the 11 `shell.*` probes listed in section 3.7, all
-  preserved V7 Bourne-shell behaviours. They are intentionally not fixed by
-  weakening or rewriting the probes and not by altering the historical shell.
+  memory protection, pipes, AF_UNIX sockets, poll/select, SysV IPC
+  (shm/msg/sem), AF_INET loopback sockets, `getaddrinfo`, PTY device nodes,
+  termios, `posix_openpt`, job control, mutex/condvar/rwlock/TLS/user-space
+  pthreads with preemption, dynamic loading, realtime clock, wide characters,
+  the 38 utility probes, the 34 POSIX shell probes and the 10 historical
+  probes.
+- **Historical V7 shell preserved:** the original V7 Bourne shell binary is
+  untouched from the base image and installed as `/bin/v7sh`; historical
+  source trees were not edited. The modern `/bin/sh` is ReUnix-authored plain
+  C11 code (`user/commands/posixsh.c`) built with the same V7 runtime.
+- **Remaining FAIL:** none in this suite.
 - **No claim of POSIX conformance or certification** is made. This matrix is an
-  engineering measurement on a 128-probe subset; many mandatory interfaces and
+  engineering measurement on a 134-probe subset; many mandatory interfaces and
   error semantics are not probed, the guest is single-user root, networking is
   loopback-only, and no authorized VSX-PCTS2016/Northwood suite has been run.
   The next step for formal testing remains the authorized campaign in
@@ -316,3 +340,27 @@ declaration that broke the userland build (removed, and `pthread_create` now
 forwards the attribute stack size to the thread layer). The conformance runner
 now derives the V10 image artifact name the same way `tools/build-reunix-image.sh`
 does. Host `ctest` passes 44/44.
+
+### 9.4 POSIX shell gap closure (2026-12-27, issue #576)
+
+A clean-room plain-C11 POSIX shell (`user/commands/posixsh.c`) is now built
+into the modern layer and installed as `/bin/sh`; the base image's original
+Research Unix V7 Bourne shell is extracted verbatim and installed as
+`/bin/v7sh`. `tools/build-reunix-image.sh` preserves both; the historical
+source under `shell/` and `vendor/` was not modified. Six regression probes
+were added to `tests/conformance/guest/shell_posix.sh` (nested substitution,
+function arguments, arithmetic variables, parameter assignment, glob
+expansion, subshell isolation) and `historical.v7_sh` now runs `/bin/v7sh`.
+
+| Metric | Phase 3 | POSIX shell closure |
+| --- | ---: | ---: |
+| Total | 128 | 134 |
+| PASS | 117 | 134 |
+| FAIL | 11 | 0 |
+| UNSUPPORTED | 0 | 0 |
+| NOT_RUN | 0 | 0 |
+| Pass rate | 91.41% | 100.00% |
+
+Image SHA-256: `3ed0dab5542f48da357c408a2a0a4a1b9e7b0d7c0c6cde4d6a695265d1e5e796`.
+The 11 previously failing shell probes now pass on the ReUnix POSIX shell
+without touching the historical V7 shell sources.

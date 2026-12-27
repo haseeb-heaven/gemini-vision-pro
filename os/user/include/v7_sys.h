@@ -89,6 +89,7 @@ int v7_lstat(const char *path, struct v7_stat *st);
 int v7_stime(int32_t t);
 int v7_sync(void);
 int v7_w5sys(void *req);
+int v7_umask(int mask);
 
 struct v7_ipc_req {
     int op;

@@ -4,8 +4,8 @@ mkdir /tmp/confhist
 cd /tmp/confhist || exit 1
 printf 'line one\nline two\n' > h.in
 
-if test -f /bin/sh; then
-  out=`/bin/sh -c 'echo v7sh'`
+if test -f /bin/v7sh; then
+  out=`/bin/v7sh -c 'echo v7sh'`
   test "$out" = v7sh && echo "CONF_RESULT historical.v7_sh PASS" || echo "CONF_RESULT historical.v7_sh FAIL"
 else echo "CONF_RESULT historical.v7_sh UNSUPPORTED"; fi
 
