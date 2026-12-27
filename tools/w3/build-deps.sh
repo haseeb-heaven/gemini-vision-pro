@@ -100,7 +100,7 @@ PYEOF
         (cd "${WORK}/glib-2.74.7" && PYTHONPATH="${pyshim}" meson subprojects download) || true
     fi
     (cd "${WORK}/glib-2.74.7" && \
-        PYTHONPATH="${pyshim}" meson setup build-i386 --cross-file "${WORK}/cross-i386-reunix.txt" \
+        PYTHONPATH="${pyshim}" meson setup build-i386 --cross-file "${WORK}/cross-i386-reunix.txt" -Doptimization=s -Ddebug=false \
             -Dtests=false -Dnls=disabled -Dlibmount=disabled -Dselinux=disabled -Dxattr=false \
             -Ddefault_library=static && \
         PYTHONPATH="${pyshim}" ninja -C build-i386 -k 0 glib/libglib-2.0.a gobject/libgobject-2.0.a)

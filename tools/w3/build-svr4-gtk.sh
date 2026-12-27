@@ -289,7 +289,7 @@ build_freetype() {
     rm -rf freetype-2.13.2
     tar xzf "$SOURCES/freetype-2.13.2.tar.gz"
     cd freetype-2.13.2
-    meson setup build-i386 --cross-file "$CROSS" --prefix="$OVERLAY/usr" \
+    meson setup build-i386 --cross-file "$CROSS" --prefix="$OVERLAY/usr" -Doptimization=s -Ddebug=false \
         -Ddefault_library=static -Dtests=disabled -Dharfbuzz=disabled \
         -Dbrotli=disabled -Dbzip2=disabled -Dpng=disabled -Dzlib=system \
         > "$LOGS/freetype-setup.log" 2>&1
@@ -318,7 +318,7 @@ build_fontconfig() {
     rm -rf fontconfig-2.14.2
     tar xzf "$SOURCES/fontconfig-2.14.2.tar.gz"
     cd fontconfig-2.14.2
-    meson setup build-i386 --cross-file "$CROSS" --prefix="$OVERLAY/usr" \
+    meson setup build-i386 --cross-file "$CROSS" --prefix="$OVERLAY/usr" -Doptimization=s -Ddebug=false \
         -Ddefault_library=static -Dtools=disabled -Dtests=disabled \
         -Ddoc-man=disabled -Ddoc-pdf=disabled -Ddoc-html=disabled -Dnls=disabled \
         > "$LOGS/fontconfig-setup.log" 2>&1
@@ -332,7 +332,7 @@ build_pixman() {
     rm -rf pixman-0.42.2
     tar xzf "$SOURCES/pixman-0.42.2.tar.gz"
     cd pixman-0.42.2
-    meson setup build-i386 --cross-file "$CROSS" --prefix="$OVERLAY/usr" \
+    meson setup build-i386 --cross-file "$CROSS" --prefix="$OVERLAY/usr" -Doptimization=s -Ddebug=false \
         -Ddefault_library=static -Dtests=disabled -Dgtk=disabled \
         -Dlibpng=disabled -Dopenmp=disabled > "$LOGS/pixman-setup.log" 2>&1
     ninja -C build-i386 > "$LOGS/pixman-build.log" 2>&1
@@ -353,7 +353,7 @@ if 'typedef struct FT_Color_ FT_Color;' not in s.split('#if HAVE_FT_SVG_DOCUMENT
                   'typedef struct FT_Color_ FT_Color;\n\n#if HAVE_FT_SVG_DOCUMENT\n')
     open(p, 'w').write(s)
 PYEOF
-    meson setup build-i386 --cross-file "$CROSS" --prefix="$OVERLAY/usr" \
+    meson setup build-i386 --cross-file "$CROSS" --prefix="$OVERLAY/usr" -Doptimization=s -Ddebug=false \
         -Ddefault_library=static -Dtests=disabled -Dpng=disabled -Dzlib=enabled \
         -Dfreetype=enabled -Dfontconfig=enabled -Dxlib=enabled -Dxcb=disabled \
         -Dgtk_doc=false -Dglib=enabled > "$LOGS/cairo-setup.log" 2>&1
@@ -399,7 +399,7 @@ build_fribidi() {
     rm -rf fribidi-1.0.13
     tar xJf "$SOURCES/fribidi-1.0.13.tar.xz"
     cd fribidi-1.0.13
-    meson setup build-i386 --cross-file "$CROSS" --prefix="$OVERLAY/usr" \
+    meson setup build-i386 --cross-file "$CROSS" --prefix="$OVERLAY/usr" -Doptimization=s -Ddebug=false \
         -Ddefault_library=static -Dtests=false -Ddocs=false -Dbin=false \
         > "$LOGS/fribidi-setup.log" 2>&1
     ninja -C build-i386 > "$LOGS/fribidi-build.log" 2>&1
@@ -412,7 +412,7 @@ build_gdk_pixbuf() {
     rm -rf gdk-pixbuf-2.42.10
     tar xJf "$SOURCES/gdk-pixbuf-2.42.10.tar.xz"
     cd gdk-pixbuf-2.42.10
-    meson setup build-i386 --cross-file "$CROSS" --prefix="$OVERLAY/usr" \
+    meson setup build-i386 --cross-file "$CROSS" --prefix="$OVERLAY/usr" -Doptimization=s -Ddebug=false \
         -Ddefault_library=static -Dtests=false -Ddocs=false \
         -Dintrospection=disabled -Dpng=disabled -Djpeg=disabled -Dtiff=disabled \
         -Dbuiltin_loaders=none -Drelocatable=false -Dgio_sniffing=false \
@@ -432,7 +432,7 @@ build_atk() {
     rm -rf atk-2.38.0
     tar xJf "$SOURCES/atk-2.38.0.tar.xz"
     cd atk-2.38.0
-    meson setup build-i386 --cross-file "$CROSS" --prefix="$OVERLAY/usr" \
+    meson setup build-i386 --cross-file "$CROSS" --prefix="$OVERLAY/usr" -Doptimization=s -Ddebug=false \
         -Ddefault_library=static -Dintrospection=false -Ddocs=false \
         > "$LOGS/atk-setup.log" 2>&1
     ninja -C build-i386 atk/libatk-1.0.a > "$LOGS/atk-build.log" 2>&1
@@ -449,7 +449,7 @@ build_harfbuzz() {
     rm -rf harfbuzz-8.3.0
     tar xJf "$SOURCES/harfbuzz-8.3.0.tar.xz"
     cd harfbuzz-8.3.0
-    meson setup build-i386 --cross-file "$CROSS" --prefix="$OVERLAY/usr" \
+    meson setup build-i386 --cross-file "$CROSS" --prefix="$OVERLAY/usr" -Doptimization=s -Ddebug=false \
         -Ddefault_library=static -Dtests=disabled -Dutilities=disabled \
         -Dfreetype=enabled -Dglib=enabled -Dcairo=disabled \
         > "$LOGS/harfbuzz-setup.log" 2>&1
@@ -479,7 +479,7 @@ build_pango() {
     rm -rf pango-1.42.4
     tar xJf "$SOURCES/pango-1.42.4.tar.xz"
     cd pango-1.42.4
-    meson setup build-i386 --cross-file "$CROSS" --prefix="$OVERLAY/usr" \
+    meson setup build-i386 --cross-file "$CROSS" --prefix="$OVERLAY/usr" -Doptimization=s -Ddebug=false \
         -Ddefault_library=static -Denable_docs=false -Dgir=false \
         > "$LOGS/pango-setup.log" 2>&1
     ninja -C build-i386 pango/libpango-1.0.a pango/libpangoft2-1.0.a \
@@ -577,7 +577,7 @@ for src in ("  'gdkdevice-xi2.c',\n", "  'gdkdevicemanager-xi2.c',\n"):
     s = s.replace(src, "")
 open(p, 'w').write(s)
 PYEOF
-    meson setup build-i386 --cross-file "$CROSS" --prefix="$OVERLAY/usr" \
+    meson setup build-i386 --cross-file "$CROSS" --prefix="$OVERLAY/usr" -Doptimization=s -Ddebug=false \
         -Ddefault_library=static -Dtests=false -Ddemos=false -Dexamples=false \
         -Dintrospection=false -Dx11_backend=true -Dwayland_backend=false \
         -Dbroadway_backend=false -Dquartz_backend=false -Dwin32_backend=false \
@@ -585,7 +585,7 @@ PYEOF
         -Dgtk_doc=false -Dxinerama=no -Dlibepoxy:glx=yes -Dlibepoxy:egl=no \
         -Dlibepoxy:tests=false  \
         > "$LOGS/gtk-setup.log" 2>&1
-    ninja -C build-i386 -k 0 gtk/libgtk-3.a gdk/libgdk-3.a gdk/x11/libgdk-x11.a > "$LOGS/gtk-build.log" 2>&1
+    ninja -C build-i386 -k 0 gtk/libgtk-3.a gdk/libgdk-3.a gdk/x11/libgdk-x11.a subprojects/libepoxy/src/libepoxy.a > "$LOGS/gtk-build.log" 2>&1
     mkdir -p "$OVERLAY/usr/include/gtk-3.0/gtk" "$OVERLAY/usr/include/gtk-3.0/gdk"
     rsync -a --include='*/' --include='*.h' --exclude='*' gtk/ "$OVERLAY/usr/include/gtk-3.0/gtk/"
     rsync -a --include='*/' --include='*.h' --exclude='*' gdk/ "$OVERLAY/usr/include/gtk-3.0/gdk/"

@@ -72,7 +72,7 @@ fi
 # The SVR4.2 sysroot keeps .bss inside the RW PT_LOAD (SVR4.2 rejects a zero-filesz segment).
 LDEXTRA=""
 [ -f "$SYSROOT/usr/lib/s4_syscalls.o" ] && LDEXTRA="-z norelro"
-[ -n "${REUNIX_LD_GC:-}" ] && LDEXTRA="$LDEXTRA --gc-sections"
+[ -n "${REUNIX_LD_GC:-}" ] && LDEXTRA="$LDEXTRA --gc-sections --icf=all"
 
 exec $LD -m elf_i386 $LDEXTRA -L"$OVERLAY/usr/lib" -L"$SYSROOT/usr/lib" -T "$SYSROOT/usr/lib/linker.ld" -o "$OUT" \
     "$SYSROOT/usr/lib/crt0.o" $OBJS $LIBS \
