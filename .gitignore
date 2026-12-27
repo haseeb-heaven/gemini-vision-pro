@@ -62,3 +62,6 @@ dist/
 
 # Python bytecode from host-side helper scripts
 __pycache__/
+
+# Issue #486 check script scratch output (scripts/check-486.sh)
+scratch/
