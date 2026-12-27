@@ -848,7 +848,7 @@ int e2e_spawn_qemu(e2e *ctx, char *const argv[]) {
     return 1;
 }
 
-static int wait_for_qemu(e2e *ctx, int attempts) {
+static int wait_for_qemu(const e2e *ctx, int attempts) {
     for (int i = 0; i < attempts; i++) {
         int status = 0;
         pid_t r = waitpid(ctx->qemu_pid, &status, WNOHANG);

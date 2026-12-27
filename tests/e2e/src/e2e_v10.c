@@ -455,18 +455,17 @@ int main(int argc, char **argv) { /* NOSONAR */
                 break;
             }
         }
-        for (int attempt = 0; attempt < 3; attempt++) {
-            if (!opened) {
-                break;
-            }
-            snprintf(pre, sizeof(pre), "pre-theme-%d", attempt);
-            shot(&ctx, pre);
-            e2e_click(&ctx, 446, 181);
-            e2e_sleep_ms(800);
-            shot(&ctx, "settings-light");
-            if (shot_diff(&ctx, pre, "settings-light", 40, 4) >= 0.01) {
-                changed = 1;
-                break;
+        if (opened) {
+            for (int attempt = 0; attempt < 3; attempt++) {
+                snprintf(pre, sizeof(pre), "pre-theme-%d", attempt);
+                shot(&ctx, pre);
+                e2e_click(&ctx, 446, 181);
+                e2e_sleep_ms(800);
+                shot(&ctx, "settings-light");
+                if (shot_diff(&ctx, pre, "settings-light", 40, 4) >= 0.01) {
+                    changed = 1;
+                    break;
+                }
             }
         }
         e2e_check(&ctx, "settings-persist-change", opened && changed,
