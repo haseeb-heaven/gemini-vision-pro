@@ -75,10 +75,10 @@ static void test_breeze_theme(void)
     UDE_CHECK(ude_fb_create(&framebuffer, 640, 480, UDE_PIXEL_FORMAT_RGB888));
     ude_desktop_init(&desktop, &framebuffer, ".");
 
-    /* The desktop defaults to the KDE-style Breeze Dark palette. */
-    UDE_CHECK(desktop.theme == ude_theme_breeze_dark());
-    UDE_CHECK(desktop.window_manager.theme == ude_theme_breeze_dark());
-    UDE_CHECK(desktop.compositor.theme == ude_theme_breeze_dark());
+    /* The MATE-style desktop defaults to the light Paper palette. */
+    UDE_CHECK(desktop.theme == ude_theme_light());
+    UDE_CHECK(desktop.window_manager.theme == ude_theme_light());
+    UDE_CHECK(desktop.compositor.theme == ude_theme_light());
 
     ude_apps_reset();
     ude_editor_window_reset();
@@ -318,7 +318,7 @@ static void test_desktop_kde_integration(void)
     {
         ude_window *terminal = ude_wm_window_by_title(&desktop.window_manager,
                                                       "Unix - Terminal");
-        int button_x = 294 + 60;
+        int button_x = 60 + 60;
         int button_y = framebuffer.height - UDE_DESKTOP_TASKBAR_HEIGHT + 18;
 
         UDE_CHECK(terminal != NULL);

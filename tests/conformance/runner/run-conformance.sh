@@ -9,8 +9,13 @@ set -eu
 ROOT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")/../../.." && pwd)
 cd "$ROOT_DIR"
 
-VERSION_NUM=$(sed -n '1s/-[^-]*$//p' VERSION | tr -d '[:space:]')
-IMAGE="${REUNIX_IMAGE:-$ROOT_DIR/build-x86/reunix-${VERSION_NUM}-x86.img}"
+VERSION_STR=$(tr -d '[:space:]' < VERSION)
+VERSION_NUM=$(printf '%s' "$VERSION_STR" | sed -n '1s/-[^-]*$//p')
+ARTIFACT_ID="$VERSION_NUM"
+case "$VERSION_STR" in
+    *-v[0-9]*) ARTIFACT_ID="${VERSION_STR##*-}-${VERSION_NUM}" ;;
+esac
+IMAGE="${REUNIX_IMAGE:-$ROOT_DIR/build-x86/reunix-${ARTIFACT_ID}-x86.img}"
 OUT_DIR="${CONF_OUT:-$ROOT_DIR/build-x86/conformance}"
 BASELINE=""
 NO_BUILD=0

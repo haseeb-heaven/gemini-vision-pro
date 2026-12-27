@@ -95,9 +95,9 @@ void ude_test_shell_features(void)
     ude_desktop_render(&desktop);
     {
         ude_window *nk_win = ude_wm_active_window(&desktop.window_manager);
-        int tb_x = 360;
+        int tb_x = 100;
         int tb_y = fb.height - 16;
-        int menu_x = 370;
+        int menu_x = 110;
         int menu_top = fb.height - 34 - 80 - 4;
         ude_event rclick = ude_event_make_mouse(UDE_EVENT_MOUSE_DOWN, tb_x, tb_y,
                                                 UDE_MOUSE_BUTTON_RIGHT);
@@ -348,12 +348,15 @@ void ude_test_shell_features(void)
             UDE_CHECK(icon_desktop.context_menu_icon_index == -1);
         }
 
-        /* Global Search: open via taskbar Search pill, type "term", press Enter -> launches Terminal */
+        /* Global Search: open via the top panel search indicator, type "term", press Enter -> launches Terminal */
         {
-            ude_event click_search = ude_event_make_mouse(UDE_EVENT_MOUSE_DOWN,
-                                                          icon_fb.width - 100,
-                                                          icon_fb.height - 18,
-                                                          UDE_MOUSE_BUTTON_LEFT);
+            ude_rect search_indicator =
+                ude_desktop_indicator_rect(&icon_desktop, UDE_DESKTOP_INDICATOR_SEARCH);
+            ude_event click_search =
+                ude_event_make_mouse(UDE_EVENT_MOUSE_DOWN,
+                                     search_indicator.x + search_indicator.width / 2,
+                                     search_indicator.y + search_indicator.height / 2,
+                                     UDE_MOUSE_BUTTON_LEFT);
             const char *q = "term";
             int before_term = 0;
             int after_term = 0;

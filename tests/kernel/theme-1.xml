@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<metacity_theme>
+  <name>ClearlooksRe</name>
+  <title>ClearlooksRe theme</title>
+  <author>ReUnix bring-up</author>
+  <description>Minimal theme used by the marco regression test.</description>
+  <screenedge name="edge"/>
+  <frame style="normal">
+    <titlebar idle="normal" focus="normal"/>
+    <client_widget/>
+    <handle name="handle_top"/>
+  </frame>
+  <frame style="dialog">
+    <titlebar idle="normal" focus="normal"/>
+    <client_widget/>
+  </frame>
+</metacity_theme>

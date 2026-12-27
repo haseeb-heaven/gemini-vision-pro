@@ -488,7 +488,9 @@ int main(int argc, char **argv, char **envp)
     if (loaded_count > 0) {
         ude_desktop_set_accounts(&desktop, loaded_accounts, loaded_count);
     }
-    ude_desktop_begin_login(&desktop, loaded_count == 0);
+    /* Always open the normal sign-in screen; new accounts are created from its
+     * "Setup / New User" button, the way a MATE greeter works. */
+    ude_desktop_begin_login(&desktop, false);
 
     pointer_x = (int)fb_info.width / 2;
     pointer_y = (int)fb_info.height / 2;

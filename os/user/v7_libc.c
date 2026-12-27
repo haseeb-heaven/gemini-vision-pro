@@ -953,6 +953,42 @@ void rewind(FILE *stream)
     stream->unget = -1;
 }
 
+int mkstemp(char *tmpl)
+{
+    static unsigned int counter = 0;
+    size_t len;
+    size_t pos;
+
+    if (tmpl == NULL)
+        return -1;
+    len = strlen(tmpl);
+    pos = len;
+    while (pos > 0 && tmpl[pos - 1U] == 'X')
+        pos--;
+    if (len - pos < 6U)
+        return -1;
+    for (size_t idx = 0; idx < 1000U; idx++) {
+        int fd;
+        char suffix[7];
+        size_t n = (size_t)snprintf(suffix, sizeof(suffix), "%06u", counter % 1000000U);
+        counter++;
+        if (n != 6U)
+            return -1;
+        memcpy(tmpl + len - 6U, suffix, 6U);
+        fd = v7_open(tmpl, 2);
+        if (fd < 0) {
+            fd = v7_creat(tmpl, 0600);
+            if (fd >= 0) {
+                v7_close(fd);
+                fd = v7_open(tmpl, 2);
+            }
+        }
+        if (fd >= 0)
+            return fd;
+    }
+    return -1;
+}
+
 FILE *tmpfile(void)
 {
     char template[80];

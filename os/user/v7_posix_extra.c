@@ -787,7 +787,10 @@ int pthread_attr_setdetachstate(pthread_attr_t *attr, int state)
 
 int pthread_create(pthread_t *thread, const pthread_attr_t *attr, void *(*start)(void *), void *arg)
 {
-    unsigned int stacksize = (attr != NULL) ? attr->stacksize : 0U;
+    unsigned int stacksize = 0;
+
+    if (attr != NULL && attr->stacksize != 0)
+        stacksize = (unsigned int)attr->stacksize;
     return v7_thread_create(thread, start, arg, stacksize);
 }
 
@@ -1641,42 +1644,6 @@ char *realpath(const char *path, char *resolved)
     if (stat(out, &st) < 0)
         return NULL;
     return out;
-}
-
-int mkstemp(char *tmpl)
-{
-    static unsigned int counter = 0;
-    size_t len;
-    size_t pos;
-
-    if (tmpl == NULL)
-        return -1;
-    len = strlen(tmpl);
-    pos = len;
-    while (pos > 0 && tmpl[pos - 1U] == 'X')
-        pos--;
-    if (len - pos < 6U)
-        return -1;
-    for (size_t idx = 0; idx < 1000U; idx++) {
-        int fd;
-        char suffix[7];
-        size_t n = (size_t)snprintf(suffix, sizeof(suffix), "%06u", counter % 1000000U);
-        counter++;
-        if (n != 6U)
-            return -1;
-        memcpy(tmpl + len - 6U, suffix, 6U);
-        fd = v7_open(tmpl, 2);
-        if (fd < 0) {
-            fd = v7_creat(tmpl, 0600);
-            if (fd >= 0) {
-                v7_close(fd);
-                fd = v7_open(tmpl, 2);
-            }
-        }
-        if (fd >= 0)
-            return fd;
-    }
-    return -1;
 }
 
 static int v7_isspace(int c)

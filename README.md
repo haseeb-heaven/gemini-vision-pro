@@ -1,6 +1,6 @@
 # ReUnix — Preserving and modernizing the Bell Labs / AT&T Unix legacy
 
-A pure-C, strictly AT&T / Bell Labs Unix project (not Linux, not BSD, not illumos) with a modern native desktop on IA-32.
+A True Unix from **AT&T** which has original roots from **Bell labs** and was actaully developed by legends **Dennis Ritchie** and **Ken Thompson**,
 
 ## What is ReUnix
 
@@ -16,9 +16,9 @@ ReUnix preserves original Research Unix V10 and AT&T System V userlands verbatim
 
 ### 1. ReUnix Original
 
-![ReUnix Original booting into the native C11 UDE desktop](docs/screenshots/reunix-original-desktop.png)
+![ReUnix Original logged in to its own native UDE desktop with Terminal, System Monitor and Files open](docs/screenshots/reunix-original-desktop.png)
 
-Panel, dock, Files, Terminal, system monitor and the W6 app suite over the V10 userland, with the original V10 commands first-class alongside the desktop. Captured from a running QEMU guest; evidence is indexed in [docs/screenshots/README.md](docs/screenshots/README.md).
+ReUnix's own native Unix Desktop Environment (UDE) — plain C, not Xfce — over the V10 userland: top panel with the Applications launcher, workspaces and window title, desktop icons, the System widget and bottom dock, with Terminal showing `cal 12 2026`, System Monitor (CPU, RAM, disk, network) and Files listing `/usr/bin`. Captured from a running QEMU guest on the `v0.2.1-v10` image; evidence is indexed in [docs/screenshots/README.md](docs/screenshots/README.md).
 
 **Download — release `v0.2.1-v10`:** [reunix-v10-0.2.1-x86.img](https://github.com/haseeb-heaven/ReUnix/releases/download/v0.2.1-v10/reunix-v10-0.2.1-x86.img) · [reunix-v10-0.2.1-x86.iso](https://github.com/haseeb-heaven/ReUnix/releases/download/v0.2.1-v10/reunix-v10-0.2.1-x86.iso) · [SHA256SUMS](https://github.com/haseeb-heaven/ReUnix/releases/download/v0.2.1-v10/SHA256SUMS) · [release notes](https://github.com/haseeb-heaven/ReUnix/releases/tag/v0.2.1-v10)
 
@@ -55,9 +55,9 @@ cmake -S . -B build && cmake --build build && ctest --test-dir build --output-on
 make run-x86   # boot the IA-32 disk image in QEMU; make x86-iso builds the El Torito ISO
 ```
 
-## Thanks and historical attribution
+## Historical attribution
 
-Thank you to Dennis M. Ritchie, Ken Thompson, and everyone at Bell Labs for the Unix work this project preserves, and to the AT&T System V developers who carried it forward. Attribution belongs to the source and work it describes: ReUnix UDE and other new desktop components are new project work, not components of the historical systems.
+Thanks to **Dennis M. Ritchie** and  **Ken Thompson** , and everyone at Bell Labs for the Unix work this project preserves, and to the AT&T System V developers who carried it forward. Attribution belongs to the source and work it describes: ReUnix UDE and other new desktop components are new project work, not components of the historical systems.
 
 ## License
 

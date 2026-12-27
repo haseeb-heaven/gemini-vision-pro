@@ -24,6 +24,8 @@ cmake-build-*/
 compile_commands.json
 .opencode/
 .openqodex/reviews/
+.freebuff
+.openqodex
 
 # Local upstream downloads and cloned dependency worktrees are recorded in
 # docs/ACQUISITION_PLAN.md and are not part of the bootstrap commit.
