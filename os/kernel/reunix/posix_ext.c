@@ -319,6 +319,10 @@ void sys_fcntl(void)
 		u.u_r.r_val1 = 0;
 		break;
 	case 5: /* F_GETLK */
+		if (fp->f_inode == NULL) {
+			u.u_error = EBADF;
+			return;
+		}
 		if (copyin((caddr_t)uap->arg, (caddr_t)&fl, sizeof(fl))) {
 			u.u_error = EFAULT;
 			return;
@@ -344,6 +348,10 @@ void sys_fcntl(void)
 		break;
 	case 6: /* F_SETLK */
 	case 7: /* F_SETLKW */
+		if (fp->f_inode == NULL) {
+			u.u_error = EBADF;
+			return;
+		}
 		if (copyin((caddr_t)uap->arg, (caddr_t)&fl, sizeof(fl))) {
 			u.u_error = EFAULT;
 			return;

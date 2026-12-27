@@ -372,6 +372,12 @@ static int load_elf32(struct inode *ip, int nargc)
 
 		if (phdrs[k].p_type == K_PT_INTERP &&
 		    phdrs[k].p_filesz > 1 && phdrs[k].p_filesz < sizeof(interp_path)) {
+			/* ReUnix: the interpreter path must lie inside the file (#574). */
+			if ((unsigned long)phdrs[k].p_offset + phdrs[k].p_filesz >
+			    (unsigned long)ip->i_size) {
+				u.u_error = ENOEXEC;
+				return(0);
+			}
 			u.u_base = (caddr_t)interp_path;
 			u.u_count = phdrs[k].p_filesz;
 			u.u_offset = phdrs[k].p_offset;
@@ -397,6 +403,12 @@ static int load_elf32(struct inode *ip, int nargc)
 		if (phdrs[k].p_vaddr < min_load_vaddr)
 			min_load_vaddr = phdrs[k].p_vaddr;
 		if (phdrs[k].p_filesz > phdrs[k].p_memsz) {
+			u.u_error = ENOEXEC;
+			return(0);
+		}
+		/* ReUnix: segment contents must lie inside the executable file (#574). */
+		if ((unsigned long)phdrs[k].p_offset + phdrs[k].p_filesz >
+		    (unsigned long)ip->i_size) {
 			u.u_error = ENOEXEC;
 			return(0);
 		}
@@ -455,6 +467,14 @@ static int load_elf32(struct inode *ip, int nargc)
 		}
 		for (k = 0; k < interp_ehdr.e_phnum; k++) {
 			if (interp_phdrs[k].p_type == K_PT_LOAD && interp_phdrs[k].p_memsz > 0) {
+				if (interp_phdrs[k].p_filesz > interp_phdrs[k].p_memsz ||
+				    (unsigned long)interp_phdrs[k].p_offset +
+				    interp_phdrs[k].p_filesz >
+				    (unsigned long)ip_interp->i_size) {
+					iput(ip_interp);
+					u.u_error = ENOEXEC;
+					return(0);
+				}
 				if (interp_phdrs[k].p_vaddr < interp_min)
 					interp_min = interp_phdrs[k].p_vaddr;
 				if (interp_phdrs[k].p_vaddr + interp_phdrs[k].p_memsz > interp_max)

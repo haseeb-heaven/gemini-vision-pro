@@ -88,3 +88,5 @@ sysv-scripts-parse|sysv|sysv|60|bash @ROOT@/tests/sysv/run-sysv-script-check.sh|
 sysv-e2e-att-tools|sysv|qemu|420|bash @ROOT@/tests/sysv/run-e2e-att-tools.sh|ATT_TOOLS_RESULT=PASS|qemu;bash
 sysv-e2e-kde|sysv|qemu|900|bash @ROOT@/tests/sysv/run-e2e-kde.sh|E2E_KDE_RESULT=PASS|qemu;bash
 sysv-e2e-xfce|sysv|qemu|700|bash @ROOT@/tests/sysv/run-e2e-xfce.sh|E2E_XFCE_RESULT=PASS|qemu;bash
+
+security-fuzz-guest|security|qemu|180|sh @ROOT@/tests/security/fuzz/run-qemu-fuzz-tests.sh|PASS kernel-fuzz-guest;PASS fuzz-net-stack|qemu;image;host-tools;clang;ld.lld

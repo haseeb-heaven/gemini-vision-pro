@@ -156,6 +156,11 @@ void ioctl(void)
 		return;
 	}
 	ip = fp->f_inode;
+	/* ReUnix: sockets and other inode-less files are not terminals (#574). */
+	if (ip == NULL) {
+		u.u_error = ENOTTY;
+		return;
+	}
 	fmt = ip->i_mode & IFMT;
 	if (fmt != IFCHR && fmt != IFMPC) {
 		u.u_error = ENOTTY;

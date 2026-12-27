@@ -608,6 +608,9 @@ void net_tcp_input(struct net_stack *st, const net_u8 *src, const net_u8 *dst,
 		int cidx;
 
 		if ((flags & TCP_SYN) && !(flags & TCP_ACK) && !(flags & TCP_RST)) {
+			/* ReUnix: never allocate a child that cannot be queued (#574). */
+			if (p->accept_count >= 4)
+				return;
 			cidx = net_tcp_alloc(st);
 			if (cidx < 0)
 				return;
@@ -628,8 +631,7 @@ void net_tcp_input(struct net_stack *st, const net_u8 *src, const net_u8 *dst,
 			child->snd_mss = NET_TCP_MSS;
 			child->rto_ms = TCP_RTO_MIN;
 			child->last_tx_ms = now_ms;
-			if (p->accept_count < 4)
-				p->accept_q[p->accept_count++] = (net_u16)cidx;
+			p->accept_q[p->accept_count++] = (net_u16)cidx;
 			tcp_send_seg(st, cidx, TCP_SYN | TCP_ACK, child->iss,
 			    child->rcv_nxt, 0, 0, now_ms);
 		}

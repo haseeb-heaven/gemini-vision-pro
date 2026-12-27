@@ -124,6 +124,7 @@ add_subdirectory(tests/desktop)
 add_subdirectory(tests/auth)
 add_subdirectory(tests/memory)
 add_subdirectory(tests/networking)
+add_subdirectory(tests/fuzz)
 
 add_test(NAME reunix-info-smoke COMMAND reunix-info)
 add_test(NAME reunix-accounts

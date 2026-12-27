@@ -30,6 +30,11 @@ void fstat(void)
 	fp = getf(uap->fdes);
 	if(fp == NULL)
 		return;
+	/* ReUnix: sockets have no inode; fstat must fail cleanly (#574). */
+	if(fp->f_inode == NULL) {
+		u.u_error = EBADF;
+		return;
+	}
 	stat1(fp->f_inode, uap->sb, fp->f_flag&FPIPE? fp->f_un.f_offset: 0);
 }
 

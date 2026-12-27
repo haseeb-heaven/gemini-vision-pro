@@ -1,0 +1,10 @@
+== ctest ==
+      Start 47: fuzz-svr4-ipc
+47/47 Test #47: fuzz-svr4-ipc .....................   Passed    0.08 sec
+
+100% tests passed out of 47
+
+Total Test time (real) =  12.83 sec
+
+== provenance ==
+Provenance OK: 377 TUHS V7 + 888 V7/x86 = 1265 historical files verified.
