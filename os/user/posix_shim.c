@@ -47,8 +47,234 @@
 #include <termios.h>
 #include <wchar.h>
 #include <wctype.h>
+#include "reunix_dns_wire.h"
 
 int errno = 0;
+int h_errno = 0;
+
+#define REUNIX_SOCK_FD_MAX 64
+struct reunix_sock_state {
+    int inited;
+    int nonblock;
+    int rcvtimeo_ms;
+    int sndtimeo_ms;
+};
+static struct reunix_sock_state reunix_socks[REUNIX_SOCK_FD_MAX];
+
+static struct reunix_sock_state *reunix_sock_state(int fd)
+{
+    if (fd < 0 || fd >= REUNIX_SOCK_FD_MAX)
+        return NULL;
+    return &reunix_socks[fd];
+}
+
+static void reunix_sock_reset(int fd)
+{
+    struct reunix_sock_state *st = reunix_sock_state(fd);
+
+    if (st != NULL) {
+        memset(st, 0, sizeof(*st));
+        st->inited = 1;
+        st->rcvtimeo_ms = -1;
+        st->sndtimeo_ms = -1;
+    }
+}
+
+static int reunix_sock_precheck(int fd, short events)
+{
+    struct reunix_sock_state *st = reunix_sock_state(fd);
+    struct pollfd pfd;
+    int timeout_ms;
+    int r;
+
+    if (st == NULL || !st->inited)
+        return 0;
+    if (st->nonblock)
+        timeout_ms = 0;
+    else if (st->rcvtimeo_ms >= 0)
+        timeout_ms = st->rcvtimeo_ms;
+    else
+        return 0;
+    pfd.fd = fd;
+    pfd.events = events;
+    pfd.revents = 0;
+    r = poll(&pfd, 1, timeout_ms);
+    if (r > 0 && (pfd.revents & (events | POLLHUP | POLLERR)) != 0)
+        return 0;
+    errno = EAGAIN;
+    return -1;
+}
+
+static int dns_parse_ip(const char *text, unsigned char out[4])
+{
+    int i;
+
+    if (text == NULL)
+        return -1;
+    for (i = 0; i < 4; i++) {
+        int value = 0;
+        int digits = 0;
+
+        while (*text >= '0' && *text <= '9') {
+            value = value * 10 + (*text - '0');
+            if (value > 255)
+                return -1;
+            digits = 1;
+            text++;
+        }
+        if (!digits)
+            return -1;
+        out[i] = (unsigned char)value;
+        if (i < 3) {
+            if (*text != '.')
+                return -1;
+            text++;
+        }
+    }
+    return (*text == '\0' || *text == ' ' || *text == '\t' ||
+        *text == '\n' || *text == '\r') ? 0 : -1;
+}
+
+static void dns_config(unsigned char server[4], unsigned short *port)
+{
+    FILE *fp;
+    char line[128];
+    const char *env;
+
+    server[0] = 10;
+    server[1] = 0;
+    server[2] = 2;
+    server[3] = 3;
+    *port = 53;
+    fp = fopen("/etc/resolv.conf", "r");
+    if (fp != NULL) {
+        while (fgets(line, (int)sizeof(line), fp) != NULL) {
+            char *p = line;
+
+            while (*p == ' ' || *p == '\t')
+                p++;
+            if (strncmp(p, "nameserver", 10) != 0)
+                continue;
+            p += 10;
+            while (*p == ' ' || *p == '\t')
+                p++;
+            if (dns_parse_ip(p, server) == 0)
+                break;
+        }
+        fclose(fp);
+    }
+    env = getenv("REUNIX_DNS_SERVER");
+    if (env != NULL)
+        (void)dns_parse_ip(env, server);
+    env = getenv("REUNIX_DNS_PORT");
+    if (env != NULL) {
+        long value = strtol(env, NULL, 10);
+
+        if (value > 0 && value < 65536)
+            *port = (unsigned short)value;
+    }
+}
+
+static unsigned short dns_next_id(void)
+{
+    static unsigned short counter = 0x4a21;
+
+    counter = (unsigned short)(counter + 0x0103);
+    if (counter == 0)
+        counter = 1;
+    return counter;
+}
+
+int reunix_dns_query(const char *name, int qtype, unsigned char *answer,
+    int answer_length)
+{
+    unsigned char server[4];
+    unsigned short port;
+    unsigned char query[REUNIX_DNS_MAX_MSG];
+    struct sockaddr_in dst;
+    int fd;
+    int attempt;
+    int r;
+
+    if (name == NULL || answer == NULL || answer_length < 12)
+        return -1;
+    if (qtype <= 0)
+        qtype = 1;
+    if (answer_length > REUNIX_DNS_MAX_MSG)
+        answer_length = REUNIX_DNS_MAX_MSG;
+    dns_config(server, &port);
+    fd = socket(AF_INET, SOCK_DGRAM, 0);
+    if (fd < 0) {
+        h_errno = NO_RECOVERY;
+        return -1;
+    }
+    for (attempt = 0; attempt < 2; attempt++) {
+        unsigned short id = dns_next_id();
+        struct pollfd pfd;
+        socklen_t slen;
+        int qlen;
+
+        qlen = reunix_dns_build_query(query, (int)sizeof(query), id, name,
+            (unsigned short)qtype);
+        if (qlen < 0) {
+            close(fd);
+            h_errno = HOST_NOT_FOUND;
+            return -1;
+        }
+        memset(&dst, 0, sizeof(dst));
+        dst.sin_family = AF_INET;
+        dst.sin_port = htons(port);
+        memcpy(&dst.sin_addr, server, 4);
+        if (sendto(fd, query, (size_t)qlen, 0, (const struct sockaddr *)&dst,
+            sizeof(dst)) < 0) {
+            close(fd);
+            h_errno = TRY_AGAIN;
+            return -1;
+        }
+        pfd.fd = fd;
+        pfd.events = POLLIN;
+        pfd.revents = 0;
+        r = poll(&pfd, 1, 1500);
+        if (r <= 0 || (pfd.revents & POLLIN) == 0)
+            continue;
+        slen = sizeof(dst);
+        r = (int)recvfrom(fd, answer, (size_t)answer_length, 0,
+            (struct sockaddr *)&dst, &slen);
+        if (r < 12)
+            continue;
+        if ((((unsigned short)answer[0] << 8) | answer[1]) != id)
+            continue;
+        close(fd);
+        if ((answer[3] & 0x0f) != 0)
+            h_errno = HOST_NOT_FOUND;
+        else
+            h_errno = 0;
+        return r;
+    }
+    close(fd);
+    h_errno = TRY_AGAIN;
+    return -1;
+}
+
+int reunix_dns_resolve(const char *name, unsigned int *addr_be)
+{
+    unsigned char msg[REUNIX_DNS_MAX_MSG];
+    unsigned char addr[4];
+    int n;
+    int r;
+
+    if (name == NULL || addr_be == NULL)
+        return -1;
+    n = reunix_dns_query(name, 1, msg, (int)sizeof(msg));
+    if (n < 0)
+        return h_errno == TRY_AGAIN ? -2 : -1;
+    r = reunix_dns_parse_a(msg, n, 0, addr);
+    if (r == 0) {
+        memcpy(addr_be, addr, 4);
+        return 0;
+    }
+    return -1;
+}
 
 static int sync_err(int ret)
 {
@@ -69,6 +295,7 @@ ssize_t write(int fd, const void *buf, size_t count)
 
 int close(int fd)
 {
+    reunix_sock_reset(fd);
     return sync_err(v7_close(fd));
 }
 
@@ -395,11 +622,16 @@ in_addr_t inet_addr(const char *cp)
 int socket(int domain, int type, int protocol)
 {
     struct v7_sock_req req;
+    int fd;
+
     init_sock_req(&req, V7_SOCKOP_SOCKET);
     req.a0 = domain;
     req.a1 = type;
     req.a2 = protocol;
-    return sync_err(v7_socketcall(&req));
+    fd = sync_err(v7_socketcall(&req));
+    if (fd >= 0)
+        reunix_sock_reset(fd);
+    return fd;
 }
 
 int socketpair(int domain, int type, int protocol, int sv[2])
@@ -443,16 +675,34 @@ int listen(int sockfd, int backlog)
 int accept(int sockfd, struct sockaddr *addr, socklen_t *addrlen)
 {
     struct v7_sock_req req;
+    int fd;
+
     (void)addr;
     (void)addrlen;
+    if (reunix_sock_precheck(sockfd, POLLIN) < 0)
+        return -1;
     init_sock_req(&req, V7_SOCKOP_ACCEPT);
     req.a0 = sockfd;
-    return sync_err(v7_socketcall(&req));
+    fd = sync_err(v7_socketcall(&req));
+    if (fd >= 0)
+        reunix_sock_reset(fd);
+    return fd;
 }
 
 int connect(int sockfd, const struct sockaddr *addr, socklen_t addrlen)
 {
     struct v7_sock_req req;
+    struct reunix_sock_state *st = reunix_sock_state(sockfd);
+
+    if (st != NULL && st->nonblock) {
+        struct v7_sock_req nb;
+
+        init_sock_req(&nb, V7_SOCKOP_NONBLOCK);
+        nb.a0 = sockfd;
+        nb.a1 = 1;
+        if (sync_err(v7_socketcall(&nb)) < 0)
+            return -1;
+    }
     init_sock_req(&req, V7_SOCKOP_CONNECT);
     req.a0 = sockfd;
     if (copy_sockaddr_path(&req, addr, addrlen) < 0)
@@ -474,6 +724,9 @@ ssize_t send(int sockfd, const void *buf, size_t len, int flags)
 ssize_t recv(int sockfd, void *buf, size_t len, int flags)
 {
     struct v7_sock_req req;
+
+    if (reunix_sock_precheck(sockfd, POLLIN) < 0)
+        return -1;
     init_sock_req(&req, V7_SOCKOP_RECV);
     req.a0 = sockfd;
     req.a1 = (int32_t)len;
@@ -502,6 +755,8 @@ ssize_t recvfrom(int sockfd, void *buf, size_t len, int flags,
     struct v7_sock_req req;
     int r;
 
+    if (reunix_sock_precheck(sockfd, POLLIN) < 0)
+        return -1;
     init_sock_req(&req, V7_SOCKOP_RECVFROM);
     req.a0 = sockfd;
     req.a1 = (int32_t)len;
@@ -561,6 +816,49 @@ ssize_t recvfrom(int sockfd, void *buf, size_t len, int flags,
         }
     }
     return (ssize_t)r;
+}
+
+int setsockopt(int sockfd, int level, int optname, const void *optval, socklen_t optlen)
+{
+    struct reunix_sock_state *st = reunix_sock_state(sockfd);
+
+    if (level != SOL_SOCKET) {
+        errno = ENOPROTOOPT;
+        return -1;
+    }
+    if (optname == SO_RCVTIMEO || optname == SO_SNDTIMEO) {
+        const struct timeval *tv = (const struct timeval *)optval;
+        int ms;
+
+        if (st == NULL || tv == NULL ||
+            optlen < (socklen_t)sizeof(*tv)) {
+            errno = EINVAL;
+            return -1;
+        }
+        if (!st->inited)
+            reunix_sock_reset(sockfd);
+        ms = (int)(tv->tv_sec * 1000 + tv->tv_usec / 1000);
+        if (ms <= 0 && (tv->tv_sec > 0 || tv->tv_usec > 0))
+            ms = 1;
+        if (optname == SO_RCVTIMEO)
+            st->rcvtimeo_ms = ms;
+        else
+            st->sndtimeo_ms = ms;
+        return 0;
+    }
+    switch (optname) {
+    case SO_REUSEADDR:
+    case SO_BROADCAST:
+    case SO_KEEPALIVE:
+    case SO_SNDBUF:
+    case SO_RCVBUF:
+    case SO_REUSEPORT:
+    case SO_LINGER:
+        return 0;
+    default:
+        errno = ENOPROTOOPT;
+        return -1;
+    }
 }
 
 int shutdown(int sockfd, int how)
@@ -1590,11 +1888,22 @@ int fcntl(int fd, int cmd, ...)
 {
     va_list ap;
     int arg = 0;
+    struct reunix_sock_state *st = reunix_sock_state(fd);
+    int r;
 
     va_start(ap, cmd);
     arg = va_arg(ap, int);
     va_end(ap);
-    return sync_err(v7_fcntl(fd, cmd, arg));
+    if (cmd == F_SETFL && st != NULL) {
+        if (!st->inited)
+            reunix_sock_reset(fd);
+        st->nonblock = (arg & O_NONBLOCK) != 0;
+    }
+    r = sync_err(v7_fcntl(fd, cmd, arg));
+    if (cmd == F_GETFL && r >= 0 && st != NULL && st->inited &&
+        st->nonblock)
+        r |= O_NONBLOCK;
+    return r;
 }
 
 /* ---- getaddrinfo ---- */
@@ -1618,6 +1927,18 @@ static int parse_service(const char *service, int *port)
     }
     if (strcmp(service, "echo") == 0) {
         *port = 7;
+        return 0;
+    }
+    if (strcmp(service, "domain") == 0) {
+        *port = 53;
+        return 0;
+    }
+    if (strcmp(service, "ssh") == 0) {
+        *port = 22;
+        return 0;
+    }
+    if (strcmp(service, "smtp") == 0) {
+        *port = 25;
         return 0;
     }
     v = strtol(service, &end, 10);
@@ -1677,6 +1998,17 @@ static int resolve_host(const char *node, uint32_t *addr)
         }
         fclose(fp);
     }
+    {
+        uint32_t be = 0;
+        int dns_result = reunix_dns_resolve(node, &be);
+
+        if (dns_result == 0) {
+            *addr = be;
+            return 0;
+        }
+        if (dns_result == -2)
+            return EAI_AGAIN;
+    }
     return EAI_NONAME;
 }
 
@@ -1711,6 +2043,10 @@ int getaddrinfo(const char *node, const char *service,
             addr = htonl(INADDR_ANY);
         else
             addr = htonl(INADDR_LOOPBACK);
+    } else if (hints != NULL && (hints->ai_flags & AI_NUMERICHOST) != 0) {
+        if (inet_addr(node) == (in_addr_t)-1)
+            return EAI_NONAME;
+        addr = inet_addr(node);
     } else {
         r = resolve_host(node, &addr);
         if (r != 0)
@@ -2436,13 +2772,16 @@ int res_init(void)
 
 int res_query(const char *name, int class_number, int type, unsigned char *answer, int answer_length)
 {
-    (void)name;
-    (void)class_number;
-    (void)type;
-    (void)answer;
-    (void)answer_length;
-    errno = ENOSYS;
-    return -1;
+    int result;
+
+    if (class_number != 1 && class_number != 255) {
+        errno = EINVAL;
+        return -1;
+    }
+    result = reunix_dns_query(name, type, answer, answer_length);
+    if (result < 0)
+        errno = EIO;
+    return result;
 }
 
 int res_search(const char *name, int class_number, int type, unsigned char *answer, int answer_length)

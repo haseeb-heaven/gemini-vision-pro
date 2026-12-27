@@ -6,6 +6,7 @@
 #include <poll.h>
 #include <arpa/inet.h>
 #include <netinet/in.h>
+#include <netdb.h>
 #include <sys/socket.h>
 #include <unistd.h>
 
@@ -48,7 +49,23 @@ int main(int argc, char **argv)
     }
     memset(&sa, 0, sizeof(sa));
     sa.sin_family = AF_INET;
-    sa.sin_addr.s_addr = inet_addr(argv[1]);
+    if (inet_addr(argv[1]) != (in_addr_t)-1) {
+        sa.sin_addr.s_addr = inet_addr(argv[1]);
+    } else {
+        struct addrinfo hints;
+        struct addrinfo *res = NULL;
+
+        memset(&hints, 0, sizeof(hints));
+        hints.ai_family = AF_INET;
+        if (getaddrinfo(argv[1], NULL, &hints, &res) != 0 || res == NULL) {
+            printf("ping: cannot resolve %s\n", argv[1]);
+            return 1;
+        }
+        memcpy(&sa.sin_addr,
+            &((struct sockaddr_in *)res->ai_addr)->sin_addr,
+            sizeof(sa.sin_addr));
+        freeaddrinfo(res);
+    }
     for (seq = 1; seq <= count; seq++) {
         struct pollfd pfd;
         int n;

@@ -13,15 +13,34 @@
 #include <string.h>
 #include <arpa/inet.h>
 #include <netinet/in.h>
+#include <netdb.h>
 #include <sys/socket.h>
 #include <unistd.h>
 
-static void fill_addr(struct sockaddr_in *sa, const char *ip, int port)
+static int fill_addr(struct sockaddr_in *sa, const char *ip, int port)
 {
     memset(sa, 0, sizeof(*sa));
     sa->sin_family = AF_INET;
     sa->sin_port = htons((uint16_t)port);
-    sa->sin_addr.s_addr = inet_addr(ip);
+    if (inet_addr(ip) != (in_addr_t)-1) {
+        sa->sin_addr.s_addr = inet_addr(ip);
+        return 0;
+    } else {
+        struct addrinfo hints;
+        struct addrinfo *res = NULL;
+        int r;
+
+        memset(&hints, 0, sizeof(hints));
+        hints.ai_family = AF_INET;
+        r = getaddrinfo(ip, NULL, &hints, &res);
+        if (r != 0 || res == NULL)
+            return -1;
+        memcpy(&sa->sin_addr,
+            &((struct sockaddr_in *)res->ai_addr)->sin_addr,
+            sizeof(sa->sin_addr));
+        freeaddrinfo(res);
+        return 0;
+    }
 }
 
 static int tcp_server(const char *ip, int port)
@@ -30,7 +49,10 @@ static int tcp_server(const char *ip, int port)
     int sfd, cfd, n;
     char buf[64];
 
-    fill_addr(&sa, ip, port);
+    if (fill_addr(&sa, ip, port) < 0) {
+        printf("nettest: cannot resolve %s\n", ip);
+        return 1;
+    }
     sfd = socket(AF_INET, SOCK_STREAM, 0);
     if (sfd < 0) {
         printf("nettest: socket failed %d\n", errno);
@@ -74,7 +96,10 @@ static int tcp_client(const char *ip, int port)
     int fd, n;
     char buf[64];
 
-    fill_addr(&sa, ip, port);
+    if (fill_addr(&sa, ip, port) < 0) {
+        printf("nettest: cannot resolve %s\n", ip);
+        return 1;
+    }
     fd = socket(AF_INET, SOCK_STREAM, 0);
     if (fd < 0) {
         printf("nettest: socket failed %d\n", errno);
@@ -111,7 +136,10 @@ static int udp_server(const char *ip, int port)
     int fd, n;
     char buf[64];
 
-    fill_addr(&sa, ip, port);
+    if (fill_addr(&sa, ip, port) < 0) {
+        printf("nettest: cannot resolve %s\n", ip);
+        return 1;
+    }
     fd = socket(AF_INET, SOCK_DGRAM, 0);
     if (fd < 0) {
         printf("nettest: socket failed %d\n", errno);
@@ -144,7 +172,10 @@ static int udp_client(const char *ip, int port)
     char buf[64];
     int fd, n;
 
-    fill_addr(&sa, ip, port);
+    if (fill_addr(&sa, ip, port) < 0) {
+        printf("nettest: cannot resolve %s\n", ip);
+        return 1;
+    }
     fd = socket(AF_INET, SOCK_DGRAM, 0);
     if (fd < 0) {
         printf("nettest: socket failed %d\n", errno);

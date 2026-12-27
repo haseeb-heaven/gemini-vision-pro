@@ -19,6 +19,7 @@
 #define ERR_CONNREF   111
 #define ERR_NOTCONN   107
 #define ERR_DESTADDR  89
+#define ERR_INPROGRESS 115
 
 #define ST_CLOSED 0
 #define ST_BOUND  1
@@ -33,6 +34,8 @@ struct kinet {
 	int state;
 	int shut_rd;
 	int shut_wr;
+	int nonblock;
+	int connecting;
 	unsigned char lip[4];
 	unsigned short lport;
 	unsigned char rip[4];
@@ -212,6 +215,16 @@ int net_inet_listen(int id)
 	return 0;
 }
 
+int net_inet_set_nonblock(int id, int on)
+{
+	struct kinet *k = get_net(id);
+
+	if (!k)
+		return -1;
+	k->nonblock = on ? 1 : 0;
+	return 0;
+}
+
 int net_inet_connect(int id, const char *path)
 {
 	struct kinet *k = get_net(id);
@@ -226,6 +239,30 @@ int net_inet_connect(int id, const char *path)
 	k->rport = port;
 	if (k->type != 1)
 		return 0;
+	if (k->nonblock) {
+		int state = net_tcp_state(st, k->net_idx);
+
+		if (state == NET_TCP_ESTABLISHED) {
+			k->state = ST_OPEN;
+			k->connecting = 0;
+			k->lport = (unsigned short)net_tcp_local_port(st,
+			    k->net_idx);
+			return 0;
+		}
+		if (state == NET_TCP_CLOSED && k->connecting) {
+			k->connecting = 0;
+			u.u_error = ERR_CONNREF;
+			return -1;
+		}
+		if (!k->connecting) {
+			if (net_tcp_connect(st, k->net_idx, ip, port,
+			    net_kernel_now_ms()) < 0)
+				return -1;
+			k->connecting = 1;
+		}
+		u.u_error = ERR_INPROGRESS;
+		return -1;
+	}
 	if (net_tcp_connect(st, k->net_idx, ip, port, net_kernel_now_ms()) < 0)
 		return -1;
 	for (i = 0; i < 600; i++) {
@@ -594,7 +631,8 @@ short net_inet_poll_ready(int id, short events)
 		struct net_tcp_pcb *p = &st->tcp[k->net_idx];
 		int closed = p->state == NET_TCP_CLOSED || p->rx_eof;
 
-		if ((events & 0x0001) && (p->rx_len > 0 || closed))
+		if ((events & 0x0001) &&
+		    (p->listener ? p->accept_count > 0 : (p->rx_len > 0 || closed)))
 			rev |= 0x0001;
 		if ((events & 0x0004) &&
 		    (p->state == NET_TCP_ESTABLISHED ||

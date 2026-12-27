@@ -129,7 +129,7 @@ done
 "${V7FS_TOOL}" put "${OUT_IMG}" e "${OUT_DIR}/passwd" /bin/passwd 04755
 "${V7FS_TOOL}" put "${OUT_IMG}" e "${OUT_DIR}/logout" /bin/logout 0755
 
-for tool in ifconfig ping netstat arp route nettest; do
+for tool in ifconfig ping netstat arp route nettest nslookup dhclient; do
     if [ -x "${OUT_DIR}/${tool}" ]; then
         "${V7FS_TOOL}" put "${OUT_IMG}" e "${OUT_DIR}/${tool}" "/bin/${tool}" 0755
     fi
@@ -260,6 +260,13 @@ hostname reunix
 EOF
 "${V7FS_TOOL}" put "${OUT_IMG}" a "${NET_TMP}" /etc/net.conf 0644
 rm -f "${NET_TMP}"
+
+RESOLV_TMP="${OUT_DIR}/resolv.conf.tmp"
+cat > "${RESOLV_TMP}" << 'EOF'
+nameserver 10.0.2.3
+EOF
+"${V7FS_TOOL}" put "${OUT_IMG}" a "${RESOLV_TMP}" /etc/resolv.conf 0644
+rm -f "${RESOLV_TMP}"
 
 printf 'lp=/dev/lp\n' > "${OUT_DIR}/printcap.tmp"
 "${V7FS_TOOL}" put "${OUT_IMG}" a "${OUT_DIR}/printcap.tmp" /etc/printcap 0644

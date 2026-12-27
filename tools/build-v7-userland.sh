@@ -118,13 +118,13 @@ ls -la "$OUT/clear" "$OUT/uname" "$OUT/compress" "$OUT/elfhello" "$OUT/mmaptest"
 "$ROOT/tools/build-trueunix-sysroot.sh"
 SYSINC="$OUT/sysroot/usr/include"
 SYSOBJ="$OUT/sysroot-obj"
-POSIX_OBJS="$RUNTIME_OBJS $SYSOBJ/posix_shim.o $SYSOBJ/v7_dl.o $SYSOBJ/v7_pthread.o $SYSOBJ/v7_threads.o $SYSOBJ/setjmp_i386.o"
+POSIX_OBJS="$RUNTIME_OBJS $SYSOBJ/posix_shim.o $SYSOBJ/v7_posix_extra.o $SYSOBJ/v7_dl.o $SYSOBJ/v7_pthread.o $SYSOBJ/v7_threads.o $SYSOBJ/setjmp_i386.o"
 for cmd in env locale getconf mkfifo grep od; do
     ${CC} -I"$SYSINC" ${CFLAGS} -c "$ROOT/user/commands/${cmd}.c" -o "$OBJ/cmd_${cmd}.o"
     ${LD} -m elf_i386 -T "$ROOT/os/user/linker.ld" -o "$OUT/${cmd}.elf" ${POSIX_OBJS} "$OBJ/cmd_${cmd}.o"
     "$ELF2AOUT" --magic 0407 "$OUT/${cmd}.elf" "$OUT/${cmd}"
 done
-for tool in ifconfig ping netstat arp route nettest netcfg ntpdate; do
+for tool in ifconfig ping netstat arp route nettest netcfg ntpdate nslookup dhclient; do
     "$OUT/sysroot/bin/i386-trueunix-cc" -I"$ROOT/os/user/include" -Wall -Wextra \
         -o "$OUT/$tool" "$ROOT/os/user/cmd_${tool}.c"
 done

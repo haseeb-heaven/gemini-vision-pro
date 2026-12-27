@@ -83,6 +83,7 @@ int net_inet_sendto(int id, caddr_t ubuf, int len, const char *path);
 int net_inet_recvfrom(int id, caddr_t ubuf, int len, char *from,
     int fromlen);
 int net_inet_shutdown(int id, int how);
+int net_inet_set_nonblock(int id, int on);
 short net_inet_poll_ready(int id, short events);
 int net_inet_is_netpath(const char *path);
 

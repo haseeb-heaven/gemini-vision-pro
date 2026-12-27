@@ -6,8 +6,14 @@
 set -eu
 
 ROOT_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
-VERSION_NUM="$(sed -n '1s/-[^-]*$//p' "${ROOT_DIR}/VERSION" | tr -d '[:space:]')"
-IMAGE="${ROOT_DIR}/build-x86/reunix-${VERSION_NUM}-x86.img"
+VERSION_STR="$(tr -d '[:space:]' < "${ROOT_DIR}/VERSION")"
+VERSION_NUM="$(printf '%s' "${VERSION_STR}" | sed -n '1s/-[^-]*$//p')"
+ARTIFACT_ID="${VERSION_NUM}"
+case "${VERSION_STR}" in
+    *-v[0-9]*) ARTIFACT_ID="${VERSION_STR##*-}-${VERSION_NUM}" ;;
+    *) ;;
+esac
+IMAGE="${REUNIX_IMAGE:-${ROOT_DIR}/build-x86/reunix-${ARTIFACT_ID}-x86.img}"
 V7FS="${ROOT_DIR}/build/v7fs_tool"
 SYSROOT_CC="${ROOT_DIR}/build-x86/sysroot/bin/i386-trueunix-cc"
 WORK_DIR="$(mktemp -d)"
@@ -90,9 +96,15 @@ LOG="${WORK_DIR}/serial.log"
         -drive file="${WORK_DIR}/test.img",format=raw,media=disk \
         -nic none -netdev user,id=n0 \
         -device ne2k_isa,netdev=n0,iobase=0x300,irq=9 \
+        -object filter-dump,id=f1,netdev=n0,file="${WORK_DIR}/net.pcap" \
         -vga std -display none -serial stdio -monitor none > "${LOG}" 2>&1 || true
 
 sleep 1
+if [ -n "${REUNIX_EVIDENCE_DIR:-}" ]; then
+    mkdir -p "${REUNIX_EVIDENCE_DIR}"
+    cp "${PCAP:-${WORK_DIR}/net.pcap}" "${REUNIX_EVIDENCE_DIR}/net-nic.pcap" 2>/dev/null || true
+    cp "${LOG}" "${REUNIX_EVIDENCE_DIR}/net-nic-serial.log" 2>/dev/null || true
+fi
 ok=1
 for marker in REUNIX_AF_INET_OK REUNIX_IFCONFIG_SET_OK REUNIX_PING_OK \
               REUNIX_NETTEST_TCP_CLIENT_OK REUNIX_NETTEST_UDP_CLIENT_OK \
@@ -120,6 +132,12 @@ if grep -q "HOST_UDP_SERVER_OK" "${WORK_DIR}/host_udp.log" 2>/dev/null; then
     echo "OK HOST_UDP_SERVER_OK"
 else
     echo "MISSING HOST_UDP_SERVER_OK"
+    ok=0
+fi
+if [ -s "${WORK_DIR}/net.pcap" ] && python3 "${ROOT_DIR}/tests/networking/pcap_summary.py" --require eth,arp,ipv4,icmp,udp,tcp "${WORK_DIR}/net.pcap"; then
+    echo "OK PCAP_PROTOCOLS"
+else
+    echo "MISSING PCAP_PROTOCOLS"
     ok=0
 fi
 if [ "${ok}" -eq 1 ]; then

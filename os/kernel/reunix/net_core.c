@@ -303,9 +303,27 @@ static void arp_request(struct net_stack *st, const net_u8 *ip)
 
 /* ---- IPv4 ---- */
 
+static int is_broadcast(const struct net_stack *st, const net_u8 *dst)
+{
+	int i;
+	int allff = 1;
+	int subnet = 1;
+
+	for (i = 0; i < 4; i++) {
+		net_u8 bc = (net_u8)(st->ip[i] | (net_u8)~st->mask[i]);
+
+		if (dst[i] != 0xff)
+			allff = 0;
+		if (dst[i] != bc)
+			subnet = 0;
+	}
+	return allff || subnet;
+}
+
 int net_send_ip(struct net_stack *st, const net_u8 *dst, net_u8 proto,
     const net_u8 *payload, int len, net_u32 now_ms)
 {
+	static const net_u8 bcast_mac[6] = { 0xff, 0xff, 0xff, 0xff, 0xff, 0xff };
 	net_u8 nexthop[4];
 	net_u8 nexthop_mac[6];
 	net_u8 *frame;
@@ -316,8 +334,6 @@ int net_send_ip(struct net_stack *st, const net_u8 *dst, net_u8 proto,
 
 	(void)now_ms;
 	if (len < 0 || len > NET_MTU - 20)
-		return -1;
-	if (!net_route_lookup(st, dst, nexthop))
 		return -1;
 	if (total > NET_FRAME_MAX - 14)
 		return -1;
@@ -340,6 +356,17 @@ int net_send_ip(struct net_stack *st, const net_u8 *dst, net_u8 proto,
 		net_memcpy(iph + 20, payload, len);
 	st->stats.ip_tx++;
 
+	if (is_broadcast(st, dst)) {
+		net_memcpy(frame, bcast_mac, 6);
+		net_memcpy(frame + 6, st->nif.mac, 6);
+		net_put16(frame + 12, NET_ETH_IPV4);
+		st->stats.tx_frames++;
+		if (!st->nif.up || st->nif.send == 0)
+			return -1;
+		return st->nif.send(st->nif.ctx, frame, total + 14);
+	}
+	if (!net_route_lookup(st, dst, nexthop))
+		return -1;
 	if (net_arp_lookup(st, nexthop, nexthop_mac)) {
 		net_memcpy(frame, nexthop_mac, 6);
 		net_memcpy(frame + 6, st->nif.mac, 6);

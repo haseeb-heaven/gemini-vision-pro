@@ -34,6 +34,7 @@
 #define K_SOCKOP_NETSTATS    14
 #define K_SOCKOP_NETARP      15
 #define K_SOCKOP_NETROUTE    16
+#define K_SOCKOP_NONBLOCK    17
 
 #define K_SHUT_RD   0
 #define K_SHUT_WR   1
@@ -827,6 +828,21 @@ void sys_socketcall(void)
 	case K_SOCKOP_GETPEERCRED:
 		op_getpeercred(&req);
 		break;
+	case K_SOCKOP_NONBLOCK: {
+		int sidx = sock_from_fd(req.a0);
+		int nid;
+
+		if (sidx < 0)
+			break;
+		if (socks[sidx].family == K_AF_INET) {
+			nid = ensure_net_sock(sidx);
+			if (nid < 0)
+				break;
+			net_inet_set_nonblock(nid, req.a1 != 0);
+		}
+		u.u_r.r_val1 = 0;
+		break;
+	}
 	case K_SOCKOP_NETCONF: {
 		struct k_netconf c;
 

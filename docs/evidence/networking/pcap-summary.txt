@@ -1,0 +1,14 @@
+# PCAP protocol summaries (tests/networking/pcap_summary.py)
+# run on the captures kept in this directory
+$ pcap_summary.py --require eth,arp,ipv4,icmp,udp,tcp net-nic.pcap
+PCAP_SUMMARY eth=20 arp=2 ipv4=18 icmp=4 udp=2 tcp=12 arp_requests=1 arp_replies=1 bad_ip_checksum=0 truncated=0
+$ pcap_summary.py --require eth,arp,ipv4,tcp net-inbound.pcap
+PCAP_SUMMARY eth=14 arp=2 ipv4=12 icmp=0 udp=0 tcp=12 arp_requests=1 arp_replies=1 bad_ip_checksum=0 truncated=0
+$ pcap_summary.py --require eth,arp,ipv4,icmp,udp,tcp net-dns.pcap
+PCAP_SUMMARY eth=27 arp=4 ipv4=23 icmp=4 udp=8 tcp=11 arp_requests=2 arp_replies=2 bad_ip_checksum=0 truncated=0
+$ pcap_summary.py --require eth,arp,ipv4,udp,tcp net-dhcp.pcap
+PCAP_SUMMARY eth=21 arp=4 ipv4=17 icmp=0 udp=6 tcp=11 arp_requests=2 arp_replies=2 bad_ip_checksum=0 truncated=0
+$ pcap_summary.py --require eth,arp,ipv4,udp,tcp net-sockapi.pcap
+PCAP_SUMMARY eth=29 arp=2 ipv4=27 icmp=0 udp=4 tcp=23 arp_requests=1 arp_replies=1 bad_ip_checksum=0 truncated=0
+$ pcap_summary.py --require eth,arp,ipv4,icmp net-config-link.pcap
+PCAP_SUMMARY eth=8 arp=2 ipv4=6 icmp=6 udp=0 tcp=0 arp_requests=1 arp_replies=1 bad_ip_checksum=0 truncated=0

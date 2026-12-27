@@ -93,6 +93,8 @@ ssize_t sendfile(int out_fd, int in_fd, long *offset, size_t count);
 #define SO_DOMAIN 39
 #define SO_PROTOCOL 38
 #define SO_PASSCRED 16
+#define SO_RCVTIMEO 20
+#define SO_SNDTIMEO 21
 #define SO_BINDTODEVICE 25
 #define MSG_NOSIGNAL 0x4000
 #define MSG_WAITALL 0x100
