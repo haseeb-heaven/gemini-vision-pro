@@ -36,7 +36,7 @@ with tarfile.open(out, 'w:gz', format=tarfile.USTAR_FORMAT) as o:
 print('repacked', out, os.path.getsize(out))
 PY
 
-cp "$SRC"/rd.h "$SRC"/rd_ui.h "$SRC"/rd_gfx.c "$SRC"/rd_apps.c "$SRC"/rd_desktop.c "$TFTP"/
+cp "$SRC"/rd.h "$SRC"/rd_ui.h "$SRC"/rd_gfx.c "$SRC"/rd_apps.c "$SRC"/rd_suite.c "$SRC"/rd_suite2.c "$SRC"/rd_desktop.c "$TFTP"/
 cp "$SRC"/ftconfig.h "$SRC"/ftmodule.h "$TFTP"/
 cp "$HERE"/stage9-guest-build.sh "$HERE"/stage9-modern-session.sh "$TFTP"/
 
