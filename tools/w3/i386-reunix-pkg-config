@@ -1,9 +1,12 @@
 #!/bin/sh
 # ReUnix project code; not part of original Research Unix V7.
 # pkg-config for the W3 upstream dependency overlay + True Unix sysroot.
+# Rewrites -I/usr/... and -L/usr/lib paths to the overlay so cross compiles
+# find upstream headers/libraries without a chroot.
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
 OVERLAY="${REUNIX_W3_PREFIX:-$ROOT/build-x86/w3}"
 SYSROOT="${REUNIX_SYSROOT:-$ROOT/build-x86/sysroot}"
 export PKG_CONFIG_LIBDIR="$OVERLAY/usr/lib/pkgconfig:$SYSROOT/usr/lib/pkgconfig"
 unset PKG_CONFIG_PATH
-exec /opt/homebrew/bin/pkg-config "$@"
+out=$(/opt/homebrew/bin/pkg-config "$@") || exit $?
+printf '%s\n' "$out" | sed -e "s|-I/usr/|-I$OVERLAY/usr/|g" -e "s|-L/usr/lib|-L$OVERLAY/usr/lib|g"

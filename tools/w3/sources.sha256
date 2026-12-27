@@ -3,3 +3,15 @@
 9a93b2b7dfdac77ceba5a558a580e74667dd6fede4585b91eefb60f03b72df23  zlib-1.3.1.tar.gz  https://github.com/madler/zlib/releases/download/v1.3.1/zlib-1.3.1.tar.gz
 b0dea9df23c863a7a50e825440f3ebffabd65df1497108e5d437747843895a4e  libffi-3.4.6.tar.gz  https://github.com/libffi/libffi/releases/download/v3.4.6/libffi-3.4.6.tar.gz
 196ab86c27127a61b7a70c3ba6af7b97bdc01c07cd3b21abd5e778b955eccb1b  glib-2.74.7.tar.xz  https://download.gnome.org/sources/glib/2.74/glib-2.74.7.tar.xz
+1ac27e16c134a7f2ccea177faba19801131116fd682efc1f5737037c5db224b5  freetype-2.13.2.tar.gz  https://download.savannah.gnu.org/releases/freetype/freetype-2.13.2.tar.gz
+cb5f5a8ea211e1cabd59be0a933a52e3c02cc326e86a4d387d8d218e7ee47a3e  expat-2.6.0.tar.xz  https://github.com/libexpat/libexpat/releases/download/R_2_6_0/expat-2.6.0.tar.xz
+48d5767819392f42f668075932d26450716930c042f5f970e5b655f807049f86  fontconfig-2.14.2.tar.gz  https://gitlab.freedesktop.org/fontconfig/fontconfig/-/archive/2.14.2/fontconfig-2.14.2.tar.gz
+ea1480efada2fd948bc75366f7c349e1c96d3297d09a3fe62626e38e234a625e  pixman-0.42.2.tar.gz  https://www.cairographics.org/releases/pixman-0.42.2.tar.gz
+243a0736b978a33dee29f9cca7521733b78a65b5418206fef7bd1c3d4cf10b64  cairo-1.18.0.tar.xz  https://www.cairographics.org/releases/cairo-1.18.0.tar.xz
+7fa16c80c81bd622f7b198d31356da139cc318a63fc7761217af4130903f54a2  fribidi-1.0.13.tar.xz  https://github.com/fribidi/fribidi/releases/download/v1.0.13/fribidi-1.0.13.tar.xz
+ee9b6c75d13ba096907a2e3c6b27b61bcd17f5c7ebeab5a5b439d2f2e39fe44b  gdk-pixbuf-2.42.10.tar.xz  https://download.gnome.org/sources/gdk-pixbuf/2.42/gdk-pixbuf-2.42.10.tar.xz
+ac4de2a4ef4bd5665052952fe169657e65e895c5057dffb3c2a810f6191a0c36  atk-2.38.0.tar.xz  https://download.gnome.org/sources/atk/2.38/atk-2.38.0.tar.xz
+109501eaeb8bde3eadb25fab4164e993fbace29c3d775bcaa1c1e58e2f15f847  harfbuzz-8.3.0.tar.xz  https://github.com/harfbuzz/harfbuzz/releases/download/8.3.0/harfbuzz-8.3.0.tar.xz
+1d2b74cd63e8bd41961f2f8d952355aa0f9be6002b52c8aa7699d9f5da597c9d  pango-1.42.4.tar.xz  https://download.gnome.org/sources/pango/1.42/pango-1.42.4.tar.xz
+6cdf7189322b8465745fbb30249044d05b792a8f006746ccce9213db671ec16d  gtk-3.24.38.tar.gz  https://gitlab.gnome.org/GNOME/gtk/-/archive/3.24.38/gtk-3.24.38.tar.gz
+a7ced37f4102b745ac86d6a70a9da399cc139ff168ba6b8002b4d8d43c900c15  libepoxy-1.5.10.tar.gz  https://github.com/anholt/libepoxy/archive/refs/tags/1.5.10.tar.gz

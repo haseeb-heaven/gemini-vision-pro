@@ -84,9 +84,9 @@ S4_SYSCALL v7_symlink, 89
 S4_SYSCALL v7_readlink, 90
 S4_SYSCALL v7_sigprocmask, 95
 S4_SYSCALL v7_statvfs, 103
-S4_SYSCALL v7_mmap_raw, 115
-S4_SYSCALL v7_mprotect, 116
-S4_SYSCALL v7_munmap, 117
+S4_SYSCALL v7_s4_mmap_syscall, 115
+S4_SYSCALL v7_s4_mprotect_syscall, 116
+S4_SYSCALL v7_s4_munmap_syscall, 117
 S4_SYSCALL v7_fchdir, 120
 S4_SYSCALL v7_readv, 121
 S4_SYSCALL v7_writev, 122
@@ -152,9 +152,16 @@ v7_dup2:
     pop %ebx
     jmp cerror
 
-S4_UNSUPPORTED v7_socketcall
+S4_SYSCALL v7_getmsg, 85
+S4_SYSCALL v7_putmsg, 86
 S4_UNSUPPORTED v7_ipccall
 S4_UNSUPPORTED v7_setprio
+
+/* The V7/ReUnix W5 multiplex syscall has no SVR4.2 counterpart. */
+S4_UNSUPPORTED v7_w5sys
+
+S4_SYSCALL v7_sync, 36
+S4_SYSCALL v7_stime, 25
 
 /*
  * SVR4.2 has no futex.  v7_futex(op, addr, val) keeps the V7 futex contract:

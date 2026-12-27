@@ -1,0 +1,4 @@
+#ifndef REUNIX_CXX_CSTRING
+#define REUNIX_CXX_CSTRING
+#include <string.h>
+#endif

@@ -1,0 +1,24 @@
+#ifndef REUNIX_CXX_UTILITY
+#define REUNIX_CXX_UTILITY
+#include <type_traits>
+namespace std {
+template <class T> typename remove_reference<T>::type &&move(T &&t) noexcept
+{
+    return static_cast<typename remove_reference<T>::type &&>(t);
+}
+template <class T> T &&forward(typename remove_reference<T>::type &t) noexcept
+{
+    return static_cast<T &&>(t);
+}
+template <class T> T &&forward(typename remove_reference<T>::type &&t) noexcept
+{
+    return static_cast<T &&>(t);
+}
+template <class T> void swap(T &a, T &b) noexcept
+{
+    T tmp = move(a);
+    a = move(b);
+    b = move(tmp);
+}
+}
+#endif

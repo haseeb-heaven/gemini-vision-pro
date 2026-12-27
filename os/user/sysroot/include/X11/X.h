@@ -3,6 +3,7 @@
 #define _TRUEUNIX_X11_X_H
 
 #include <stdint.h>
+#define _Xconst const
 
 typedef uint32_t XID;
 typedef XID Window;
@@ -16,6 +17,7 @@ typedef XID VisualID;
 typedef XID KeySym;
 typedef XID GContext;
 typedef XID Picture;
+typedef XID GlyphSet;
 typedef XID RROutput;
 typedef XID RRCrtc;
 typedef XID RRMode;
@@ -105,6 +107,14 @@ typedef uint16_t Rotation;
 #define Button5 5
 
 #define InputOutput 1
+#define LSBFirst 0
+#define MSBFirst 1
+#define TrueColor 4
+#define DirectColor 5
+#define PseudoColor 3
+#define StaticColor 2
+#define GrayScale 1
+#define StaticGray 0
 #define InputOnly   2
 
 #define CopyFromParent 0L
@@ -200,6 +210,10 @@ typedef uint16_t Rotation;
 #define NotifyUngrab 2
 #define NotifyWhileGrabbed 3
 
+#define Unsorted 0
+#define YSorted 1
+#define YXSorted 2
+#define YXBanded 3
 #define Above 0
 #define Below 1
 #define TopIf 2
@@ -214,3 +228,18 @@ typedef struct {
 } XRectangle;
 
 #endif
+
+#define FillSolid 0
+#define FillTiled 1
+#define FillStippled 2
+#define FillOpaqueStippled 3
+#define LineSolid 0
+#define LineOnOffDash 1
+#define LineDoubleDash 2
+#define CapNotLast 0
+#define CapButt 1
+#define CapRound 2
+#define CapProjecting 3
+#define JoinMiter 0
+#define JoinRound 1
+#define JoinBevel 2

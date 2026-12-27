@@ -1,0 +1,4 @@
+#ifndef REUNIX_CXX_CMATH
+#define REUNIX_CXX_CMATH
+#include <math.h>
+#endif

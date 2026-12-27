@@ -1,0 +1,4 @@
+#ifndef REUNIX_CXX_CSTDARG
+#define REUNIX_CXX_CSTDARG
+#include <stdarg.h>
+#endif

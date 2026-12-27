@@ -4,7 +4,10 @@
 
 #include <stddef.h>
 
-typedef int wchar_t;
+#if !defined(__cplusplus) && !defined(REUNIX_WCHAR_T_DEFINED)
+#define REUNIX_WCHAR_T_DEFINED
+typedef __WCHAR_TYPE__ wchar_t;
+#endif
 typedef unsigned int wint_t;
 
 #define WEOF ((wint_t)-1)

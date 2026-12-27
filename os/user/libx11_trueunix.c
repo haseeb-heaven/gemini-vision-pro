@@ -2395,12 +2395,11 @@ Status XRenderQueryVersion(Display *display, int *major, int *minor)
     return 1;
 }
 
-int XRenderFindVisualFormat(Display *display, void *visual, XRenderPictFormat **fmt)
+XRenderPictFormat *XRenderFindVisualFormat(Display *display, Visual *visual)
 {
     (void)display;
     (void)visual;
-    if (fmt) *fmt = NULL;
-    return 0;
+    return NULL;
 }
 
 XRenderPictFormat *XRenderFindStandardFormat(Display *display, int format)

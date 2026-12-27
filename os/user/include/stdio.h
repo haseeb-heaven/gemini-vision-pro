@@ -20,6 +20,7 @@ extern FILE *stdout;
 extern FILE *stderr;
 
 int vsnprintf(char *buffer, size_t capacity, const char *format, va_list args);
+int vprintf(const char *format, va_list args);
 int snprintf(char *buffer, size_t capacity, const char *format, ...);
 int printf(const char *format, ...);
 int fprintf(FILE *stream, const char *format, ...);
@@ -42,6 +43,7 @@ int fclose(FILE *stream);
 
 int sprintf(char *buffer, const char *format, ...);
 int sscanf(const char *text, const char *format, ...);
+int vsscanf(const char *text, const char *format, va_list args);
 int vsprintf(char *buffer, const char *format, va_list args);
 
 #define SEEK_SET 0
@@ -49,6 +51,8 @@ int vsprintf(char *buffer, const char *format, va_list args);
 #define SEEK_END 2
 #define BUFSIZ 512
 int fseek(FILE *stream, long offset, int whence);
+void rewind(FILE *stream);
+FILE *tmpfile(void);
 long ftell(FILE *stream);
 int rename(const char *oldpath, const char *newpath);
 void perror(const char *prefix);

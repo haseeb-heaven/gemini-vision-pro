@@ -99,6 +99,7 @@ int pthread_attr_setdetachstate(pthread_attr_t *attr, int state);
 int pthread_create(pthread_t *thread, const pthread_attr_t *attr, void *(*start)(void *), void *arg);
 int pthread_join(pthread_t thread, void **result);
 int pthread_detach(pthread_t thread);
+int pthread_yield(void);
 void pthread_exit(void *result);
 int pthread_yield(void);
 int pthread_sigmask(int how, const sigset_t *set, sigset_t *oldset);
