@@ -27,7 +27,7 @@ fi
 
 mkdir -p "$OBJ" "$SYSROOT/bin" "$SYSROOT/usr/include/sys" "$SYSROOT/usr/include/netinet" "$SYSROOT/usr/include/arpa" "$SYSROOT/usr/include/dbus" "$SYSROOT/usr/include/X11" "$SYSROOT/usr/include/X11/extensions" "$SYSROOT/usr/include/glib-2.0/gio" "$SYSROOT/usr/include/glib-2.0/glib" "$SYSROOT/usr/include/cairo" "$SYSROOT/usr/include/pango-1.0/pango" "$SYSROOT/usr/include/gtk-3.0/gtk" "$SYSROOT/usr/include/gtk-3.0/gdk" "$SYSROOT/usr/include/gdk-pixbuf-2.0/gdk-pixbuf" "$SYSROOT/usr/lib/pkgconfig"
 
-for hdr in ctype.h stdarg.h stdbool.h stddef.h stdint.h stdio.h stdlib.h string.h; do
+for hdr in ctype.h setjmp.h stdarg.h stdbool.h stddef.h stdint.h stdio.h stdlib.h string.h; do
     cp "$ROOT/os/user/include/$hdr" "$SYSROOT/usr/include/$hdr"
 done
 cp "$ROOT/os/user/sysroot/include/"*.h "$SYSROOT/usr/include/"
@@ -57,7 +57,9 @@ ${CC} -target i386-unknown-none-elf -m32 -c "$ROOT/os/user/v7_crt0.S" -o "$SYSRO
 ${CC} -target i386-unknown-none-elf -m32 -c "$ROOT/os/user/v7_syscalls.S" -o "$OBJ/v7_syscalls.o"
 ${CC} ${BASE_CFLAGS} -I"$ROOT/os/user/include" -c "$ROOT/os/user/v7_libc.c" -o "$OBJ/v7_libc.o"
 ${CC} ${BASE_CFLAGS} -I"$ROOT/os/user/include" -c "$ROOT/os/user/v7_dl.c" -o "$OBJ/v7_dl.o"
+${CC} -target i386-unknown-none-elf -m32 -c "$ROOT/os/user/setjmp_i386.S" -o "$OBJ/setjmp_i386.o"
 ${CC} ${BASE_CFLAGS} -I"$ROOT/os/user/include" -c "$ROOT/os/user/v7_pthread.c" -o "$OBJ/v7_pthread.o"
+${CC} ${BASE_CFLAGS} -I"$ROOT/os/user/sysroot/include" -I"$ROOT/os/user/include" -c "$ROOT/os/user/v7_threads.c" -o "$OBJ/v7_threads.o"
 ${CC} ${SHIM_CFLAGS} -c "$ROOT/os/user/posix_shim.c" -o "$OBJ/posix_shim.o"
 ${CC} ${SHIM_CFLAGS} -c "$ROOT/os/user/v7_iconv.c" -o "$OBJ/v7_iconv.o"
 ${CC} ${SHIM_CFLAGS} -c "$ROOT/os/user/v7_libm.c" -o "$OBJ/v7_libm.o"
@@ -73,9 +75,9 @@ ${CC} ${SHIM_CFLAGS} -I"$SYSROOT/usr/include/cairo" -c "$ROOT/os/user/libcairo_t
 ${CC} ${SHIM_CFLAGS} -I"$SYSROOT/usr/include/glib-2.0" -I"$SYSROOT/usr/include/cairo" -I"$SYSROOT/usr/include/pango-1.0" -c "$ROOT/os/user/libpango_trueunix.c" -o "$OBJ/libpango_trueunix.o"
 ${CC} ${SHIM_CFLAGS} -I"$SYSROOT/usr/include/glib-2.0" -I"$SYSROOT/usr/include/cairo" -I"$SYSROOT/usr/include/pango-1.0" -I"$SYSROOT/usr/include/gtk-3.0" -I"$SYSROOT/usr/include/gdk-pixbuf-2.0" -c "$ROOT/os/user/libgtk3_trueunix.c" -o "$OBJ/libgtk3_trueunix.o"
 rm -f "$SYSROOT/usr/lib/libc.a" "$SYSROOT/usr/lib/libdl.a" "$SYSROOT/usr/lib/libpthread.a" "$SYSROOT/usr/lib/libdbus-1.a" "$SYSROOT/usr/lib/libdconf.a" "$SYSROOT/usr/lib/libgdk-pixbuf-2.0.a" "$SYSROOT/usr/lib/libX11.a" "$SYSROOT/usr/lib/libglib-2.0.a" "$SYSROOT/usr/lib/libcairo.a" "$SYSROOT/usr/lib/libpango-1.0.a" "$SYSROOT/usr/lib/libgtk-3.a"
-"$AR_BIN" rcs "$SYSROOT/usr/lib/libc.a" "$OBJ/v7_syscalls.o" "$OBJ/v7_libc.o" "$OBJ/posix_shim.o" "$OBJ/v7_iconv.o" "$OBJ/v7_libm.o" "$OBJ/v7_posix_extra.o" "$OBJ/v7_libgcc.o"
+"$AR_BIN" rcs "$SYSROOT/usr/lib/libc.a" "$OBJ/v7_syscalls.o" "$OBJ/v7_libc.o" "$OBJ/posix_shim.o" "$OBJ/setjmp_i386.o" "$OBJ/v7_iconv.o" "$OBJ/v7_libm.o" "$OBJ/v7_posix_extra.o" "$OBJ/v7_libgcc.o"
 "$AR_BIN" rcs "$SYSROOT/usr/lib/libdl.a" "$OBJ/v7_dl.o"
-"$AR_BIN" rcs "$SYSROOT/usr/lib/libpthread.a" "$OBJ/v7_pthread.o"
+"$AR_BIN" rcs "$SYSROOT/usr/lib/libpthread.a" "$OBJ/v7_pthread.o" "$OBJ/v7_threads.o" "$OBJ/setjmp_i386.o"
 "$AR_BIN" rcs "$SYSROOT/usr/lib/libdbus-1.a" "$OBJ/libdbus_trueunix.o"
 "$AR_BIN" rcs "$SYSROOT/usr/lib/libdconf.a" "$OBJ/libdconf_trueunix.o"
 "$AR_BIN" rcs "$SYSROOT/usr/lib/libgdk-pixbuf-2.0.a" "$OBJ/libgdkpixbuf_trueunix.o"

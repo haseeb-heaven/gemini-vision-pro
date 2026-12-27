@@ -100,6 +100,7 @@ int pthread_create(pthread_t *thread, const pthread_attr_t *attr, void *(*start)
 int pthread_join(pthread_t thread, void **result);
 int pthread_detach(pthread_t thread);
 void pthread_exit(void *result);
+int pthread_yield(void);
 int pthread_sigmask(int how, const sigset_t *set, sigset_t *oldset);
 int pthread_setname_np(pthread_t thread, const char *name);
 pid_t gettid(void);

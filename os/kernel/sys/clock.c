@@ -83,6 +83,11 @@ void clock(struct trap tr)
 out:
 	a = dk_busy&07;
 	if (USERMODE(tr.cs)) {
+		if (u.u_thread_slice > 0 && --u.u_thread_ticks <= 0) {
+			u.u_thread_ticks = u.u_thread_slice;
+			psignal(u.u_procp, 16);
+			runrun++;
+		}
 		u.u_utime++;
 		u.u_procp->p_utime++;
 		if(u.u_prof.pr_scale)

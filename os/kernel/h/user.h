@@ -63,6 +63,8 @@ struct	user
 	label_t	u_ssav;			/* label variable for swapping */
 	int	u_signal[NSIG];		/* disposition of signals */
 	unsigned int u_sigmask;		/* blocked signal mask (ReUnix POSIX) */
+	int	u_thread_slice;		/* ReUnix user-thread timer slice (ticks) */
+	int	u_thread_ticks;		/* ReUnix user-thread timer countdown (ticks) */
 	unsigned int u_rlim_nofile;	/* ReUnix open-file limit (0 = NOFILE) */
 	unsigned int u_rlim_nproc;	/* ReUnix process limit (0 = historical) */
 	unsigned int u_rlim_fsize;	/* ReUnix file-size limit (0 = unlimited) */

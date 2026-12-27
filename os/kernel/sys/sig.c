@@ -155,7 +155,7 @@ void psig(void)
 	rp->p_sig &= ~(1<<(n-1));
 	if((p=u.u_signal[n]) != 0) {
 		u.u_error = 0;
-		if(n != SIGINS && n != SIGTRC)
+		if(n != SIGINS && n != SIGTRC && n != 16)
 			u.u_signal[n] = 0;
 		sendsig((caddr_t)p, n);
 		return;

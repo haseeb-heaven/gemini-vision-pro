@@ -1,20 +1,20 @@
 {
-  "generated_at": "2026-12-26T05:00:08Z",
+  "generated_at": "2026-12-27T02:01:10Z",
   "meta": {
-    "commit": "3e25822e9f49f998d871abac75c0876f325b4e9d",
-    "image": "build-x86/reunix-0.0.4-x86.img",
-    "image_sha256": "5ce2972aa1202b3419cec5625370d464371cbcf5d2d9835c0c4dd90a734e1cfc",
+    "commit": "21a0a4d00e9337b1d6be9dc30d9602f391b3eda5",
+    "image": "build-x86/reunix-v10-0.2.1-x86.img",
+    "image_sha256": "40fe6191cfcdf7abadc6bd4e2ea95f6a223909519c3216f79b3ac2e60451e086",
     "qemu": "QEMU emulator version 11.2.0",
     "target": "ReUnix IA-32 V7 guest (QEMU pc, 1024 MiB, headless serial)",
     "suite": "tests/conformance (reunix-conformance-1)"
   },
   "summary": {
-    "total": 127,
-    "pass": 115,
-    "fail": 12,
+    "total": 128,
+    "pass": 117,
+    "fail": 11,
     "unsupported": 0,
     "not_run": 0,
-    "pass_rate_percent": 90.55
+    "pass_rate_percent": 91.41
   },
   "categories": {
     "applications": {
@@ -66,8 +66,8 @@
       "NOT_RUN": 0
     },
     "threads": {
-      "PASS": 4,
-      "FAIL": 1,
+      "PASS": 6,
+      "FAIL": 0,
       "UNSUPPORTED": 0,
       "NOT_RUN": 0
     },
@@ -383,8 +383,14 @@
     {
       "id": "threads.pthread_create",
       "category": "threads",
-      "status": "FAIL",
-      "detail": "FAIL pthread_create (errno=38)"
+      "status": "PASS",
+      "detail": "binary exit 0"
+    },
+    {
+      "id": "threads.pthread_preempt",
+      "category": "threads",
+      "status": "PASS",
+      "detail": "binary exit 0"
     },
     {
       "id": "threads.rwlock",

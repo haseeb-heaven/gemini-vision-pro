@@ -568,12 +568,6 @@ int getc(FILE *stream)
     return fgetc(stream);
 }
 
-int ungetc(int ch, FILE *stream)
-{
-    (void)stream;
-    return ch;
-}
-
 int remove_symbol_placeholder(void);
 int fsync(int fd)
 {
@@ -641,7 +635,7 @@ char *getlogin(void)
 
 pthread_t pthread_self(void)
 {
-    return 1U;
+    return v7_thread_self();
 }
 
 int pthread_equal(pthread_t left, pthread_t right)
@@ -788,19 +782,18 @@ int pthread_attr_setdetachstate(pthread_attr_t *attr, int state)
 
 int pthread_create(pthread_t *thread, const pthread_attr_t *attr, void *(*start)(void *), void *arg)
 {
-    (void)thread;
-    (void)attr;
-    (void)start;
-    (void)arg;
-    errno = ENOSYS;
-    return ENOSYS;
+    unsigned int stacksize = 0U;
+
+    if (thread == NULL || start == NULL)
+        return EINVAL;
+    if (attr != NULL && attr->stacksize > 0U)
+        stacksize = (unsigned int)attr->stacksize;
+    return v7_thread_create(thread, start, arg, stacksize);
 }
 
 int pthread_join(pthread_t thread, void **result)
 {
-    (void)thread;
-    (void)result;
-    return ESRCH;
+    return v7_thread_join(thread, result);
 }
 
 int pthread_detach(pthread_t thread)
@@ -809,10 +802,15 @@ int pthread_detach(pthread_t thread)
     return 0;
 }
 
+int pthread_yield(void)
+{
+    v7_thread_yield();
+    return 0;
+}
+
 void pthread_exit(void *result)
 {
-    (void)result;
-    _exit(0);
+    v7_thread_exit(result);
 }
 
 int pthread_sigmask(int how, const sigset_t *set, sigset_t *oldset)

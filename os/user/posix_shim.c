@@ -667,7 +667,7 @@ int pthread_mutex_lock(pthread_mutex_t *mutex)
     if (mutex == NULL)
         return EINVAL;
     if (mutex->type == 1U) {
-        uint32_t self = (uint32_t)getpid();
+        uint32_t self = v7_thread_self();
         if (mutex->owner == self) {
             mutex->depth++;
             return 0;
@@ -2316,7 +2316,10 @@ int pthread_rwlock_rdlock(pthread_rwlock_t *rwlock)
     while (rwlock->writer != 0 || rwlock->seq != 0U) {
         uint32_t seq = rwlock->seq;
         v7_mutex_unlock((v7_mutex_t *)&rwlock->state);
-        v7_futex(&rwlock->seq, V7_FUTEX_WAIT, seq);
+        if (v7_thread_multi())
+            v7_thread_yield();
+        else
+            v7_futex(&rwlock->seq, V7_FUTEX_WAIT, seq);
         v7_mutex_lock((v7_mutex_t *)&rwlock->state);
     }
     rwlock->readers++;
@@ -2332,7 +2335,10 @@ int pthread_rwlock_wrlock(pthread_rwlock_t *rwlock)
     while (rwlock->writer != 0 || rwlock->readers > 0) {
         rwlock->seq = 1U;
         v7_mutex_unlock((v7_mutex_t *)&rwlock->state);
-        v7_futex(&rwlock->seq, V7_FUTEX_WAIT, 1U);
+        if (v7_thread_multi())
+            v7_thread_yield();
+        else
+            v7_futex(&rwlock->seq, V7_FUTEX_WAIT, 1U);
         v7_mutex_lock((v7_mutex_t *)&rwlock->state);
     }
     rwlock->seq = 0U;
