@@ -16,9 +16,9 @@ ReUnix preserves original Research Unix V10 and AT&T System V userlands verbatim
 
 ### 1. ReUnix Original
 
-![ReUnix Original booting into the native C11 UDE desktop](docs/screenshots/reunix-original-desktop.png)
+![ReUnix Original logged in to its own native UDE desktop with Terminal, System Monitor and Files open](docs/screenshots/reunix-original-desktop.png)
 
-Panel, dock, Files, Terminal, system monitor and the W6 app suite over the V10 userland, with the original V10 commands first-class alongside the desktop. Captured from a running QEMU guest; evidence is indexed in [docs/screenshots/README.md](docs/screenshots/README.md).
+ReUnix's own native Unix Desktop Environment (UDE) — plain C, not Xfce — over the V10 userland: top panel with the Applications launcher, workspaces and window title, desktop icons, the System widget and bottom dock, with Terminal showing `cal 12 2026`, System Monitor (CPU, RAM, disk, network) and Files listing `/usr/bin`. Captured from a running QEMU guest on the `v0.2.1-v10` image; evidence is indexed in [docs/screenshots/README.md](docs/screenshots/README.md).
 
 **Download — release `v0.2.1-v10`:** [reunix-v10-0.2.1-x86.img](https://github.com/haseeb-heaven/ReUnix/releases/download/v0.2.1-v10/reunix-v10-0.2.1-x86.img) · [reunix-v10-0.2.1-x86.iso](https://github.com/haseeb-heaven/ReUnix/releases/download/v0.2.1-v10/reunix-v10-0.2.1-x86.iso) · [SHA256SUMS](https://github.com/haseeb-heaven/ReUnix/releases/download/v0.2.1-v10/SHA256SUMS) · [release notes](https://github.com/haseeb-heaven/ReUnix/releases/tag/v0.2.1-v10)
 
