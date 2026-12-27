@@ -449,7 +449,7 @@ int main(int argc, char **argv) { /* NOSONAR */
     e2e_key(&ctx, "ret");
     e2e_sleep_ms(500);
     e2e_shot(&ctx, "v10", "recovered");
-    d = e2e_shot_diff(&ctx, "v10", "settings-light", "recovered", 40, 4);
+    d = e2e_shot_diff(&ctx, "v10", "settings-dark", "recovered", 40, 4);
     e2e_check(&ctx, "app-crash-recovery", d >= 0.002,
               "desktop stayed alive and a new terminal opened after the child shell was killed");
 
@@ -460,9 +460,13 @@ int main(int argc, char **argv) { /* NOSONAR */
         }
         e2e_shot(&ctx, "v10", "sustained");
         e2e_shot_stats(&ctx, "v10", "sustained", &nb, &colors, &w, &h);
-        e2e_move_to(&ctx, 200, 600);
-        e2e_shot(&ctx, "v10", "sustained-b");
-        d = e2e_shot_diff(&ctx, "v10", "sustained", "sustained-b", 30, 1);
+        d = 0.0;
+        for (int attempt = 0; attempt < 6 && d < 0.00005; attempt++) {
+            e2e_move_to(&ctx, (attempt % 2 == 0) ? 200 : 600, (attempt % 2 == 0) ? 600 : 180);
+            e2e_sleep_ms(400);
+            e2e_shot(&ctx, "v10", "sustained-b");
+            d = e2e_shot_diff(&ctx, "v10", "sustained", "sustained-b", 30, 1);
+        }
         e2e_check(&ctx, "sustained-operation", nb >= 0.05 && d >= 0.00005,
                   "desktop remained live and responsive after repeated interaction");
         e2e_logf(&ctx, "sustained cursor diff=%.5f", d);

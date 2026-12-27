@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ReUnix project code; not part of original AT&T Unix.
 # Automated QEMU end-to-end validation of the ReUnix Research Unix V10 release
-# image (v0.2.0-v10) with the native C11 UDE desktop.
+# image (v0.2.2-v10) with the native C11 UDE desktop.
 #
 # Exit: 0 PASS, 1 FAIL, 2 BLOCKED (missing release image / tools).
 set -uo pipefail
@@ -9,8 +9,8 @@ set -uo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$HERE/../.." && pwd)"
 IMAGE_DIR="${REUNIX_E2E_IMAGE_DIR:-$HOME/.capy/work/reun57/images}"
-IMAGE="${REUNIX_E2E_V10_IMAGE:-$IMAGE_DIR/reunix-v10-0.2.0-x86.img}"
-EXPECTED_SHA="daad908ab7e548db1366052cda534d9a2fe5d1d53fd2c568d8db3e8bf0ea76f6"
+IMAGE="${REUNIX_E2E_V10_IMAGE:-$IMAGE_DIR/reunix-v10-0.2.2-x86.img}"
+EXPECTED_SHA="9198e5e79bdf153f24e3e7ccdd08c19b8e7c01d39d3869f7f58b54a45d7fa62b"
 WORK_ROOT="${REUNIX_E2E_WORKDIR:-$HOME/.capy/work/reun57/e2e}"
 WORK="$WORK_ROOT/v10"
 EVIDENCE="${REUNIX_E2E_EVIDENCE:-$REPO/docs/evidence/e2e}"

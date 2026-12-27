@@ -133,7 +133,7 @@ committed.
 ## 5. Verify a downloaded release
 
 ```sh
-gh release download v0.2.1-v10 -R haseeb-heaven/reunix
+gh release download v0.2.2-v10 -R haseeb-heaven/reunix
 shasum -a 256 -c SHA256SUMS        # macOS
 sha256sum -c SHA256SUMS            # Linux
 ```
@@ -142,7 +142,7 @@ Boot the image headlessly and interact on VGA, or run the automated boot test:
 
 ```sh
 qemu-system-i386 -M pc -m 32M -rtc base=utc \
-  -drive file=reunix-v10-0.2.1-x86.img,format=raw,media=disk \
+  -drive file=reunix-v10-0.2.2-x86.img,format=raw,media=disk \
   -vga std -display none -serial file:serial.log \
   -monitor unix:/tmp/reunix-mon.sock,server,nowait
 ```
@@ -168,12 +168,12 @@ each with a bootable qcow2 disk image (`.img`) and an ISO-9660 carrier
 | Kind | Tag | Image content |
 |---|---|---|
 | `base` | `v0.1.0-sysv-uw` | Pristine UnixWare 1.0 Personal Edition (AT&T SVR4.2, Univel 1992) from the LEMU kit; boots to the stock Univel graphical login. |
-| `kde112` | `v0.1.1-kde112` | UnixWare 1.0 + Qt 1.44 + KDE 1.1.2 (`kwm`, `kpanel`, `kfm`, `krootwm`, `kvt`, `kedit`, `kcalc`, `kfind`) + hybrid C11 apps + ORIGINAL lock/logout entries (`xlock`, xdm logout helper); autostarts the KDE session at boot. |
-| desktop | `v0.1.2-sysv-desktop` | UnixWare 1.0 + ReUnix Desktop 1.0 Preview (native C11/Xlib desktop, FreeType 2.1.10, full C11 app suite, 4 workspaces, Alt+Tab and visible pointer); autostarts the desktop session at boot. |
+| `kde112` | `v0.1.2-kde112` | UnixWare 1.0 + Qt 1.44 + KDE 1.1.2 (`kwm`, `kpanel`, `kfm`, `krootwm`, `kvt`, `kedit`, `kcalc`, `kfind`) + hybrid C11 apps + ORIGINAL lock/logout entries (`xlock`, xdm logout helper); autostarts the KDE session at boot. |
+| desktop | `v0.1.3-sysv-desktop` | UnixWare 1.0 + ReUnix Desktop 1.0 Preview (native C11/Xlib desktop, FreeType 2.1.10, full C11 app suite, 4 workspaces, Alt+Tab and visible pointer); autostarts the desktop session at boot. |
 
 The earlier Xfce 3.8 prerelease (`v0.1.0-xfce38`) was deleted; see
 [CHANGELOG.md](../CHANGELOG.md). The three rows above plus the ReUnix Original
-release `v0.2.1-v10` are the four live ReUnix releases.
+release `v0.2.2-v10` are the four live ReUnix releases.
 
 ### Artifact format (honest description)
 
@@ -214,8 +214,8 @@ release `v0.2.1-v10` are the four live ReUnix releases.
 
 ```sh
 export GH_TOKEN=$(gh auth token --user haseeb-heaven)
-tools/sysv/release-sysv.sh --kind all          # base + kde112 + xfce38 (script kinds)
-tools/sysv/release-sysv.sh --kind kde112 --no-github   # build + validate only
+tools/sysv/release-sysv.sh --kind kde112        # one kind: base | kde112 | desktop | xfce38
+tools/sysv/release-sysv.sh --kind desktop --no-github   # build + validate only
 ```
 
 Per kind, `tools/sysv/release-sysv.sh`:
@@ -230,18 +230,24 @@ Per kind, `tools/sysv/release-sysv.sh`:
    temporary copy of the image: guest telnet login (`user`/`user`, then
    `su -` with `root`/`root`), `uname -a` contains `UNIX_SV uxw 4.2`, expected
    desktop processes are running (`kde112`: `kwm`+`kpanel`+`kfm`+`kvt`+
-   `kedit`+`kcalc`; `xfce38`: `xfwm`+`xfce`; `base`: stock X graphical
-   login), and a QEMU screendump is non-blank. For `kde112` it also checks the
+   `kedit`+`kcalc`; `desktop`: `reunix-desktop`+`/usr/X/bin/X`; `xfce38`:
+   `xfwm`+`xfce`; `base`: stock X graphical login), and a QEMU screendump is
+   non-blank. For `kde112` it also checks the
    ORIGINAL Lock Screen / Log Out desktop entries, the xlock and
    `reunix-logout.sh` hooks, xlock locking the framebuffer and the logout
    helper handing `:0` back to AT&T xdm. Output is `boot-test.log` +
    `boot-screen.png` (kept locally, not attached).
-5. Writes `RELEASE_NOTES.md` (what it is, launch command, checksums, known
-   limits, licensing note) and `SHA256SUMS` (img and iso).
-6. Creates or updates the GitHub **prerelease** with `.img`, `.iso` and
+5. Writes `RELEASE_NOTES.md` (commit, what it is, launch command, checksums,
+   boot-test output, known limits, licensing note) and `SHA256SUMS` (img and
+   iso).
+6. Creates or updates the GitHub release with `.img`, `.iso` and
    `SHA256SUMS` (release body from `RELEASE_NOTES.md`; no screenshots are
    attached to the release page), then prints `gh release view` JSON for
-   verification.
+   verification. `kde112` and `xfce38` are marked prerelease; `base` and
+   `desktop` are published.
+7. After publishing, download the release assets, verify `SHA256SUMS`, run
+   the e2e suite against the downloaded images, append the evidence to the
+   release body and record it in `docs/evidence/releases/YYYY-MM-DD.md`.
 
 ### Known limits and licensing
 
@@ -253,5 +259,5 @@ Per kind, `tools/sysv/release-sysv.sh`:
   USL/AT&T source or binaries are committed to the repository; they live only
   on the release page. The KDE 1.1.2 release is marked prerelease; the base and
   Desktop 1.0 Preview releases are published.
-- Do not modify or delete the ReUnix Original release (`v0.2.1-v10`) when
+- Do not modify or delete the ReUnix Original release (`v0.2.2-v10`) when
   publishing System V track releases.

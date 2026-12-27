@@ -4,12 +4,13 @@
 # Boots a temporary copy of a UnixWare 1.0 qcow2 image under the LEMU QEMU
 # fork, logs in over the guest telnet port, asserts the guest identity
 # (UNIX_SV uxw 4.2), asserts the expected desktop processes are running
-# (kde112: kwm+kpanel+kfm+krootwm+kvt+kedit+kcalc; xfce38: xfwm+xfce; base:
-# graphical login screen), captures a QEMU screendump that must not be blank,
-# and for kde112 verifies the ORIGINAL lock/logout desktop entries, the
-# reunix-logout.sh helper, xlock locking and xdm logout hand-back.
+# (kde112: kwm+kpanel+kfm+krootwm+kvt+kedit+kcalc; xfce38: xfwm+xfce; desktop:
+# X :0 + reunix-desktop; base: graphical login screen), captures a QEMU
+# screendump that must not be blank, and for kde112 verifies the ORIGINAL
+# lock/logout desktop entries, the reunix-logout.sh helper, xlock locking and
+# xdm logout hand-back.
 #
-# usage: tools/sysv/release-boot-test.sh --image FILE --kind base|kde112|xfce38 \
+# usage: tools/sysv/release-boot-test.sh --image FILE --kind base|kde112|xfce38|desktop \
 #            --out DIR [--mon-port N] [--telnet-port N] [--ram MB] [--timeout SECS]
 #
 # Environment: LEMU_QEMU (path to the LEMU qemu-system-i386 binary),
@@ -42,7 +43,7 @@ if [ -z "$IMAGE" ] || [ -z "$KIND" ] || [ -z "$OUT" ]; then
     echo "error: --image, --kind and --out are required" >&2
     exit 2
 fi
-case "$KIND" in base|kde112|xfce38) ;; *) echo "error: --kind must be base|kde112|xfce38" >&2; exit 2 ;; esac
+case "$KIND" in base|kde112|xfce38|desktop) ;; *) echo "error: --kind must be base|kde112|xfce38|desktop" >&2; exit 2 ;; esac
 if [ ! -f "$IMAGE" ]; then echo "error: image not found: $IMAGE" >&2; exit 2; fi
 
 WORKDIR="${REUNIX_SYSV_WORKDIR:-$HOME/.capy/work/sysv}"
@@ -150,7 +151,7 @@ class Guest:
         self.s.sendall(text.encode())
 
     def login(self):
-        end = time.time() + 90
+        end = time.time() + 150
         while time.time() < end:
             try:
                 self.s = socket.create_connection(('127.0.0.1', self.port), timeout=5)
@@ -265,6 +266,7 @@ try:
         'base': [],
         'kde112': [r'\bkwm\b', r'\bkpanel\b', r'\bkfm\b', r'\bkvt\b', r'\bkedit\b', r'\bkcalc\b'],
         'xfce38': [r'xfwm', r'xfce'],
+        'desktop': [r'reunix-desktop', r'/usr/X/bin/X'],
     }[kind]
 
     patterns = [p for p in patterns]

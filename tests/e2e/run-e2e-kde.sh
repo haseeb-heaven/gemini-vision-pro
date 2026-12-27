@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ReUnix project code; not part of original AT&T Unix.
 # Automated QEMU end-to-end validation of the KDE 1.1.2 image
-# (v0.1.0-kde112) on AT&T System V R4.2 (UnixWare 1.0, LEMU QEMU).
+# (v0.1.2-kde112) on AT&T System V R4.2 (UnixWare 1.0, LEMU QEMU).
 #
 # Exit: 0 PASS, 1 FAIL, 2 BLOCKED (missing release image / LEMU QEMU).
 set -uo pipefail
@@ -10,7 +10,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$HERE/../.." && pwd)"
 IMAGE_DIR="${REUNIX_E2E_IMAGE_DIR:-$HOME/.capy/work/reun57/images}"
 IMAGE="${REUNIX_E2E_KDE112_IMAGE:-$IMAGE_DIR/reunix-sysv-kde112.img}"
-EXPECTED_SHA="135dd1289ff96a7d9dcadcbb4027e5f996e1ebf6010b22abade0b9545d2d4930"
+EXPECTED_SHA="dddb5ae14be393998d641f8ab51e05a02c4446a953bc5ec5f62fdab86886eb1a"
 KIT="${REUNIX_UNIXWARE_KIT:-$HOME/.capy/work/sysv/unixware10/unixware10x86-lemu}"
 case "$(uname -s)-$(uname -m)" in
     Darwin-arm64) LEMU_DEFAULT="$KIT/bin/macos-arm64/qemu-system-i386" ;;
