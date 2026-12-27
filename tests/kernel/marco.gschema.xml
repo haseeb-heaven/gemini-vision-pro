@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemacompiler>
+  <schema id="org.mate.marco" path="/usr/share/glib-2.0/schemas/marco.xml">
+    <key name="workspace-names" type="as">
+      <default><![CDATA[name-1|name-2|name-3|name-4]]></default>
+      <locale name="C">
+        <default><![CDATA[Workspace 1|Workspace 2|Workspace 3|Workspace 4]]></default>
+      </locale>
+    </key>
+    <key name="compositing-manager" type="b">
+      <default>true</default>
+    </key>
+  </schema>
+</schemacompiler>

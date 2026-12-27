@@ -1271,6 +1271,104 @@ static int cmd_mknod(const char *image_path, const char *part, const char *v7_pa
     return 0;
 }
 
+static int cmd_mkdir(const char *image_path, const char *part, const char *v7_path,
+                     const char *mode_str)
+{
+    struct v7_fs_handle fs;
+    char child_name[V7_DIRSIZ + 1U];
+    uint16_t parent_ino, child_ino;
+    uint16_t mode_bits = (uint16_t)strtoul(mode_str, NULL, 8);
+
+    if (open_v7_fs(image_path, part, true, &fs) != 0) {
+        return 1;
+    }
+
+    /* Create each path component in turn, starting from root. */
+    parent_ino = V7_ROOTINO;
+
+    /* Copy the path so we can tokenize it without modifying the caller's buf. */
+    {
+        char path_copy[512];
+        char *cursor;
+        if (strlen(v7_path) >= sizeof(path_copy)) {
+            close_v7_fs(&fs);
+            return 1;
+        }
+        strcpy(path_copy, v7_path);
+
+        /* Skip a leading slash; the root inode is already our starting point. */
+        cursor = path_copy;
+        if (*cursor == '/') {
+            cursor++;
+        } else {
+            /* A relative path component after the root is treated as a child of
+             * root, so jump back to the start of the copy. */
+            cursor = path_copy;
+        }
+
+        while (*cursor != '\0') {
+            char *slash = strchr(cursor, '/');
+            const char *component;
+            size_t component_len;
+
+            if (slash != NULL) {
+                *slash = '\0';
+            }
+
+            component = cursor;
+            component_len = strlen(component);
+            if (component_len == 0) {
+                /* Empty component between slashes (or a trailing slash). */
+                if (slash == NULL) {
+                    break;
+                }
+                cursor = slash + 1;
+                continue;
+            }
+            if (component_len > V7_DIRSIZ) {
+                fprintf(stderr, "v7fs_tool: component too long for V7: %s\n", component);
+                close_v7_fs(&fs);
+                return 1;
+            }
+            strcpy(child_name, component);
+
+            if (lookup_in_dir(&fs, parent_ino, child_name, &child_ino) == 0) {
+                parent_ino = child_ino;
+            } else {
+                struct v7_dinode din_tmp;
+                uint16_t new_ino;
+
+                new_ino = alloc_inode(&fs);
+                if (new_ino == 0U) {
+                    fprintf(stderr, "v7fs_tool: out of inodes\n");
+                    close_v7_fs(&fs);
+                    return 1;
+                }
+                memset(&din_tmp, 0, sizeof(din_tmp));
+                din_tmp.di_mode = V7_IFDIR | (mode_bits & 07777U);
+                din_tmp.di_nlink = 1;
+                if (add_dir_entry(&fs, parent_ino, child_name, new_ino) != 0) {
+                    close_v7_fs(&fs);
+                    return 1;
+                }
+                if (write_dinode(&fs, new_ino, &din_tmp) != 0) {
+                    close_v7_fs(&fs);
+                    return 1;
+                }
+                parent_ino = new_ino;
+            }
+
+            if (slash == NULL) {
+                break;
+            }
+            cursor = slash + 1;
+        }
+    }
+
+    close_v7_fs(&fs);
+    return 0;
+}
+
 static void print_usage(void)
 {
     fprintf(stderr,
@@ -1279,7 +1377,8 @@ static void print_usage(void)
             "  v7fs_tool cat <image> <a|e> <file_path>\n"
             "  v7fs_tool put <image> <a|e> <host_file> <v7_path> <octal_mode>\n"
             "  v7fs_tool mknod <image> <a|e> <v7_path> <octal_mode> <major> <minor>\n"
-            "  v7fs_tool check <image> <a|e>\n");
+            "  v7fs_tool check <image> <a|e>\n"
+            "  v7fs_tool mkdir <image> <a|e> <dir_path> <octal_mode>\n");
 }
 
 int main(int argc, char **argv)
@@ -1303,6 +1402,9 @@ int main(int argc, char **argv)
     }
     if (strcmp(argv[1], "check") == 0 && argc == 4) {
         return cmd_check(argv[2], argv[3]);
+    }
+    if (strcmp(argv[1], "mkdir") == 0 && argc == 6) {
+        return cmd_mkdir(argv[2], argv[3], argv[4], argv[5]);
     }
 
     print_usage();
