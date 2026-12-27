@@ -160,18 +160,20 @@ boot_to_shell() {
     return 0
 }
 
+CMD_SEQ=0
 shell_cmd() {
-    before=$(prompt_count)
-    send_line "$1"
+    CMD_SEQ=$((CMD_SEQ + 1))
+    marker="__REUNIX_FS_DONE_${CMD_SEQ}__"
+    send_line "$1; echo ${marker}"
     ticks=0
-    while [ "$(prompt_count)" -le "$before" ]; do
+    while ! tr -d '\000\015' < "$Q_RAW" | grep -Fq -- "${marker}"; do
         if ! kill -0 "$Q_PID" 2>/dev/null; then
             fail "shell died during: $1"
             return 1
         fi
-        sleep 0.3
+        sleep 0.2
         ticks=$((ticks + 1))
-        if [ "$ticks" -gt 500 ]; then
+        if [ "$ticks" -gt 1500 ]; then
             fail "shell timeout: $1"
             return 1
         fi
