@@ -261,11 +261,11 @@ The System V track publishes releases built and validated by
 | Tag | Image | What boots |
 |---|---|---|
 | `v0.1.0-sysv-uw` | `reunix-sysv-unixware10-base.img` / `.iso` | Pristine UnixWare 1.0 base (stock Univel graphical login). Prerelease. |
-| `v0.1.1-kde112` | `reunix-sysv-kde112.img` / `.iso` | AT&T SVR4.2 + Qt 1.44 + KDE 1.1.2 + hybrid C11 apps + ORIGINAL lock/logout entries (desktop autostarts). Prerelease. |
-| `v0.1.2-sysv-desktop` | `reunix-sysv-desktop-1.0.img` / `.iso` | AT&T SVR4.2 + ReUnix Desktop 1.0 Preview (full app suite), native C11/Xlib desktop (desktop autostarts). Stable. |
+| `v0.1.2-kde112` | `reunix-sysv-kde112.img` / `.iso` | AT&T SVR4.2 + Qt 1.44 + KDE 1.1.2 + hybrid C11 apps + ORIGINAL lock/logout entries (desktop autostarts). Prerelease. |
+| `v0.1.3-sysv-desktop` | `reunix-sysv-desktop-1.0.img` / `.iso` | AT&T SVR4.2 + ReUnix Desktop 1.0 Preview (full app suite), native C11/Xlib desktop (desktop autostarts). Stable. |
 
 The `v0.1.0-xfce38` prerelease was deleted after its image stopped booting into
-Xfce; `v0.1.2-sysv-desktop` replaces it and publishes `SHA256SUMS` alongside the
+Xfce; `v0.1.3-sysv-desktop` replaces it and publishes `SHA256SUMS` alongside the
 `.img` and `.iso`.
 
 Each `.img` is a bootable qcow2 disk for the LEMU QEMU fork; each `.iso` is an
@@ -311,5 +311,5 @@ Session: `/usr/local/sbin/reunix-desktop` (installed from `stage9-modern-session
 `tools/sysv/modern-desktop/` (`rd.h`, `rd_ui.h`, `rd_gfx.c`, `rd_apps.c`, `rd_desktop.c`,
 `xprobe.c`, `ftconfig.h`, `ftmodule.h`).
 
-Published as stable release `v0.1.2-sysv-desktop` with assets `reunix-sysv-desktop-1.0.img`,
+Published as stable release `v0.1.3-sysv-desktop` with assets `reunix-sysv-desktop-1.0.img`,
 `reunix-sysv-desktop-1.0.iso` and `SHA256SUMS`.

@@ -56,6 +56,7 @@ build-x86/
 
 # Release staging and artifacts (attached to GitHub releases, never committed)
 dist/
+dist-sysv/
 
 # Stray UDE auth test fixture directories
 /reunix-ude-auth-*/

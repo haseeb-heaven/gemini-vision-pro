@@ -25,7 +25,7 @@ Image build commands for the current branch:
 
 - ReUnix Original (Research Unix V10 + UDE):
   `REUNIX_MATERIALS=<kit> tools/build-reunix-image.sh` →
-  `build-x86/reunix-v10-0.2.1-x86.img`.
+  `build-x86/reunix-v10-0.2.2-x86.img`.
 - System V KDE 1.1.2 and ReUnix Desktop 1.0 Preview: apply
   `tools/sysv/stage8-kde-session.sh` / `tools/sysv/hybrid-guest-build.sh` and
   `tools/sysv/stage9-guest-build.sh` on top of the built UnixWare 1.0 toolchain
@@ -34,9 +34,9 @@ Image build commands for the current branch:
 
 | Runner | Release | Image asset | SHA-256 |
 | --- | --- | --- | --- |
-| `run-e2e-v10.sh` | `v0.2.0-v10` (ReUnix Research Unix V10 + UDE) | `reunix-v10-0.2.0-x86.img` | `daad908a…76f6` |
-| `run-e2e-sysv-desktop.sh` | `v0.1.2-sysv-desktop` (ReUnix Desktop 1.0 Preview) | `reunix-sysv-desktop-1.0.img` | `0cec4bde…4518` |
-| `run-e2e-kde.sh` | `v0.1.0-kde112` (KDE 1.1.2 on AT&T SVR4.2) | `reunix-sysv-kde112.img` | `135dd128…4930` |
+| `run-e2e-v10.sh` | `v0.2.2-v10` (ReUnix Research Unix V10 + UDE) | `reunix-v10-0.2.2-x86.img` | `9198e5e7…a62b` |
+| `run-e2e-sysv-desktop.sh` | `v0.1.3-sysv-desktop` (ReUnix Desktop 1.0 Preview) | `reunix-sysv-desktop-1.0.img` | `f9abf99c…3e72` |
+| `run-e2e-kde.sh` | `v0.1.2-kde112` (KDE 1.1.2 on AT&T SVR4.2) | `reunix-sysv-kde112.img` | `dddb5ae1…eb1a` |
 
 Defaults expect the images in `$REUNIX_E2E_IMAGE_DIR` (default
 `~/.capy/work/reun57/images`). Override per image with
@@ -120,17 +120,19 @@ Exit codes from `run-all.sh`: `0` all three images PASS, `1` any FAIL,
 `tests/e2e/run-all.sh --report-only` regenerates `report.md`/`report.json` from
 the existing `*.checks.tsv` files without booting the VMs again.
 
-## Latest run (2026-12-26)
+## Latest run (2026-12-27, downloaded release assets)
+
+Each runner verified the SHA-256 of the published release asset and booted that
+exact downloaded file.
 
 | Image | Result | Checks |
 | --- | --- | --- |
-| ReUnix Research Unix V10 + UDE (`v0.2.0-v10`) | PASS | 28/28 |
-| ReUnix Desktop 1.0 Preview (`v0.1.2-sysv-desktop`) | PASS | 8/8 |
-| KDE 1.1.2 (`v0.1.0-kde112`) | FAIL | 13/15 |
+| ReUnix Research Unix V10 + UDE (`v0.2.2-v10`) | PASS | 29/29 |
+| ReUnix Desktop 1.0 Preview (`v0.1.3-sysv-desktop`) | PASS | 8/8 |
+| KDE 1.1.2 (`v0.1.2-kde112`) | PASS | 15/15 |
 
-KDE failures are real product defects in the shipped image (missing ORIGINAL
-Lock Screen / Log Out desktop entries and the xdm logout helper), tracked as
-haseeb-heaven/ReUnix#131; see `docs/evidence/e2e/DEFECTS.md`.
+See `docs/evidence/releases/2026-12-27.md` for the per-artifact evidence
+record (image SHA-256, boot logs, e2e counts).
 
 Individual runners can also be executed directly; exit codes are the same
 (`2` = BLOCKED, missing out-of-tree media).

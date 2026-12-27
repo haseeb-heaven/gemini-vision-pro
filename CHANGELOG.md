@@ -2,7 +2,61 @@
 
 All notable changes to ReUnix are documented in this file. The format follows
 [Keep a Changelog](https://keepachangelog.com/), and release tags use the
-`v<VERSION>` scheme (for example `v0.2.1-v10`).
+`v<VERSION>` scheme (for example `v0.2.2-v10`).
+
+## [0.2.2-v10] — 2026-12-27
+
+**ReUnix Original** refresh: the Research Unix V10 userland on the ReUnix
+IA-32 AT&T Research Unix V7 kernel with the native C11 UDE desktop, rebuilt
+from current `develop`. Published as `reunix-v10-0.2.2-x86.img`,
+`reunix-v10-0.2.2-x86.iso` and `SHA256SUMS` under tag `v0.2.2-v10`.
+Supersedes the deleted `v0.2.1-v10` release.
+
+### Changed
+
+- **MATE-style UDE panel layout:** Applications / Places / System top
+  menubar with search, quick-settings and clipboard indicators and a clock
+  pill, plus a bottom panel with Show Desktop, window list, workspace
+  switcher and trash; OpenIndiana-style wallpaper and wordmark.
+- **Refreshed themes:** Paper Light default with updated Midnight and Paper
+  palettes, luminance-based title ink and MATE-style coloured title buttons.
+- **Appearance settings:** the quick theme buttons stay clickable after the
+  toggles were moved below the wallpaper row.
+- **Terminal:** up to eight terminal windows per session.
+
+### Fixed
+
+- **Kernel input queue:** UDE pointer moves are queued individually instead
+  of being coalesced, so a re-home plus target delta no longer jumps to a
+  clamped position.
+- `v7fs_tool mkdir`; restored the C11 userland build for conformance runs.
+
+## [0.1.3-sysv-desktop] — 2026-12-27
+
+**ReUnix Desktop 1.0 Preview** refresh: rebuilt the AT&T UnixWare 1.0
+(SVR4.2) image with the native C11/Xlib desktop from current `develop`,
+published as `reunix-sysv-desktop-1.0.img`, `reunix-sysv-desktop-1.0.iso`
+and `SHA256SUMS` under tag `v0.1.3-sysv-desktop`. Supersedes the deleted
+`v0.1.2-sysv-desktop` release.
+
+### Fixed
+
+- `tools/sysv/stage9-fetch.sh` stages `rd_suite.c` and `rd_suite2.c`, so the
+  Desktop 1.0 guest build rebuilds the full app suite from source.
+
+## [0.1.2-kde112] — 2026-12-27
+
+**System V track** KDE 1.1.2 refresh: rebuilt the AT&T UnixWare 1.0 (SVR4.2)
++ Qt 1.44 + KDE 1.1.2 image from current `develop`, published as
+`reunix-sysv-kde112.img`, `reunix-sysv-kde112.iso` and `SHA256SUMS` under
+tag `v0.1.2-kde112` (prerelease). Supersedes the deleted `v0.1.1-kde112`
+release.
+
+### Fixed
+
+- Rebuilt hybrid C11 apps (`reunix-ed`, `reunix-fm`, `reunix-apps`) and the
+  Stage 8 session (ORIGINAL lock/logout entries, `reunix-logout.sh`) from
+  current sources.
 
 ## [0.1.1-kde112] — 2026-12-27
 

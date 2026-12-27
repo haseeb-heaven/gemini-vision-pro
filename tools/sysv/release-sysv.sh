@@ -5,7 +5,8 @@
 # release artifacts for one or more kinds:
 #
 #   base    v0.1.0-sysv-uw    pristine UnixWare 1.0 base image
-#   kde112  v0.1.1-kde112     AT&T SVR4.2 + KDE 1.1.2 + hybrid C11 apps + ORIGINAL lock/logout entries
+#   kde112  v0.1.2-kde112     AT&T SVR4.2 + KDE 1.1.2 + hybrid C11 apps + ORIGINAL lock/logout entries
+#   desktop v0.1.3-sysv-desktop AT&T SVR4.2 + ReUnix Desktop 1.0 Preview (native C11/Xlib desktop)
 #   xfce38  v0.1.0-xfce38     AT&T SVR4.2 + Xfce 3.8.18 (GTK+ 1.2)
 #
 # For each kind the script stages a bootable qcow2 disk image (.img), packages
@@ -20,7 +21,7 @@
 # UnixWare 1.0 guest is an installed SVR4.2 disk image. Extract the ISO and
 # run the included launcher, or boot the .img directly with LEMU QEMU.
 #
-# usage: tools/sysv/release-sysv.sh [--kind base|kde112|xfce38|all] [--no-github]
+# usage: tools/sysv/release-sysv.sh [--kind base|kde112|desktop|xfce38|all] [--no-github]
 set -euo pipefail
 
 ROOT_DIR="$(cd -- "$(dirname -- "$0")/../.." && pwd)"
@@ -47,7 +48,7 @@ while [ $# -gt 0 ]; do
     esac
 done
 [ -n "$KINDS" ] || KINDS="all"
-if [ "$KINDS" = "all" ]; then KINDS="base kde112 xfce38"; fi
+if [ "$KINDS" = "all" ]; then KINDS="base kde112 desktop"; fi
 
 for tool in xorriso python3 nc; do
     command -v "$tool" >/dev/null 2>&1 || { echo "error: missing host tool: $tool" >&2; exit 1; }
@@ -72,12 +73,20 @@ kind_spec() {
             TELNET_PORT="${REUNIX_BOOT_TELNET_PORT:-25891}"
             ;;
         kde112)
-            TAG="v0.1.1-kde112"
+            TAG="v0.1.2-kde112"
             NAME="reunix-sysv-kde112"
             TITLE="ReUnix System V — KDE 1.1.2 session (AT&T SVR4.2)"
             VOLID="REUNIX_SYSV_KDE112"
             MON_PORT="${REUNIX_BOOT_MON_PORT:-4492}"
             TELNET_PORT="${REUNIX_BOOT_TELNET_PORT:-25892}"
+            ;;
+        desktop)
+            TAG="v0.1.3-sysv-desktop"
+            NAME="reunix-sysv-desktop-1.0"
+            TITLE="ReUnix Desktop 1.0 Preview — full app suite (AT&T System V R4.2)"
+            VOLID="REUNIX_SYSV_DESKTOP"
+            MON_PORT="${REUNIX_BOOT_MON_PORT:-4494}"
+            TELNET_PORT="${REUNIX_BOOT_TELNET_PORT:-25894}"
             ;;
         xfce38)
             TAG="v0.1.0-xfce38"
@@ -87,7 +96,7 @@ kind_spec() {
             MON_PORT="${REUNIX_BOOT_MON_PORT:-4493}"
             TELNET_PORT="${REUNIX_BOOT_TELNET_PORT:-25893}"
             ;;
-        *) echo "error: unknown kind: $1 (use base|kde112|xfce38|all)" >&2; exit 2 ;;
+        *) echo "error: unknown kind: $1 (use base|kde112|desktop|xfce38|all)" >&2; exit 2 ;;
     esac
 }
 
@@ -119,6 +128,9 @@ source_image() {
                 fi
             done
             printf '%s\n' "$WORKDIR/kde112/unixware10.qcow2"
+            ;;
+        desktop)
+            printf '%s\n' "${REUNIX_DESKTOP_IMAGE:-$WORKDIR/desktop/unixware10.qcow2}"
             ;;
         xfce38)
             printf '%s\n' "${REUNIX_XFCE_IMAGE:-$WORKDIR/cde/uxdir/unixware10.qcow2}"
@@ -176,6 +188,7 @@ write_iso_readme() {
     case "$3" in
         base) WHAT="UnixWare 1.0 Personal Edition (UNIX System V Release 4.2, Univel 1992) base disk image" ;;
         kde112) WHAT="AT&T UnixWare 1.0 (SVR4.2) + Qt 1.44 + KDE 1.1.2 desktop + hybrid C11 apps disk image" ;;
+        desktop) WHAT="AT&T UnixWare 1.0 (SVR4.2) + ReUnix Desktop 1.0 Preview (native C11/Xlib desktop) disk image" ;;
         xfce38) WHAT="AT&T UnixWare 1.0 (SVR4.2) + glib/GTK+ 1.2.10 + Xfce 3.8.18 (pure C) desktop disk image" ;;
     esac
     cat > "$1" << EOF
@@ -217,7 +230,7 @@ write_release_notes() {
     kind="$2"; tag="$3"; name="$4"; img_sha="$5"; iso_sha="$6"
     boot_lines="$(grep -E '^(PASS|FAIL) ' "$7" || true)"
     repo_url="https://github.com/$REPO"
-
+    commit_sha="$(git -C "$ROOT_DIR" rev-parse HEAD 2>/dev/null || echo unknown)"
     case "$kind" in
         base)
             WHAT="Pristine **UnixWare 1.0 Personal Edition** disk image (UNIX System V Release 4.2, Univel 1992) from the Tenox LEMU kit, as shipped, with the kit's \`unixware10.qcow2\` byte for byte."
@@ -238,6 +251,16 @@ write_release_notes() {
 - Requires the LEMU QEMU fork (\`cmd-during-drq\` IDE quirk and \`wd8003\` device)."
             ENTRY="AT&T SVR4.2 (UnixWare 1.0) + KDE 1.1.2 + hybrid C11 apps"
             ;;
+        desktop)
+            WHAT="**AT&T UnixWare 1.0 (SVR4.2)** guest with the **ReUnix Desktop 1.0 Preview**, a native C11/Xlib desktop built from ReUnix sources on the USL X11R5 server, plus FreeType 2.1.10 anti-aliased text. The desktop starts automatically at boot (stock xdm replaced by \`/etc/rc2.d/S99reunix-desktop\`)."
+            SESSION="At boot the image starts X on \`:0\` and the ReUnix Desktop 1.0 shell: panel, dock, 4 workspaces, Alt+Tab, notifications and the Applications menu with the full C11 app suite (Files, Editor, Terminal, Calculator, Clock and Calendar, System Monitor, Image Viewer, Archive Manager, Disk Usage, Screenshot, Settings, Package Manager, Menu Editor, Document Viewer, HTTP browser) and launchers for the original AT&T \`vi\` and \`ed\`. Guest telnet is on 127.0.0.1:25023 (\`user\` / \`user\`, then \`su -\` with \`root\` / \`root\`)."
+            SCREEN=""
+            LIMITS="- Networking is limited to the WD8003E NIC behind QEMU user-mode NAT (guest 192.168.1.112, host 192.168.1.10): no default route or DNS; telnet is forwarded to 127.0.0.1:25023.
+- The 1992 guest limits stay in place: 64 MiB kernel memory cap, gcc 2.95.3 C89, X11R5 with SHAPE only (no RENDER/Xft), no pthreads.
+- The guest has 128 MiB RAM; a 486 MiB virtual disk; toolchain is gcc 2.5.8 and g++ 2.95.3 under \`/opt/gcc295\`; X11R5.
+- Requires the LEMU QEMU fork (\`cmd-during-drq\` IDE quirk and \`wd8003\` device)."
+            ENTRY="AT&T SVR4.2 (UnixWare 1.0) + ReUnix Desktop 1.0 Preview"
+            ;;
         xfce38)
             WHAT="**AT&T UnixWare 1.0 (SVR4.2)** guest with the pure-C **Xfce 3.8.18** desktop built from source on glib 1.2.10 / GTK+ 1.2.10 / libXpm 3.5.10. The desktop starts automatically at boot (stock xdm replaced by \`/etc/rc2.d/S99reunix-desktop\`)."
             SESSION="At boot the image starts X on \`:0\` and an Xfce session: \`xfwm\` (window manager), \`xfce\` (panel), \`xftree\` and \`xterm\` on a solid desktop. Guest telnet is on 127.0.0.1:25023 (\`user\` / \`user\`, then \`su -\` with \`root\` / \`root\`)."
@@ -255,11 +278,17 @@ The headless boot test also attaches \`boot-screen.png\` (QEMU screendump of the
     if [ -n "$SCREEN" ]; then
         SCREEN_BLOCK="$(printf '## Screenshots\n\n%s\n' "$SCREEN")"
     fi
+    case "$kind" in
+        kde112|xfce38) STATUS="prerelease (historical preservation / hobby testing)" ;;
+        *) STATUS="published (historical preservation / hobby testing)" ;;
+    esac
 
     cat > "$1" << EOF
-# ReUnix System V ${ENTRY} — prerelease
+# ReUnix System V ${ENTRY}
 
-**Tag:** \`${tag}\` · **Date:** 2026-12-27 · **Status:** prerelease (historical preservation / hobby testing)
+**Tag:** \`${tag}\` · **Date:** 2026-12-27 · **Status:** ${STATUS} · **Commit:** \`${commit_sha}\`
+
+Built from source with \`tools/sysv/release-sysv.sh --kind ${kind}\`; the image contains only ReUnix sources from that commit on top of the historical AT&T UnixWare 1.0 guest.
 
 ## What this is
 
@@ -313,7 +342,7 @@ For a headless run add \`-display none\`; read the screen with \`tools/sysv/moni
 
 The repository helper \`tools/sysv/run-unixware10.sh\` boots the working image directory in the same way. Rebuild / validation instructions: [docs/RELEASE_PROCESS.md]($repo_url/blob/master/docs/RELEASE_PROCESS.md).
 
-\${SCREEN_BLOCK}## Validation
+${SCREEN_BLOCK}## Validation
 
 The raw output of \`tools/sysv/release-boot-test.sh\` run headlessly against this exact image under LEMU QEMU (temporary copy, never the shipped file):
 
@@ -338,6 +367,11 @@ EOF
 publish_release() {
     tag="$1"; title="$2"; notes="$3"; shift 3
     assets=("$@")
+    pre_flag="--prerelease"
+    case "$tag" in
+        v0.1.0-sysv-uw|v0.1.3-sysv-desktop) pre_flag="--prerelease=false" ;;
+        *) ;;
+    esac
     if [ "$NO_GITHUB" -eq 1 ]; then
         echo "GitHub release skipped (--no-github): $tag"
         return 0
@@ -352,13 +386,13 @@ publish_release() {
     fi
     if gh release view "$tag" --repo "$REPO" >/dev/null 2>&1; then
         echo "Updating existing GitHub release $tag"
-        gh release edit "$tag" --repo "$REPO" --title "$title" --notes-file "$notes" --prerelease
+        gh release edit "$tag" --repo "$REPO" --title "$title" --notes-file "$notes" "$pre_flag"
         gh release upload "$tag" --repo "$REPO" --clobber "${assets[@]}"
     else
-        echo "Creating GitHub prerelease $tag"
+        echo "Creating GitHub release $tag ($pre_flag)"
         gh release create "$tag" --repo "$REPO" \
             --target "${TARGET:-$(git -C "$ROOT_DIR" rev-parse HEAD)}" \
-            --title "$title" --notes-file "$notes" --prerelease "${assets[@]}"
+            --title "$title" --notes-file "$notes" "$pre_flag" "${assets[@]}"
     fi
     gh release view "$tag" --repo "$REPO" --json tagName,isPrerelease,url,assets \
         --jq '{tag: .tagName, prerelease: .isPrerelease, url: .url, assets: [.assets[] | {name, size}]}'

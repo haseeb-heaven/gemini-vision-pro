@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ReUnix project code; not part of original AT&T Unix.
 # Automated QEMU end-to-end validation of the ReUnix Desktop 1.0 Preview image
-# (v0.1.2-sysv-desktop) on AT&T System V R4.2 (UnixWare 1.0, LEMU QEMU).
+# (v0.1.3-sysv-desktop) on AT&T System V R4.2 (UnixWare 1.0, LEMU QEMU).
 #
 # Exit: 0 PASS, 1 FAIL, 2 BLOCKED (missing release image / LEMU QEMU).
 set -uo pipefail
@@ -10,7 +10,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$HERE/../.." && pwd)"
 IMAGE_DIR="${REUNIX_E2E_IMAGE_DIR:-$HOME/.capy/work/reun57/images}"
 IMAGE="${REUNIX_E2E_SVR4_DESKTOP_IMAGE:-$IMAGE_DIR/reunix-sysv-desktop-1.0.img}"
-EXPECTED_SHA="0cec4bdee1997d8efa5fd64b9defef70cb85a24f1eaf31de21aa69d5e6ce4518"
+EXPECTED_SHA="f9abf99ccc68ad5d96da644cf320bf706656cc906e5ed10cda7e90f4e53d3e72"
 KIT="${REUNIX_UNIXWARE_KIT:-$HOME/.capy/work/sysv/unixware10/unixware10x86-lemu}"
 case "$(uname -s)-$(uname -m)" in
     Darwin-arm64) LEMU_DEFAULT="$KIT/bin/macos-arm64/qemu-system-i386" ;;

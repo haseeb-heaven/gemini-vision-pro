@@ -197,21 +197,23 @@ cat >> "${DIST}/RELEASE_NOTES.md" << EOF
 
 ### Release verification
 
+Built from commit \`$(git -C "${ROOT_DIR}" rev-parse HEAD)\" with \`tools/release.sh\` (CMake build and CTest, provenance and materials, kernel, V10 userland, UDE, disk image, ISO, headless boot tests of the image and of the image extracted from the ISO).
+
 \`\`\`text
 $(cat "${SUMMARY}")
 \`\`\`
 
-Artifacts are attached as \`${IMG_NAME}\`, \`${ISO_NAME}\`, \`SHA256SUMS\`,
-\`CHANGELOG.md\` and \`boot-test-${VERSION_NUM}.log\`. Verify downloads with
-\`shasum -a 256 -c SHA256SUMS\` (macOS) or \`sha256sum -c SHA256SUMS\` (Linux).
-The disk image is the boot artifact; the ISO packages the same image.
+Artifacts are attached as \`${IMG_NAME}\`, \`${ISO_NAME}\` and \`SHA256SUMS\`.
+Verify downloads with \`shasum -a 256 -c SHA256SUMS\` (macOS) or
+\`sha256sum -c SHA256SUMS\` (Linux). The disk image is the boot artifact; the
+ISO packages the same image.
 EOF
 
 if [ -f "${DIST_IMG}" ] && [ -f "${DIST_ISO}" ]; then
     if command -v sha256sum >/dev/null 2>&1; then
-        (cd "${DIST}" && sha256sum "${IMG_NAME}" "${ISO_NAME}" CHANGELOG.md "$(basename "${BOOT_LOG}")" VERIFY_ALL.txt > SHA256SUMS)
+        (cd "${DIST}" && sha256sum "${IMG_NAME}" "${ISO_NAME}" > SHA256SUMS)
     else
-        (cd "${DIST}" && shasum -a 256 "${IMG_NAME}" "${ISO_NAME}" CHANGELOG.md "$(basename "${BOOT_LOG}")" VERIFY_ALL.txt > SHA256SUMS)
+        (cd "${DIST}" && shasum -a 256 "${IMG_NAME}" "${ISO_NAME}" > SHA256SUMS)
     fi
     echo "dist/${IMG_NAME} $(wc -c < "${DIST_IMG}" | tr -d ' ') bytes"
     echo "dist/${ISO_NAME} $(wc -c < "${DIST_ISO}" | tr -d ' ') bytes"
@@ -254,13 +256,9 @@ if gh release view "${TAG}" --repo "${REPO}" >/dev/null 2>&1; then
     if [ "${PRERELEASE}" -eq 1 ]; then
         gh release edit "${TAG}" --repo "${REPO}" --prerelease
     fi
-    for asset in "${DIST_IMG}" "${DIST_ISO}" "${DIST}/SHA256SUMS" \
-        "${DIST}/CHANGELOG.md" "${DIST}/RELEASE_NOTES.md" "${DIST}/VERIFY_ALL.txt"; do
+    for asset in "${DIST_IMG}" "${DIST_ISO}" "${DIST}/SHA256SUMS"; do
         gh release upload "${TAG}" --repo "${REPO}" --clobber "${asset}"
     done
-    if [ -f "${BOOT_LOG}" ]; then
-        gh release upload "${TAG}" --repo "${REPO}" --clobber "${BOOT_LOG}"
-    fi
 else
     echo "Creating GitHub release ${TAG} (draft=${DRAFT}, prerelease=${PRERELEASE})"
     set -- release create "${TAG}" --repo "${REPO}" \
@@ -272,11 +270,7 @@ else
     if [ "${PRERELEASE}" -eq 1 ]; then
         set -- "$@" --prerelease
     fi
-    set -- "$@" "${DIST_IMG}" "${DIST_ISO}" "${DIST}/SHA256SUMS" \
-        "${DIST}/CHANGELOG.md" "${DIST}/RELEASE_NOTES.md" "${DIST}/VERIFY_ALL.txt"
-    if [ -f "${BOOT_LOG}" ]; then
-        set -- "$@" "${BOOT_LOG}"
-    fi
+    set -- "$@" "${DIST_IMG}" "${DIST_ISO}" "${DIST}/SHA256SUMS"
     gh "$@"
 fi
 
