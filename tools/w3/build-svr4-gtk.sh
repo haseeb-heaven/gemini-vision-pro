@@ -139,9 +139,8 @@ Libs: -L${libdir} -latk-1.0
 Cflags: -I${includedir}/atk-1.0
 PCEOF
     for spec in \
-        "xext:Xext:1.3.0" "xrender:Xrender:0.9.10" "xrandr:Xrandr:1.5.2" \
-        "xinerama:Xinerama:1.1.4" "xfixes:Xfixes:5.0.0" "xcursor:Xcursor:1.2.0" \
-        "xi:Xi:1.8.0" "xdamage:Xdamage:1.1.0" "xcomposite:Xcomposite:0.4.2"; do
+        "xext:Xext:1.3.0" "xrender:Xrender:0.9.10" "xrandr:Xrandr:1.4.0" \
+        "xi:Xi:1.8.0"; do
         name=${spec%%:*}
         rest=${spec#*:}
         pname=${rest%%:*}
@@ -445,7 +444,7 @@ build_harfbuzz() {
     cd harfbuzz-8.3.0
     meson setup build-i386 --cross-file "$CROSS" --prefix="$OVERLAY/usr" \
         -Ddefault_library=static -Dtests=disabled -Dutilities=disabled \
-        -Dfreetype=enabled -Dglib=disabled -Dcairo=disabled \
+        -Dfreetype=enabled -Dglib=enabled -Dcairo=disabled \
         > "$LOGS/harfbuzz-setup.log" 2>&1
     ninja -C build-i386 src/libharfbuzz.a > "$LOGS/harfbuzz-build.log" 2>&1
     I="$OVERLAY/usr/include/harfbuzz"
@@ -529,15 +528,58 @@ build_gtk() {
     rm -rf gtk-3.24.38
     tar xzf "$SOURCES/gtk-3.24.38.tar.gz"
     cd gtk-3.24.38
+    python3 - <<'PYEOF'
+p = 'gtk/gtkdnd.c'
+s = open(p).read()
+old = """  else if (ev->type == GenericEvent)
+    {
+      XGenericEventCookie *cookie;
+      XIDeviceEvent *dev;
+
+      cookie = &ev->xcookie;
+      dev = (XIDeviceEvent *) cookie->data;
+
+      if (dev->evtype == XI_KeyPress ||
+          dev->evtype == XI_KeyRelease)
+        dev->event = (Window)data;
+    }
+"""
+new = """#ifdef XINPUT_2
+  else if (ev->type == GenericEvent)
+    {
+      XGenericEventCookie *cookie;
+      XIDeviceEvent *dev;
+
+      cookie = &ev->xcookie;
+      dev = (XIDeviceEvent *) cookie->data;
+
+      if (dev->evtype == XI_KeyPress ||
+          dev->evtype == XI_KeyRelease)
+        dev->event = (Window)data;
+    }
+#endif
+"""
+if old in s:
+    s = s.replace(old, new, 1)
+    open(p, 'w').write(s)
+PYEOF
+    python3 - <<'PYEOF'
+p = 'gdk/x11/meson.build'
+s = open(p).read()
+for src in ("  'gdkdevice-xi2.c',\n", "  'gdkdevicemanager-xi2.c',\n"):
+    s = s.replace(src, "")
+open(p, 'w').write(s)
+PYEOF
     meson setup build-i386 --cross-file "$CROSS" --prefix="$OVERLAY/usr" \
         -Ddefault_library=static -Dtests=false -Ddemos=false -Dexamples=false \
         -Dintrospection=false -Dx11_backend=true -Dwayland_backend=false \
         -Dbroadway_backend=false -Dquartz_backend=false -Dwin32_backend=false \
         -Dcloudproviders=false -Dcolord=no -Dprofiler=false -Dtracker3=false \
-        -Dgtk_doc=false -Dxinerama=no -Dlibepoxy:glx=no -Dlibepoxy:egl=no \
-        -Dlibepoxy:tests=false > "$LOGS/gtk-setup.log" 2>&1
-    ninja -C build-i386 gtk/libgtk-3.a > "$LOGS/gtk-build.log" 2>&1
-    echo "gtk 3.24.38: built gtk/libgtk-3.a"
+        -Dgtk_doc=false -Dxinerama=no -Dlibepoxy:glx=yes -Dlibepoxy:egl=no \
+        -Dlibepoxy:tests=false -Dc_args=-DGLIB_VERSION_2_84=0x025400,-ffunction-sections,-fdata-sections \
+        > "$LOGS/gtk-setup.log" 2>&1
+    ninja -C build-i386 -k 0 gtk/libgtk-3.a gdk/libgdk-3.a gdk/x11/libgdk-x11.a > "$LOGS/gtk-build.log" 2>&1
+    echo "gtk 3.24.38: built gtk/libgtk-3.a gdk/libgdk-3.a gdk/x11/libgdk-x11.a"
 }
 
 run_stage() {
