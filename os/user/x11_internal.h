@@ -120,6 +120,7 @@ struct x11_window {
     int workspace;
     int minimized;
     int maximized;
+    int fullscreen;
     int16_t save_x;
     int16_t save_y;
     uint16_t save_w;
@@ -206,6 +207,9 @@ void x11_line_px(struct x11_surface s, int x0, int y0,
                  int x1, int y1, uint32_t color);
 void x11_render_all(void);
 void x11_panel_click(int x, int y);
+void x11_wm_net_wm_state(uint32_t win_id, uint32_t action,
+                         uint32_t a0, uint32_t a1);
+int x11_fullscreen_window_mapped(void);
 void x11_mark_window_exposed(struct x11_window *w);
 
 /* wm.c */

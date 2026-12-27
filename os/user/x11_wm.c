@@ -947,6 +947,72 @@ static void maximize_click(struct x11_window *frame)
     send_expose(cw);
 }
 
+static void apply_fullscreen(struct x11_window *cw, struct x11_window *frame, int on)
+{
+    if (on) {
+        if (frame->fullscreen)
+            return;
+        frame->save_x = frame->x;
+        frame->save_y = frame->y;
+        frame->save_w = frame->w;
+        frame->save_h = frame->h;
+        frame->fullscreen = 1;
+        frame->x = 0;
+        frame->y = 0;
+        frame->w = (uint16_t)x11_screen_width;
+        frame->h = (uint16_t)x11_screen_height;
+        cw->x = 0;
+        cw->y = 0;
+        resize_pixels(cw, (uint16_t)x11_screen_width, (uint16_t)x11_screen_height);
+    } else {
+        if (!frame->fullscreen)
+            return;
+        frame->fullscreen = 0;
+        frame->x = frame->save_x;
+        frame->y = frame->save_y;
+        frame->w = frame->save_w;
+        frame->h = frame->save_h;
+        cw->x = X11_FRAME_BORDER;
+        cw->y = X11_TITLE_H;
+        resize_pixels(cw, (uint16_t)(frame->w - 2U * X11_FRAME_BORDER),
+                      (uint16_t)(frame->h - X11_TITLE_H - X11_FRAME_BORDER));
+    }
+    x11_raise_window(frame);
+    x11_send_configure_notify(cw);
+    send_expose(cw);
+}
+
+void x11_wm_net_wm_state(uint32_t win_id, uint32_t action,
+                         uint32_t a0, uint32_t a1)
+{
+    uint32_t fs = x11_atom_intern("_NET_WM_STATE_FULLSCREEN", 0);
+    struct x11_window *cw = x11_window_at(win_id);
+    struct x11_window *frame;
+    int on;
+
+    if (cw == NULL || cw->frame_id == 0U || fs == 0U)
+        return;
+    if (a0 != fs && a1 != fs)
+        return;
+    frame = x11_window_at(cw->frame_id);
+    if (frame == NULL)
+        return;
+    on = (action == 2U) ? !frame->fullscreen : (action == 1U);
+    if (on != frame->fullscreen)
+        apply_fullscreen(cw, frame, on);
+}
+
+int x11_fullscreen_window_mapped(void)
+{
+    for (int i = 0; i < X11_MAX_WINDOWS; i++) {
+        struct x11_window *w = &x11_windows[i];
+        if (w->used && w->is_frame && w->mapped && w->fullscreen &&
+            w->workspace == x11_current_workspace && !w->minimized)
+            return 1;
+    }
+    return 0;
+}
+
 static struct x11_window *find_top_for_content(const struct x11_window *content)
 {
     for (int i = 0; i < X11_MAX_WINDOWS; i++) {

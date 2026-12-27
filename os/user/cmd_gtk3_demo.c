@@ -9,6 +9,7 @@
 #include <gdk/gdkx.h>
 #include <X11/Xlib.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 static GtkWidget *demo_area;
@@ -68,6 +69,12 @@ static void probe_region(Display *dpy, Window xid, int x, int y, int w, int h,
     printf("REUNIX_GTK3_%s xid=0x%lx x=%d y=%d w=%d h=%d nonblack=%d blue=%d gold=%d checksum=%08lx\n",
            tag, (unsigned long)xid, x, y, w, h, nonblack, blue, gold, checksum);
     XDestroyImage(img);
+}
+
+static gboolean demo_fullscreen(gpointer data)
+{
+    gtk_window_fullscreen(GTK_WINDOW(data));
+    return G_SOURCE_REMOVE;
 }
 
 static gboolean demo_probe(gpointer data)
@@ -133,10 +140,20 @@ int main(int argc, char **argv)
     GtkWidget *label;
     GtkWidget *button;
     GtkWidget *area;
+    GdkScreen *screen;
+    int hold_ms = 2500;
+    int i;
 
     gtk_init(&argc, &argv);
+    for (i = 1; i + 1 < argc; i++) {
+        if (strcmp(argv[i], "--hold") == 0)
+            hold_ms = atoi(argv[i + 1]);
+    }
     printf("REUNIX_GTK3_INIT gtk=%d.%d.%d\n", gtk_get_major_version(),
            gtk_get_minor_version(), gtk_get_micro_version());
+    screen = gdk_screen_get_default();
+    printf("REUNIX_GTK3_SCREEN %dx%d\n", gdk_screen_get_width(screen),
+           gdk_screen_get_height(screen));
     fflush(stdout);
 
     window = gtk_window_new(GTK_WINDOW_TOPLEVEL);
@@ -153,16 +170,17 @@ int main(int argc, char **argv)
     gtk_widget_set_size_request(area, 200, 60);
     g_signal_connect(area, "draw", G_CALLBACK(demo_draw), NULL);
 
-    gtk_container_add(GTK_CONTAINER(box), label);
-    gtk_container_add(GTK_CONTAINER(box), button);
-    gtk_container_add(GTK_CONTAINER(box), area);
+    gtk_box_pack_start(GTK_BOX(box), label, FALSE, FALSE, 0);
+    gtk_box_pack_start(GTK_BOX(box), button, FALSE, FALSE, 0);
+    gtk_box_pack_start(GTK_BOX(box), area, TRUE, TRUE, 0);
     gtk_container_add(GTK_CONTAINER(window), box);
     gtk_widget_show_all(window);
+    g_timeout_add(100, demo_fullscreen, window);
     printf("REUNIX_GTK3_WINDOW_SHOWN title=ReUnix GTK 3\n");
     fflush(stdout);
 
     g_timeout_add(1200, demo_probe, window);
-    g_timeout_add(2500, demo_quit, NULL);
+    g_timeout_add((guint)hold_ms, demo_quit, NULL);
     gtk_main();
     printf("REUNIX_GTK3_DEMO_OK\n");
     fflush(stdout);
