@@ -318,12 +318,13 @@ build_fontconfig() {
     rm -rf fontconfig-2.14.2
     tar xzf "$SOURCES/fontconfig-2.14.2.tar.gz"
     cd fontconfig-2.14.2
-    meson setup build-i386 --cross-file "$CROSS" --prefix="$OVERLAY/usr" -Doptimization=s -Ddebug=false \
+    meson setup build-i386 --cross-file "$CROSS" --prefix=/usr --sysconfdir=/etc \
+        -Doptimization=s -Ddebug=false \
         -Ddefault_library=static -Dtools=disabled -Dtests=disabled \
         -Ddoc-man=disabled -Ddoc-pdf=disabled -Ddoc-html=disabled -Dnls=disabled \
         > "$LOGS/fontconfig-setup.log" 2>&1
     ninja -C build-i386 > "$LOGS/fontconfig-build.log" 2>&1
-    meson install -C build-i386 > "$LOGS/fontconfig-install.log" 2>&1
+    DESTDIR="$OVERLAY" meson install -C build-i386 > "$LOGS/fontconfig-install.log" 2>&1
     echo "fontconfig 2.14.2: installed $OVERLAY/usr/lib/libfontconfig.a"
 }
 
@@ -619,25 +620,31 @@ PYEOF
     echo "gtk 3.24.38: built gtk/libgtk-3.a gdk/libgdk-3.a gdk/x11/libgdk-x11.a"
 }
 
-build_gtk_demo() {
+build_gtk_guest() {
+    name="$1"
+    src="$2"
     W="$OVERLAY/usr"
     OUT="$ROOT/build-x86/svr4"
-    DEMO="$ROOT/os/user/cmd_gtk3_demo.c"
     mkdir -p "$OUT"
     "$CC" -Os -ffunction-sections -fdata-sections \
         -I"$W/include/gtk-3.0" -I"$W/include/glib-2.0" -I"$W/include/pango-1.0" \
         -I"$W/include/cairo" -I"$W/include/gdk-pixbuf-2.0" -I"$W/include/atk-1.0" \
         -I"$W/include/freetype2" -I"$W/include/harfbuzz" -I"$W/include/pixman-1" \
-        -I"$W/include/fribidi" -c "$DEMO" -o "$WORK/gtk3demo.o"
-    REUNIX_LD_GC=1 "$CC" "$WORK/gtk3demo.o" -o "$OUT/gtk3demo" \
+        -I"$W/include/fribidi" -c "$src" -o "$WORK/$name.o"
+    REUNIX_LD_GC=1 "$CC" "$WORK/$name.o" -o "$OUT/$name" \
         "$W/lib/libgtk-3.a" "$W/lib/libgdk-3.a" \
         $("$PKG_CONFIG" --libs gtk+-3.0) \
         -latk-1.0 -latk-bridge-2.0 -lcairo-gobject -lpangoft2-1.0 \
         -lharfbuzz -lfribidi -lexpat -lepoxy -lpthread -lpcre2-8
     if [ -z "${REUNIX_KEEP_SYM:-}" ]; then
-        llvm-strip "$OUT/gtk3demo"
+        llvm-strip "$OUT/$name"
     fi
-    echo "gtk3demo: built $OUT/gtk3demo"
+    echo "$name: built $OUT/$name"
+}
+
+build_gtk_demo() {
+    build_gtk_guest gtk3demo "$ROOT/os/user/cmd_gtk3_demo.c"
+    build_gtk_guest gtk3app "$ROOT/os/user/cmd_gtk3_app.c"
 }
 
 run_stage() {
@@ -664,7 +671,7 @@ if [ "$MODE" = all ] || [ "$MODE" = chain ]; then
     sh "$ROOT/tools/w3/build-svr4-chain.sh" all > "$LOGS/base-chain.log" 2>&1
     write_cross
     write_pc_files
-    for stage in freetype expat fontconfig pixman cairo glib fribidi gdk-pixbuf atk harfbuzz pango; do
+    for stage in freetype expat fontconfig pixman glib cairo fribidi gdk-pixbuf atk harfbuzz pango; do
         echo "== $stage"
         run_stage "$stage"
     done

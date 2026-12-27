@@ -10,9 +10,11 @@ import re
 import select
 import shutil
 import socket
+import struct
 import subprocess
 import sys
 import time
+import zlib
 
 IAC, DONT, DO, WONT, WILL = 255, 254, 253, 252, 251
 
@@ -106,6 +108,80 @@ class Guest:
         return ok
 
 
+def monitor_cmd(port, cmd, wait=0.8):
+    m = socket.create_connection(('127.0.0.1', port), timeout=5)
+    time.sleep(0.2)
+    try:
+        m.recv(1024)
+    except Exception:
+        pass
+    m.sendall((cmd + '\n').encode())
+    time.sleep(wait)
+    try:
+        m.recv(4096)
+    except Exception:
+        pass
+    m.close()
+
+
+def ppm_to_png(ppm_path, png_path):
+    with open(ppm_path, 'rb') as f:
+        data = f.read()
+    if not data.startswith(b'P6'):
+        return False
+    idx = 2
+    fields = []
+    while len(fields) < 3:
+        while idx < len(data) and data[idx:idx + 1] in b' \t\r\n':
+            idx += 1
+        if data[idx:idx + 1] == b'#':
+            while idx < len(data) and data[idx:idx + 1] != b'\n':
+                idx += 1
+            continue
+        start = idx
+        while idx < len(data) and data[idx:idx + 1] not in b' \t\r\n':
+            idx += 1
+        fields.append(int(data[start:idx]))
+    idx += 1
+    w, h, maxval = fields
+    if maxval != 255:
+        return False
+    raw = data[idx:idx + w * h * 3]
+    if len(raw) < w * h * 3:
+        return False
+    rows = bytearray()
+    for y in range(h):
+        rows.append(0)
+        rows += raw[y * w * 3:(y + 1) * w * 3]
+
+    def chunk(tag, body):
+        return (struct.pack('>I', len(body)) + tag + body +
+                struct.pack('>I', zlib.crc32(tag + body) & 0xffffffff))
+    png = b'\x89PNG\r\n\x1a\n'
+    png += chunk(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 2, 0, 0, 0))
+    png += chunk(b'IDAT', zlib.compress(bytes(rows), 9))
+    png += chunk(b'IEND', b'')
+    with open(png_path, 'wb') as f:
+        f.write(png)
+    return True
+
+
+def screendump(mon_port, ppm_path):
+    try:
+        os.remove(ppm_path)
+    except OSError:
+        pass
+    for _ in range(4):
+        try:
+            monitor_cmd(mon_port, 'screendump ' + ppm_path, 1.0)
+        except Exception:
+            pass
+        if os.path.isfile(ppm_path) and os.path.getsize(ppm_path) > 1000:
+            return True
+        time.sleep(1)
+    return False
+
+
 def main():
     parser = argparse.ArgumentParser()
     default_kit = os.path.expanduser('~/.capy/work/sysv/unixware10/unixware10x86-lemu')
@@ -120,6 +196,8 @@ def main():
                         help='local=remote file to stage on the TFTP server (repeatable)')
     parser.add_argument('--command', default='./probe; echo W3_S4_RC=$?')
     parser.add_argument('--expect', default='REUNIX_S4_PROBE_OK')
+    parser.add_argument('--screendump-on', action='append', default=[],
+                        help='MARKER=HOST_PNG: capture the guest screen when MARKER appears in the command output (repeatable)')
     args = parser.parse_args()
 
     kit = args.kit
@@ -134,7 +212,9 @@ def main():
 
     os.makedirs(args.work, exist_ok=True)
     copy = os.path.join(args.work, 'ux-probe.qcow2')
-    if not os.path.isfile(copy):
+    if os.environ.get('REUNIX_PROBE_REUSE_IMAGE') == '1' and os.path.isfile(copy):
+        pass
+    else:
         subprocess.check_call(['cp', image, copy])
     log = open(os.path.join(args.work, 'boot.log'), 'w')
     q = subprocess.Popen([
@@ -169,12 +249,46 @@ def main():
         g.read_until(r'# ', 30)
         prep = '; '.join('chmod +x /' + n for n in names)
         g.send('cd /; ' + prep + '; ' + args.command + '\n')
-        out, _ = g.read_until(r'W3_S4_RC=[0-9]+', 120)
-        text = out.replace('\r', '')
+        pending = []
+        for spec in args.screendump_on:
+            marker, _, target = spec.partition('=')
+            pending.append([marker, target])
+        chunks = []
+        deadline = time.time() + 240
+        while time.time() < deadline:
+            r, _, _ = select.select([g.s], [], [], 0.2)
+            if r:
+                try:
+                    d = g.s.recv(8192)
+                except Exception:
+                    break
+                if not d:
+                    break
+                chunks.append(g._clean(d))
+                text = ''.join(chunks).replace('\r', '')
+                for item in list(pending):
+                    if item[0] in text:
+                        marker, target = item
+                        want_png = target.endswith('.png')
+                        ppm = target[:-4] + '.ppm' if want_png else target
+                        if screendump(args.mon_port, ppm):
+                            if want_png and not ppm_to_png(ppm, target):
+                                print('FAIL: could not convert', ppm, 'to', target)
+                                return 1
+                            print('SCREENDUMP %s' % target)
+                            pending.remove(item)
+                        else:
+                            print('FAIL: screendump %s' % ppm)
+                            return 1
+                if re.search(r'W3_S4_RC=[0-9]+', text):
+                    break
+        text = ''.join(chunks).replace('\r', '')
         if os.environ.get('REUNIX_PROBE_RAW'):
             print(text)
         else:
-            print('\n'.join(line for line in text.splitlines() if 'REUNIX_' in line or 'W3_' in line))
+            print('\n'.join(line for line in text.splitlines()
+                            if 'REUNIX_' in line or 'W3_' in line or
+                            'SCREENDUMP' in line or line.startswith('FAIL')))
         return 0 if args.expect in text else 1
     finally:
         try:

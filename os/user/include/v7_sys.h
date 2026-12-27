@@ -45,6 +45,7 @@ extern char **environ;
 void v7_exit(int status) __attribute__((noreturn));
 int v7_fork(void);
 int v7_read(int fd, void *buffer, size_t count);
+int v7_getdents(int fd, void *buffer, int count);
 int v7_write(int fd, const void *buffer, size_t count);
 int v7_open(const char *path, int mode);
 int v7_close(int fd);

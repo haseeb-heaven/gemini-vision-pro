@@ -161,7 +161,7 @@ double sqrt(double value)
         return value;
     }
     estimate.value = value;
-    estimate.bits = ((estimate.bits - V7_DOUBLE_IMPLICIT) >> 1) + V7_DOUBLE_IMPLICIT;
+    estimate.bits = (estimate.bits >> 1) + 0x1FF8000000000000ULL;
     guess = estimate.value;
     for (int iteration = 0; iteration < 6; iteration++)
         guess = 0.5 * (guess + value / guess);

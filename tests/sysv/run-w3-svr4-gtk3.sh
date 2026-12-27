@@ -8,10 +8,11 @@ set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
 OUT="$ROOT/build-x86/svr4"
+FONTS="$ROOT/tools/sysv/fonts"
 WORK="${REUNIX_SVR4_WORK:-$OUT/guest-gtk3}"
 TFTP="${REUNIX_SVR4_TFTP:-$OUT/tftp-gtk3}"
 PARTS="$WORK/parts"
-RAM="${REUNIX_SVR4_RAM:-96}"
+RAM="${REUNIX_SVR4_RAM:-128}"
 MON_PORT="${REUNIX_SVR4_MON_PORT:-4741}"
 TELNET_PORT="${REUNIX_SVR4_TELNET_PORT:-26681}"
 log="$WORK/gtk3.log"
@@ -23,6 +24,12 @@ for f in Xorg gtk3demo; do
         exit 1
     fi
 done
+for f in DejaVuSans.ttf DejaVuSans-Bold.ttf DejaVuSansMono.ttf fonts.conf; do
+    if [ ! -f "$FONTS/$f" ]; then
+        echo "FAIL font: $FONTS/$f missing" >&2
+        exit 1
+    fi
+done
 
 mkdir -p "$WORK" "$TFTP"
 rm -rf "$PARTS"
@@ -30,27 +37,38 @@ mkdir -p "$PARTS"
 # UnixWare's root filesystem caps a file at 8 MiB; split the static demo and
 # reassemble it inside the guest.
 split -b 6000000 "$OUT/gtk3demo" "$PARTS/gtk3demo.part"
-cat > "$PARTS/fonts.conf" <<'FCEOF'
-<?xml version="1.0"?>
-<!DOCTYPE fontconfig SYSTEM "fonts.dtd">
-<fontconfig>
-  <dir>/usr/share/fonts</dir>
-  <cachedir>/tmp/fonts-cache</cachedir>
-</fontconfig>
-FCEOF
 cat > "$PARTS/run-gtk3.sh" <<'RUNEOF'
-mkdir -p /etc/fonts /tmp/fonts-cache
+mkdir -p /usr/share/fonts/reunix /etc/fonts /tmp/fonts-cache
+cp /DejaVuSans.ttf /DejaVuSans-Bold.ttf /DejaVuSansMono.ttf /usr/share/fonts/reunix/
+chmod 644 /usr/share/fonts/reunix/DejaVuSans.ttf /usr/share/fonts/reunix/DejaVuSans-Bold.ttf /usr/share/fonts/reunix/DejaVuSansMono.ttf
 cp /fonts.conf /etc/fonts/fonts.conf
 cat /gtk3demo.part* > /gtk3demo
 chmod +x /gtk3demo
-/Xorg > /tmp/xorg.log 2>&1 &
+ulimit -d unlimited
+ulimit -v 98304
+ps -ef > /tmp/ps.out
+while read uid pid ppid c stime tty time cmd; do
+    case "$cmd" in
+    /usr/X/bin/X*|/usr/X/bin/xdm*) kill -9 $pid ;;
+    esac
+done < /tmp/ps.out
 sleep 1
-/gtk3demo
+/Xorg > /tmp/xorg.log 2>&1 &
+sleep 2
+/gtk3demo --hold 40000 &
+demo_pid=$!
+sleep 22
+echo CAPTURE_GTK3_DEMO
+wait $demo_pid
 echo W3_S4_RC=$?
 RUNEOF
 
 set -- --upload "$OUT/Xorg=Xorg" --upload "$PARTS/run-gtk3.sh=run-gtk3.sh" \
-       --upload "$PARTS/fonts.conf=fonts.conf"
+       --upload "$FONTS/fonts.conf=fonts.conf" \
+       --upload "$FONTS/DejaVuSans.ttf=DejaVuSans.ttf" \
+       --upload "$FONTS/DejaVuSans-Bold.ttf=DejaVuSans-Bold.ttf" \
+       --upload "$FONTS/DejaVuSansMono.ttf=DejaVuSansMono.ttf" \
+       --screendump-on "CAPTURE_GTK3_DEMO=$ROOT/docs/evidence/gtk3-demo-800x600.png"
 for part in "$PARTS"/gtk3demo.part*; do
     set -- "$@" --upload "$part=$(basename "$part")"
 done
@@ -80,6 +98,7 @@ check_marker 'REUNIX_GTK3_ATTR st=1 map=2' 'REUNIX_GTK3_ATTR st=1 map=2'
 check_marker 'REUNIX_GTK3_TREE st=1' 'REUNIX_GTK3_TREE st=1'
 check_marker 'REUNIX_GTK3_PIXELS .*nonblack=[1-9][0-9]*' 'REUNIX_GTK3_PIXELS nonblack'
 check_marker 'REUNIX_GTK3_AREA .*blue=[1-9][0-9]* gold=[1-9][0-9]*' 'REUNIX_GTK3_AREA blue+gold'
+check_marker 'REUNIX_GTK3_GLYPHS .*ink=[1-9][0-9]* levels=[1-9][0-9]* rows=[1-9][0-9]*' 'REUNIX_GTK3_GLYPHS text pixels'
 check_marker 'REUNIX_GTK3_DEMO_OK' REUNIX_GTK3_DEMO_OK
 check_marker 'W3_S4_RC=0' W3_S4_RC=0
 

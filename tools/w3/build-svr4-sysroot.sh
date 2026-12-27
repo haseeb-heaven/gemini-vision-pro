@@ -20,6 +20,7 @@ cp "$ROOT/os/user/svr4/svr4.ld" "$S4/usr/lib/linker.ld"
 clang -target i386-unknown-none-elf -march=i486 -m32 -c "$ROOT/os/user/svr4/s4_syscalls.S" -o "$S4/usr/lib/s4_syscalls.o" 2>/dev/null
 clang -target i386-unknown-none-elf -march=i386 -m32 -std=c11 -Os -ffreestanding -fno-builtin -fno-stack-protector -fno-pic -fno-pie -nostdinc -Wall -Wextra -I"$S4/usr/include" -I"$ROOT/os/user/include" -I"$ROOT/include" -c "$ROOT/os/user/svr4/s4_tli_sockets.c" -o "$S4/usr/lib/s4_tli_sockets.o"
 clang -target i386-unknown-none-elf -march=i386 -m32 -std=c11 -Os -ffreestanding -fno-builtin -fno-stack-protector -fno-pic -fno-pie -nostdinc -Wall -Wextra -I"$S4/usr/include" -I"$ROOT/os/user/include" -I"$ROOT/include" -c "$ROOT/os/user/svr4/s4_mmap.c" -o "$S4/usr/lib/s4_mmap.o"
-"$AR_BIN" d "$S4/usr/lib/libc.a" v7_syscalls.o
-"$AR_BIN" rcs "$S4/usr/lib/libc.a" "$S4/usr/lib/s4_syscalls.o" "$S4/usr/lib/s4_tli_sockets.o" "$S4/usr/lib/s4_mmap.o"
+clang -target i386-unknown-none-elf -march=i386 -m32 -std=c11 -Os -ffreestanding -fno-builtin -fno-stack-protector -fno-pic -fno-pie -nostdinc -Wall -Wextra -DREUNIX_SVR4 -I"$S4/usr/include" -I"$ROOT/os/user/include" -I"$ROOT/include" -c "$ROOT/os/user/posix_shim.c" -o "$S4/usr/lib/s4_posix_shim.o"
+"$AR_BIN" d "$S4/usr/lib/libc.a" v7_syscalls.o posix_shim.o
+"$AR_BIN" rcs "$S4/usr/lib/libc.a" "$S4/usr/lib/s4_syscalls.o" "$S4/usr/lib/s4_tli_sockets.o" "$S4/usr/lib/s4_mmap.o" "$S4/usr/lib/s4_posix_shim.o"
 echo "Built ReUnix SVR4.2 IA-32 sysroot: $S4"

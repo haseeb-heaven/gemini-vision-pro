@@ -43,6 +43,7 @@ cerror:
 S4_SYSCALL v7_exit, 1
 S4_SYSCALL v7_fork, 2
 S4_SYSCALL v7_read, 3
+S4_SYSCALL v7_getdents, 81
 S4_SYSCALL v7_write, 4
 S4_SYSCALL v7_open, 5
 S4_SYSCALL v7_close, 6

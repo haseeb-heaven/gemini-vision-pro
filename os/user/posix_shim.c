@@ -1299,11 +1299,16 @@ int rename(const char *oldpath, const char *newpath)
     return 0;
 }
 
-/* ---- directory stream over V7 16-byte directory entries ---- */
+/* ---- directory stream (V7 16-byte entries or SVR4 getdents) ---- */
 
 struct __trueunix_dir {
     int fd;
     struct dirent entry;
+#ifdef REUNIX_SVR4
+    unsigned char buf[4096];
+    int buflen;
+    int bufpos;
+#endif
 };
 
 DIR *opendir(const char *name)
@@ -1330,6 +1335,41 @@ struct dirent *readdir(DIR *dirp)
 
     if (dirp == NULL)
         return NULL;
+#ifdef REUNIX_SVR4
+    for (;;) {
+        if (dirp->bufpos < dirp->buflen) {
+            unsigned char *p = dirp->buf + dirp->bufpos;
+            uint32_t ino = 0;
+            uint16_t reclen = 0;
+            size_t avail;
+            size_t namelen;
+            memcpy(&ino, p, sizeof(ino));
+            memcpy(&reclen, p + 8, sizeof(reclen));
+            if (reclen < 10 || dirp->bufpos + (int)reclen > dirp->buflen) {
+                dirp->bufpos = dirp->buflen;
+                continue;
+            }
+            dirp->bufpos += (int)reclen;
+            if (ino == 0U)
+                continue;
+            avail = (size_t)reclen - 10U;
+            namelen = 0;
+            while (namelen < avail && p[10 + namelen] != 0)
+                namelen++;
+            if (namelen > sizeof(dirp->entry.d_name) - 1U)
+                namelen = sizeof(dirp->entry.d_name) - 1U;
+            dirp->entry.d_ino = ino;
+            memcpy(dirp->entry.d_name, p + 10, namelen);
+            dirp->entry.d_name[namelen] = '\0';
+            return &dirp->entry;
+        }
+        n = v7_getdents(dirp->fd, dirp->buf, (int)sizeof(dirp->buf));
+        if (n <= 0)
+            return NULL;
+        dirp->bufpos = 0;
+        dirp->buflen = n;
+    }
+#else
     while ((n = v7_read(dirp->fd, &raw, sizeof(raw))) == (int)sizeof(raw)) {
         if (raw.d_ino == 0)
             continue;
@@ -1339,6 +1379,7 @@ struct dirent *readdir(DIR *dirp)
         return &dirp->entry;
     }
     return NULL;
+#endif
 }
 
 int closedir(DIR *dirp)
