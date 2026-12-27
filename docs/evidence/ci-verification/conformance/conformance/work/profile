@@ -1,6 +1,0 @@
-PATH=/usr/bin:/bin
-export PATH
-HOME=/
-export HOME
-/etc/mount /dev/hd0e /usr >/dev/null 2>&1
-exec /bin/sh /cg.sh < /dev/sr0 > /dev/sr0 2>&1
