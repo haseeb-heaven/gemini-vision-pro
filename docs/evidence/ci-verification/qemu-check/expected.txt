@@ -1,0 +1,9 @@
+boot-test
+kernel-x11-fb
+kernel-v10-userland
+networking-af-unix
+process-model
+filesystem-suite
+drivers-console
+security-kernel-guard
+userland-qemu

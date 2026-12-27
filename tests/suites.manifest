@@ -25,6 +25,7 @@ host-ctest|host|host|300|ctest --test-dir @BUILD_DIR@ --output-on-failure|100% t
 host-make-test|host|host|180|make -C @ROOT@ test BUILD_DIR=@ROOT@/build-make||
 host-provenance|provenance|host|120|sh @ROOT@/tools/verify-provenance.sh||
 host-manifest-check|host|host|30|sh @ROOT@/tests/check-manifest.sh|MANIFEST_OK|
+host-inputs-manifest|provenance|host|30|sh @ROOT@/tools/verify-inputs.sh --manifest-only|INPUTS_MANIFEST_OK|
 host-coverage|coverage|coverage|900|sh @ROOT@/tests/coverage.sh --build-dir @ROOT@/build-cov||clang
 
 meta-kernel-build|build|meta|300|sh @ROOT@/tools/build-kernel.sh||host-tools;clang;ld.lld
@@ -48,6 +49,13 @@ kernel-pty|kernel|qemu|150|sh @ROOT@/tests/kernel/run-qemu-pty-test.sh|PASS kern
 kernel-thread|kernel|qemu|150|sh @ROOT@/tests/kernel/run-qemu-thread-test.sh|PASS kernel-thread-sync|qemu;image;host-tools
 kernel-sysroot-posix|userland|qemu|180|sh @ROOT@/tests/kernel/run-qemu-sysroot-test.sh|PASS kernel-sysroot-posix|qemu;image;host-tools;clang;ld.lld
 kernel-x11-fb|desktop|qemu|180|sh @ROOT@/tests/kernel/run-qemu-x11-test.sh|PASS kernel-x11-fb|qemu;image;host-tools;clang;ld.lld
+kernel-x11-w2|desktop|qemu|300|sh @ROOT@/tests/kernel/run-qemu-x11-w2-test.sh|PASS kernel-x11-w2|qemu;image;host-tools;clang;ld.lld
+kernel-w6-ude|desktop|qemu|300|sh @ROOT@/tests/kernel/run-qemu-w6-ude-test.sh|PASS w6-ude-guest|qemu;image;host-tools
+kernel-v10-userland|userland|qemu|180|sh @ROOT@/tests/kernel/run-qemu-v10-userland-test.sh|PASS v10-userland|qemu;image;host-tools;clang;ld.lld
+kernel-marco|desktop|qemu|300|sh @ROOT@/tests/kernel/run-qemu-marco-test.sh|PASS kernel-marco|qemu;image;host-tools;clang;ld.lld
+w3-gio|desktop|qemu|180|sh @ROOT@/tests/w3/run-qemu-w3-gio-test.sh|PASS w3-gio-upstream|qemu;image;host-tools;clang;ld.lld
+w3-glib|desktop|qemu|180|sh @ROOT@/tests/w3/run-qemu-w3-glib-test.sh|PASS w3-glib-upstream|qemu;image;host-tools;clang;ld.lld
+w3-zlib|desktop|qemu|180|sh @ROOT@/tests/w3/run-qemu-w3-zlib-test.sh|PASS w3-zlib-upstream|qemu;image;host-tools;clang;ld.lld
 kernel-w5-core|kernel|qemu|180|sh @ROOT@/tests/kernel/run-qemu-w5-core-test.sh|PASS kernel-w5-core|qemu;image;host-tools
 kernel-w5-supervisor|kernel|qemu|160|sh @ROOT@/tests/kernel/run-qemu-w5-supervisor-test.sh|PASS kernel-w5-supervisor|qemu;image;host-tools
 kernel-w5-boot|kernel|qemu|150|sh @ROOT@/tests/kernel/run-qemu-w5-boot-test.sh|PASS kernel-w5-boot|qemu;image;host-tools

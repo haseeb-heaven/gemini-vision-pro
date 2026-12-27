@@ -1,0 +1,16 @@
+GNU xorriso 1.5.8.pl02 : RockRidge filesystem manipulator, libburnia project.
+
+xorriso : NOTE : Environment variable SOURCE_DATE_EPOCH encountered with value 1767225600
+Copying of file objects from ISO image to disk filesystem is: Enabled
+xorriso : NOTE : Loading ISO image tree from LBA 0
+xorriso : UPDATE :       3 nodes read in 1 seconds
+xorriso : NOTE : Detected El-Torito boot information which currently is set to be discarded
+Drive current: -indev '/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T//reunix-repro.O1mbih/clone-a/build-x86/reunix-v10-0.2.1-x86.iso'
+Media current: stdio file, overwriteable
+Media status : is written , is appendable
+Boot record  : El Torito
+Media summary: 1 session, 74777 data blocks,  146m data,  537m free
+Volume id    : 'REUNIXv10-021'
+xorriso : UPDATE :       1 files restored ( 145.7m) in 1 seconds = 110.3xD
+Extracted from ISO image: file '/reunix-v10-0.2.1-x86.img'='/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/iso-extracted.img'
+PASS test-boot: all serial markers found (log: /Users/haseeb-mir/.capy/worktrees/jam_01MAWAR8MJAPT33VX018Y32WTZ/reunix/docs/evidence/reproducible-build/logs/iso-extracted-boot.log)

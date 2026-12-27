@@ -1,0 +1,6 @@
+PASS	host-build	host	host	1	ok
+PASS	host-ctest	host	host	14	ok
+PASS	host-make-test	host	host	1	ok
+PASS	host-provenance	provenance	host	0	ok
+PASS	host-manifest-check	host	host	0	ok
+PASS	host-inputs-manifest	provenance	host	1	ok

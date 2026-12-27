@@ -1,0 +1,1010 @@
+== clean clone b: /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T//reunix-repro.O1mbih/clone-b
+commit=b8d13166ef3a4f0aa869f81c25ffc5be621c717c env: LC_ALL=C TZ=UTC SOURCE_DATE_EPOCH=1767225600 REUNIX_MATERIALS=/Users/haseeb-mir/.capy/work/agentf-inputs
+--- verify pinned inputs
+OK v7x86-vm-zip sha256=2813bdab1def102a268576c681313cefc423b5b0db45926d34ce3ae7c29c7b43
+OK v7x86-all-tar-xz sha256=05236c3635af5cdf1e70bc97b466964fa727e434dd4b80b97d3d85aae84329a7
+OK hd0-img sha256=f2aee043d6847008b00330cc72e168ff8e59ada5e2ddfa50808708c0ff7793df
+OK boot-loader sha256=3a3a3b1c2687dbbd38687c410eb63fc48b9f709d3201c07efd02ebf2310001c8
+INPUTS_OK scope=image manifest=18 rows materials=/Users/haseeb-mir/.capy/work/agentf-inputs
+--- provenance and manifest checks
+Checking TUHS Research Unix V7 unmodified manifest...
+Checking Robert Nordier V7/x86 port manifest...
+Checking combined historical baseline manifest...
+Provenance OK: 377 TUHS V7 + 888 V7/x86 = 1265 historical files verified.
+MANIFEST_OK 63 entries; all QEMU scripts registered
+--- host tools for image build
+--- 32-bit kernel build
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/kernel/sys/sig.c:350:29: warning: operator '<<' has lower precedence than '+'; '+' will be evaluated first [-Wshift-op-parentheses]
+  350 |                 if (i<0 || i >= ctob(USIZE+1))
+      |                                 ~~~~~~~~~~^~~
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/kernel/sys/../h/param.h:109:18: note: expanded from macro 'ctob'
+  109 | #define ctob(x) (x<<12)
+      |                  ^~~
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/kernel/sys/sig.c:350:29: note: place parentheses around the '+' expression to silence this warning
+  350 |                 if (i<0 || i >= ctob(USIZE+1))
+      |                                 ~~~~~~~~~~^~~
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/kernel/sys/../h/param.h:109:18: note: expanded from macro 'ctob'
+  109 | #define ctob(x) (x<<12)
+      |                  ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/kernel/sys/sig.c:361:10: warning: using the result of an assignment as a condition without parentheses [-Wparentheses]
+  361 |                 if (xp = u.u_procp->p_textp) {
+      |                     ~~~^~~~~~~~~~~~~~~~~~~~
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/kernel/sys/sig.c:361:10: note: place parentheses around the assignment to silence this warning
+  361 |                 if (xp = u.u_procp->p_textp) {
+      |                        ^                   
+      |                     (                      )
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/kernel/sys/sig.c:361:10: note: use '==' to turn this assignment into an equality comparison
+  361 |                 if (xp = u.u_procp->p_textp) {
+      |                        ^
+      |                        ==
+2 warnings generated.
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/kernel/sys/slp.c:153:8: warning: using the result of an assignment as a condition without parentheses [-Wparentheses]
+  153 |         if (w = p->p_wchan) {
+      |             ~~^~~~~~~~~~~~
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/kernel/sys/slp.c:153:8: note: place parentheses around the assignment to silence this warning
+  153 |         if (w = p->p_wchan) {
+      |               ^           
+      |             (             )
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/kernel/sys/slp.c:153:8: note: use '==' to turn this assignment into an equality comparison
+  153 |         if (w = p->p_wchan) {
+      |               ^
+      |               ==
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/kernel/sys/slp.c:301:9: warning: using the result of an assignment as a condition without parentheses [-Wparentheses]
+  301 |         if (xp = p->p_textp) {
+      |             ~~~^~~~~~~~~~~~
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/kernel/sys/slp.c:301:9: note: place parentheses around the assignment to silence this warning
+  301 |         if (xp = p->p_textp) {
+      |                ^           
+      |             (              )
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/kernel/sys/slp.c:301:9: note: use '==' to turn this assignment into an equality comparison
+  301 |         if (xp = p->p_textp) {
+      |                ^
+      |                ==
+2 warnings generated.
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/kernel/sys/sys3.c:206:2: warning: 'register' ignored on this declaration [-Wmissing-declarations]
+  206 |         register struct a {
+      |         ^
+1 warning generated.
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/kernel/sys/text.c:232:16: warning: & has lower precedence than ==; == will be evaluated first [-Wparentheses]
+  232 |         if (ip->i_flag&ITEXT==0)
+      |                       ^~~~~~~~~
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/kernel/sys/text.c:232:16: note: place parentheses around the '==' expression to silence this warning
+  232 |         if (ip->i_flag&ITEXT==0)
+      |                       ^~~~~~~~~
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/kernel/sys/text.c:232:16: note: place parentheses around the & expression to evaluate it first
+  232 |         if (ip->i_flag&ITEXT==0)
+      |             ~~~~~~~~~~^~~~~~
+1 warning generated.
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/kernel/dev/cd.c:254:1: warning: non-void function does not return a value in all control paths [-Wreturn-type]
+  254 | }
+      | ^
+1 warning generated.
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/kernel/dev/fd.c:310:6: warning: add explicit braces to avoid dangling else [-Wdangling-else]
+  310 |                         } else
+      |                           ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/kernel/dev/fd.c:340:1: warning: non-void function does not return a value in all control paths [-Wreturn-type]
+  340 | }
+      | ^
+2 warnings generated.
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/kernel/dev/sc.c:556:3: warning: add explicit braces to avoid dangling else [-Wdangling-else]
+  556 |                 else
+      |                 ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/kernel/dev/sc.c:569:3: warning: add explicit braces to avoid dangling else [-Wdangling-else]
+  569 |                 else
+      |                 ^
+2 warnings generated.
+-rw-r--r--@ 1 haseeb-mir  staff  93184 Dec 27 19:54 /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/unix
+sha256 /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/unix c4f33d3c50fbee419d9bedb629cd2dfcdd6fec60068747274dca7926b5610250
+--- image build
+INPUTS_OK scope=image manifest=18 rows materials=/Users/haseeb-mir/.capy/work/agentf-inputs
+[  1%] Built target v7mon
+[  2%] Built target reunix-info
+[  3%] Built target cmd_dirname
+[  4%] Built target v7fs_tool
+[  5%] Built target cmd_xargs
+[  6%] Built target cmd_printenv
+[  7%] Built target cmd_printf
+[  8%] Built target cmd_ps
+[ 10%] Built target cmd_id
+[ 11%] Built target reunix_auth_host
+[ 12%] Built target cmd_renice
+[ 13%] Built target cmd_seq
+[ 14%] Built target cmd_strings
+[ 15%] Built target cmd_mk
+[ 16%] Built target cmd_groups
+[ 16%] Built target cmd_vmstat
+[ 17%] Built target cmd_fmt
+[ 19%] Built target reunix-pwhash
+[ 21%] Built target cmd_hoc
+[ 21%] Built target cmd_expand
+[ 22%] Built target cmd_unexpand
+[ 23%] Built target cmd_head
+[ 24%] Built target cmd_fold
+[ 25%] Built target cmd_tail
+[ 26%] Built target elf2aout
+[ 28%] Built target cmd_paste
+[ 28%] Built target cmd_cut
+[ 29%] Built target cmd_cpio
+[ 29%] Built target cmd_compress
+[ 30%] Built target v10_termlib
+[ 35%] Built target elf2aout-tests
+[ 35%] Built target ude_core
+[ 37%] Built target svr4-ipc-test
+[ 38%] Built target svr4-elf-test
+[ 39%] Built target svr4-vm-test
+[ 41%] Built target reunix-allocator-invariants
+[ 42%] Built target reunix-mem-discovery-invariants
+[ 43%] Built target reunix-auth-test
+[ 46%] Built target vendor-tests
+[ 47%] Built target v7fs-tool-tests
+[ 49%] Built target desktop-registry-test
+[ 51%] Built target reunix-net-protocol-test
+[ 52%] Built target cmd_tput
+[ 53%] Built target cmd_useradd
+[ 54%] Built target v10_curses
+[ 65%] Built target cmd_userdel
+[ 65%] Built target umonitor
+[ 66%] Built target v10-curses-test
+[ 67%] Built target umonitor-test-memory
+[ 68%] Built target umonitor-test-storage
+[ 69%] Built target umonitor-test-monitor
+[ 70%] Built target umonitor-test-network
+[ 71%] Built target umonitor-test-process
+[ 72%] Built target umonitor-test-cpu
+[ 87%] Built target ude_host
+[100%] Built target ude-tests
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/kernel/sys/sig.c:350:29: warning: operator '<<' has lower precedence than '+'; '+' will be evaluated first [-Wshift-op-parentheses]
+  350 |                 if (i<0 || i >= ctob(USIZE+1))
+      |                                 ~~~~~~~~~~^~~
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/kernel/sys/../h/param.h:109:18: note: expanded from macro 'ctob'
+  109 | #define ctob(x) (x<<12)
+      |                  ^~~
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/kernel/sys/sig.c:350:29: note: place parentheses around the '+' expression to silence this warning
+  350 |                 if (i<0 || i >= ctob(USIZE+1))
+      |                                 ~~~~~~~~~~^~~
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/kernel/sys/../h/param.h:109:18: note: expanded from macro 'ctob'
+  109 | #define ctob(x) (x<<12)
+      |                  ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/kernel/sys/sig.c:361:10: warning: using the result of an assignment as a condition without parentheses [-Wparentheses]
+  361 |                 if (xp = u.u_procp->p_textp) {
+      |                     ~~~^~~~~~~~~~~~~~~~~~~~
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/kernel/sys/sig.c:361:10: note: place parentheses around the assignment to silence this warning
+  361 |                 if (xp = u.u_procp->p_textp) {
+      |                        ^                   
+      |                     (                      )
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/kernel/sys/sig.c:361:10: note: use '==' to turn this assignment into an equality comparison
+  361 |                 if (xp = u.u_procp->p_textp) {
+      |                        ^
+      |                        ==
+2 warnings generated.
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/kernel/sys/slp.c:153:8: warning: using the result of an assignment as a condition without parentheses [-Wparentheses]
+  153 |         if (w = p->p_wchan) {
+      |             ~~^~~~~~~~~~~~
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/kernel/sys/slp.c:153:8: note: place parentheses around the assignment to silence this warning
+  153 |         if (w = p->p_wchan) {
+      |               ^           
+      |             (             )
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/kernel/sys/slp.c:153:8: note: use '==' to turn this assignment into an equality comparison
+  153 |         if (w = p->p_wchan) {
+      |               ^
+      |               ==
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/kernel/sys/slp.c:301:9: warning: using the result of an assignment as a condition without parentheses [-Wparentheses]
+  301 |         if (xp = p->p_textp) {
+      |             ~~~^~~~~~~~~~~~
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/kernel/sys/slp.c:301:9: note: place parentheses around the assignment to silence this warning
+  301 |         if (xp = p->p_textp) {
+      |                ^           
+      |             (              )
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/kernel/sys/slp.c:301:9: note: use '==' to turn this assignment into an equality comparison
+  301 |         if (xp = p->p_textp) {
+      |                ^
+      |                ==
+2 warnings generated.
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/kernel/sys/sys3.c:206:2: warning: 'register' ignored on this declaration [-Wmissing-declarations]
+  206 |         register struct a {
+      |         ^
+1 warning generated.
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/kernel/sys/text.c:232:16: warning: & has lower precedence than ==; == will be evaluated first [-Wparentheses]
+  232 |         if (ip->i_flag&ITEXT==0)
+      |                       ^~~~~~~~~
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/kernel/sys/text.c:232:16: note: place parentheses around the '==' expression to silence this warning
+  232 |         if (ip->i_flag&ITEXT==0)
+      |                       ^~~~~~~~~
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/kernel/sys/text.c:232:16: note: place parentheses around the & expression to evaluate it first
+  232 |         if (ip->i_flag&ITEXT==0)
+      |             ~~~~~~~~~~^~~~~~
+1 warning generated.
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/kernel/dev/cd.c:254:1: warning: non-void function does not return a value in all control paths [-Wreturn-type]
+  254 | }
+      | ^
+1 warning generated.
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/kernel/dev/fd.c:310:6: warning: add explicit braces to avoid dangling else [-Wdangling-else]
+  310 |                         } else
+      |                           ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/kernel/dev/fd.c:340:1: warning: non-void function does not return a value in all control paths [-Wreturn-type]
+  340 | }
+      | ^
+2 warnings generated.
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/kernel/dev/sc.c:556:3: warning: add explicit braces to avoid dangling else [-Wdangling-else]
+  556 |                 else
+      |                 ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/kernel/dev/sc.c:569:3: warning: add explicit braces to avoid dangling else [-Wdangling-else]
+  569 |                 else
+      |                 ^
+2 warnings generated.
+-rw-r--r--@ 1 haseeb-mir  staff  93184 Dec 27 19:54 /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/unix
+sha256 /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/unix c4f33d3c50fbee419d9bedb629cd2dfcdd6fec60068747274dca7926b5610250
+In file included from /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/user/cmd_xorg.c:4:
+In file included from /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/user/x11_internal.h:13:
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/user/include/x11_wire.h:451:26: warning: comparison of integers of different signs: 'int' and 'unsigned int' [-Wsign-compare]
+  451 |     for (int kc = 8U; kc <= 0x70U; kc++) {
+      |                       ~~ ^  ~~~~~
+1 warning generated.
+In file included from /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/user/x11_server.c:7:
+In file included from /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/user/x11_internal.h:13:
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/user/include/x11_wire.h:451:26: warning: comparison of integers of different signs: 'int' and 'unsigned int' [-Wsign-compare]
+  451 |     for (int kc = 8U; kc <= 0x70U; kc++) {
+      |                       ~~ ^  ~~~~~
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/user/x11_server.c:142:23: warning: comparison of integers of different signs: 'int' and 'uint32_t' (aka 'unsigned int') [-Wsign-compare]
+  142 |     for (int i = 0; i < len; i++)
+      |                     ~ ^ ~~~
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/user/x11_server.c:280:27: warning: comparison of integers of different signs: 'int' and 'uint32_t' (aka 'unsigned int') [-Wsign-compare]
+  280 |         for (int i = 0; i < n && o + 1U < cap && p->data[i] != '\0'; i++) {
+      |                         ~ ^ ~
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/user/x11_server.c:1781:36: warning: omitting the parameter name in a function definition is a C23 extension [-Wc23-extensions]
+ 1781 | static void dispatch_win_change(int, const uint8_t *req, uint32_t len, uint8_t op, uint32_t seq)
+      |                                    ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/user/x11_server.c:1812:36: warning: omitting the parameter name in a function definition is a C23 extension [-Wc23-extensions]
+ 1812 | static void dispatch_win_mapops(int, const uint8_t *req, uint32_t len, uint8_t op, uint32_t seq)
+      |                                    ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/user/x11_server.c:2514:51: warning: omitting the parameter name in a function definition is a C23 extension [-Wc23-extensions]
+ 2514 | static void dispatch_misc_b(int c, const uint8_t *, uint32_t len, uint8_t op, uint32_t seq)
+      |                                                   ^
+6 warnings generated.
+In file included from /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/user/x11_wm.c:6:
+In file included from /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/user/x11_internal.h:13:
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/user/include/x11_wire.h:451:26: warning: comparison of integers of different signs: 'int' and 'unsigned int' [-Wsign-compare]
+  451 |     for (int kc = 8U; kc <= 0x70U; kc++) {
+      |                       ~~ ^  ~~~~~
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/user/x11_wm.c:153:32: warning: comparison of integers of different signs: 'int' and 'uint32_t' (aka 'unsigned int') [-Wsign-compare]
+  153 |             for (int y = 0U; y < minh; y++)
+      |                              ~ ^ ~~~~
+2 warnings generated.
+In file included from /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/user/x11_draw.c:5:
+In file included from /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/user/x11_internal.h:13:
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/user/include/x11_wire.h:451:26: warning: comparison of integers of different signs: 'int' and 'unsigned int' [-Wsign-compare]
+  451 |     for (int kc = 8U; kc <= 0x70U; kc++) {
+      |                       ~~ ^  ~~~~~
+1 warning generated.
+-rwxr-xr-x@ 1 haseeb-mir  staff  53256 Dec 27 19:55 /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/Xorg
+-rwxr-xr-x@ 1 haseeb-mir  staff  15576 Dec 27 19:55 /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/audioctl
+-rw-r--r--@ 1 haseeb-mir  staff   6416 Dec 27 19:54 /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/clear
+-rw-r--r--@ 1 haseeb-mir  staff   8048 Dec 27 19:54 /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/compress
+-rwxr-xr-x@ 1 haseeb-mir  staff  17640 Dec 27 19:54 /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/dbus-daemon
+-rwxr-xr-x@ 1 haseeb-mir  staff  17064 Dec 27 19:55 /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/dbustest
+-rwxr-xr-x@ 1 haseeb-mir  staff  15516 Dec 27 19:55 /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/devmgr
+-rwxr-xr-x@ 1 haseeb-mir  staff  16524 Dec 27 19:54 /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/dltest
+-rwxr-xr-x@ 1 haseeb-mir  staff  15888 Dec 27 19:55 /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/dyntest
+-rwxr-xr-x@ 1 haseeb-mir  staff  14628 Dec 27 19:54 /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/elfhello
+-rwxr-xr-x@ 1 haseeb-mir  staff  16480 Dec 27 19:55 /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/ld.so.1
+-rwxr-xr-x@ 1 haseeb-mir  staff   1724 Dec 27 19:54 /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/libutest.so
+-rwxr-xr-x@ 1 haseeb-mir  staff  15776 Dec 27 19:54 /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/mmaptest
+-rwxr-xr-x@ 1 haseeb-mir  staff  15264 Dec 27 19:54 /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/polltest
+-rwxr-xr-x@ 1 haseeb-mir  staff  14796 Dec 27 19:55 /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/poweroff
+-rwxr-xr-x@ 1 haseeb-mir  staff  15816 Dec 27 19:54 /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/ptytest
+-rwxr-xr-x@ 1 haseeb-mir  staff  17616 Dec 27 19:54 /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/socktest
+-rwxr-xr-x@ 1 haseeb-mir  staff  18040 Dec 27 19:54 /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/threadtest
+-rwxr-xr-x@ 1 haseeb-mir  staff  15296 Dec 27 19:55 /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/ulimit
+-rw-r--r--@ 1 haseeb-mir  staff   7120 Dec 27 19:54 /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/uname
+-rwxr-xr-x@ 1 haseeb-mir  staff  21520 Dec 27 19:55 /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/upkg
+-rwxr-xr-x@ 1 haseeb-mir  staff  24296 Dec 27 19:55 /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/usvc
+-rwxr-xr-x@ 1 haseeb-mir  staff  17932 Dec 27 19:55 /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/w5probe
+-rwxr-xr-x@ 1 haseeb-mir  staff  14988 Dec 27 19:55 /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/xwatch
+In file included from /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/user/v7_threads.c:18:
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/user/sysroot/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/user/sysroot/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+1 warning generated.
+In file included from /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/user/posix_shim.c:17:
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+In file included from /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/user/posix_shim.c:20:
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/sys/stat.h:86:9: warning: 'AT_FDCWD' macro redefined [-Wmacro-redefined]
+   86 | #define AT_FDCWD (-100)
+      |         ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/fcntl.h:49:9: note: previous definition is here
+   49 | #define AT_FDCWD -100
+      |         ^
+In file included from /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/user/posix_shim.c:24:
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/netinet/in.h:113:9: warning: 'IN6_IS_ADDR_MULTICAST' macro redefined [-Wmacro-redefined]
+  113 | #define IN6_IS_ADDR_MULTICAST(a) ((a)->s6_addr[0] == 0xff)
+      |         ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/netinet/in.h:81:9: note: previous definition is here
+   81 | #define IN6_IS_ADDR_MULTICAST(a) 0
+      |         ^
+In file included from /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/user/posix_shim.c:46:
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/netdb.h:67:9: warning: 'EAI_BADFLAGS' macro redefined [-Wmacro-redefined]
+   67 | #define EAI_BADFLAGS (-1)
+      |         ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/netdb.h:12:9: note: previous definition is here
+   12 | #define EAI_BADFLAGS   -1
+      |         ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/netdb.h:68:9: warning: 'EAI_NONAME' macro redefined [-Wmacro-redefined]
+   68 | #define EAI_NONAME (-2)
+      |         ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/netdb.h:13:9: note: previous definition is here
+   13 | #define EAI_NONAME     -2
+      |         ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/netdb.h:69:9: warning: 'EAI_AGAIN' macro redefined [-Wmacro-redefined]
+   69 | #define EAI_AGAIN (-3)
+      |         ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/netdb.h:14:9: note: previous definition is here
+   14 | #define EAI_AGAIN      -3
+      |         ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/netdb.h:70:9: warning: 'EAI_FAIL' macro redefined [-Wmacro-redefined]
+   70 | #define EAI_FAIL (-4)
+      |         ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/netdb.h:15:9: note: previous definition is here
+   15 | #define EAI_FAIL       -4
+      |         ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/netdb.h:71:9: warning: 'EAI_FAMILY' macro redefined [-Wmacro-redefined]
+   71 | #define EAI_FAMILY (-6)
+      |         ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/netdb.h:16:9: note: previous definition is here
+   16 | #define EAI_FAMILY     -6
+      |         ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/netdb.h:72:9: warning: 'EAI_SOCKTYPE' macro redefined [-Wmacro-redefined]
+   72 | #define EAI_SOCKTYPE (-7)
+      |         ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/netdb.h:17:9: note: previous definition is here
+   17 | #define EAI_SOCKTYPE   -7
+      |         ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/netdb.h:73:9: warning: 'EAI_SERVICE' macro redefined [-Wmacro-redefined]
+   73 | #define EAI_SERVICE (-8)
+      |         ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/netdb.h:18:9: note: previous definition is here
+   18 | #define EAI_SERVICE    -8
+      |         ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/netdb.h:74:9: warning: 'EAI_MEMORY' macro redefined [-Wmacro-redefined]
+   74 | #define EAI_MEMORY (-10)
+      |         ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/netdb.h:19:9: note: previous definition is here
+   19 | #define EAI_MEMORY     -10
+      |         ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/netdb.h:75:9: warning: 'EAI_SYSTEM' macro redefined [-Wmacro-redefined]
+   75 | #define EAI_SYSTEM (-11)
+      |         ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/netdb.h:20:9: note: previous definition is here
+   20 | #define EAI_SYSTEM     -11
+      |         ^
+12 warnings generated.
+In file included from /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/user/v7_iconv.c:9:
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+1 warning generated.
+In file included from /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/user/v7_posix_extra.c:10:
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+In file included from /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/user/v7_posix_extra.c:18:
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/sys/stat.h:86:9: warning: 'AT_FDCWD' macro redefined [-Wmacro-redefined]
+   86 | #define AT_FDCWD (-100)
+      |         ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/fcntl.h:49:9: note: previous definition is here
+   49 | #define AT_FDCWD -100
+      |         ^
+In file included from /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/user/v7_posix_extra.c:22:
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/netinet/in.h:113:9: warning: 'IN6_IS_ADDR_MULTICAST' macro redefined [-Wmacro-redefined]
+  113 | #define IN6_IS_ADDR_MULTICAST(a) ((a)->s6_addr[0] == 0xff)
+      |         ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/netinet/in.h:81:9: note: previous definition is here
+   81 | #define IN6_IS_ADDR_MULTICAST(a) 0
+      |         ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/user/v7_posix_extra.c:306:1: warning: missing field 'int_n_cs_precedes' initializer [-Wmissing-field-initializers]
+  306 | };
+      | ^
+In file included from /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/user/v7_posix_extra.c:1307:
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/netdb.h:67:9: warning: 'EAI_BADFLAGS' macro redefined [-Wmacro-redefined]
+   67 | #define EAI_BADFLAGS (-1)
+      |         ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/netdb.h:12:9: note: previous definition is here
+   12 | #define EAI_BADFLAGS   -1
+      |         ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/netdb.h:68:9: warning: 'EAI_NONAME' macro redefined [-Wmacro-redefined]
+   68 | #define EAI_NONAME (-2)
+      |         ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/netdb.h:13:9: note: previous definition is here
+   13 | #define EAI_NONAME     -2
+      |         ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/netdb.h:69:9: warning: 'EAI_AGAIN' macro redefined [-Wmacro-redefined]
+   69 | #define EAI_AGAIN (-3)
+      |         ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/netdb.h:14:9: note: previous definition is here
+   14 | #define EAI_AGAIN      -3
+      |         ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/netdb.h:70:9: warning: 'EAI_FAIL' macro redefined [-Wmacro-redefined]
+   70 | #define EAI_FAIL (-4)
+      |         ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/netdb.h:15:9: note: previous definition is here
+   15 | #define EAI_FAIL       -4
+      |         ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/netdb.h:71:9: warning: 'EAI_FAMILY' macro redefined [-Wmacro-redefined]
+   71 | #define EAI_FAMILY (-6)
+      |         ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/netdb.h:16:9: note: previous definition is here
+   16 | #define EAI_FAMILY     -6
+      |         ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/netdb.h:72:9: warning: 'EAI_SOCKTYPE' macro redefined [-Wmacro-redefined]
+   72 | #define EAI_SOCKTYPE (-7)
+      |         ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/netdb.h:17:9: note: previous definition is here
+   17 | #define EAI_SOCKTYPE   -7
+      |         ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/netdb.h:73:9: warning: 'EAI_SERVICE' macro redefined [-Wmacro-redefined]
+   73 | #define EAI_SERVICE (-8)
+      |         ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/netdb.h:18:9: note: previous definition is here
+   18 | #define EAI_SERVICE    -8
+      |         ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/netdb.h:74:9: warning: 'EAI_MEMORY' macro redefined [-Wmacro-redefined]
+   74 | #define EAI_MEMORY (-10)
+      |         ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/netdb.h:19:9: note: previous definition is here
+   19 | #define EAI_MEMORY     -10
+      |         ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/netdb.h:75:9: warning: 'EAI_SYSTEM' macro redefined [-Wmacro-redefined]
+   75 | #define EAI_SYSTEM (-11)
+      |         ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/netdb.h:20:9: note: previous definition is here
+   20 | #define EAI_SYSTEM     -11
+      |         ^
+13 warnings generated.
+In file included from /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/user/libdbus_trueunix.c:8:
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+1 warning generated.
+In file included from /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/user/libgdkpixbuf_trueunix.c:10:
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/fcntl.h:49:9: warning: 'AT_FDCWD' macro redefined [-Wmacro-redefined]
+   49 | #define AT_FDCWD -100
+      |         ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/sys/stat.h:86:9: note: previous definition is here
+   86 | #define AT_FDCWD (-100)
+      |         ^
+1 warning generated.
+In file included from /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/user/libx11_trueunix.c:6:
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/X11/Xlib.h:936:9: warning: 'DefaultDepth' macro redefined [-Wmacro-redefined]
+  936 | #define DefaultDepth(dpy, scr) XDefaultDepth(dpy, scr)
+      |         ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/X11/Xlib.h:700:9: note: previous definition is here
+  700 | #define DefaultDepth(dpy, scr) 24
+      |         ^
+In file included from /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/user/libx11_trueunix.c:15:
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/user/include/x11_wire.h:451:26: warning: comparison of integers of different signs: 'int' and 'unsigned int' [-Wsign-compare]
+  451 |     for (int kc = 8U; kc <= 0x70U; kc++) {
+      |                       ~~ ^  ~~~~~
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/user/libx11_trueunix.c:670:31: warning: comparison of integers of different signs: 'int' and 'unsigned int' [-Wsign-compare]
+  670 |         for (int bit = 0; bit < 7U; bit++) {
+      |                           ~~~ ^ ~~
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/user/libx11_trueunix.c:811:31: warning: comparison of integers of different signs: 'int' and 'uint32_t' (aka 'unsigned int') [-Wsign-compare]
+  811 |             for (int i = 0; i < n; i++)
+      |                             ~ ^ ~
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/user/libx11_trueunix.c:199:13: warning: unused function 'x_request_two' [-Wunused-function]
+  199 | static void x_request_two(Display *d, uint8_t op, uint32_t a, uint32_t b)
+      |             ^~~~~~~~~~~~~
+5 warnings generated.
+In file included from /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/user/libglib_trueunix.c:1073:
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/sys/stat.h:86:9: warning: 'AT_FDCWD' macro redefined [-Wmacro-redefined]
+   86 | #define AT_FDCWD (-100)
+      |         ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/fcntl.h:49:9: note: previous definition is here
+   49 | #define AT_FDCWD -100
+      |         ^
+1 warning generated.
+In file included from /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/user/libcairo_trueunix.c:7:
+In file included from /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/cairo/cairo-xlib.h:6:
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/X11/Xlib.h:936:9: warning: 'DefaultDepth' macro redefined [-Wmacro-redefined]
+  936 | #define DefaultDepth(dpy, scr) XDefaultDepth(dpy, scr)
+      |         ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/X11/Xlib.h:700:9: note: previous definition is here
+  700 | #define DefaultDepth(dpy, scr) 24
+      |         ^
+1 warning generated.
+In file included from /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/user/libgtk3_trueunix.c:8:
+In file included from /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/gtk-3.0/gdk/gdkx.h:6:
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/X11/Xlib.h:936:9: warning: 'DefaultDepth' macro redefined [-Wmacro-redefined]
+  936 | #define DefaultDepth(dpy, scr) XDefaultDepth(dpy, scr)
+      |         ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/X11/Xlib.h:700:9: note: previous definition is here
+  700 | #define DefaultDepth(dpy, scr) 24
+      |         ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/user/libgtk3_trueunix.c:724:51: warning: missing field 'mwidth' initializer [-Wmissing-field-initializers]
+  724 |     static Screen xscreen = { NULL, 1024, 768, 24 };
+      |                                                   ^
+2 warnings generated.
+Built True Unix IA-32 sysroot: /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot
+In file included from /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/user/cmd_ifconfig.c:4:
+In file included from /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/arpa/inet.h:5:
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/netinet/in.h:113:9: warning: 'IN6_IS_ADDR_MULTICAST' macro redefined [-Wmacro-redefined]
+  113 | #define IN6_IS_ADDR_MULTICAST(a) ((a)->s6_addr[0] == 0xff)
+      |         ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/netinet/in.h:81:9: note: previous definition is here
+   81 | #define IN6_IS_ADDR_MULTICAST(a) 0
+      |         ^
+1 warning generated.
+In file included from /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/user/cmd_ping.c:4:
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+In file included from /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/user/cmd_ping.c:7:
+In file included from /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/arpa/inet.h:5:
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/netinet/in.h:113:9: warning: 'IN6_IS_ADDR_MULTICAST' macro redefined [-Wmacro-redefined]
+  113 | #define IN6_IS_ADDR_MULTICAST(a) ((a)->s6_addr[0] == 0xff)
+      |         ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/netinet/in.h:81:9: note: previous definition is here
+   81 | #define IN6_IS_ADDR_MULTICAST(a) 0
+      |         ^
+2 warnings generated.
+In file included from /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/user/cmd_route.c:4:
+In file included from /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/arpa/inet.h:5:
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/netinet/in.h:113:9: warning: 'IN6_IS_ADDR_MULTICAST' macro redefined [-Wmacro-redefined]
+  113 | #define IN6_IS_ADDR_MULTICAST(a) ((a)->s6_addr[0] == 0xff)
+      |         ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/netinet/in.h:81:9: note: previous definition is here
+   81 | #define IN6_IS_ADDR_MULTICAST(a) 0
+      |         ^
+1 warning generated.
+In file included from /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/user/cmd_nettest.c:11:
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+In file included from /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/user/cmd_nettest.c:14:
+In file included from /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/arpa/inet.h:5:
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/netinet/in.h:113:9: warning: 'IN6_IS_ADDR_MULTICAST' macro redefined [-Wmacro-redefined]
+  113 | #define IN6_IS_ADDR_MULTICAST(a) ((a)->s6_addr[0] == 0xff)
+      |         ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/netinet/in.h:81:9: note: previous definition is here
+   81 | #define IN6_IS_ADDR_MULTICAST(a) 0
+      |         ^
+2 warnings generated.
+In file included from /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/user/cmd_ntpdate.c:12:
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+In file included from /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/user/cmd_ntpdate.c:15:
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/netinet/in.h:113:9: warning: 'IN6_IS_ADDR_MULTICAST' macro redefined [-Wmacro-redefined]
+  113 | #define IN6_IS_ADDR_MULTICAST(a) ((a)->s6_addr[0] == 0xff)
+      |         ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/netinet/in.h:81:9: note: previous definition is here
+   81 | #define IN6_IS_ADDR_MULTICAST(a) 0
+      |         ^
+2 warnings generated.
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/user/v7_libc.c:457:10: warning: GCC does not allow variable declarations in for loop initializers before C99 [-Wgcc-compat]
+  457 |     for (int bit = 63; bit >= 0; bit--) {
+      |          ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/user/v7_libc.c:915:10: warning: GCC does not allow variable declarations in for loop initializers before C99 [-Wgcc-compat]
+  915 |     for (int i = 0; environ[i] != NULL; i++) {
+      |          ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/user/v7_libc.c:970:10: warning: GCC does not allow variable declarations in for loop initializers before C99 [-Wgcc-compat]
+  970 |     for (size_t idx = 0; idx < 1000U; idx++) {
+      |          ^
+3 warnings generated.
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/cal.c:69:1: warning: non-void function does not return a value [-Wreturn-type]
+   69 | }
+      | ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/cal.c:104:1: warning: non-void function does not return a value [-Wreturn-type]
+  104 | }
+      | ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/cal.c:166:1: warning: non-void function does not return a value [-Wreturn-type]
+  166 | }
+      | ^
+3 warnings generated.
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/cmp.c:94:1: warning: non-void function does not return a value [-Wreturn-type]
+   94 | }
+      | ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/cmp.c:143:1: warning: non-void function does not return a value [-Wreturn-type]
+  143 | }
+      | ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/cmp.c:149:1: warning: non-void function does not return a value [-Wreturn-type]
+  149 | }
+      | ^
+3 warnings generated.
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/col.c:206:1: warning: non-void function does not return a value [-Wreturn-type]
+  206 | }
+      | ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/col.c:221:1: warning: non-void function does not return a value [-Wreturn-type]
+  221 | }
+      | ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/col.c:235:1: warning: non-void function does not return a value [-Wreturn-type]
+  235 | }
+      | ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/col.c:292:1: warning: non-void function does not return a value [-Wreturn-type]
+  292 | }
+      | ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/col.c:306:1: warning: non-void function does not return a value [-Wreturn-type]
+  306 | }
+      | ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/col.c:314:1: warning: non-void function does not return a value [-Wreturn-type]
+  314 | }
+      | ^
+6 warnings generated.
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/comm.c:130:1: warning: non-void function does not return a value in all control paths [-Wreturn-type]
+  130 | }
+      | ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/comm.c:141:1: warning: non-void function does not return a value [-Wreturn-type]
+  141 | }
+      | ^
+2 warnings generated.
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/ctags.c:164:1: warning: non-void function does not return a value [-Wreturn-type]
+  164 | }
+      | ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/ctags.c:194:1: warning: non-void function does not return a value [-Wreturn-type]
+  194 | }
+      | ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/ctags.c:227:1: warning: non-void function does not return a value in all control paths [-Wreturn-type]
+  227 | }
+      | ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/ctags.c:270:1: warning: non-void function does not return a value [-Wreturn-type]
+  270 | }
+      | ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/ctags.c:383:1: warning: non-void function does not return a value [-Wreturn-type]
+  383 | }
+      | ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/ctags.c:489:1: warning: non-void function does not return a value [-Wreturn-type]
+  489 | }
+      | ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/ctags.c:500:1: warning: non-void function does not return a value [-Wreturn-type]
+  500 | }
+      | ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/ctags.c:535:1: warning: non-void function does not return a value in all control paths [-Wreturn-type]
+  535 | }
+      | ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/ctags.c:568:1: warning: non-void function does not return a value in all control paths [-Wreturn-type]
+  568 | }
+      | ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/ctags.c:675:1: warning: non-void function does not return a value in all control paths [-Wreturn-type]
+  675 | }
+      | ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/ctags.c:696:23: warning: too few arguments in call to 'pfnote'
+  696 |         pfnote(nambuf, lineno);
+      |         ~~~~~~               ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/ctags.c:698:1: warning: non-void function does not return a value in all control paths [-Wreturn-type]
+  698 | }
+      | ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/ctags.c:756:2: warning: non-void function does not return a value [-Wreturn-type]
+  756 |         }
+      |         ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/ctags.c:775:1: warning: non-void function does not return a value in all control paths [-Wreturn-type]
+  775 | }
+      | ^
+14 warnings generated.
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/dd.c:370:1: warning: non-void function does not return a value [-Wreturn-type]
+  370 | }
+      | ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/dd.c:439:1: warning: non-void function does not return a value [-Wreturn-type]
+  439 | }
+      | ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/dd.c:450:1: warning: non-void function does not return a value [-Wreturn-type]
+  450 | }
+      | ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/dd.c:477:1: warning: non-void function does not return a value in all control paths [-Wreturn-type]
+  477 | }
+      | ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/dd.c:504:1: warning: non-void function does not return a value in all control paths [-Wreturn-type]
+  504 | }
+      | ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/dd.c:533:1: warning: non-void function does not return a value in all control paths [-Wreturn-type]
+  533 | }
+      | ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/dd.c:562:1: warning: non-void function does not return a value in all control paths [-Wreturn-type]
+  562 | }
+      | ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/dd.c:591:1: warning: non-void function does not return a value in all control paths [-Wreturn-type]
+  591 | }
+      | ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/dd.c:598:1: warning: non-void function does not return a value [-Wreturn-type]
+  598 | }
+      | ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/dd.c:607:1: warning: non-void function does not return a value [-Wreturn-type]
+  607 | }
+      | ^
+10 warnings generated.
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/false.c:1:18: warning: non-void function does not return a value [-Wreturn-type]
+    1 | main(){ exit(1); }
+      |                  ^
+1 warning generated.
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/fgrep.c:10:20: warning: '/*' within block comment [-Wcomment]
+   10 | /*#define       DOSTATS         /* define this to gather stats */
+      |                                 ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/fgrep.c:136:1: warning: non-void function does not return a value [-Wreturn-type]
+  136 | }
+      | ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/fgrep.c:263:1: warning: non-void function does not return a value in all control paths [-Wreturn-type]
+  263 | }
+      | ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/fgrep.c:341:1: warning: non-void function does not return a value in all control paths [-Wreturn-type]
+  341 | }
+      | ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/fgrep.c:346:1: warning: non-void function does not return a value [-Wreturn-type]
+  346 | }
+      | ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/fgrep.c:395:1: warning: non-void function does not return a value [-Wreturn-type]
+  395 | }
+      | ^
+6 warnings generated.
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/fold.c:48:1: warning: non-void function does not return a value [-Wreturn-type]
+   48 | }
+      | ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/fold.c:95:1: warning: non-void function does not return a value [-Wreturn-type]
+   95 | }
+      | ^
+2 warnings generated.
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/getopt.c:57:1: warning: non-void function does not return a value [-Wreturn-type]
+   57 | }
+      | ^
+1 warning generated.
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/head.c:49:1: warning: non-void function does not return a value [-Wreturn-type]
+   49 | }
+      | ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/head.c:62:1: warning: non-void function does not return a value [-Wreturn-type]
+   62 | }
+      | ^
+2 warnings generated.
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/ln.c:48:1: warning: non-void function does not return a value [-Wreturn-type]
+   48 | }
+      | ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/ln.c:87:1: warning: non-void function does not return a value [-Wreturn-type]
+   87 | }
+      | ^
+2 warnings generated.
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/look.c:223:1: warning: non-void function does not return a value [-Wreturn-type]
+  223 | }
+      | ^
+1 warning generated.
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/mkdir.c:19:1: warning: non-void function does not return a value [-Wreturn-type]
+   19 | }
+      | ^
+1 warning generated.
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/mknod.c:28:1: warning: non-void function does not return a value [-Wreturn-type]
+   28 | }
+      | ^
+1 warning generated.
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/nice.c:27:1: warning: non-void function does not return a value [-Wreturn-type]
+   27 | }
+      | ^
+1 warning generated.
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/number.c:122:1: warning: non-void function does not return a value [-Wreturn-type]
+  122 | }
+      | ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/number.c:146:1: warning: non-void function does not return a value [-Wreturn-type]
+  146 | }
+      | ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/number.c:153:1: warning: non-void function does not return a value in all control paths [-Wreturn-type]
+  153 | }
+      | ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/number.c:171:1: warning: non-void function does not return a value in all control paths [-Wreturn-type]
+  171 | }
+      | ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/number.c:179:1: warning: non-void function does not return a value [-Wreturn-type]
+  179 | }
+      | ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/number.c:187:1: warning: non-void function does not return a value [-Wreturn-type]
+  187 | }
+      | ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/number.c:197:1: warning: non-void function does not return a value [-Wreturn-type]
+  197 | }
+      | ^
+7 warnings generated.
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/od.c:134:1: warning: non-void function does not return a value [-Wreturn-type]
+  134 | }
+      | ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/od.c:169:1: warning: non-void function does not return a value [-Wreturn-type]
+  169 | }
+      | ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/od.c:208:1: warning: non-void function does not return a value [-Wreturn-type]
+  208 | }
+      | ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/od.c:228:1: warning: non-void function does not return a value [-Wreturn-type]
+  228 | }
+      | ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/od.c:262:1: warning: non-void function does not return a value in all control paths [-Wreturn-type]
+  262 | }
+      | ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/od.c:278:1: warning: non-void function does not return a value in all control paths [-Wreturn-type]
+  278 | }
+      | ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/od.c:286:1: warning: non-void function does not return a value [-Wreturn-type]
+  286 | }
+      | ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/od.c:331:1: warning: non-void function does not return a value [-Wreturn-type]
+  331 | }
+      | ^
+8 warnings generated.
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/paste.c:125:1: warning: non-void function does not return a value [-Wreturn-type]
+  125 | }
+      | ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/paste.c:131:1: warning: non-void function does not return a value [-Wreturn-type]
+  131 | }
+      | ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/paste.c:138:1: warning: non-void function does not return a value [-Wreturn-type]
+  138 | }
+      | ^
+3 warnings generated.
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/printenv.c:34:1: warning: non-void function does not return a value [-Wreturn-type]
+   34 | }
+      | ^
+1 warning generated.
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/printf.c:76:1: warning: non-void function does not return a value [-Wreturn-type]
+   76 | }
+      | ^
+1 warning generated.
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/pwd.c:18:1: warning: non-void function does not return a value [-Wreturn-type]
+   18 | }
+      | ^
+1 warning generated.
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/rev.c:44:1: warning: non-void function does not return a value [-Wreturn-type]
+   44 | }
+      | ^
+1 warning generated.
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/rmdir.c:19:1: warning: non-void function does not return a value [-Wreturn-type]
+   19 | }
+      | ^
+1 warning generated.
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/sleep.c:21:1: warning: non-void function does not return a value [-Wreturn-type]
+   21 | }
+      | ^
+1 warning generated.
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/sync.c:5:1: warning: non-void function does not return a value [-Wreturn-type]
+    5 | }
+      | ^
+1 warning generated.
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/tee.c:66:1: warning: non-void function does not return a value [-Wreturn-type]
+   66 | }
+      | ^
+1 warning generated.
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/touch.c:25:1: warning: non-void function does not return a value [-Wreturn-type]
+   25 | }
+      | ^
+1 warning generated.
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/tr.c:63:1: warning: non-void function does not return a value [-Wreturn-type]
+   63 | }
+      | ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/tr.c:81:1: warning: non-void function does not return a value [-Wreturn-type]
+   81 | }
+      | ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/tr.c:92:1: warning: non-void function does not return a value [-Wreturn-type]
+   92 | }
+      | ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/tr.c:103:1: warning: non-void function does not return a value [-Wreturn-type]
+  103 | }
+      | ^
+4 warnings generated.
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/true.c:1:18: warning: non-void function does not return a value [-Wreturn-type]
+    1 | main(){ exit(0); }
+      |                  ^
+1 warning generated.
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/tty.c:21:1: warning: non-void function does not return a value [-Wreturn-type]
+   21 | }
+      | ^
+1 warning generated.
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/unexpand.c:44:1: warning: non-void function does not return a value [-Wreturn-type]
+   44 | }
+      | ^
+1 warning generated.
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/uniq.c:115:1: warning: non-void function does not return a value in all control paths [-Wreturn-type]
+  115 | }
+      | ^
+1 warning generated.
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/uuencode.c:45:1: warning: non-void function does not return a value [-Wreturn-type]
+   45 | }
+      | ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/uuencode.c:69:1: warning: non-void function does not return a value [-Wreturn-type]
+   69 | }
+      | ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/uuencode.c:88:1: warning: non-void function does not return a value [-Wreturn-type]
+   88 | }
+      | ^
+3 warnings generated.
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/wc.c:88:1: warning: non-void function does not return a value [-Wreturn-type]
+   88 | }
+      | ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/wc.c:111:1: warning: non-void function does not return a value [-Wreturn-type]
+  111 | }
+      | ^
+2 warnings generated.
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/xargs.c:180:1: warning: non-void function does not return a value [-Wreturn-type]
+  180 | }
+      | ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/xargs.c:210:2: warning: use of out-of-scope declaration of 'strcpy' whose type is not compatible with that of an implicit declaration [-Wout-of-scope-function]
+  210 |         strcpy(next, arg);
+      |         ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/xargs.c:42:60: note: previous declaration is here
+   42 | extern char *addarg(), *getarg(), *checklen(), *insert(), *strcpy();
+      |                                                            ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/xargs.c:291:1: warning: non-void function does not return a value [-Wreturn-type]
+  291 | }
+      | ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/xargs.c:339:4: warning: use of out-of-scope declaration of 'strcpy' whose type is not compatible with that of an implicit declaration [-Wout-of-scope-function]
+  339 |                         strcpy(pbuf, subst);
+      |                         ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/xargs.c:42:60: note: previous declaration is here
+   42 | extern char *addarg(), *getarg(), *checklen(), *insert(), *strcpy();
+      |                                                            ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/xargs.c:377:2: warning: use of out-of-scope declaration of 'strcpy' whose type is not compatible with that of an implicit declaration [-Wout-of-scope-function]
+  377 |         strcpy(p_ibuf, newarg);
+      |         ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/xargs.c:42:60: note: previous declaration is here
+   42 | extern char *addarg(), *getarg(), *checklen(), *insert(), *strcpy();
+      |                                                            ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/vendor/research-unix-v10/v10/cmd/xargs.c:381:1: warning: non-void function does not return a value [-Wreturn-type]
+  381 | }
+      | ^
+6 warnings generated.
+Built 41 Research Unix V10 userland commands into /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/v10-bin
+-rw-r--r--@ 1 haseeb-mir  staff  434416 Dec 27 19:55 /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/ude
+In file included from /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/user/cmd_x11test.c:6:
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/X11/Xlib.h:936:9: warning: 'DefaultDepth' macro redefined [-Wmacro-redefined]
+  936 | #define DefaultDepth(dpy, scr) XDefaultDepth(dpy, scr)
+      |         ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/X11/Xlib.h:700:9: note: previous definition is here
+  700 | #define DefaultDepth(dpy, scr) 24
+      |         ^
+1 warning generated.
+In file included from /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/os/user/cmd_x11demo.c:5:
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/X11/Xlib.h:936:9: warning: 'DefaultDepth' macro redefined [-Wmacro-redefined]
+  936 | #define DefaultDepth(dpy, scr) XDefaultDepth(dpy, scr)
+      |         ^
+/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/sysroot/usr/include/X11/Xlib.h:700:9: note: previous definition is here
+  700 | #define DefaultDepth(dpy, scr) 24
+      |         ^
+1 warning generated.
+Built bootable image: /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/reunix-v10-0.2.1-x86.img
+-rw-r--r--@ 1 haseeb-mir  staff   146M Dec 27 19:55 /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/reunix-v10-0.2.1-x86.img
+sha256 /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/reunix-v10-0.2.1-x86.img 56b91da330b443af75d8b6f2c9edf51314246dd39e42ee00b5860f9ba2d3677d
+--- ISO build
+GNU xorriso 1.5.8.pl02 : RockRidge filesystem manipulator, libburnia project.
+
+xorriso : NOTE : Environment variable SOURCE_DATE_EPOCH encountered with value 1767225600
+Drive current: -outdev 'stdio:/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/reunix-v10-0.2.1-x86.iso'
+Media current: stdio file, overwriteable
+Media status : is blank
+Media summary: 0 sessions, 0 data blocks, 0 data,  311m free
+xorriso : WARNING : -volid text does not comply to ISO 9660 / ECMA 119 rules
+Added to ISO image: directory '/'='/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/tmp.zqeXyLVFSz'
+xorriso : UPDATE :       2 files added in 1 seconds
+xorriso : UPDATE :       2 files added in 1 seconds
+xorriso : UPDATE :  0.75% done
+xorriso : UPDATE :  59.08% done
+xorriso : UPDATE :  93.08% done
+ISO image produced: 74777 sectors
+Written to medium : 74777 sectors at LBA 0
+Writing to 'stdio:/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/reunix-v10-0.2.1-x86.iso' completed successfully.
+
+Built bootable ISO: /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/reunix-v10-0.2.1-x86.iso
+-rw-r--r--@ 1 haseeb-mir  staff   146M Dec 27 19:55 /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/reunix-repro.O1mbih/clone-b/build-x86/reunix-v10-0.2.1-x86.iso

@@ -2,25 +2,354 @@ name: ReUnix CI
 
 on:
   push:
-    branches: [master]
+    branches: [master, develop]
   pull_request:
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+env:
+  LC_ALL: C
+  TZ: UTC
+  SOURCE_DATE_EPOCH: "1767225600"
+  REUNIX_MATERIALS: ${{ github.workspace }}/reunix-materials
+
 jobs:
-  build:
+  host:
+    name: Host build, CTest, provenance and manifest checks
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
-      - name: Configure
-        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
-      - name: Build
-        run: cmake --build build --parallel
-      - name: Test
-        run: ctest --test-dir build --output-on-failure
-      - name: Verify provenance manifests
-        run: ./tools/verify-provenance.sh
+      - name: Install host prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang lld cmake make libcrypt-dev
+      - name: Host configure, build, CTest and manifest suites
+        run: |
+          mkdir -p ci-reports
+          git rev-parse HEAD > ci-reports/commit.txt
+          sh tools/verify-ci-suites.sh --report-dir ci-reports/host host
+      - name: Upload host reports and logs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ci-host-reports
+          path: ci-reports
+          if-no-files-found: error
 
+  inputs:
+    name: Pinned external inputs fetch and verification
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Fetch and verify pinned image inputs
+        run: |
+          mkdir -p ci-reports/inputs
+          git rev-parse HEAD > ci-reports/inputs/commit.txt
+          sh tools/verify-inputs.sh --manifest-only
+          sh tools/fetch-reunix-inputs.sh --scope image
+          sh tools/verify-inputs.sh --scope image
+          {
+            shasum -a 256 reunix-materials/upstream/v7x86-0.8a-vm.zip \
+              reunix-materials/upstream/v7x86-0.8a-all.tar.xz \
+              reunix-materials/extracted/v7x86-vm/v7x86-0.8a-vm/hd0.img \
+              reunix-materials/extracted/v7x86-source/source-tree/boot
+          } > ci-reports/inputs/input-hashes.txt
+      - name: Upload input verification report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ci-inputs-report
+          path: ci-reports
+          if-no-files-found: error
+
+  kernel-image-iso-build:
+    name: 32-bit kernel, image and ISO build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Install build prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang lld cmake make libcrypt-dev xorriso unzip xz-utils bzip2
+      - name: Fetch pinned inputs
+        run: sh tools/fetch-reunix-inputs.sh --scope image
+      - name: Build host tools, 32-bit kernel, image and ISO
+        run: |
+          mkdir -p ci-reports/build
+          git rev-parse HEAD > ci-reports/build/commit.txt
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
+          cmake --build build --parallel
+          sh tools/verify-ci-suites.sh --report-dir ci-reports/build/meta --no-build meta
+          sh tools/build-reunix-iso.sh > ci-reports/build/iso.log 2>&1
+          shasum -a 256 build-x86/unix build-x86/unix.elf build-x86/reunix-*-x86.img build-x86/reunix-*-x86.iso \
+            > ci-reports/build/artifact-hashes.txt
+          cat ci-reports/build/artifact-hashes.txt
+      - name: Upload build reports, logs and hashes
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ci-build-report
+          path: ci-reports
+          if-no-files-found: error
+
+  reproducible-build:
+    name: Clean-clone reproducible build comparison
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Install build and QEMU prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang lld cmake make libcrypt-dev qemu-system-x86 xorriso unzip xz-utils bzip2
+      - name: Fetch pinned inputs
+        run: sh tools/fetch-reunix-inputs.sh --scope image
+      - name: Clean-clone build and reproducibility comparison
+        run: |
+          mkdir -p ci-reports
+          sh tools/verify-clean-clone-build.sh --materials "$REUNIX_MATERIALS" --report-dir ci-reports/reproducibility
+      - name: Upload reproducibility evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ci-reproducibility-evidence
+          path: ci-reports
+          if-no-files-found: error
+
+  qemu-boot-kernel:
+    name: QEMU boot and kernel acceptance tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Install build and QEMU prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang lld cmake make libcrypt-dev qemu-system-x86 xorriso unzip xz-utils bzip2
+      - name: Fetch pinned inputs
+        run: sh tools/fetch-reunix-inputs.sh --scope image
+      - name: Build host tools, 32-bit kernel and image
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
+          cmake --build build --parallel
+          sh tools/build-kernel.sh
+          sh tools/build-reunix-image.sh
+      - name: Run boot and kernel acceptance suites
+        run: |
+          mkdir -p ci-reports
+          git rev-parse HEAD > ci-reports/commit.txt
+          sh tools/verify-ci-suites.sh --report-dir ci-reports/boot-kernel --no-build boot-test kernel
+      - name: Upload boot and kernel reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ci-qemu-boot-kernel-reports
+          path: ci-reports
+          if-no-files-found: error
+
+  qemu-userland-conformance:
+    name: QEMU userland and POSIX conformance tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Install build and QEMU prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang lld cmake make libcrypt-dev qemu-system-x86 xorriso unzip xz-utils bzip2 python3
+      - name: Fetch pinned inputs
+        run: sh tools/fetch-reunix-inputs.sh --scope image
+      - name: Build host tools, 32-bit kernel, image and sysroot
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
+          cmake --build build --parallel
+          sh tools/build-kernel.sh
+          sh tools/build-reunix-image.sh
+      - name: Run userland and POSIX conformance suites
+        run: |
+          mkdir -p ci-reports
+          git rev-parse HEAD > ci-reports/commit.txt
+          sh tools/verify-ci-suites.sh --report-dir ci-reports/userland --no-build userland
+          sh tools/verify-conformance.sh --report-dir ci-reports/conformance --no-build
+      - name: Upload userland and conformance reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ci-qemu-userland-conformance-reports
+          path: ci-reports
+          if-no-files-found: error
+
+  qemu-filesystem-memory-process:
+    name: QEMU filesystem, memory and process tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Install build and QEMU prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang lld cmake make libcrypt-dev qemu-system-x86 xorriso unzip xz-utils bzip2
+      - name: Fetch pinned inputs
+        run: sh tools/fetch-reunix-inputs.sh --scope image
+      - name: Build host tools, 32-bit kernel and image
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
+          cmake --build build --parallel
+          sh tools/build-kernel.sh
+          sh tools/build-reunix-image.sh
+      - name: Run filesystem, memory and process suites
+        run: |
+          mkdir -p ci-reports
+          git rev-parse HEAD > ci-reports/commit.txt
+          sh tools/verify-ci-suites.sh --report-dir ci-reports/fs-memory-process --no-build filesystem memory process
+      - name: Upload filesystem, memory and process reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ci-qemu-fs-memory-process-reports
+          path: ci-reports
+          if-no-files-found: error
+
+  qemu-network-drivers-security:
+    name: QEMU networking, driver, security and auth tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Install build and QEMU prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang lld cmake make libcrypt-dev qemu-system-x86 xorriso unzip xz-utils bzip2
+      - name: Fetch pinned inputs
+        run: sh tools/fetch-reunix-inputs.sh --scope image
+      - name: Build host tools, 32-bit kernel and image
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
+          cmake --build build --parallel
+          sh tools/build-kernel.sh
+          sh tools/build-reunix-image.sh
+      - name: Run networking, driver, security and auth suites
+        run: |
+          mkdir -p ci-reports
+          git rev-parse HEAD > ci-reports/commit.txt
+          sh tools/verify-ci-suites.sh --report-dir ci-reports/network-drivers-security --no-build networking drivers security auth
+      - name: Upload networking, driver, security and auth reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ci-qemu-network-drivers-security-reports
+          path: ci-reports
+          if-no-files-found: error
+
+  qemu-desktop:
+    name: QEMU desktop end-to-end tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Install build and QEMU prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang lld cmake make libcrypt-dev qemu-system-x86 xorriso unzip xz-utils bzip2
+      - name: Fetch pinned inputs
+        run: sh tools/fetch-reunix-inputs.sh --scope image
+      - name: Build host tools, 32-bit kernel and image
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
+          cmake --build build --parallel
+          sh tools/build-kernel.sh
+          sh tools/build-reunix-image.sh
+      - name: Run desktop suites
+        run: |
+          mkdir -p ci-reports
+          git rev-parse HEAD > ci-reports/commit.txt
+          sh tools/verify-ci-suites.sh --report-dir ci-reports/desktop --no-build \
+            --environment-blocked kernel-marco,w3-gio,w3-glib desktop
+      - name: Upload desktop reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ci-qemu-desktop-reports
+          path: ci-reports
+          if-no-files-found: error
+
+  sysv-static:
+    name: System V track static and environment-blocked checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Run System V static checks
+        run: |
+          mkdir -p ci-reports/sysv
+          git rev-parse HEAD > ci-reports/sysv/commit.txt
+          sh tools/verify-ci-suites.sh --report-dir ci-reports/sysv/static \
+            --environment-blocked sysv-unixware-media,sysv-svr4v21-media,sysv-e2e-att-tools,sysv-e2e-kde,sysv-e2e-xfce sysv
+      - name: Record environment-blocked System V end-to-end suites
+        run: |
+          cat >> ci-reports/sysv/ENVIRONMENT_BLOCKED.md <<'EOF'
+          # System V end-to-end suites: environment-blocked on hosted runners
+
+          The licensed AT&T/USL UnixWare 1.0 and SVR4.0 v2.1 media are
+          redistribution-restricted and are not present on hosted GitHub
+          runners. The `sysv-e2e-media` job runs the real QEMU end-to-end
+          suites only on a runner with `REUNIX_SYSV_MEDIA=1` and local licensed
+          media; see docs/TESTING.md.
+          EOF
+      - name: Upload System V static report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ci-sysv-static-reports
+          path: ci-reports
+          if-no-files-found: error
+
+  sysv-e2e-media:
+    name: System V licensed-media desktop end-to-end (self-hosted media)
+    if: vars.REUNIX_SYSV_MEDIA == '1'
+    runs-on: ${{ vars.REUNIX_SYSV_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Run licensed-media System V end-to-end suites
+        run: |
+          mkdir -p ci-reports
+          git rev-parse HEAD > ci-reports/commit.txt
+          sh tools/verify-ci-suites.sh --report-dir ci-reports/sysv-e2e \
+            sysv-unixware-media sysv-svr4v21-media sysv-e2e-att-tools sysv-e2e-kde sysv-e2e-xfce
+      - name: Upload System V end-to-end reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ci-sysv-e2e-reports
+          path: ci-reports
+          if-no-files-found: error

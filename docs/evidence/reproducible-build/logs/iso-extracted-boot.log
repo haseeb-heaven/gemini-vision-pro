@@ -1,0 +1,28 @@
+Thompson-Ritchie Kernel -- ReUnix
+mem = 31684 KiB (detected=32252 KiB, usable=31684 KiB, reserved=568 KiB)
+REUNIX_RTC_OK utc=1798401259
+REUNIX_ROOTFS_OK
+REUNIX_INIT_OK
+# echo REUNIX_BOOT_OK
+REUNIX_BOOT_OK
+# /usr/bin/uname -a
+ReUnix ReUnix 0.0.2 Research Unix V7 i386
+# ls /
+.profile
+COPYRIGHT
+bin
+boot
+dev
+etc
+hd0unix
+hd1unix
+lib
+md0unix
+tmp
+unix
+usr
+# cat /etc/motd
+ReUnix 0.2.1 (AT&T / Bell Labs True Unix Lineage — IA-32)
+Strictly AT&T / Bell Labs Unix (Research Unix V1-V10, System III, System V) — not Linux.
+Primary Desktop: UDE (Unix Desktop Environment, native C11).
+# qemu-system-i386: terminating on signal 15 from pid 87363 (<unknown process>)

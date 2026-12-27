@@ -1,0 +1,37 @@
+# ReUnix pinned external input inventory (issue #572).
+# Pipe-separated, one input per line; blank lines and lines starting with '#' are ignored.
+#
+# Fields:
+#   id             unique input identifier
+#   type           archive | derived | git | file | toolchain
+#   source         immutable URL, or extract:<archive-id>:<member> for derived files
+#   revision       upstream release/tag or pinned git commit (never a branch)
+#   sha256         64 lowercase hex digits for archive/file/derived inputs, or
+#                  pinned commit tree hash for git inputs where recorded
+#   license        SPDX-style summary or documented rights status
+#   redistribution permitted-with-notices | restricted-no-redistribution | reference-only
+#   required_for   comma-separated consumers (image, boot, system-v, reference)
+#   local_path     path under the materials root (or repo path for git links)
+#
+# Verification is fail-closed in tools/verify-inputs.sh. tools/fetch-reunix-inputs.sh
+# only downloads entries whose redistribution is permitted-with-notices and whose
+# URL, revision and SHA-256 are all present. Restricted entries are recorded here
+# and must never be redistributed by ReUnix or fetched automatically.
+v7x86-vm-zip|archive|https://www.nordier.com/v7x86/releases/v7x86-0.8a-vm.zip|v7x86-0.8a-vm|2813bdab1def102a268576c681313cefc423b5b0db45926d34ce3ae7c29c7b43|Caldera-V7-permissive-AND-Nordier-distribution|permitted-with-notices|image,boot|upstream/v7x86-0.8a-vm.zip
+v7x86-all-tar-xz|archive|https://www.nordier.com/v7x86/v7x86-0.8a-all.tar.xz|v7x86-0.8a-all|05236c3635af5cdf1e70bc97b466964fa727e434dd4b80b97d3d85aae84329a7|Caldera-V7-permissive-AND-Nordier-distribution|permitted-with-notices|image,boot|upstream/v7x86-0.8a-all.tar.xz
+hd0-img|derived|extract:v7x86-vm-zip:v7x86-0.8a-vm/hd0.img|v7x86-0.8a|f2aee043d6847008b00330cc72e168ff8e59ada5e2ddfa50808708c0ff7793df|Caldera-V7-permissive-AND-Nordier-distribution|permitted-with-notices|image|extracted/v7x86-vm/v7x86-0.8a-vm/hd0.img
+boot-loader|derived|extract:v7x86-all-tar-xz:v7x86-0.8a-all/releases/v7x86-0.8a.tar.bz2!boot|v7x86-0.8a|3a3a3b1c2687dbbd38687c410eb63fc48b9f709d3201c07efd02ebf2310001c8|Caldera-V7-permissive-AND-Nordier-distribution|permitted-with-notices|image|extracted/v7x86-source/source-tree/boot
+research-unix-v10-reference|git|https://github.com/Alhadis/Research-Unix-v10|59b9cdae24725c9832d4ff615cf22507d26796f3|NA|Research-Unix-V10-uncertain-see-NOTICE|reference-only|reference|reunix-materials/upstream/research-unix-v10
+usl-svr42-source|git|https://github.com/haseeb-heaven/usl-svr42|fe51183e3855ff974c1d0ecd38b8e9e00896ca36|NA|AT&T-USL-SVR4.2-proprietary|restricted-no-redistribution|system-v|vendor/sysv/usl-svr42
+unixware10-lemu-kit|archive|https://files.42718.net/mirror/tenox/os/unixware/virt/unixware10x86-lemu.tar.lz|unixware10x86-lemu|8ea39ed5fea30f0d9e3669fd9da95947c952114cbddf95813330ff721f2d6aab|UnixWare-1.0-proprietary|restricted-no-redistribution|system-v-e2e|external/unixware10x86-lemu.tar.lz
+unixware10-qcow2|derived|extract:unixware10-lemu-kit:unixware10x86-lemu/unixware10.qcow2|unixware10|fb44eabfb88eabdc245b761e25c6856ddb24b6ed35d75abf7db4e84cd34afc36|UnixWare-1.0-proprietary|restricted-no-redistribution|system-v-e2e|external/unixware10/unixware10x86-lemu/unixware10.qcow2
+svr4v21-base-floppy-01|archive|https://archive.org/download/att-unix-sysv-386-r4.0v2.1/RawImages/UNIX_SYSVr4v21_01_base_01of10.img|svr4v21-base-01|68d1a89e92599b723342ef4020432efc8ccc4ad30e3d63645573a0e7f2f9ffb3|AT&T-UNIX-SVR4.0-proprietary|restricted-no-redistribution|system-v-e2e|external/svr4v21/base_01.img
+svr4v21-base-floppy-02|archive|https://archive.org/download/att-unix-sysv-386-r4.0v2.1/RawImages/UNIX_SYSVr4v21_02_base_02of10.img|svr4v21-base-02|f10142f68d2b5257e953e11bd8e2c3ae976b29e303542eb39ecb9deb237507cb|AT&T-UNIX-SVR4.0-proprietary|restricted-no-redistribution|system-v-e2e|external/svr4v21/base_02.img
+svr4v21-base-floppy-03|archive|https://archive.org/download/att-unix-sysv-386-r4.0v2.1/RawImages/UNIX_SYSVr4v21_03_base_03of10.img|svr4v21-base-03|03e38d6146de14ac91792bb5b49b847c75308c7edb02468133b754c692a0832d|AT&T-UNIX-SVR4.0-proprietary|restricted-no-redistribution|system-v-e2e|external/svr4v21/base_03.img
+svr4v21-base-floppy-04|archive|https://archive.org/download/att-unix-sysv-386-r4.0v2.1/RawImages/UNIX_SYSVr4v21_04_base_04of10.img|svr4v21-base-04|249a42be54dbf669176414b81668e125c079c434fec3a4d32da39b2cddd38970|AT&T-UNIX-SVR4.0-proprietary|restricted-no-redistribution|system-v-e2e|external/svr4v21/base_04.img
+svr4v21-base-floppy-05|archive|https://archive.org/download/att-unix-sysv-386-r4.0v2.1/RawImages/UNIX_SYSVr4v21_05_base_05of10.img|svr4v21-base-05|7699a1d94c7553486ee138a00f15e48dff8f986751daf395b7204d70aa68d812|AT&T-UNIX-SVR4.0-proprietary|restricted-no-redistribution|system-v-e2e|external/svr4v21/base_05.img
+svr4v21-base-floppy-06|archive|https://archive.org/download/att-unix-sysv-386-r4.0v2.1/RawImages/UNIX_SYSVr4v21_06_base_06of10.img|svr4v21-base-06|347a90b65d70912815b5a880577c571a1bab4e465752efc040eb02d2aeb889ec|AT&T-UNIX-SVR4.0-proprietary|restricted-no-redistribution|system-v-e2e|external/svr4v21/base_06.img
+svr4v21-base-floppy-07|archive|https://archive.org/download/att-unix-sysv-386-r4.0v2.1/RawImages/UNIX_SYSVr4v21_07_base_07of10.img|svr4v21-base-07|6243bbc0150adcf39cae8690709792662ed7101c69f937f5f8a0366568565070|AT&T-UNIX-SVR4.0-proprietary|restricted-no-redistribution|system-v-e2e|external/svr4v21/base_07.img
+svr4v21-base-floppy-08|archive|https://archive.org/download/att-unix-sysv-386-r4.0v2.1/RawImages/UNIX_SYSVr4v21_08_base_08of10.img|svr4v21-base-08|255e1ab8188df9862d5d01bf82675fec623eb4fa2f216a2ccd2abbe19eebdc6c|AT&T-UNIX-SVR4.0-proprietary|restricted-no-redistribution|system-v-e2e|external/svr4v21/base_08.img
+svr4v21-base-floppy-09|archive|https://archive.org/download/att-unix-sysv-386-r4.0v2.1/RawImages/UNIX_SYSVr4v21_09_base_09of10.img|svr4v21-base-09|df5a2a60abb2cd8470a5f3a83670bef53b54dc1eda29044b6a647ca87c48b645|AT&T-UNIX-SVR4.0-proprietary|restricted-no-redistribution|system-v-e2e|external/svr4v21/base_09.img
+svr4v21-base-floppy-10|archive|https://archive.org/download/att-unix-sysv-386-r4.0v2.1/RawImages/UNIX_SYSVr4v21_10_base_10of10.img|svr4v21-base-10|d7be3a48bf0e50e5135abb8bcee6b9f0fc833668d526bf49ee0d750c90d4ca8d|AT&T-UNIX-SVR4.0-proprietary|restricted-no-redistribution|system-v-e2e|external/svr4v21/base_10.img
