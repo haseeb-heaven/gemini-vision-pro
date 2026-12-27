@@ -9,7 +9,7 @@
 
 set -eu
 
-ROOT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+ROOT_DIR=$(cd "$(dirname "$0")/.." && pwd)
 cd "$ROOT_DIR"
 
 SCRATCH_DIR="${SCRATCH_DIR:-$ROOT_DIR/scratch/486}"
@@ -75,10 +75,15 @@ echo "  ReUnix-authored C/asm source files (modern layer, separate): $MOD_FILES"
 echo
 
 echo "[B] POSIX/SUS conformance probe score (engineering measurement, not certification)"
+run_runner() {
+    if [ -n "$RUNNER_NO_BUILD" ]; then
+        "$ROOT_DIR/tests/conformance/runner/run-conformance.sh" --output "$CONF_DIR" --no-build
+    else
+        "$ROOT_DIR/tests/conformance/runner/run-conformance.sh" --output "$CONF_DIR"
+    fi
+}
 CONF_FAILED=0
-# shellcheck disable=SC2086
-if "$ROOT_DIR/tests/conformance/runner/run-conformance.sh" \
-    --output "$CONF_DIR" $RUNNER_NO_BUILD > "$SCRATCH_DIR/conformance-run.log" 2>&1; then
+if run_runner > "$SCRATCH_DIR/conformance-run.log" 2>&1; then
     echo "  runner: OK ($SCRATCH_DIR/conformance-run.log)"
 else
     echo "  runner: FAILED (see $SCRATCH_DIR/conformance-run.log)"
