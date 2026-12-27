@@ -4,6 +4,10 @@
 
 set -eu
 
+LC_ALL=C
+TZ=UTC
+export LC_ALL TZ
+
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 VERSION_STR="$(tr -d '[:space:]' < "${ROOT_DIR}/VERSION")"
 VERSION_NUM="$(printf '%s' "${VERSION_STR}" | sed -n '1s/-[^-]*$//p')"
@@ -43,12 +47,22 @@ Bootable disk image: ${IMG_NAME}
 EOF
 
 rm -f "${ISO_PATH}"
+SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH:-1767225600}"
+if ISO_DATE="$(date -u -d "@${SOURCE_DATE_EPOCH}" '+%Y%m%d%H%M%S' 2>/dev/null)"; then
+    :
+else
+    ISO_DATE="$(date -u -r "${SOURCE_DATE_EPOCH}" '+%Y%m%d%H%M%S')"
+fi
+TOUCH_DATE="$(printf '%s' "${ISO_DATE}" | cut -c1-12).00"
+find "${STAGE_DIR}" -exec touch -t "${TOUCH_DATE}" {} +
 xorriso -as mkisofs \
     -R -J \
     -V "REUNIX${VOL_TAG}" \
     -b "${IMG_NAME}" \
     -hard-disk-boot \
     -c boot.catalog \
+    --modification-date="${ISO_DATE}00" \
+    --set_all_file_dates "${ISO_DATE}00" \
     -o "${ISO_PATH}" \
     "${STAGE_DIR}"
 

@@ -56,11 +56,13 @@ IMAGE="${ROOT}/build-x86/reunix-${VERSION_NUM}-x86.img"
 if [ -z "${REUNIX_MATERIALS:-}" ]; then
     if [ -d "${ROOT}/reunix-materials" ]; then
         REUNIX_MATERIALS="${ROOT}/reunix-materials"
-    elif [ -d "${HOME}/Documents/Code/ReUnix/reunix-materials" ]; then
-        REUNIX_MATERIALS="${HOME}/Documents/Code/ReUnix/reunix-materials"
     fi
 fi
 export REUNIX_MATERIALS="${REUNIX_MATERIALS:-}"
+if [ ! -f "${REUNIX_MATERIALS:-/nonexistent}/extracted/v7x86-vm/v7x86-0.8a-vm/hd0.img" ]; then
+    echo "verify-all: missing pinned image inputs under '${REUNIX_MATERIALS:-${ROOT}/reunix-materials}'" >&2
+    echo "verify-all: run: sh tools/fetch-reunix-inputs.sh --materials \"${REUNIX_MATERIALS:-${ROOT}/reunix-materials}\"" >&2
+fi
 
 [ -n "${REPORT_DIR}" ] || REPORT_DIR="${ROOT}/tests/reports/verify-${SHA}"
 LOG_DIR="${REPORT_DIR}/logs"

@@ -4,6 +4,10 @@
 
 set -eu
 
+LC_ALL=C
+TZ=UTC
+export LC_ALL TZ
+
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 VERSION_STR="$(tr -d '[:space:]' < "${ROOT_DIR}/VERSION")"
 VERSION_NUM="$(printf '%s' "${VERSION_STR}" | sed -n '1s/-[^-]*$//p')"
@@ -19,14 +23,10 @@ BOOT_SRC="${MATERIALS_DIR}/extracted/v7x86-source/source-tree/boot"
 OUT_IMG="${OUT_DIR}/reunix-${ARTIFACT_ID}-x86.img"
 V7FS_TOOL="${ROOT_DIR}/build/v7fs_tool"
 
-if [ ! -f "${BASE_IMG}" ]; then
-    echo "Missing baseline image: ${BASE_IMG}" >&2
-    echo "Set REUNIX_MATERIALS to the local reunix-materials kit (see docs/BUILDING.md)." >&2
-    exit 1
-fi
-if [ ! -f "${BOOT_SRC}" ]; then
-    echo "Missing V7/x86 boot loader: ${BOOT_SRC}" >&2
-    echo "Set REUNIX_MATERIALS to the local reunix-materials kit (see docs/BUILDING.md)." >&2
+if ! sh "${ROOT_DIR}/tools/verify-inputs.sh" --materials "${MATERIALS_DIR}" --scope image --quiet; then
+    echo "Pinned build inputs are missing or do not match tools/inputs.manifest." >&2
+    echo "Fetch and stage them with:" >&2
+    echo "  sh tools/fetch-reunix-inputs.sh --materials \"${MATERIALS_DIR}\"" >&2
     exit 1
 fi
 
@@ -266,16 +266,7 @@ printf 'lp=/dev/lp\n' > "${OUT_DIR}/printcap.tmp"
 rm -f "${OUT_DIR}/printcap.tmp"
 rm -f "${PASSWD_TMP}" "${GROUP_TMP}" "${SHADOW_TMP}"
 TZ_TMP=$(mktemp)
-TZ_STR=$(date +%z 2>/dev/null || echo "+0000")
-TZ_OFFSET_MIN=$(echo "${TZ_STR}" | awk '{
-    s = substr($0, 1, 1);
-    h = substr($0, 2, 2) + 0;
-    m = substr($0, 4, 2) + 0;
-    v = h * 60 + m;
-    if (s == "-") v = -v;
-    print v;
-}')
-printf "%s\n" "${TZ_OFFSET_MIN}" > "${TZ_TMP}"
+printf "0\n" > "${TZ_TMP}"
 "${V7FS_TOOL}" put "${OUT_IMG}" a "${TZ_TMP}" /etc/reunix_tz 0644
 rm -f "${MOTD_TMP}" "${PROFILE_TMP}" "${RC_TMP}" "${TZ_TMP}"
 
