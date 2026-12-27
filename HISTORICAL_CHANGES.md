@@ -662,3 +662,26 @@ reference counts; and `tests/drivers/common.sh` artifact image path resolution
 matching `tools/build-reunix-image.sh`. Tests: host CTest and
 `sh tests/drivers/run-driver-tests.sh` (10 QEMU driver tests, see
 `docs/evidence/drivers-issue-575/`).
+
+## Kernel syscall dispatch and inode-number validation (issue #577)
+
+- Upstream source: V7 kernel `os/kernel/sys/{sysent,trap,iget}.c` (C11-modernized
+  from Research Unix V7 / V7x86).
+- Changed functions: `trap()` in `os/kernel/sys/trap.c`, `sysent[]` in
+  `os/kernel/sys/sysent.c`, and `iget()` in `os/kernel/sys/iget.c`.
+- Original behaviour: unassigned syscall numbers 75 through 127 resolved to
+  zero-filled `sysent` slots whose `sy_call` was NULL, so ring-3 code calling
+  them made the kernel jump to address 0 and panic. `iget()` accepted any inode
+  number from a directory entry, reading a block as an inode even when the
+  block lay outside the filesystem i-list.
+- New behaviour: every slot in the 128-entry table has a handler (unassigned
+  slots use `nosys`), and `trap()` treats a NULL handler as `EINVAL`.
+  `iget()` rejects inode numbers below 1 or above `(s_isize - 2) * INOPB`
+  with `ENOENT`, so corrupt directory entries are refused rather than mapped
+  to arbitrary blocks.
+- Reason: issue #577 kernel stress and fault testing exposed both as
+  unprivileged kernel panics and corrupt-metadata acceptance.
+- Tests: `tests/kernel/run-qemu-reliability-test.sh --modes "syscalls
+  process memory filesys corrupt"`; regression cases cover invalid syscall
+  numbers and corrupt directory entries. Host `ctest` and the existing QEMU
+  boot, mmap, security and process suites remain green.

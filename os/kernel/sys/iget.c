@@ -41,6 +41,20 @@ iget(dev_t dev, ino_t ino)
 	register struct inode *oip;
 	register struct buf *bp;
 	register struct dinode *dp;
+	struct filsys *fp;
+
+	/* ReUnix: reject inode numbers outside the filesystem i-list so a
+	 * corrupt directory entry cannot make iget read an arbitrary block. */
+	if (ino < 1) {
+		u.u_error = ENOENT;
+		return(NULL);
+	}
+	fp = getfs(dev);
+	if (fp->s_isize < 2 ||
+	    (unsigned long)ino > (unsigned long)(fp->s_isize - 2) * INOPB) {
+		u.u_error = ENOENT;
+		return(NULL);
+	}
 
 loop:
 	oip = NULL;

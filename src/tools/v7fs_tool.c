@@ -1017,6 +1017,151 @@ static int split_parent_child(const char *path, char *parent_out, size_t parent_
     return 0;
 }
 
+static uint32_t count_free_blocks(const struct v7_fs_handle *fs)
+{
+    uint8_t block_buf[V7_BSIZE];
+    int32_t free_list[V7_NICFREE];
+    int32_t nfree = fs->superblock.s_nfree;
+    int32_t isize = fs->superblock.s_isize;
+    int32_t fsize = fs->superblock.s_fsize;
+    uint32_t count = 0U;
+
+    memcpy(free_list, fs->superblock.s_free, sizeof(free_list));
+    while (nfree > 0) {
+        int32_t bno;
+        struct v7_fblk fblk;
+        int16_t chain_nfree;
+
+        nfree--;
+        if (nfree < 0 || nfree >= (int32_t)V7_NICFREE)
+            break;
+        bno = free_list[nfree];
+        if (bno == 0)
+            break;
+        if (bno < isize || bno >= fsize)
+            break;
+        count++;
+        if (count > (uint32_t)(fsize - isize))
+            break;
+        if (nfree <= 0) {
+            if (read_block(fs, (uint32_t)bno, block_buf) != 0)
+                break;
+            memcpy(&fblk, block_buf, sizeof(fblk));
+            chain_nfree = fblk.df_nfree;
+            memcpy(free_list, fblk.df_free, sizeof(free_list));
+            if (chain_nfree < 0 || chain_nfree > (int16_t)V7_NICFREE)
+                break;
+            nfree = chain_nfree;
+        }
+    }
+    return count;
+}
+
+static int dir_extra_blocks_needed(const struct v7_fs_handle *fs, uint16_t dir_ino)
+{
+    struct v7_dinode din;
+    uint32_t num_entries;
+    uint32_t num_blocks;
+
+    if (read_dinode(fs, dir_ino, &din) != 0)
+        return -1;
+    if ((din.di_mode & V7_IFMT) != V7_IFDIR)
+        return -1;
+    num_entries = (uint32_t)din.di_size / sizeof(struct v7_direct);
+    num_blocks = ((uint32_t)din.di_size + V7_BSIZE - 1U) / V7_BSIZE;
+    if (num_entries < num_blocks * (V7_BSIZE / sizeof(struct v7_direct)))
+        return 0;
+    for (uint32_t b = 0U; b < num_blocks; b++) {
+        uint8_t block_buf[V7_BSIZE];
+        const struct v7_direct *entries = (const struct v7_direct *)block_buf;
+        int32_t phys = bmap_inode(fs, &din, b);
+        if (phys <= 0 || read_block(fs, (uint32_t)phys, block_buf) != 0)
+            return -1;
+        for (uint32_t slot = 0U; slot < V7_BSIZE / sizeof(struct v7_direct); slot++) {
+            if (entries[slot].d_ino == 0U)
+                return 0;
+        }
+    }
+    if (num_blocks >= 10U)
+        return -1;
+    return 1;
+}
+
+static int32_t alloc_tracked(struct v7_fs_handle *fs, int32_t *used,
+                             uint32_t *used_count, uint32_t capacity)
+{
+    int32_t bno = alloc_block(fs);
+
+    if (bno <= 0)
+        return -1;
+    if (*used_count >= capacity) {
+        free_block(fs, bno);
+        return -1;
+    }
+    used[(*used_count)++] = bno;
+    return bno;
+}
+
+static void rollback_allocated(struct v7_fs_handle *fs, int32_t *used,
+                               uint32_t used_count)
+{
+    while (used_count > 0U)
+        free_block(fs, used[--used_count]);
+    flush_superblock(fs);
+}
+
+static uint32_t count_tree_blocks(const struct v7_fs_handle *fs, int32_t bno,
+                                  int depth)
+{
+    uint8_t block_buf[V7_BSIZE];
+    int32_t entries[V7_NINDIR];
+    uint32_t total = 1U;
+
+    if (bno <= 0)
+        return 0U;
+    if (depth <= 0)
+        return total;
+    if (read_block(fs, (uint32_t)bno, block_buf) != 0)
+        return total;
+    memcpy(entries, block_buf, sizeof(entries));
+    for (uint32_t i = 0U; i < V7_NINDIR; i++) {
+        if (entries[i] > 0)
+            total += count_tree_blocks(fs, entries[i], depth - 1);
+    }
+    return total;
+}
+
+static uint32_t count_inode_blocks(const struct v7_fs_handle *fs,
+                                   const struct v7_dinode *din)
+{
+    int32_t addrs[V7_NADDR];
+    uint32_t total = 0U;
+
+    v7_l3tol(addrs, din->di_addr, V7_NADDR);
+    for (uint32_t i = 0U; i < 10U; i++) {
+        if (addrs[i] > 0)
+            total++;
+    }
+    if (addrs[10] > 0)
+        total += count_tree_blocks(fs, addrs[10], 1);
+    if (addrs[11] > 0)
+        total += count_tree_blocks(fs, addrs[11], 2);
+    if (addrs[12] > 0)
+        total += count_tree_blocks(fs, addrs[12], 3);
+    return total;
+}
+
+static void put_failure_cleanup(struct v7_fs_handle *fs, int32_t *used,
+                                uint32_t used_count, bool exists,
+                                uint16_t target_ino, const struct v7_dinode *din)
+{
+    rollback_allocated(fs, used, used_count);
+    if (exists) {
+        write_dinode(fs, target_ino, din);
+        flush_superblock(fs);
+    }
+}
+
 static int cmd_put(const char *image_path, const char *part, const char *host_path,
                    const char *v7_path, const char *mode_str)
 {
@@ -1026,6 +1171,7 @@ static int cmd_put(const char *image_path, const char *part, const char *host_pa
     struct v7_fs_handle fs;
     uint16_t target_ino = 0U;
     struct v7_dinode din;
+    struct v7_dinode old_din;
     uint16_t mode_bits = (uint16_t)strtoul(mode_str, NULL, 8);
     int32_t addrs[V7_NADDR];
     int32_t single_indir[V7_NINDIR];
@@ -1034,6 +1180,14 @@ static int cmd_put(const char *image_path, const char *part, const char *host_pa
     uint32_t total_blocks;
     uint32_t active_outer_idx = UINT32_MAX;
     int32_t active_inner_blk = 0;
+    bool exists = false;
+    char parent_path[512];
+    char child_name[V7_DIRSIZ + 1U];
+    uint16_t parent_ino = 0U;
+    uint32_t needed_blocks;
+    uint32_t old_blocks = 0U;
+    int32_t *used_blocks = NULL;
+    uint32_t used_count = 0U;
 
     host_file = fopen(host_path, "rb");
     if (host_file == NULL) {
@@ -1056,6 +1210,26 @@ static int cmd_put(const char *image_path, const char *part, const char *host_pa
     }
     fclose(host_file);
 
+    memset(addrs, 0, sizeof(addrs));
+    memset(single_indir, 0, sizeof(single_indir));
+    memset(double_indir, 0, sizeof(double_indir));
+    memset(double_inner, 0, sizeof(double_inner));
+    memset(&din, 0, sizeof(din));
+
+    total_blocks = ((uint32_t)host_size + V7_BSIZE - 1U) / V7_BSIZE;
+    if (total_blocks > 10U + V7_NINDIR + V7_NINDIR * V7_NINDIR) {
+        fprintf(stderr, "v7fs_tool: file exceeds double-indirect capacity\n");
+        free(file_bytes);
+        return 1;
+    }
+    needed_blocks = total_blocks;
+    if (total_blocks > 10U)
+        needed_blocks++;
+    if (total_blocks > 10U + V7_NINDIR) {
+        uint32_t rem = total_blocks - (10U + V7_NINDIR);
+        needed_blocks += 1U + (rem + V7_NINDIR - 1U) / V7_NINDIR;
+    }
+
     if (open_v7_fs(image_path, part, true, &fs) != 0) {
         free(file_bytes);
         return 1;
@@ -1074,12 +1248,10 @@ static int cmd_put(const char *image_path, const char *part, const char *host_pa
             free(file_bytes);
             return 1;
         }
-        free_inode_blocks(&fs, &din);
+        old_din = din;
+        exists = true;
     } else {
-        char parent_path[512];
-        char child_name[V7_DIRSIZ + 1U];
-        uint16_t parent_ino;
-
+        int extra;
         if (split_parent_child(v7_path, parent_path, sizeof(parent_path),
                                child_name, sizeof(child_name)) != 0 ||
             resolve_path(&fs, parent_path, &parent_ino) != 0) {
@@ -1088,6 +1260,14 @@ static int cmd_put(const char *image_path, const char *part, const char *host_pa
             free(file_bytes);
             return 1;
         }
+        extra = dir_extra_blocks_needed(&fs, parent_ino);
+        if (extra < 0) {
+            fprintf(stderr, "v7fs_tool: directory cannot accept '%s'\n", v7_path);
+            close_v7_fs(&fs);
+            free(file_bytes);
+            return 1;
+        }
+        needed_blocks += (uint32_t)extra;
         target_ino = alloc_inode(&fs);
         if (target_ino == 0U) {
             fprintf(stderr, "v7fs_tool: out of inodes\n");
@@ -1095,84 +1275,71 @@ static int cmd_put(const char *image_path, const char *part, const char *host_pa
             free(file_bytes);
             return 1;
         }
-        memset(&din, 0, sizeof(din));
         din.di_nlink = 1;
-        if (add_dir_entry(&fs, parent_ino, child_name, target_ino) != 0) {
-            close_v7_fs(&fs);
-            free(file_bytes);
-            return 1;
-        }
     }
 
-    memset(addrs, 0, sizeof(addrs));
-    memset(single_indir, 0, sizeof(single_indir));
-    memset(double_indir, 0, sizeof(double_indir));
-    memset(double_inner, 0, sizeof(double_inner));
+    /* Preflight: fail before touching the disk if the free list cannot hold
+     * the new file plus any new directory or indirect blocks. */
+    old_blocks = exists ? count_inode_blocks(&fs, &old_din) : 0U;
+    if (count_free_blocks(&fs) + old_blocks < needed_blocks) {
+        fprintf(stderr, "v7fs_tool: out of disk blocks\n");
+        close_v7_fs(&fs);
+        free(file_bytes);
+        return 1;
+    }
+    used_blocks = calloc(needed_blocks > 0U ? needed_blocks : 1U, sizeof(int32_t));
+    if (used_blocks == NULL) {
+        fprintf(stderr, "v7fs_tool: out of memory\n");
+        close_v7_fs(&fs);
+        free(file_bytes);
+        return 1;
+    }
+    if (exists) {
+        free_inode_blocks(&fs, &old_din);
+        din = old_din;
+    }
 
-    total_blocks = ((uint32_t)host_size + V7_BSIZE - 1U) / V7_BSIZE;
     for (uint32_t lbn = 0U; lbn < total_blocks; lbn++) {
         uint8_t data_blk[V7_BSIZE];
         uint32_t offset = lbn * V7_BSIZE;
         uint32_t chunk = ((uint32_t)host_size - offset) > V7_BSIZE
                              ? V7_BSIZE
                              : ((uint32_t)host_size - offset);
-        int32_t phys_blk = alloc_block(&fs);
-        if (phys_blk <= 0) {
-            fprintf(stderr, "v7fs_tool: out of disk blocks\n");
-            close_v7_fs(&fs);
-            free(file_bytes);
-            return 1;
-        }
+        int32_t phys_blk = alloc_tracked(&fs, used_blocks, &used_count, needed_blocks);
+        if (phys_blk <= 0)
+            goto alloc_fail;
 
         memset(data_blk, 0, sizeof(data_blk));
         memcpy(data_blk, file_bytes + offset, chunk);
-        if (write_block(&fs, (uint32_t)phys_blk, data_blk) != 0) {
-            close_v7_fs(&fs);
-            free(file_bytes);
-            return 1;
-        }
+        if (write_block(&fs, (uint32_t)phys_blk, data_blk) != 0)
+            goto alloc_fail;
 
         if (lbn < 10U) {
             addrs[lbn] = phys_blk;
         } else if (lbn < 10U + V7_NINDIR) {
             if (addrs[10] == 0) {
-                addrs[10] = alloc_block(&fs);
-                if (addrs[10] <= 0) {
-                    close_v7_fs(&fs);
-                    free(file_bytes);
-                    return 1;
-                }
+                addrs[10] = alloc_tracked(&fs, used_blocks, &used_count, needed_blocks);
+                if (addrs[10] <= 0)
+                    goto alloc_fail;
             }
             single_indir[lbn - 10U] = phys_blk;
         } else {
             uint32_t rem = lbn - (10U + V7_NINDIR);
             uint32_t outer = rem / V7_NINDIR;
             uint32_t inner = rem % V7_NINDIR;
-            if (outer >= V7_NINDIR) {
-                fprintf(stderr, "v7fs_tool: file exceeds double-indirect capacity\n");
-                close_v7_fs(&fs);
-                free(file_bytes);
-                return 1;
-            }
             if (addrs[11] == 0) {
-                addrs[11] = alloc_block(&fs);
-                if (addrs[11] <= 0) {
-                    close_v7_fs(&fs);
-                    free(file_bytes);
-                    return 1;
-                }
+                addrs[11] = alloc_tracked(&fs, used_blocks, &used_count, needed_blocks);
+                if (addrs[11] <= 0)
+                    goto alloc_fail;
             }
             if (outer != active_outer_idx) {
                 if (active_inner_blk > 0) {
                     write_block(&fs, (uint32_t)active_inner_blk, double_inner);
                 }
                 memset(double_inner, 0, sizeof(double_inner));
-                active_inner_blk = alloc_block(&fs);
-                if (active_inner_blk <= 0) {
-                    close_v7_fs(&fs);
-                    free(file_bytes);
-                    return 1;
-                }
+                active_inner_blk = alloc_tracked(&fs, used_blocks, &used_count, needed_blocks);
+                if (active_inner_blk <= 0)
+                    goto alloc_fail;
                 double_indir[outer] = active_inner_blk;
                 active_outer_idx = outer;
             }
@@ -1190,18 +1357,33 @@ static int cmd_put(const char *image_path, const char *part, const char *host_pa
         write_block(&fs, (uint32_t)addrs[11], double_indir);
     }
 
+    if (!exists) {
+        if (add_dir_entry(&fs, parent_ino, child_name, target_ino) != 0)
+            goto alloc_fail;
+    }
+
     din.di_mode = (uint16_t)(V7_IFREG | (mode_bits & 07777U));
     din.di_size = (int32_t)host_size;
     v7_ltol3(din.di_addr, addrs, V7_NADDR);
     if (write_dinode(&fs, target_ino, &din) != 0 || flush_superblock(&fs) != 0) {
+        free(used_blocks);
         close_v7_fs(&fs);
         free(file_bytes);
         return 1;
     }
 
+    free(used_blocks);
     close_v7_fs(&fs);
     free(file_bytes);
     return 0;
+
+alloc_fail:
+    fprintf(stderr, "v7fs_tool: out of disk blocks\n");
+    put_failure_cleanup(&fs, used_blocks, used_count, exists, target_ino, &din);
+    free(used_blocks);
+    close_v7_fs(&fs);
+    free(file_bytes);
+    return 1;
 }
 
 static int cmd_mknod(const char *image_path, const char *part, const char *v7_path,
