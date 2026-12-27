@@ -416,6 +416,20 @@ int e2e_click(e2e *ctx, int x, int y) {
     return e2e_monitor_cmd(ctx, "mouse_button 0");
 }
 
+/* Second button press right after e2e_click: re-homing the pointer between
+ * clicks would exceed the guest double-click window. */
+int e2e_double_click(e2e *ctx, int x, int y) {
+    if (!e2e_click(ctx, x, y)) {
+        return 0;
+    }
+    e2e_sleep_ms(120);
+    if (!e2e_monitor_cmd(ctx, "mouse_button 1")) {
+        return 0;
+    }
+    e2e_sleep_ms(60);
+    return e2e_monitor_cmd(ctx, "mouse_button 0");
+}
+
 int e2e_right_click(e2e *ctx, int x, int y) {
     if (!e2e_move_to(ctx, x, y)) {
         return 0;

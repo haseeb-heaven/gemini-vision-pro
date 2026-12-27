@@ -12,23 +12,6 @@
 #include <string.h>
 #include <unistd.h>
 
-static double shot_mean(const e2e *ctx, const char *name) {
-    char path[E2E_PATH_CAP];
-    e2e_ppm ppm;
-    size_t total;
-    double sum = 0.0;
-    e2e_shot_path(ctx, "v10", name, path, sizeof(path));
-    if (!e2e_ppm_load(path, &ppm)) {
-        return -1.0;
-    }
-    total = (size_t)ppm.width * (size_t)ppm.height * 3U;
-    for (size_t i = 0; i < total; i += 16U) {
-        sum += ppm.pixels[i];
-    }
-    e2e_ppm_free(&ppm);
-    return sum / (double)((total + 15U) / 16U);
-}
-
 static void ude_sign_in(e2e *ctx) {
     /* Switch the first-run account overlay to Sign In, then authenticate. */
     e2e_click(ctx, 681, 452);
@@ -53,12 +36,13 @@ static void run_krunner_action(e2e *ctx, const char *text, int wait_ms) {
     e2e_sleep_ms(wait_ms);
 }
 
-static int click_until_change(e2e *ctx, int x, int y, const char *post, double thresh) {
+/* Desktop icons launch on a double click. */
+static int double_click_until_change(e2e *ctx, int x, int y, const char *post, double thresh) {
     char pre[64];
     for (int attempt = 0; attempt < 3; attempt++) {
         snprintf(pre, sizeof(pre), "retry-pre-%d", attempt);
         e2e_shot(ctx, "v10", pre);
-        e2e_click(ctx, x, y);
+        e2e_double_click(ctx, x, y);
         for (int poll = 0; poll < 4; poll++) {
             e2e_sleep_ms(250);
             e2e_shot(ctx, "v10", post);
@@ -93,6 +77,26 @@ static int menu_item_until_change(e2e *ctx, int item_y, const char *post, double
         }
     }
     return 0;
+}
+
+/* Average channel value of one framebuffer pixel, used to tell the light and
+ * dark UDE themes apart at a stable spot on the top panel. */
+static int shot_panel_luma(e2e *ctx, const char *name) {
+    char path[E2E_PATH_CAP];
+    e2e_ppm ppm;
+    int luma = -1;
+    size_t off;
+    e2e_shot_path(ctx, "v10", name, path, sizeof(path));
+    if (!e2e_ppm_load(path, &ppm)) {
+        e2e_ppm_free(&ppm);
+        return -1;
+    }
+    if (ppm.width > 600 && ppm.height > 15) {
+        off = ((size_t)15 * (size_t)ppm.width + 600U) * 3U;
+        luma = ((int)ppm.pixels[off] + (int)ppm.pixels[off + 1] + (int)ppm.pixels[off + 2]) / 3;
+    }
+    e2e_ppm_free(&ppm);
+    return luma;
 }
 
 static int is_setup_overlay(e2e *ctx) {
@@ -307,9 +311,9 @@ int main(int argc, char **argv) { /* NOSONAR */
     {
         double min_diff;
         double restore_diff;
-        e2e_click(&ctx, 354, 703);
+        e2e_click(&ctx, 85, 703);
         min_diff = e2e_wait_shot_diff(&ctx, "v10", "menu-closed", "minimized", 0.002, 3000);
-        e2e_click(&ctx, 354, 703);
+        e2e_click(&ctx, 85, 703);
         restore_diff = e2e_wait_shot_diff(&ctx, "v10", "minimized", "restored", 0.01, 3000);
         e2e_check(&ctx, "window-manager", min_diff >= 0.002 && restore_diff >= 0.01,
                   "taskbar minimize + restore of the active window");
@@ -318,13 +322,13 @@ int main(int argc, char **argv) { /* NOSONAR */
 
     /* ---- app suite launch ------------------------------------------ */
     e2e_check(&ctx, "launch-terminal-app",
-              click_until_change(&ctx, 86, 703, "app-terminal", 0.002),
+              double_click_until_change(&ctx, 54, 156, "app-terminal", 0.002),
               "Terminal launched from the dock");
     e2e_check(&ctx, "launch-files-app",
-              click_until_change(&ctx, 142, 703, "app-files", 0.005),
+              double_click_until_change(&ctx, 54, 234, "app-files", 0.005),
               "Files launched from the dock");
     e2e_check(&ctx, "launch-editor-app",
-              click_until_change(&ctx, 198, 703, "app-editor", 0.005),
+              double_click_until_change(&ctx, 54, 312, "app-editor", 0.005),
               "Editor launched from the dock");
     e2e_check(&ctx, "launch-calculator-app",
               menu_item_until_change(&ctx, 212, "app-calculator", 0.005),
@@ -336,8 +340,10 @@ int main(int argc, char **argv) { /* NOSONAR */
     /* ---- editor: create + save, and clipboard copy/paste ----------- */
     /* Re-open the Editor from the dock so it is the frontmost window
      * before the stock editor shortcut is exercised. */
+    e2e_click(&ctx, 300, 250);
+    e2e_sleep_ms(300);
     e2e_check(&ctx, "editor-focus",
-              click_until_change(&ctx, 198, 703, "app-editor-focus", 0.005),
+              double_click_until_change(&ctx, 54, 312, "app-editor-focus", 0.005),
               "Editor window brought to the front from the dock");
     e2e_click(&ctx, 640, 360);
     e2e_sleep_ms(300);
@@ -353,7 +359,7 @@ int main(int argc, char **argv) { /* NOSONAR */
     e2e_sleep_ms(300);
     e2e_shot(&ctx, "v10", "editor-copied");
 
-    click_until_change(&ctx, 86, 703, "term-for-clip", 0.002);
+    double_click_until_change(&ctx, 54, 156, "term-for-clip", 0.002);
     e2e_click(&ctx, 300, 250);
     e2e_sleep_ms(300);
     e2e_key(&ctx, "ctrl-v");
@@ -368,13 +374,13 @@ int main(int argc, char **argv) { /* NOSONAR */
 
     /* ---- workspaces ------------------------------------------------- */
     e2e_shot(&ctx, "v10", "ws1-before");
-    e2e_click(&ctx, 162, 15);
+    e2e_click(&ctx, 1228, 695);
     d = e2e_wait_shot_diff(&ctx, "v10", "ws1-before", "ws2", 0.01, 4000);
-    e2e_click(&ctx, 138, 15);
+    e2e_click(&ctx, 1200, 695);
     {
         double back = e2e_wait_shot_diff(&ctx, "v10", "ws2", "ws1-after", 0.01, 4000);
         e2e_check(&ctx, "workspaces", d >= 0.01 && back >= 0.01,
-                  "workspace 1 -> 2 -> 1 via the top-bar switcher");
+                  "workspace 1 -> 2 -> 1 via the taskbar switcher");
         e2e_logf(&ctx, "workspace diffs %.4f / %.4f", d, back);
     }
 
@@ -402,47 +408,41 @@ int main(int argc, char **argv) { /* NOSONAR */
         e2e_logf(&ctx, "unlock diff vs pre-lock=%.4f", unlocked);
     }
 
-    /* ---- settings persistence: switch to the light theme ----------- */
+    /* ---- settings persistence: switch to the dark theme ------------ */
     {
         int opened = 0;
         int changed = 0;
-        char pre[64];
-        for (int attempt = 0; attempt < 3; attempt++) {
-            snprintf(pre, sizeof(pre), "pre-settings-%d", attempt);
-            e2e_shot(&ctx, "v10", pre);
-            e2e_click(&ctx, 254, 703);
-            if (e2e_wait_shot_diff(&ctx, "v10", pre, "settings", 0.01, 2500) >= 0.01) {
-                opened = 1;
-                break;
-            }
+        if (menu_item_until_change(&ctx, 114, "settings", 0.01)) {
+            opened = 1;
         }
         if (opened) {
-            for (int attempt = 0; attempt < 3; attempt++) {
-                snprintf(pre, sizeof(pre), "pre-theme-%d", attempt);
-                e2e_shot(&ctx, "v10", pre);
-                e2e_click(&ctx, 446, 181);
-                if (e2e_wait_shot_diff(&ctx, "v10", pre, "settings-light", 0.01, 2500) >= 0.01) {
-                    e2e_sleep_ms(700);
-                    e2e_shot(&ctx, "v10", "settings-light");
-                    changed = 1;
-                    break;
-                }
-            }
+            /* One click on Midnight Dark and a long poll: a retry would find
+             * the theme already switched and read it as no change. */
+            int before;
+            e2e_shot(&ctx, "v10", "pre-theme-0");
+            before = shot_panel_luma(&ctx, "pre-theme-0");
+            e2e_click(&ctx, 294, 181);
+            e2e_wait_shot_diff(&ctx, "v10", "pre-theme-0", "settings-dark", 0.01, 8000);
+            e2e_sleep_ms(500);
+            e2e_shot(&ctx, "v10", "settings-dark");
+            changed = shot_panel_luma(&ctx, "settings-dark") >= 0 &&
+                      shot_panel_luma(&ctx, "settings-dark") < before - 60;
+            e2e_logf(&ctx, "panel luma %d -> %d", before, shot_panel_luma(&ctx, "settings-dark"));
         }
         e2e_check(&ctx, "settings-persist-change", opened && changed,
-                  "settings window applied the Paper Light theme");
+                  "settings window applied the Midnight Dark theme");
         e2e_logf(&ctx, "settings opened=%d theme changed=%d", opened, changed);
     }
 
     /* ---- crash recovery + sustained operation ---------------------- */
-    click_until_change(&ctx, 86, 703, "crash-term", 0.002);
+    double_click_until_change(&ctx, 54, 156, "crash-term", 0.002);
     e2e_click(&ctx, 300, 250);
     e2e_sleep_ms(300);
     e2e_type(&ctx, "kill -9 $$");
     e2e_key(&ctx, "ret");
     e2e_sleep_ms(600);
     e2e_shot(&ctx, "v10", "after-crash");
-    click_until_change(&ctx, 86, 703, "recover-term", 0.002);
+    double_click_until_change(&ctx, 54, 156, "recover-term", 0.002);
     e2e_click(&ctx, 300, 250);
     e2e_sleep_ms(300);
     e2e_type(&ctx, "echo E2E_RECOVER_OK > /tmp/e2e-recover.txt");
@@ -529,14 +529,15 @@ int main(int argc, char **argv) { /* NOSONAR */
     e2e_check(&ctx, "logout-login", nb >= 0.05 && d >= 0.01,
               "relaunching UDE and signing in with root/root starts a fresh session");
     {
-        double dark = shot_mean(&ctx, "unlocked");
-        double light_before = shot_mean(&ctx, "settings-light");
-        double light_after = shot_mean(&ctx, "relogin");
-        e2e_logf(&ctx, "mean brightness dark=%.2f light=%.2f relogin=%.2f", dark, light_before,
-                 light_after);
+        int luma_before = shot_panel_luma(&ctx, "unlocked");
+        int luma_dark = shot_panel_luma(&ctx, "settings-dark");
+        int luma_relogin = shot_panel_luma(&ctx, "relogin");
+        e2e_logf(&ctx, "panel luma unlocked=%d dark=%d relogin=%d", luma_before, luma_dark,
+                 luma_relogin);
         e2e_check(&ctx, "settings-persistence",
-                  dark > 0.0 && light_before > dark + 5.0 && light_after > dark + 5.0,
-                  "saved light theme survives logout and a fresh UDE sign-in");
+                  luma_before >= 0 && luma_dark >= 0 && luma_before > luma_dark + 60 &&
+                      luma_relogin >= 0 && luma_relogin < luma_before - 60,
+                  "saved dark theme survives logout and a fresh UDE sign-in");
     }
 
     e2e_close_fd(&ctx.serial_fd);

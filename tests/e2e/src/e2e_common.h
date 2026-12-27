@@ -59,6 +59,7 @@ int e2e_key(e2e *ctx, const char *combo);
 int e2e_type(e2e *ctx, const char *text);
 int e2e_move_to(e2e *ctx, int x, int y);
 int e2e_click(e2e *ctx, int x, int y);
+int e2e_double_click(e2e *ctx, int x, int y);
 int e2e_right_click(e2e *ctx, int x, int y);
 int e2e_screendump(e2e *ctx, const char *name, const char *png_dir);
 
