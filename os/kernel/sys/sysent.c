@@ -154,6 +154,7 @@ struct sysent sysent[128] =
 	{ 2, 0, sys_lstat },			/* 72 = lstat (POSIX) */
 	{ 1, 0, sys_w5sys },			/* 73 = W5 system services multiplexed */
 	{ 1, 0, sys_thrtick },			/* 74 = user-thread timer (ReUnix) */
-	{ 2, 0, sys_setgroups },		/* 75 = setgroups (ReUnix) */
-	{ 2, 0, sys_getgroups }			/* 76 = getgroups (ReUnix) */
+	{ 1, 0, nosys },			/* 75 = reserved (rtcall, PR #579) */
+	{ 2, 0, sys_setgroups },		/* 76 = setgroups (ReUnix) */
+	{ 2, 0, sys_getgroups }			/* 77 = getgroups (ReUnix) */
 };
