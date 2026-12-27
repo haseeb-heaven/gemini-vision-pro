@@ -64,15 +64,24 @@ else
     RC=1
 fi
 
-for marker in REUNIX_GTK3_INIT REUNIX_GTK3_WINDOW_SHOWN "REUNIX_GTK3_ATTR st=1" \
-              "REUNIX_GTK3_TREE st=1" REUNIX_GTK3_PIXELS REUNIX_GTK3_DEMO_OK W3_S4_RC=0; do
-    if grep -q "$marker" "$log"; then
-        echo "PASS $marker"
+check_marker() {
+    if grep -Eq "$1" "$log"; then
+        echo "PASS $2"
     else
-        echo "FAIL $marker" >&2
+        echo "FAIL $2" >&2
         RC=1
     fi
-done
+}
+
+check_marker 'REUNIX_GTK3_INIT gtk=3' REUNIX_GTK3_INIT
+check_marker 'REUNIX_GTK3_WINDOW_SHOWN' REUNIX_GTK3_WINDOW_SHOWN
+check_marker 'REUNIX_GTK3_DRAW area=[0-9]+x[0-9]+' REUNIX_GTK3_DRAW
+check_marker 'REUNIX_GTK3_ATTR st=1 map=2' 'REUNIX_GTK3_ATTR st=1 map=2'
+check_marker 'REUNIX_GTK3_TREE st=1' 'REUNIX_GTK3_TREE st=1'
+check_marker 'REUNIX_GTK3_PIXELS .*nonblack=[1-9][0-9]*' 'REUNIX_GTK3_PIXELS nonblack'
+check_marker 'REUNIX_GTK3_AREA .*blue=[1-9][0-9]* gold=[1-9][0-9]*' 'REUNIX_GTK3_AREA blue+gold'
+check_marker 'REUNIX_GTK3_DEMO_OK' REUNIX_GTK3_DEMO_OK
+check_marker 'W3_S4_RC=0' W3_S4_RC=0
 
 if [ "$RC" != 0 ]; then
     tail -20 "$log" >&2

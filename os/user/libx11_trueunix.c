@@ -1454,11 +1454,18 @@ int XPutImage(Display *display, Drawable d, GC gc, void *image, /* NOSONAR: Xlib
               int src_x, int src_y, int dest_x, int dest_y,
               unsigned int width, unsigned int height)
 {
-    uint32_t total = 24U + width * height * 4U;
-    uint8_t *req = (uint8_t *)malloc(total);
-    uint32_t *src = (uint32_t *)image;
-    (void)src_x;
-    (void)src_y;
+    XImage *img = (XImage *)image;
+    uint32_t total;
+    uint8_t *req;
+    int bpp;
+    int stride;
+    unsigned int x;
+    unsigned int y;
+
+    if (display == NULL || img == NULL || img->data == NULL || width == 0U || height == 0U)
+        return 0;
+    total = 24U + width * height * 4U;
+    req = (uint8_t *)malloc(total);
     if (req == NULL)
         return 0;
     memset(req, 0, total);
@@ -1473,8 +1480,28 @@ int XPutImage(Display *display, Drawable d, GC gc, void *image, /* NOSONAR: Xlib
     xw_put16(req + 18, (uint16_t)(int16_t)dest_y);
     req[20] = 0;
     req[21] = 24;
-    for (int i = 0; i < width * height; i++)
-        xw_put32(req + 24U + i * 4U, src ? src[i] : 0U);
+    bpp = img->bits_per_pixel > 0 ? img->bits_per_pixel : 32;
+    stride = img->bytes_per_line > 0 ? img->bytes_per_line
+                                     : (int)((unsigned int)(src_x + (int)width) * (unsigned int)(bpp / 8));
+    for (y = 0U; y < height; y++) {
+        const uint8_t *row = (const uint8_t *)img->data +
+            (size_t)(src_y + (int)y) * (size_t)stride;
+        for (x = 0U; x < width; x++) {
+            const uint8_t *p = row + (size_t)(src_x + (int)x) * (size_t)(bpp / 8);
+            uint32_t px;
+            if (bpp == 32)
+                px = (uint32_t)p[0] | ((uint32_t)p[1] << 8) |
+                     ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
+            else if (bpp == 24)
+                px = (uint32_t)p[0] | ((uint32_t)p[1] << 8) |
+                     ((uint32_t)p[2] << 16) | 0xff000000U;
+            else if (bpp == 16)
+                px = (uint32_t)p[0] | ((uint32_t)p[1] << 8);
+            else
+                px = p[0];
+            xw_put32(req + 24U + (y * width + x) * 4U, px);
+        }
+    }
     send_request(display, req, total);
     free(req);
     return 1;
@@ -2598,22 +2625,67 @@ Status XRenderQueryVersion(Display *display, int *major, int *minor)
     return 1;
 }
 
+static XRenderPictFormat trueunix_pict_format_rgb24;
+static XRenderPictFormat trueunix_pict_format_argb32;
+static XRenderPictFormat trueunix_pict_format_a8;
+
+static XRenderPictFormat *trueunix_pict_format_rgb24_get(void)
+{
+    XRenderPictFormat *f = &trueunix_pict_format_rgb24;
+    memset(f, 0, sizeof(*f));
+    f->id = 1U;
+    f->type = PictTypeDirect;
+    f->depth = 24;
+    f->direct.red = 16;
+    f->direct.redMask = 0xff;
+    f->direct.green = 8;
+    f->direct.greenMask = 0xff;
+    f->direct.blue = 0;
+    f->direct.blueMask = 0xff;
+    return f;
+}
+
+static XRenderPictFormat *trueunix_pict_format_argb32_get(void)
+{
+    XRenderPictFormat *f = &trueunix_pict_format_argb32;
+    memset(f, 0, sizeof(*f));
+    f->id = 2U;
+    f->type = PictTypeDirect;
+    f->depth = 32;
+    f->direct.red = 16;
+    f->direct.redMask = 0xff;
+    f->direct.green = 8;
+    f->direct.greenMask = 0xff;
+    f->direct.blue = 0;
+    f->direct.blueMask = 0xff;
+    f->direct.alpha = 24;
+    f->direct.alphaMask = 0xff;
+    return f;
+}
+
 XRenderPictFormat *XRenderFindVisualFormat(Display *display, Visual *visual)
 {
     (void)display;
     (void)visual;
-    return NULL;
+    return trueunix_pict_format_rgb24_get();
 }
 
 XRenderPictFormat *XRenderFindStandardFormat(Display *display, int format)
 {
-    static XRenderPictFormat f;
     (void)display;
-    (void)format;
-    f.id = 1U;
-    f.type = 1;
-    f.depth = 32;
-    return &f;
+    if (format == PictStandardARGB32)
+        return trueunix_pict_format_argb32_get();
+    if (format == PictStandardA8)
+    {
+        memset(&trueunix_pict_format_a8, 0, sizeof(trueunix_pict_format_a8));
+        trueunix_pict_format_a8.id = 3U;
+        trueunix_pict_format_a8.type = PictTypeDirect;
+        trueunix_pict_format_a8.depth = 8;
+        trueunix_pict_format_a8.direct.alpha = 0;
+        trueunix_pict_format_a8.direct.alphaMask = 0xff;
+        return &trueunix_pict_format_a8;
+    }
+    return trueunix_pict_format_rgb24_get();
 }
 
 Picture XRenderCreatePicture(Display *display, Drawable drawable, XRenderPictFormat *format,
@@ -3013,6 +3085,37 @@ Bool XSynchronize(Display *display, Bool onoff)
     return False;
 }
 
+static Visual *trueunix_default_visual(Display *display);
+
+Visual *XDefaultVisual(Display *display, int screen_number)
+{
+    (void)screen_number;
+    return trueunix_default_visual(display);
+}
+
+static Depth trueunix_default_depth;
+static Visual trueunix_default_visual_store;
+
+static Visual *trueunix_default_visual(Display *display)
+{
+    if (display == NULL)
+        return NULL;
+    memset(&trueunix_default_visual_store, 0, sizeof(trueunix_default_visual_store));
+    trueunix_default_visual_store.visualid = display->scr.visual;
+    trueunix_default_visual_store.class = TrueColor;
+    trueunix_default_visual_store.red_mask = 0xff0000UL;
+    trueunix_default_visual_store.green_mask = 0x00ff00UL;
+    trueunix_default_visual_store.blue_mask = 0x0000ffUL;
+    trueunix_default_visual_store.bits_per_rgb = 8;
+    trueunix_default_visual_store.map_entries = 256;
+    memset(&trueunix_default_depth, 0, sizeof(trueunix_default_depth));
+    trueunix_default_depth.depth = display->scr.depth;
+    trueunix_default_depth.nvisuals = 1;
+    trueunix_default_depth.visuals = &trueunix_default_visual_store;
+    return &trueunix_default_visual_store;
+}
+
+
 XVisualInfo *XGetVisualInfo(Display *display, long vinfo_mask, XVisualInfo *vinfo_template, int *nitems_return)
 {
     XVisualInfo *info;
@@ -3033,19 +3136,11 @@ XVisualInfo *XGetVisualInfo(Display *display, long vinfo_mask, XVisualInfo *vinf
             return NULL;
     }
     info = (XVisualInfo *)calloc(1, sizeof(XVisualInfo));
-    vis = (Visual *)calloc(1, sizeof(Visual));
+    vis = trueunix_default_visual(display);
     if (info == NULL || vis == NULL) {
         free(info);
-        free(vis);
         return NULL;
     }
-    vis->visualid = display->scr.visual;
-    vis->class = TrueColor;
-    vis->red_mask = 0xff0000UL;
-    vis->green_mask = 0x00ff00UL;
-    vis->blue_mask = 0x0000ffUL;
-    vis->bits_per_rgb = 8;
-    vis->map_entries = 256;
     info->visual = vis;
     info->visualid = display->scr.visual;
     info->screen = 0;
@@ -3228,6 +3323,9 @@ Screen *ScreenOfDisplay(Display *display, int screen_number)
     screen.cmap = display->scr.colormap;
     screen.white_pixel = (int)display->scr.white;
     screen.black_pixel = (int)display->scr.black;
+    screen.root_visual = trueunix_default_visual(display);
+    screen.ndepths = 1;
+    screen.depths = &trueunix_default_depth;
     return &screen;
 }
 
@@ -3245,24 +3343,6 @@ int ScreenCount(Display *display)
 {
     (void)display;
     return 1;
-}
-
-Visual *XDefaultVisual(Display *display, int screen_number)
-{
-    static Visual visual;
-
-    (void)screen_number;
-    if (display == NULL)
-        return NULL;
-    memset(&visual, 0, sizeof(visual));
-    visual.visualid = display->scr.visual;
-    visual.class = TrueColor;
-    visual.red_mask = 0xff0000UL;
-    visual.green_mask = 0x00ff00UL;
-    visual.blue_mask = 0x0000ffUL;
-    visual.bits_per_rgb = 8;
-    visual.map_entries = 256;
-    return &visual;
 }
 
 int XDefaultDepth(Display *display, int screen_number)
@@ -3856,16 +3936,12 @@ void XRenderChangePicture(Display *display, Picture picture, unsigned long mask,
 XRenderPictFormat *XRenderFindFormat(Display *display, unsigned long mask,
                                      XRenderPictFormat *templ, int count)
 {
-    static XRenderPictFormat format;
-
     (void)display;
     (void)mask;
     (void)count;
-    memset(&format, 0, sizeof(format));
-    if (templ != NULL)
-        format = *templ;
-    format.id = 1U;
-    return &format;
+    if (templ != NULL && templ->depth == 32)
+        return trueunix_pict_format_argb32_get();
+    return trueunix_pict_format_rgb24_get();
 }
 
 int BitmapBitOrder(Display *display)
@@ -4064,7 +4140,7 @@ void XRenderCompositeTriStrip(Display *display, int op, Picture src, Picture dst
 void XRenderFillRectangles(Display *display, int op, Picture dst, const XRenderColor *color,
                            void *rectangles, int n_rects)
 {
-    uint8_t req[16 + 8 * 64];
+    uint8_t req[20 + 8 * 64];
     const XRectangle *rects = (const XRectangle *)rectangles;
     int i;
     int n = n_rects;
@@ -4077,20 +4153,20 @@ void XRenderFillRectangles(Display *display, int op, Picture dst, const XRenderC
     memset(req, 0, sizeof(req));
     req[0] = (uint8_t)(display->ext.render_op ? display->ext.render_op : X11_EXT_RENDER_OPCODE);
     req[1] = 26U; /* FillRectangles */
-    xw_put16(req + 2, (uint16_t)(3 + 2 * n));
-    xw_put32(req + 4, op);
+    xw_put16(req + 2, (uint16_t)(5 + 2 * n));
+    req[4] = (uint8_t)op;
     xw_put32(req + 8, dst);
     xw_put16(req + 12, color->red);
     xw_put16(req + 14, color->green);
+    xw_put16(req + 16, color->blue);
+    xw_put16(req + 18, color->alpha);
     for (i = 0; i < n; i++) {
-        xw_put16(req + 16 + i * 8 + 0, (uint16_t)rects[i].x);
-        xw_put16(req + 16 + i * 8 + 2, (uint16_t)rects[i].y);
-        xw_put16(req + 16 + i * 8 + 4, rects[i].width);
-        xw_put16(req + 16 + i * 8 + 6, rects[i].height);
+        xw_put16(req + 20 + i * 8 + 0, (uint16_t)rects[i].x);
+        xw_put16(req + 20 + i * 8 + 2, (uint16_t)rects[i].y);
+        xw_put16(req + 20 + i * 8 + 4, rects[i].width);
+        xw_put16(req + 20 + i * 8 + 6, rects[i].height);
     }
-    /* color blue/alpha follow the header on the wire; close enough for
-     * the ReUnix RENDER subset which reads only the RGB triple. */
-    send_request(display, req, (16U + 8U * (uint32_t)n));
+    send_request(display, req, (20U + 8U * (uint32_t)n));
 }
 
 void XRenderSetPictureClipRectangles(Display *display, Picture picture, int x_origin,

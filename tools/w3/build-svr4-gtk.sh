@@ -334,7 +334,7 @@ build_pixman() {
     cd pixman-0.42.2
     meson setup build-i386 --cross-file "$CROSS" --prefix="$OVERLAY/usr" -Doptimization=s -Ddebug=false \
         -Ddefault_library=static -Dtests=disabled -Dgtk=disabled \
-        -Dlibpng=disabled -Dopenmp=disabled > "$LOGS/pixman-setup.log" 2>&1
+        -Dlibpng=disabled -Dopenmp=disabled -Dtls=disabled > "$LOGS/pixman-setup.log" 2>&1
     ninja -C build-i386 > "$LOGS/pixman-build.log" 2>&1
     meson install -C build-i386 > "$LOGS/pixman-install.log" 2>&1
     echo "pixman 0.42.2: installed $OVERLAY/usr/lib/libpixman-1.a"

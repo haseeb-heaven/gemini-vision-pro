@@ -7,6 +7,7 @@
 .extern v7_exit
 
 start:
+    fninit
     cld
     mov (%esp), %ecx            /* argc */
     lea 4(%esp), %ebx           /* argv */
