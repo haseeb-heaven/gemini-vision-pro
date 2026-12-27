@@ -1,7 +1,7 @@
 # ReUnix clean-clone reproducibility report
 
 ```text
-commit sha:        88db7a037512e9f7d0845e1bd778693539839088
+commit sha:        b8d13166ef3a4f0aa869f81c25ffc5be621c717c
 branch:            feature/issue-571-572-ci-reproducible-builds
 host:              Darwin arm64
 toolchain:         Homebrew clang version 23.1.8; Homebrew LLD 23.1.8 (compatible with GNU linkers); cmake version 4.5.1
@@ -9,7 +9,7 @@ qemu:              QEMU emulator version 11.2.0
 xorriso:           GNU xorriso 1.5.8.pl02 : RockRidge filesystem manipulator, libburnia project.
 environment:       LC_ALL=C TZ=UTC SOURCE_DATE_EPOCH=1767225600
 materials:         /Users/haseeb-mir/.capy/work/agentf-inputs
-clean builds:      clone-a=/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T//reunix-repro.v1kDhf/clone-a clone-b=/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T//reunix-repro.v1kDhf/clone-b
+clean builds:      clone-a=/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T//reunix-repro.O1mbih/clone-a clone-b=/var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T//reunix-repro.O1mbih/clone-b
 reproducibility:   PASS
 qemu boot (IMG):   PASS
 ISO payload boot:  PASS_EXTRACTED_IMG (ISO-9660 archive carrier; direct CD boot is UNSUPPORTED: IA-32 kernel root is ATA hd0)

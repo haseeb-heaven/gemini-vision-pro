@@ -76,7 +76,7 @@ ISO contains the identical bootable image and boots that extracted image.
 Evidence from the latest local run is committed under
 [`docs/evidence/reproducible-build/`](evidence/reproducible-build/):
 `header.txt`, `report.md`, `hashes-a.txt`, `hashes-b.txt` and raw logs under
-`logs/`. The run at commit `88db7a03` produced matching hashes in both clones:
+`logs/`. The run at commit `b8d13166` produced matching hashes in both clones:
 
 | Artifact | SHA-256 |
 | --- | --- |

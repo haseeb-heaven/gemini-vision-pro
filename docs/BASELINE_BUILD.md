@@ -4,7 +4,7 @@
 
 Verified on macOS arm64 (Homebrew Clang 23.1.8, LLD 23.1.8, CMake 4.5.1,
 QEMU 11.2.0, xorriso 1.5.8.pl02) from a clean clone of commit
-`88db7a037512e9f7d0845e1bd778693539839088` with pinned inputs fetched by
+`b8d13166ef3a4f0aa869f81c25ffc5be621c717c` with pinned inputs fetched by
 `tools/fetch-reunix-inputs.sh` into a fresh materials directory (25 MB of
 pinned V7/x86 archives; no pre-existing `reunix-materials`, no `~/.capy`
 materials, no developer-local paths):
