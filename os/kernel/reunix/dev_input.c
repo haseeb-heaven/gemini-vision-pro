@@ -152,21 +152,23 @@ static void mouse_queue_push(int dx, int dy, int wheel, unsigned int buttons)
     reunix_u8 masked_buttons = (reunix_u8)(buttons & 0x07U);
     unsigned int next_head;
 
-    if (mouse_head != mouse_tail) {
-        unsigned int prev = (mouse_head + INPUT_QUEUE_CAPACITY - 1U) % INPUT_QUEUE_CAPACITY;
-        if (mouse_queue[prev].buttons == masked_buttons) {
-            mouse_queue[prev].delta_x =
-                (reunix_i16)clamp_mouse_delta((int)mouse_queue[prev].delta_x + dx);
-            mouse_queue[prev].delta_y =
-                (reunix_i16)clamp_mouse_delta((int)mouse_queue[prev].delta_y + dy);
-            mouse_queue[prev].wheel =
-                (reunix_i8)clamp_mouse_wheel((int)mouse_queue[prev].wheel + wheel);
-            return;
-        }
-    }
-
     next_head = (mouse_head + 1U) % INPUT_QUEUE_CAPACITY;
     if (next_head == mouse_tail) {
+        /* Queue full: fold the movement into the newest entry so no motion is
+         * lost. Moves are otherwise queued individually so the consumer sees
+         * the same path (and clamping at the screen edge stays exact). */
+        if (mouse_head != mouse_tail) {
+            unsigned int prev =
+                (mouse_head + INPUT_QUEUE_CAPACITY - 1U) % INPUT_QUEUE_CAPACITY;
+            if (mouse_queue[prev].buttons == masked_buttons) {
+                mouse_queue[prev].delta_x =
+                    (reunix_i16)clamp_mouse_delta((int)mouse_queue[prev].delta_x + dx);
+                mouse_queue[prev].delta_y =
+                    (reunix_i16)clamp_mouse_delta((int)mouse_queue[prev].delta_y + dy);
+                mouse_queue[prev].wheel =
+                    (reunix_i8)clamp_mouse_wheel((int)mouse_queue[prev].wheel + wheel);
+            }
+        }
         return;
     }
     mouse_queue[mouse_head].delta_x = (reunix_i16)clamp_mouse_delta(dx);
