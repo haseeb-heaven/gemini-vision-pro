@@ -69,6 +69,10 @@ endian = 'little'
 
 [properties]
 needs_exe_wrapper = true
+
+[built-in options]
+c_args = ['-Os', '-ffunction-sections', '-fdata-sections']
+cpp_args = ['-Os', '-ffunction-sections', '-fdata-sections']
 CROSSEOF
     pyshim="${WORK}/pyshim"
     mkdir -p "${pyshim}/distutils"

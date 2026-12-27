@@ -46,6 +46,10 @@ endian = 'little'
 [properties]
 needs_exe_wrapper = true
 ipc_rmid_deferred_release = false
+
+[built-in options]
+c_args = ['-Os', '-ffunction-sections', '-fdata-sections', '-DGLIB_VERSION_2_84=0x025400']
+cpp_args = ['-Os', '-ffunction-sections', '-fdata-sections', '-DGLIB_VERSION_2_84=0x025400']
 CROSSEOF
 
 write_pc_files() {
@@ -576,7 +580,7 @@ PYEOF
         -Dbroadway_backend=false -Dquartz_backend=false -Dwin32_backend=false \
         -Dcloudproviders=false -Dcolord=no -Dprofiler=false -Dtracker3=false \
         -Dgtk_doc=false -Dxinerama=no -Dlibepoxy:glx=yes -Dlibepoxy:egl=no \
-        -Dlibepoxy:tests=false -Dc_args=-DGLIB_VERSION_2_84=0x025400,-ffunction-sections,-fdata-sections \
+        -Dlibepoxy:tests=false  \
         > "$LOGS/gtk-setup.log" 2>&1
     ninja -C build-i386 -k 0 gtk/libgtk-3.a gdk/libgdk-3.a gdk/x11/libgdk-x11.a > "$LOGS/gtk-build.log" 2>&1
     echo "gtk 3.24.38: built gtk/libgtk-3.a gdk/libgdk-3.a gdk/x11/libgdk-x11.a"
