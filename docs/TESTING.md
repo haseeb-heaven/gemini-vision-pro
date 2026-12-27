@@ -50,7 +50,10 @@ FAIL. Each suite's raw log is written to `<report-dir>/<id>.log`.
 
 `sh tests/check-manifest.sh` validates the manifest (7 fields per line, unique
 ids, and every `tests/*/run-qemu-*.sh` script registered). It runs as the
-`host-manifest-check` suite.
+`host-manifest-check` suite. The manifest registers 63 entries, including the
+seven QEMU scripts that were previously missing (`kernel-x11-w2`,
+`kernel-w6-ude`, `kernel-v10-userland`, `kernel-marco`, `w3-gio`, `w3-glib`,
+`w3-zlib`), and `host-inputs-manifest` validates the pinned input inventory.
 
 ## Full pipeline (`tools/verify-all.sh`)
 
@@ -255,8 +258,8 @@ Key facets:
 | drivers | 7 `drivers-*` suites | console, disk, framebuffer, keyboard, mouse, PTY, RTC |
 | security | `security-kernel-guard`, `security-acceptance` | privilege, path traversal, device permissions, accounts |
 | auth | `auth-acceptance` | getty/login/logout, shadow protection, permissions |
-| userland | `userland-qemu`, `kernel-sysroot-posix` | shell, V7/V10 commands, libc, a.out/ELF32, dev tools |
-| desktop | `kernel-x11-fb` | Xorg framebuffer + libX11 client; UDE host path in CTest |
+| userland | `userland-qemu`, `kernel-sysroot-posix`, `kernel-v10-userland` | shell, V7/V10 commands, libc, a.out/ELF32, dev tools |
+| desktop | `kernel-x11-fb`, `kernel-x11-w2`, `kernel-w6-ude`, `ude-snake`, plus environment-blocked `kernel-marco`, `w3-gio`, `w3-glib`, `w3-zlib` | Xorg framebuffer + libX11, X11 wire/WM, UDE guest, optional marco/W3 suites |
 | sysv | `sysv-track-tooling`, `sysv-unixware-media`, `sysv-svr4v21-media`, `sysv-scripts-parse`, `sysv-e2e-att-tools`, `sysv-e2e-kde`, `sysv-e2e-xfce` | script syntax/evidence, local media presence, real KDE 1.1.2 / Xfce 3.8 / AT&T tool e2e runs |
 
 The System V track (`tools/sysv/`) is isolated from the V7 image and pipeline;
@@ -305,22 +308,54 @@ directly with `bash tests/sysv/run-e2e-kde.sh`.
   `tests/reports/coverage-<sha>.txt` is the backlog, and kernel-only code is
   intentionally outside host coverage.
 
-## CI command line
+## CI verification (`.github/workflows/ci.yml`, issue #571)
 
-The full QEMU matrix needs macOS/Linux QEMU, the out-of-tree V7/x86 materials
-kit, and several minutes, so the lightweight CI workflow keeps
-configure/build/CTest/provenance. A machine with QEMU and materials can run:
+CI tests the checked-out commit (never stale release assets) and runs on every
+pull request, push to `master`/`develop`, a daily schedule and manual dispatch.
+Separate jobs and uploaded artifacts make failures diagnosable:
+
+| Job | What it runs | Artifact |
+| --- | --- | --- |
+| `host` | `host` tier: configure, build, CTest, `make test`, provenance and manifest checks; `sh tests/check-manifest.sh`; input manifest check | `ci-host-reports` (reports, logs, commit SHA) |
+| `inputs` | Pinned input manifest validation, download/stage of permitted V7/x86 inputs and SHA-256 verification | `ci-inputs-report` |
+| `kernel-image-iso-build` | Host tools, 32-bit plain C kernel, image and ISO plus artifact hashes | `ci-build-report` |
+| `reproducible-build` | `sh tools/verify-clean-clone-build.sh`: two clean clones, host tests, full image/ISO build, QEMU boot, hash comparison | `ci-reproducibility-evidence` |
+| `qemu-boot-kernel` | `boot-test` and the `kernel` facet in QEMU | `ci-qemu-boot-kernel-reports` |
+| `qemu-userland-conformance` | `userland` facet and `tools/verify-conformance.sh` (POSIX/SUS probes, regression gate against committed baseline) | `ci-qemu-userland-conformance-reports` |
+| `qemu-filesystem-memory-process` | `filesystem`, `memory`, `process` facets | `ci-qemu-fs-memory-process-reports` |
+| `qemu-network-drivers-security` | `networking`, `drivers`, `security`, `auth` facets | `ci-qemu-network-drivers-security-reports` |
+| `qemu-desktop` | `desktop` facet (`kernel-x11-fb`, `kernel-x11-w2`, `kernel-w6-ude`, `ude-snake`) | `ci-qemu-desktop-reports` |
+| `sysv-static` | System V tooling syntax/evidence checks; media-dependent suites explicitly reported `ENVIRONMENT_BLOCKED` | `ci-sysv-static-reports` |
+| `sysv-e2e-media` | Real UnixWare licensed-media end-to-end suites, only when `REUNIX_SYSV_MEDIA=1` and a runner with local media is configured | `ci-sysv-e2e-reports` |
+
+`tools/verify-ci-suites.sh` wraps the manifest runner and fails closed unless
+every selected required suite is `PASS`. `SKIP`, `UNSUPPORTED`, `BLOCKED` and
+missing results fail the gate. Only suites named with
+`--environment-blocked` may report `ENVIRONMENT_BLOCKED`; they are shown
+explicitly in the report and are never counted as `PASS`. `kernel-marco` and
+the W3 GLib/zlib suites need separate out-of-tree build products and are
+listed as environment-blocked in the desktop job. System V licensed-media
+suites are environment-blocked on hosted runners; the static System V checks
+still run.
+
+`tools/verify-conformance.sh` runs the conformance probe suite in QEMU and
+fails on any regression versus `docs/evidence/posix-conformance/results.json`.
+It prints the real PASS/FAIL/UNSUPPORTED/NOT_RUN counts; the committed baseline
+currently has 117 PASS and 11 FAIL, and the gate never reports those 11 as
+passing.
+
+For a full local run with QEMU and pinned inputs:
 
 ```sh
-export REUNIX_MATERIALS=/path/to/reunix-materials
+sh tools/fetch-reunix-inputs.sh --scope image
+sh tools/verify-inputs.sh --scope image
 sh tools/verify-all.sh
 ```
 
-A coverage-only CI job on Linux can run:
-
-```sh
-sh tests/coverage.sh
-```
+`tools/verify-all.sh` no longer searches `$HOME/Documents/...`; it uses
+`REUNIX_MATERIALS`, defaulting to `./reunix-materials`, and directs the user to
+`tools/fetch-reunix-inputs.sh` if the pinned inputs are missing. A
+coverage-only run can still use `sh tests/coverage.sh`.
 
 ## Mandatory report header
 

@@ -40,6 +40,7 @@ while [ "$#" -gt 0 ]; do
 done
 
 mkdir -p "${REPORT_DIR}"
+REPORT_DIR="$(CDPATH= cd -- "${REPORT_DIR}" && pwd)"
 LOG_DIR="${REPORT_DIR}/logs"
 rm -rf "${LOG_DIR}"
 mkdir -p "${LOG_DIR}"
@@ -66,6 +67,8 @@ if [ ! -f "${MATERIALS}/extracted/v7x86-vm/v7x86-0.8a-vm/hd0.img" ]; then
         exit 1
     fi
 fi
+mkdir -p "${MATERIALS}"
+MATERIALS="$(CDPATH= cd -- "${MATERIALS}" && pwd)"
 export REUNIX_MATERIALS="${MATERIALS}"
 
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/reunix-repro.XXXXXX")"
@@ -103,7 +106,7 @@ build_clone() {
     tag="$1"; dir="$2"; do_host="$3"
     log="${LOG_DIR}/clean-${tag}.log"
     : > "${log}"
-    {
+    (
         echo "== clean clone ${tag}: ${dir}"
         echo "commit=${SHA} env: LC_ALL=C TZ=UTC SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH} REUNIX_MATERIALS=${REUNIX_MATERIALS}"
         cd "${dir}" || exit 1
@@ -128,7 +131,7 @@ build_clone() {
         sh tools/build-reunix-image.sh || exit 1
         echo "--- ISO build"
         sh tools/build-reunix-iso.sh || exit 1
-    } >> "${log}" 2>&1
+    ) >> "${log}" 2>&1
     rc=$?
     if [ "${rc}" -ne 0 ]; then
         step_fail "build ${tag} failed (rc=${rc}); tail:"
