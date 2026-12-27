@@ -1,7 +1,9 @@
 # UNIX Certification Roadmap and POSIX.1-2017 Gap Analysis
 
-Assessment date: 2026-12-25/26. Baseline: ReUnix V7 IA-32 guest, commit
-`0cba1c3`; results in `docs/evidence/posix-conformance/results.json`.
+Assessment date: 2026-12-27. Baseline: ReUnix Original (Research Unix V7/V10)
+IA-32 guest, commit `c37d8e8b` (from `develop` `7c86e5f1`); results in
+`docs/evidence/posix-conformance/results.json` (128 probes: 117 PASS, 11 FAIL,
+0 UNSUPPORTED).
 
 Target selected in `CERTIFICATION_TARGET.md`: **POSIX.1-2017 / SUSv4 / Base
 Specifications Issue 7**, **UNIX V7 Product Standard** mode, with The Open
@@ -13,39 +15,45 @@ ReUnix is **not certified** and must not claim UNIX certification or POSIX
 conformance until an authorized campaign is passed and The Open Group
 registers the product.
 
-## 1. Gap analysis ordered by effort
+## 1. Current status of the measured gaps
 
-Effort is an engineering estimate, not a schedule promise. "S" = days,
-"M" = weeks, "L" = months, "XL" = multi-month redesign.
+The original audit (commit `0cba1c3`, 127 probes: 85 PASS / 18 FAIL /
+24 UNSUPPORTED) drove Phases 2 and 3. The current 128-probe measurement is:
 
-| Order | Gap (observed in this run) | Required work | Effort |
-| ---: | --- | --- | --- |
-| 1 | Confirmed functional defects: `dup2` fails (EBADF), `opendir(".")` fails (ENOENT), `/./` and `/../` path resolution fails, `poll` timeouts wrong, unsupported locale accepted, `grep -E` and `od` fail | Fix the shim/kernel wrappers and utilities; add regression tests to `tests/conformance/` and wire into CI | S |
-| 2 | Missing thin userland wrappers whose underlying V7 facility exists: `link` (V7 link syscall exists), `rmdir`, `getcwd`, `setenv`/`unsetenv`, `getpgrp`/`setpgid`/`setsid` (kernel process-group support needed), `access` error paths | Extend `os/user/posix_shim.c` and headers; kernel support where absent; verify with the conformance suite | S–M |
-| 3 | Missing headers/constants: `<termios.h>`, `<sys/select.h>`, `<sys/ipc.h>`, `<sys/msg.h>`, `<sys/sem.h>`, `<sys/shm.h>`, `<netdb.h>`, `<wchar.h>`, `<inttypes.h>`, `<sys/resource.h>`, `<ulimit.h>` and POSIX feature-test macros | Add standards headers and complete sysroot type/constant definitions | M |
-| 4 | POSIX shell gap: `$(...)`, arithmetic expansion, `${var:-word}`, `${#var}`, `${var#pat}`, `${var%pat}`, functions, `set --`, `command -v`, `set -C`, pipeline exit status | Extend the preserved V7 shell or provide a POSIX-conformant C11 shell while keeping the historical V7 shell available; keep changes documented | M–L |
-| 5 | Threading: no `pthread_t`/`pthread_create`/`pthread_join`/rwlocks; current "threads" use `fork` + shared mmap | Add kernel-supported threads (clone-like syscall or kernel thread scheduling) and a real POSIX threads library, or conclude that threads are outside the achievable baseline and document that gap | L |
-| 6 | Filesystem semantics: symlinks, FIFOs, fcntl record locking, directory streams, path handling, POSIX permission semantics | Extend V7 filesystem/kernel and shim; add dir stream and locking implementation | L |
-| 7 | POSIX signals: `sigaction`, signal masks, `raise`, reliable signal semantics; process groups/sessions/job control | Kernel signal and process-group work plus shim | L |
-| 8 | SysV IPC (msg/sem/shm) and `select()` | Kernel syscalls/emulation + libc wrappers (V7 has no native SysV IPC) | L |
-| 9 | Terminal: `termios`, `posix_openpt`, `grantpt`/`unlockpt`/`ptsname`, job control, terminal databases | Build termios abstraction over V7 tty/PTY devices; wire PTY devices to POSIX names | L |
-| 10 | Networking beyond loopback: `getaddrinfo`, socket API completeness, TCP/IP stack and drivers | Full network stack + DNS resolver + socket interface; currently only AF_UNIX and loopback AF_INET are demonstrated | XL |
-| 11 | Realtime interfaces (`clock_gettime`, timers, signals) | Kernel timers + libc; needed where SUS requires realtime interfaces | L |
-| 12 | Internationalisation: real locales, wide characters, iconv, `nl_langinfo` correctness | Locale and wide-character library; large library surface | XL |
-| 13 | Utilities and C compiler: add `getconf`, `locale`, `mkfifo`, `env`; POSIX options for utilities; validated ISO C compiler (C Language V2) on the target | Implement missing utilities in C11, fix `grep -E`/`od`, and provide a validated C compiler environment/test report | M–L |
-| 14 | Authorized test campaign | Obtain the test suites and run them on the target hardware/configuration; fix every failure raised by the real suites | L + external effort |
+| Original gap item | Current state |
+| --- | --- |
+| 1. Functional defects (`dup2`, `opendir(".")`, `/./` and `/../` paths, `poll` timeouts, locale fallback, `grep -E`, `od`) | **Closed** — all corresponding probes PASS |
+| 2. Thin userland wrappers (`link`, `rmdir`, `getcwd`, `setenv`/`unsetenv`, `getpgrp`/`setpgid`/`setsid`, `access` error paths) | **Closed** — probes PASS |
+| 3. Missing headers/constants (`<termios.h>`, `<sys/select.h>`, `<sys/ipc.h>`, `<sys/msg.h>`, `<sys/sem.h>`, `<sys/shm.h>`, `<netdb.h>`, `<wchar.h>`, `<sys/resource.h>`, `<ulimit.h>`, etc.) | **Closed for the probe set** — 0 UNSUPPORTED; full SUS header/constant audit still not done |
+| 4. POSIX shell gap (`$(...)`, arithmetic expansion, `${var:-word}`, `${#var}`, `${var#pat}`, `${var%pat}`, functions, `set --`, `command -v`, `set -C`, pipeline status) | **Remaining (11 FAIL probes)** — all are the preserved Research Unix V7 `/bin/sh`; deliberate authentic V7 behaviour, not ReUnix-code defects. Closing it requires a POSIX-conformant plain C shell alongside the historical V7 shell (or a documented downstream change keeping pristine V7 source). The probes are not weakened |
+| 5. Threading (`pthread_t`, `pthread_create`, `pthread_join`, rwlocks) | **Closed** — user-space pthreads, rwlocks, TLS, and tick preemption PASS |
+| 6. Filesystem semantics (symlinks, FIFOs, fcntl record locking, directory streams, path handling) | **Closed for the probe set** — probes PASS; POSIX permission edge cases still unprobed (single-user root guest) |
+| 7. POSIX signals and process groups/sessions | **Closed for the probe set** — `sigaction`, `sigprocmask`, `raise`, process groups and sessions PASS; full signal edge-case audit remains |
+| 8. SysV IPC and `select()` | **Closed** — shm/msg/sem and select probes PASS |
+| 9. Terminal (`termios`, `posix_openpt`, `grantpt`/`unlockpt`/`ptsname`, job control) | **Closed for the probe set** — probes PASS over the V7 PTY driver; terminal databases not validated |
+| 10. Networking beyond loopback (full TCP/IP stack, NIC drivers, DNS) | **Remaining** — AF_INET is loopback-only and no external network was exercised (`-nic none`) |
+| 11. Realtime interfaces (`clock_gettime`, timers) | **Partially closed** — `clock_gettime` PASS; POSIX timers/realtime extensions remain |
+| 12. Internationalisation (real locales, wide characters, iconv, `nl_langinfo`) | **Partially closed** — locale fallback and wide-character probes PASS; real locale databases and broad iconv coverage remain |
+| 13. Utilities and C compiler | **Partially closed** — utilities probes 38/38 PASS (incl. `getconf`, `locale`, `mkfifo`, `env`, `grep -E`, `od`); validated ISO C compiler (C Language V2) on the target remains |
+| 14. Authorized test campaign | **Remaining** — no Open Group suite obtained or run |
 
 ## 2. Ordered execution plan
 
-1. **Stabilise the measured baseline (S):** fix item 1 and add all new probes to
-   CI (`tests/conformance/runner/run-conformance.sh --baseline`).
-2. **Close the cheap interface gaps (S–M):** items 2–3; re-run conformance and
-   publish the updated scorecard.
-3. **Shell and utility conformance (M–L):** items 4 and 13 utility work.
-4. **Kernel-dependent POSIX surface (L):** items 5–9, 11 in whichever order the
-   product scope requires.
-5. **SUSv4 completeness and authorized testing (L+):** items 10, 12, 14.
-6. **Then consider SUSv5 alignment** once Open Group approves a UNIXV8 mode.
+1. **POSIX shell (M–L):** provide a POSIX-conformant plain C shell while keeping
+   the historical V7 `/bin/sh` available (range item 4), or document an
+   explicit downstream extension of the V7 shell. Re-run the conformance suite
+   without weakening any probe.
+2. **Authorized test campaign (L + external effort):** obtain the Northwood /
+   VSX-PCTS2016 / VSC-PCTS2016 suites and run them against the real target,
+   then fix every failure raised by the official suites; the project probes
+   are only an engineering subset.
+3. **Broaden the untested SUS surface (L):** error semantics, EINTR, FD flags,
+   signal edge cases and terminal databases; add targeted probes before
+   claiming coverage.
+4. **Kernel-dependent remaining work (L):** full TCP/IP stack and NIC drivers
+   (item 10), POSIX timers (item 11), internationalisation databases (item 12),
+   and a validated ISO C compiler environment (item 13).
+5. **Then consider SUSv5 alignment** once Open Group approves a UNIXV8 mode.
 
 ## 3. Formal certification preparation checklist
 

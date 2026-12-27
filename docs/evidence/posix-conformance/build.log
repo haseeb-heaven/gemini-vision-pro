@@ -1,0 +1,646 @@
+=== compile applications.conf_wc (tests/conformance/cases/applications/conf_wc.c) ===
+In file included from tests/conformance/cases/applications/conf_wc.c:2:
+In file included from tests/conformance/cases/applications/../conf_test.h:7:
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+1 warning generated.
+=== compile filesystem.chmod_stat (tests/conformance/cases/filesystem/chmod_stat.c) ===
+In file included from tests/conformance/cases/filesystem/chmod_stat.c:2:
+In file included from tests/conformance/cases/filesystem/../conf_test.h:7:
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+In file included from tests/conformance/cases/filesystem/chmod_stat.c:4:
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/sys/stat.h:85:9: warning: 'AT_FDCWD' macro redefined [-Wmacro-redefined]
+   85 | #define AT_FDCWD (-100)
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/fcntl.h:49:9: note: previous definition is here
+   49 | #define AT_FDCWD -100
+      |         ^
+2 warnings generated.
+=== compile filesystem.dir_ops (tests/conformance/cases/filesystem/dir_ops.c) ===
+In file included from tests/conformance/cases/filesystem/dir_ops.c:2:
+In file included from tests/conformance/cases/filesystem/../conf_test.h:7:
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+In file included from tests/conformance/cases/filesystem/dir_ops.c:5:
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/sys/stat.h:85:9: warning: 'AT_FDCWD' macro redefined [-Wmacro-redefined]
+   85 | #define AT_FDCWD (-100)
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/fcntl.h:49:9: note: previous definition is here
+   49 | #define AT_FDCWD -100
+      |         ^
+2 warnings generated.
+=== compile filesystem.dup2 (tests/conformance/cases/filesystem/dup2.c) ===
+In file included from tests/conformance/cases/filesystem/dup2.c:2:
+In file included from tests/conformance/cases/filesystem/../conf_test.h:7:
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+1 warning generated.
+=== compile filesystem.fcntl_lock (tests/conformance/cases/filesystem/fcntl_lock.c) ===
+In file included from tests/conformance/cases/filesystem/fcntl_lock.c:2:
+In file included from tests/conformance/cases/filesystem/../conf_test.h:7:
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+In file included from tests/conformance/cases/filesystem/fcntl_lock.c:4:
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/sys/stat.h:85:9: warning: 'AT_FDCWD' macro redefined [-Wmacro-redefined]
+   85 | #define AT_FDCWD (-100)
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/fcntl.h:49:9: note: previous definition is here
+   49 | #define AT_FDCWD -100
+      |         ^
+2 warnings generated.
+=== compile filesystem.fifo (tests/conformance/cases/filesystem/fifo.c) ===
+In file included from tests/conformance/cases/filesystem/fifo.c:2:
+In file included from tests/conformance/cases/filesystem/../conf_test.h:7:
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+1 warning generated.
+=== compile filesystem.file_io (tests/conformance/cases/filesystem/file_io.c) ===
+In file included from tests/conformance/cases/filesystem/file_io.c:2:
+In file included from tests/conformance/cases/filesystem/../conf_test.h:7:
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+In file included from tests/conformance/cases/filesystem/file_io.c:4:
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/sys/stat.h:85:9: warning: 'AT_FDCWD' macro redefined [-Wmacro-redefined]
+   85 | #define AT_FDCWD (-100)
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/fcntl.h:49:9: note: previous definition is here
+   49 | #define AT_FDCWD -100
+      |         ^
+2 warnings generated.
+=== compile filesystem.hardlink (tests/conformance/cases/filesystem/hardlink.c) ===
+In file included from tests/conformance/cases/filesystem/hardlink.c:2:
+In file included from tests/conformance/cases/filesystem/../conf_test.h:7:
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+In file included from tests/conformance/cases/filesystem/hardlink.c:4:
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/sys/stat.h:85:9: warning: 'AT_FDCWD' macro redefined [-Wmacro-redefined]
+   85 | #define AT_FDCWD (-100)
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/fcntl.h:49:9: note: previous definition is here
+   49 | #define AT_FDCWD -100
+      |         ^
+2 warnings generated.
+=== compile filesystem.path_semantics (tests/conformance/cases/filesystem/path_semantics.c) ===
+In file included from tests/conformance/cases/filesystem/path_semantics.c:2:
+In file included from tests/conformance/cases/filesystem/../conf_test.h:7:
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+In file included from tests/conformance/cases/filesystem/path_semantics.c:4:
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/sys/stat.h:85:9: warning: 'AT_FDCWD' macro redefined [-Wmacro-redefined]
+   85 | #define AT_FDCWD (-100)
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/fcntl.h:49:9: note: previous definition is here
+   49 | #define AT_FDCWD -100
+      |         ^
+2 warnings generated.
+=== compile filesystem.rmdir_getcwd (tests/conformance/cases/filesystem/rmdir_getcwd.c) ===
+In file included from tests/conformance/cases/filesystem/rmdir_getcwd.c:2:
+In file included from tests/conformance/cases/filesystem/../conf_test.h:7:
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+1 warning generated.
+=== compile filesystem.stat_fstat (tests/conformance/cases/filesystem/stat_fstat.c) ===
+In file included from tests/conformance/cases/filesystem/stat_fstat.c:2:
+In file included from tests/conformance/cases/filesystem/../conf_test.h:7:
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+In file included from tests/conformance/cases/filesystem/stat_fstat.c:4:
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/sys/stat.h:85:9: warning: 'AT_FDCWD' macro redefined [-Wmacro-redefined]
+   85 | #define AT_FDCWD (-100)
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/fcntl.h:49:9: note: previous definition is here
+   49 | #define AT_FDCWD -100
+      |         ^
+2 warnings generated.
+=== compile filesystem.symlink (tests/conformance/cases/filesystem/symlink.c) ===
+In file included from tests/conformance/cases/filesystem/symlink.c:2:
+In file included from tests/conformance/cases/filesystem/../conf_test.h:7:
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+1 warning generated.
+=== compile ipc.pipe_io (tests/conformance/cases/ipc/pipe_io.c) ===
+In file included from tests/conformance/cases/ipc/pipe_io.c:2:
+In file included from tests/conformance/cases/ipc/../conf_test.h:7:
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+1 warning generated.
+=== compile ipc.poll_semantics (tests/conformance/cases/ipc/poll_semantics.c) ===
+In file included from tests/conformance/cases/ipc/poll_semantics.c:2:
+In file included from tests/conformance/cases/ipc/../conf_test.h:7:
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+1 warning generated.
+=== compile ipc.select_compat (tests/conformance/cases/ipc/select_compat.c) ===
+In file included from tests/conformance/cases/ipc/select_compat.c:2:
+In file included from tests/conformance/cases/ipc/../conf_test.h:7:
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+1 warning generated.
+=== compile ipc.sysv_ipc (tests/conformance/cases/ipc/sysv_ipc.c) ===
+In file included from tests/conformance/cases/ipc/sysv_ipc.c:2:
+In file included from tests/conformance/cases/ipc/../conf_test.h:7:
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+1 warning generated.
+=== compile ipc.unix_bind_connect (tests/conformance/cases/ipc/unix_bind_connect.c) ===
+In file included from tests/conformance/cases/ipc/unix_bind_connect.c:2:
+In file included from tests/conformance/cases/ipc/../conf_test.h:7:
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+1 warning generated.
+=== compile ipc.unix_socketpair (tests/conformance/cases/ipc/unix_socketpair.c) ===
+In file included from tests/conformance/cases/ipc/unix_socketpair.c:2:
+In file included from tests/conformance/cases/ipc/../conf_test.h:7:
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+1 warning generated.
+=== compile memory.malloc_basic (tests/conformance/cases/memory/malloc_basic.c) ===
+In file included from tests/conformance/cases/memory/malloc_basic.c:2:
+In file included from tests/conformance/cases/memory/../conf_test.h:7:
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+1 warning generated.
+=== compile memory.mmap_anon (tests/conformance/cases/memory/mmap_anon.c) ===
+In file included from tests/conformance/cases/memory/mmap_anon.c:2:
+In file included from tests/conformance/cases/memory/../conf_test.h:7:
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+1 warning generated.
+=== compile memory.mprotect (tests/conformance/cases/memory/mprotect.c) ===
+In file included from tests/conformance/cases/memory/mprotect.c:2:
+In file included from tests/conformance/cases/memory/../conf_test.h:7:
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+1 warning generated.
+=== compile memory.shared_mmap (tests/conformance/cases/memory/shared_mmap.c) ===
+In file included from tests/conformance/cases/memory/shared_mmap.c:2:
+In file included from tests/conformance/cases/memory/../conf_test.h:7:
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+1 warning generated.
+=== compile memory.sysv_shm (tests/conformance/cases/memory/sysv_shm.c) ===
+In file included from tests/conformance/cases/memory/sysv_shm.c:2:
+In file included from tests/conformance/cases/memory/../conf_test.h:7:
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+1 warning generated.
+=== compile networking.getaddrinfo (tests/conformance/cases/networking/getaddrinfo.c) ===
+In file included from tests/conformance/cases/networking/getaddrinfo.c:2:
+In file included from tests/conformance/cases/networking/../conf_test.h:7:
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+In file included from tests/conformance/cases/networking/getaddrinfo.c:5:
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/netdb.h:67:9: warning: 'EAI_BADFLAGS' macro redefined [-Wmacro-redefined]
+   67 | #define EAI_BADFLAGS (-1)
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/netdb.h:12:9: note: previous definition is here
+   12 | #define EAI_BADFLAGS   -1
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/netdb.h:68:9: warning: 'EAI_NONAME' macro redefined [-Wmacro-redefined]
+   68 | #define EAI_NONAME (-2)
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/netdb.h:13:9: note: previous definition is here
+   13 | #define EAI_NONAME     -2
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/netdb.h:69:9: warning: 'EAI_AGAIN' macro redefined [-Wmacro-redefined]
+   69 | #define EAI_AGAIN (-3)
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/netdb.h:14:9: note: previous definition is here
+   14 | #define EAI_AGAIN      -3
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/netdb.h:70:9: warning: 'EAI_FAIL' macro redefined [-Wmacro-redefined]
+   70 | #define EAI_FAIL (-4)
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/netdb.h:15:9: note: previous definition is here
+   15 | #define EAI_FAIL       -4
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/netdb.h:71:9: warning: 'EAI_FAMILY' macro redefined [-Wmacro-redefined]
+   71 | #define EAI_FAMILY (-6)
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/netdb.h:16:9: note: previous definition is here
+   16 | #define EAI_FAMILY     -6
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/netdb.h:72:9: warning: 'EAI_SOCKTYPE' macro redefined [-Wmacro-redefined]
+   72 | #define EAI_SOCKTYPE (-7)
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/netdb.h:17:9: note: previous definition is here
+   17 | #define EAI_SOCKTYPE   -7
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/netdb.h:73:9: warning: 'EAI_SERVICE' macro redefined [-Wmacro-redefined]
+   73 | #define EAI_SERVICE (-8)
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/netdb.h:18:9: note: previous definition is here
+   18 | #define EAI_SERVICE    -8
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/netdb.h:74:9: warning: 'EAI_MEMORY' macro redefined [-Wmacro-redefined]
+   74 | #define EAI_MEMORY (-10)
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/netdb.h:19:9: note: previous definition is here
+   19 | #define EAI_MEMORY     -10
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/netdb.h:75:9: warning: 'EAI_SYSTEM' macro redefined [-Wmacro-redefined]
+   75 | #define EAI_SYSTEM (-11)
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/netdb.h:20:9: note: previous definition is here
+   20 | #define EAI_SYSTEM     -11
+      |         ^
+10 warnings generated.
+=== compile networking.inet_addr (tests/conformance/cases/networking/inet_addr.c) ===
+In file included from tests/conformance/cases/networking/inet_addr.c:2:
+In file included from tests/conformance/cases/networking/../conf_test.h:7:
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+In file included from tests/conformance/cases/networking/inet_addr.c:3:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/arpa/inet.h:5:
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/netinet/in.h:113:9: warning: 'IN6_IS_ADDR_MULTICAST' macro redefined [-Wmacro-redefined]
+  113 | #define IN6_IS_ADDR_MULTICAST(a) ((a)->s6_addr[0] == 0xff)
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/netinet/in.h:81:9: note: previous definition is here
+   81 | #define IN6_IS_ADDR_MULTICAST(a) 0
+      |         ^
+2 warnings generated.
+=== compile networking.tcp_loopback (tests/conformance/cases/networking/tcp_loopback.c) ===
+In file included from tests/conformance/cases/networking/tcp_loopback.c:2:
+In file included from tests/conformance/cases/networking/../conf_test.h:7:
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+In file included from tests/conformance/cases/networking/tcp_loopback.c:4:
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/netinet/in.h:113:9: warning: 'IN6_IS_ADDR_MULTICAST' macro redefined [-Wmacro-redefined]
+  113 | #define IN6_IS_ADDR_MULTICAST(a) ((a)->s6_addr[0] == 0xff)
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/netinet/in.h:81:9: note: previous definition is here
+   81 | #define IN6_IS_ADDR_MULTICAST(a) 0
+      |         ^
+2 warnings generated.
+=== compile networking.udp_loopback (tests/conformance/cases/networking/udp_loopback.c) ===
+In file included from tests/conformance/cases/networking/udp_loopback.c:2:
+In file included from tests/conformance/cases/networking/../conf_test.h:7:
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+In file included from tests/conformance/cases/networking/udp_loopback.c:4:
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/netinet/in.h:113:9: warning: 'IN6_IS_ADDR_MULTICAST' macro redefined [-Wmacro-redefined]
+  113 | #define IN6_IS_ADDR_MULTICAST(a) ((a)->s6_addr[0] == 0xff)
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/netinet/in.h:81:9: note: previous definition is here
+   81 | #define IN6_IS_ADDR_MULTICAST(a) 0
+      |         ^
+2 warnings generated.
+=== compile process.env_getenv (tests/conformance/cases/process/env_getenv.c) ===
+In file included from tests/conformance/cases/process/env_getenv.c:2:
+In file included from tests/conformance/cases/process/../conf_test.h:7:
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+1 warning generated.
+=== compile process.env_mutation (tests/conformance/cases/process/env_mutation.c) ===
+In file included from tests/conformance/cases/process/env_mutation.c:2:
+In file included from tests/conformance/cases/process/../conf_test.h:7:
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+1 warning generated.
+=== compile process.execve (tests/conformance/cases/process/execve.c) ===
+In file included from tests/conformance/cases/process/execve.c:2:
+In file included from tests/conformance/cases/process/../conf_test.h:7:
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+1 warning generated.
+=== compile process.fd_inherit (tests/conformance/cases/process/fd_inherit.c) ===
+In file included from tests/conformance/cases/process/fd_inherit.c:2:
+In file included from tests/conformance/cases/process/../conf_test.h:7:
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+1 warning generated.
+=== compile process.fork_wait (tests/conformance/cases/process/fork_wait.c) ===
+In file included from tests/conformance/cases/process/fork_wait.c:2:
+In file included from tests/conformance/cases/process/../conf_test.h:7:
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+1 warning generated.
+=== compile process.kill_signal (tests/conformance/cases/process/kill_signal.c) ===
+In file included from tests/conformance/cases/process/kill_signal.c:2:
+In file included from tests/conformance/cases/process/../conf_test.h:7:
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+1 warning generated.
+=== compile process.pgroups_sessions (tests/conformance/cases/process/pgroups_sessions.c) ===
+In file included from tests/conformance/cases/process/pgroups_sessions.c:2:
+In file included from tests/conformance/cases/process/../conf_test.h:7:
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+1 warning generated.
+=== compile process.signal_api (tests/conformance/cases/process/signal_api.c) ===
+In file included from tests/conformance/cases/process/signal_api.c:2:
+In file included from tests/conformance/cases/process/../conf_test.h:7:
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+1 warning generated.
+=== compile sus.c99_stdint (tests/conformance/cases/sus/c99_stdint.c) ===
+In file included from tests/conformance/cases/sus/c99_stdint.c:2:
+In file included from tests/conformance/cases/sus/../conf_test.h:7:
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+1 warning generated.
+=== compile sus.dlopen (tests/conformance/cases/sus/dlopen.c) ===
+In file included from tests/conformance/cases/sus/dlopen.c:2:
+In file included from tests/conformance/cases/sus/../conf_test.h:7:
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+1 warning generated.
+=== compile sus.locale (tests/conformance/cases/sus/locale.c) ===
+In file included from tests/conformance/cases/sus/locale.c:2:
+In file included from tests/conformance/cases/sus/../conf_test.h:7:
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+1 warning generated.
+=== compile sus.realtime (tests/conformance/cases/sus/realtime.c) ===
+In file included from tests/conformance/cases/sus/realtime.c:2:
+In file included from tests/conformance/cases/sus/../conf_test.h:7:
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+1 warning generated.
+=== compile sus.unistd_access (tests/conformance/cases/sus/unistd_access.c) ===
+In file included from tests/conformance/cases/sus/unistd_access.c:2:
+In file included from tests/conformance/cases/sus/../conf_test.h:7:
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+1 warning generated.
+=== compile sus.wide_char (tests/conformance/cases/sus/wide_char.c) ===
+In file included from tests/conformance/cases/sus/wide_char.c:2:
+In file included from tests/conformance/cases/sus/../conf_test.h:7:
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+1 warning generated.
+=== compile terminal.job_control (tests/conformance/cases/terminal/job_control.c) ===
+In file included from tests/conformance/cases/terminal/job_control.c:2:
+In file included from tests/conformance/cases/terminal/../conf_test.h:7:
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+1 warning generated.
+=== compile terminal.posix_openpt (tests/conformance/cases/terminal/posix_openpt.c) ===
+In file included from tests/conformance/cases/terminal/posix_openpt.c:2:
+In file included from tests/conformance/cases/terminal/../conf_test.h:7:
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+1 warning generated.
+=== compile terminal.pty_devices (tests/conformance/cases/terminal/pty_devices.c) ===
+In file included from tests/conformance/cases/terminal/pty_devices.c:2:
+In file included from tests/conformance/cases/terminal/../conf_test.h:7:
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+1 warning generated.
+=== compile terminal.termios_api (tests/conformance/cases/terminal/termios_api.c) ===
+In file included from tests/conformance/cases/terminal/termios_api.c:2:
+In file included from tests/conformance/cases/terminal/../conf_test.h:7:
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+1 warning generated.
+=== compile threads.condvar (tests/conformance/cases/threads/condvar.c) ===
+In file included from tests/conformance/cases/threads/condvar.c:2:
+In file included from tests/conformance/cases/threads/../conf_test.h:7:
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+1 warning generated.
+=== compile threads.mutex (tests/conformance/cases/threads/mutex.c) ===
+In file included from tests/conformance/cases/threads/mutex.c:2:
+In file included from tests/conformance/cases/threads/../conf_test.h:7:
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+1 warning generated.
+=== compile threads.pthread_create (tests/conformance/cases/threads/pthread_create.c) ===
+In file included from tests/conformance/cases/threads/pthread_create.c:2:
+In file included from tests/conformance/cases/threads/../conf_test.h:7:
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+1 warning generated.
+=== compile threads.pthread_preempt (tests/conformance/cases/threads/pthread_preempt.c) ===
+In file included from tests/conformance/cases/threads/pthread_preempt.c:2:
+In file included from tests/conformance/cases/threads/../conf_test.h:7:
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+1 warning generated.
+=== compile threads.rwlock (tests/conformance/cases/threads/rwlock.c) ===
+In file included from tests/conformance/cases/threads/rwlock.c:2:
+In file included from tests/conformance/cases/threads/../conf_test.h:7:
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+1 warning generated.
+=== compile threads.tls (tests/conformance/cases/threads/tls.c) ===
+In file included from tests/conformance/cases/threads/tls.c:2:
+In file included from tests/conformance/cases/threads/../conf_test.h:7:
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+1 warning generated.
+=== compile xsi.xsi_headers (tests/conformance/cases/xsi/xsi_headers.c) ===
+In file included from tests/conformance/cases/xsi/xsi_headers.c:2:
+In file included from tests/conformance/cases/xsi/../conf_test.h:7:
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MATTW4HGVAVXY507YZW6ZAW0/reunix/build-x86/sysroot/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+1 warning generated.
