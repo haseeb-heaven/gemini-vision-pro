@@ -103,13 +103,15 @@ if [ -x "${OUT_DIR}/sysroot/bin/i386-trueunix-cc" ]; then
 fi
 "${V7FS_TOOL}" put "${OUT_IMG}" e "${OUT_DIR}/ld.so.1" /lib/ld.so.1 0755
 "${V7FS_TOOL}" put "${OUT_IMG}" e "${OUT_DIR}/libutest.so" /lib/libutest.so 0755
-for cmd in cut paste head tail fold expand unexpand fmt xargs dirname printenv strings seq printf id groups vmstat renice tput ps mk useradd userdel hoc cpio compress; do
-    "${V7FS_TOOL}" put "${OUT_IMG}" e "${OUT_DIR}/${cmd}" "/bin/${cmd}" 0755
-done
 # Research Unix V10 userland commands built from the vendored upstream sources.
 for v10cmd in "${OUT_DIR}"/v10-bin/*; do
     [ -f "${v10cmd}" ] || continue
     "${V7FS_TOOL}" put "${OUT_IMG}" e "${v10cmd}" "/bin/$(basename "${v10cmd}")" 0755
+done
+
+# ReUnix C11 utilities override V10 duplicates (POSIX options such as head -n).
+for cmd in cut paste head tail fold expand unexpand fmt xargs dirname printenv strings seq printf id groups vmstat renice tput ps mk useradd userdel hoc cpio compress; do
+    "${V7FS_TOOL}" put "${OUT_IMG}" e "${OUT_DIR}/${cmd}" "/bin/${cmd}" 0755
 done
 for cmd in env locale getconf mkfifo grep od; do
     if [ -f "${OUT_DIR}/${cmd}" ]; then

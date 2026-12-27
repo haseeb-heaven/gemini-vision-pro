@@ -4,9 +4,9 @@ Engineering test-suite measurement only; not an official Open Group certificatio
 
 | Field | Value |
 | --- | --- |
-| commit | 3e25822e9f49f998d871abac75c0876f325b4e9d |
-| image | build-x86/reunix-0.0.4-x86.img |
-| image_sha256 | 5ce2972aa1202b3419cec5625370d464371cbcf5d2d9835c0c4dd90a734e1cfc |
+| commit | 21a0a4d00e9337b1d6be9dc30d9602f391b3eda5 |
+| image | build-x86/reunix-v10-0.2.1-x86.img |
+| image_sha256 | 40fe6191cfcdf7abadc6bd4e2ea95f6a223909519c3216f79b3ac2e60451e086 |
 | qemu | QEMU emulator version 11.2.0 |
 | target | ReUnix IA-32 V7 guest (QEMU pc, 1024 MiB, headless serial) |
 | suite | tests/conformance (reunix-conformance-1) |
@@ -15,13 +15,13 @@ Engineering test-suite measurement only; not an official Open Group certificatio
 
 | Status | Count |
 | --- | --- |
-| PASS | 115 |
-| FAIL | 12 |
+| PASS | 117 |
+| FAIL | 11 |
 | UNSUPPORTED | 0 |
 | NOT_RUN | 0 |
-| Total | 127 |
+| Total | 128 |
 
-Pass rate: 115/127 (90.55%) of executed and build-classified checks.
+Pass rate: 117/128 (91.41%) of executed and build-classified checks.
 
 ## By category
 
@@ -37,7 +37,7 @@ Pass rate: 115/127 (90.55%) of executed and build-classified checks.
 | shell | 17 | 11 | 0 | 0 |
 | sus | 6 | 0 | 0 | 0 |
 | terminal | 4 | 0 | 0 | 0 |
-| threads | 4 | 1 | 0 | 0 |
+| threads | 6 | 0 | 0 | 0 |
 | utilities | 38 | 0 | 0 | 0 |
 | xsi | 1 | 0 | 0 | 0 |
 
@@ -92,7 +92,8 @@ Pass rate: 115/127 (90.55%) of executed and build-classified checks.
 | terminal.termios_api | terminal | PASS | binary exit 0 |
 | threads.condvar | threads | PASS | binary exit 0 |
 | threads.mutex | threads | PASS | binary exit 0 |
-| threads.pthread_create | threads | FAIL | FAIL pthread_create (errno=38) |
+| threads.pthread_create | threads | PASS | binary exit 0 |
+| threads.pthread_preempt | threads | PASS | binary exit 0 |
 | threads.rwlock | threads | PASS | binary exit 0 |
 | threads.tls | threads | PASS | binary exit 0 |
 | xsi.xsi_headers | xsi | PASS | binary exit 0 |

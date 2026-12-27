@@ -290,6 +290,7 @@ void sys_symlink(void);
 void sys_readlink(void);
 void sys_lstat(void);
 void sys_ipccall(void);
+void sys_thrtick(void);
 void posix_release_proc(int pid);
 int mmap_attach_phys(unsigned int paddr, unsigned int npages, int prot);
 int mmap_detach_phys(unsigned int addr);

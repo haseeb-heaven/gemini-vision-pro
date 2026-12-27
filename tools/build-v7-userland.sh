@@ -75,9 +75,11 @@ ${LD} -m elf_i386 -shared -soname libutest.so --hash-style=sysv -o "$OUT/libutes
 ${CC} ${CFLAGS} -c "$ROOT/os/user/cmd_dltest.c" -o "$OBJ/cmd_dltest.o"
 ${LD} -m elf_i386 -T "$ROOT/os/user/linker.ld" -o "$OUT/dltest" ${RUNTIME_OBJS} "$OBJ/v7_dl.o" "$OBJ/cmd_dltest.o"
 
+${CC} -target i386-unknown-none-elf -m32 -c "$ROOT/os/user/setjmp_i386.S" -o "$OBJ/setjmp_i386.o"
 ${CC} ${CFLAGS} -c "$ROOT/os/user/v7_pthread.c" -o "$OBJ/v7_pthread.o"
+${CC} ${CFLAGS} -I"$ROOT/os/user/sysroot/include" -c "$ROOT/os/user/v7_threads.c" -o "$OBJ/v7_threads.o"
 ${CC} ${CFLAGS} -c "$ROOT/os/user/cmd_threadtest.c" -o "$OBJ/cmd_threadtest.o"
-${LD} -m elf_i386 -T "$ROOT/os/user/linker.ld" -o "$OUT/threadtest" ${RUNTIME_OBJS} "$OBJ/v7_pthread.o" "$OBJ/cmd_threadtest.o"
+${LD} -m elf_i386 -T "$ROOT/os/user/linker.ld" -o "$OUT/threadtest" ${RUNTIME_OBJS} "$OBJ/v7_pthread.o" "$OBJ/v7_threads.o" "$OBJ/setjmp_i386.o" "$OBJ/cmd_threadtest.o"
 
 ${CC} ${CFLAGS} -c "$ROOT/os/user/cmd_dbus_daemon.c" -o "$OBJ/cmd_dbus_daemon.o"
 ${LD} -m elf_i386 -T "$ROOT/os/user/linker.ld" -o "$OUT/dbus-daemon" ${RUNTIME_OBJS} "$OBJ/cmd_dbus_daemon.o"
@@ -104,7 +106,6 @@ ${CC} ${CFLAGS} -c "$ROOT/os/user/cmd_dyntest.c" -o "$OBJ/cmd_dyntest.o"
 ${LD} -m elf_i386 -T "$ROOT/os/user/linker.ld" --dynamic-linker=/usr/lib/ld.so.1 -o "$OUT/dyntest" ${RUNTIME_OBJS} "$OBJ/cmd_dyntest.o" "$OUT/libutest.so"
 
 ${CC} ${CFLAGS} -c "$ROOT/os/user/cmd_xorg.c" -o "$OBJ/cmd_xorg.o"
- HEAD
 ${CC} ${CFLAGS} -c "$ROOT/os/user/x11_server.c" -o "$OBJ/x11_server.o"
 ${CC} ${CFLAGS} -c "$ROOT/os/user/x11_wm.c" -o "$OBJ/x11_wm.o"
 ${CC} ${CFLAGS} -c "$ROOT/os/user/x11_draw.c" -o "$OBJ/x11_draw.o"
@@ -117,7 +118,7 @@ ls -la "$OUT/clear" "$OUT/uname" "$OUT/compress" "$OUT/elfhello" "$OUT/mmaptest"
 "$ROOT/tools/build-trueunix-sysroot.sh"
 SYSINC="$OUT/sysroot/usr/include"
 SYSOBJ="$OUT/sysroot-obj"
-POSIX_OBJS="$RUNTIME_OBJS $SYSOBJ/posix_shim.o $SYSOBJ/v7_dl.o $SYSOBJ/v7_pthread.o"
+POSIX_OBJS="$RUNTIME_OBJS $SYSOBJ/posix_shim.o $SYSOBJ/v7_dl.o $SYSOBJ/v7_pthread.o $SYSOBJ/v7_threads.o $SYSOBJ/setjmp_i386.o"
 for cmd in env locale getconf mkfifo grep od; do
     ${CC} -I"$SYSINC" ${CFLAGS} -c "$ROOT/user/commands/${cmd}.c" -o "$OBJ/cmd_${cmd}.o"
     ${LD} -m elf_i386 -T "$ROOT/os/user/linker.ld" -o "$OUT/${cmd}.elf" ${POSIX_OBJS} "$OBJ/cmd_${cmd}.o"

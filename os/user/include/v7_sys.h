@@ -238,5 +238,6 @@ struct v7_winsize {
 #define V7_FUTEX_WAKE 1
 
 int v7_futex(uint32_t *uaddr, int32_t op, uint32_t val);
+int v7_thrtick(int ticks);
 
 #endif

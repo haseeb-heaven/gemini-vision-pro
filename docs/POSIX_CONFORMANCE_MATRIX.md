@@ -112,13 +112,14 @@ exercised.
 | `threads.mutex` | pthread_mutex_init/lock/unlock/destroy | PASS |
 | `threads.condvar` | mutex + condition variable across fork with MAP_SHARED memory | PASS |
 | `threads.tls` | pthread_key_create/setspecific/getspecific | PASS |
-| `threads.pthread_create` | pthread_t, pthread_create, pthread_join | UNSUPPORTED — `pthread_t` not declared |
-| `threads.rwlock` | pthread_rwlock_* | UNSUPPORTED — type not declared |
+| `threads.pthread_create` | pthread_t, pthread_create, pthread_join | PASS — user-space threads over setjmp/longjmp stacks |
+| `threads.rwlock` | pthread_rwlock_* | PASS |
+| `threads.pthread_preempt` | timer-tick preemption, mutex-protected counter, per-thread TLS | PASS |
 
-Important semantic finding: the guest has no `pthread_create`/`pthread_join`;
-the project's "thread" evidence uses `fork` plus `MAP_SHARED` memory. That is
-not POSIX threads conformance. Passing mutex/cond/TLS probes only shows the
-named primitives exist for single-threaded or fork-shared use.
+User-space pthreads are implemented in `os/user/v7_threads.c` (clone-like
+malloc'd stacks, setjmp/longjmp contexts) with `os/user/setjmp_i386.S`; locks
+yield cooperatively and syscall 74 `sys_thrtick` delivers SIGUSR1 from the V7
+clock tick so CPU-bound threads are preempted. See `HISTORICAL_CHANGES.md`.
 
 ### 3.5 IPC and networking
 
@@ -288,10 +289,9 @@ Regressions vs baseline: 0 (see `results.json` `regressions`).
 
 ### 9.3 Remaining gaps
 
-- `threads.pthread_create`: the V7 track has no kernel threads; the project's
-  existing mutex/cond/TLS primitives operate across `fork` with shared memory
-  and remain as they were. The probe now compiles (`pthread_t` is declared) but
-  fails at runtime with `ENOSYS` (errno 38).
+- `threads.pthread_create`: resolved in POSIX phase 3 (`os/user/v7_threads.c`,
+  `sys_thrtick`); now PASS, along with the added `threads.pthread_preempt`
+  probe.
 - The 11 `shell.*` failures are the preserved Research Unix V7 `/bin/sh`
   (original Bourne shell), which intentionally remains authentic historical
   software and does not implement POSIX `$(...)`, `$((...))`, `${var:-word}`,
@@ -321,3 +321,22 @@ probe now compiles against the sysroot but `pthread_create` returns `ENOSYS`
 (errno 38); PASS count is unchanged. The remaining 12 failures are the 11
 authentic V7 `/bin/sh` gaps listed in 9.3 plus `threads.pthread_create`.
 Evidence in `docs/evidence/posix-conformance/` was refreshed from this run.
+
+### 9.5 Re-verification with user-space pthreads (2026-12-27)
+
+Rebuilt the V7 image and re-ran `tests/conformance/runner/run-conformance.sh
+--no-build` on the ReUnix Original (`v0.2.1-v10`) guest:
+
+| Metric | Phase 2 | Phase 3 |
+| --- | ---: | ---: |
+| Total | 127 | 128 |
+| PASS | 115 | 117 |
+| FAIL | 12 | 11 |
+| UNSUPPORTED | 0 | 0 |
+| Pass rate | 90.55% | 91.41% |
+
+`threads.pthread_create` and the new `threads.pthread_preempt` pass; the
+remaining 11 failures are the preserved authentic V7 `/bin/sh` gaps. The image
+build also now installs the ReUnix C11 utilities after the V10 set so
+`head -n` retains POSIX option support (fixing `utilities.head`,
+`utilities.sort`, and `historical.v7_sed`).

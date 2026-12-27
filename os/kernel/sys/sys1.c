@@ -584,6 +584,8 @@ static void setregs(void)
 	 * Remember file name for accounting.
 	 */
 	u.u_acflag &= ~AFORK;
+	u.u_thread_slice = 0;
+	u.u_thread_ticks = 0;
 	bcopy((caddr_t)u.u_dbuf, (caddr_t)u.u_comm, DIRSIZ);
 	bcopy((caddr_t)u.u_dbuf, (caddr_t)u.u_procp->p_comm, DIRSIZ);
 }

@@ -510,3 +510,30 @@ For every changed historical file, record:
   3.19 s -> 1.93 s in QEMU).
 - Tests: host `ctest` 42/42; QEMU guest smoke tests with the 41 V10 commands
   (see `docs/evidence/reunix-original-v10.md`).
+
+## User-space pthreads and thread preemption timer (POSIX phase 3)
+
+- Historical files changed: `os/kernel/h/user.h`, `os/kernel/sys/clock.c`,
+  `os/kernel/sys/sig.c`, `os/kernel/sys/sys1.c`, `os/kernel/sys/sysent.c`.
+  All V7 kernel changes are additive ReUnix extensions; pristine upstream
+  copies remain under `vendor/`.
+- `user.h`: added `u_thread_slice` and `u_thread_ticks` for the per-process
+  user-thread timer. No existing field offsets changed.
+- `clock.c`: when a process armed the timer (syscall 74) and is running in
+  user mode, the tick countdown delivers SIGUSR1 (16) each slice and sets
+  `runrun`, so the existing IRQ-return path runs `issig()`/`psig()` and hands
+  control to the user-space thread scheduler. Slice 0 disarms it.
+- `sig.c`: signal 16 keeps its handler installed after delivery (only the
+  thread preemption signal, like SIGINS/SIGTRC) so the scheduler handler does
+  not need to re-arm inside asynchronous signal context.
+- `sys1.c` (`setregs`): reset the thread timer on `exec`.
+- `sysent.c`: added syscall 73 comma and syscall 74 `sys_thrtick`
+  (`os/kernel/sys/sys_thrtick.c`, new ReUnix file).
+- Reason: the V7 track had no user-space thread support and
+  `threads.pthread_create` failed with ENOSYS. The new timer lets the
+  setjmp/longjmp thread layer preempt CPU-bound threads in addition to
+  cooperative yields in mutex/cond operations.
+- Tests: `ctest` 44/44; `tests/kernel/run-qemu-thread-test.sh` PASS; POSIX
+  conformance 117 PASS / 11 FAIL (unchanged authentic V7 shell gaps) /
+  0 UNSUPPORTED including `threads.pthread_create` and the new
+  `threads.pthread_preempt` probe.
