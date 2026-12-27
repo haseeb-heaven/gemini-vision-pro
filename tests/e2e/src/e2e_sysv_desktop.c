@@ -12,19 +12,18 @@
 #include <string.h>
 #include <unistd.h>
 
-static void open_applications_menu(e2e *ctx) {
-    e2e_click(ctx, 173, 17);
-    e2e_sleep_ms(1200);
-}
-
 static int open_menu_verified(e2e *ctx) {
     char pre[64];
     for (int attempt = 0; attempt < 3; attempt++) {
         snprintf(pre, sizeof(pre), "premenu-%d", attempt);
         e2e_shot(ctx, "svr4", pre);
-        open_applications_menu(ctx);
-        e2e_shot(ctx, "svr4", "menu");
-        if (e2e_shot_diff(ctx, "svr4", pre, "menu", 40, 4) >= 0.01) {
+        e2e_click(ctx, 173, 17);
+        /* The Applications dropdown covers a wide area: require a large
+         * framebuffer delta so a hover highlight is not mistaken for the
+         * open menu. */
+        if (e2e_wait_shot_diff(ctx, "svr4", pre, "menu", 0.05, 8000) >= 0.05) {
+            e2e_sleep_ms(500);
+            e2e_shot(ctx, "svr4", "menu");
             return 1;
         }
         e2e_key(ctx, "esc");
@@ -39,9 +38,9 @@ static int launch_menu_item(e2e *ctx, int item_y, const char *out_name) {
             continue;
         }
         e2e_click(ctx, 188, item_y);
-        e2e_sleep_ms(1500);
-        e2e_shot(ctx, "svr4", out_name);
-        if (e2e_shot_diff(ctx, "svr4", "menu", out_name, 40, 4) >= 0.01) {
+        if (e2e_wait_shot_diff(ctx, "svr4", "menu", out_name, 0.01, 8000) >= 0.01) {
+            e2e_sleep_ms(400);
+            e2e_shot(ctx, "svr4", out_name);
             return 1;
         }
     }
@@ -122,6 +121,9 @@ int main(int argc, char **argv) { /* NOSONAR */
               strstr(out, "reunix-desktop") != NULL && strstr(out, "X :0") != NULL,
               "X :0 and /usr/local/bin/reunix-desktop are running");
 
+    /* Let the initial desktop paint settle before relying on framebuffer diffs. */
+    e2e_wait_stable(&ctx, "svr4", 15000);
+
     /* Applications menu: open it, then launch Files / Editor / System Info. */
     {
         int menu_ok = open_menu_verified(&ctx);
@@ -138,15 +140,21 @@ int main(int argc, char **argv) { /* NOSONAR */
         int saved = 0;
         for (int attempt = 0; attempt < 3; attempt++) {
             e2e_click(&ctx, 600, 350);
-            e2e_sleep_ms(400);
+            e2e_sleep_ms(600);
             e2e_type(&ctx, "e2e-svr4-editor-ok");
-            e2e_sleep_ms(300);
+            e2e_sleep_ms(400);
             e2e_key(&ctx, "ctrl-s");
-            e2e_sleep_ms(1000);
+            e2e_sleep_ms(1200);
             e2e_shot(&ctx, "svr4", "editor-saved");
-            e2e_telnet_shell(&ctx, "cat /work/reunix/notes.txt", out, sizeof(out), 15000);
-            if (strstr(out, "e2e-svr4-editor-ok") != NULL) {
-                saved = 1;
+            for (int poll = 0; poll < 4 && !saved; poll++) {
+                e2e_telnet_shell(&ctx, "cat /work/reunix/notes.txt", out, sizeof(out), 15000);
+                if (strstr(out, "e2e-svr4-editor-ok") != NULL) {
+                    saved = 1;
+                } else {
+                    e2e_sleep_ms(500);
+                }
+            }
+            if (saved) {
                 break;
             }
         }

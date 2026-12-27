@@ -33,7 +33,11 @@ blocked() {
 [[ -x "$LEMU_QEMU" ]] || blocked "missing LEMU QEMU at $LEMU_QEMU (set REUNIX_E2E_LEMU_QEMU)"
 [[ -f "$IMAGE" ]] || blocked "missing release image $IMAGE (set REUNIX_E2E_KDE112_IMAGE)"
 ACTUAL_SHA="$(shasum -a 256 "$IMAGE" | awk '{print $1}')"
-[[ "$ACTUAL_SHA" = "$EXPECTED_SHA" ]] || blocked "image sha256 mismatch: $ACTUAL_SHA (expected $EXPECTED_SHA)"
+if [[ "${REUNIX_E2E_REQUIRE_RELEASE_SHA:-1}" = "1" ]]; then
+    [[ "$ACTUAL_SHA" = "$EXPECTED_SHA" ]] || blocked "image sha256 mismatch: $ACTUAL_SHA (expected $EXPECTED_SHA)"
+else
+    echo "local image: $IMAGE sha256 $ACTUAL_SHA (release SHA check skipped)"
+fi
 if nc -z 127.0.0.1 "$TELNET_PORT" >/dev/null 2>&1; then
     blocked "telnet port $TELNET_PORT already in use (not touching another VM)"
 fi

@@ -390,6 +390,10 @@ int e2e_move_to(e2e *ctx, int x, int y) {
         }
         e2e_sleep_ms(60);
     }
+    /* Let the guest drain the re-home moves before the target delta is sent:
+     * a loaded guest can still be applying the negative re-home delta while
+     * the positive target delta arrives. */
+    e2e_sleep_ms(400);
     ctx->pointer_x = 0;
     ctx->pointer_y = 0;
     if (!mouse_steps(ctx, x, y)) {
@@ -405,6 +409,20 @@ int e2e_click(e2e *ctx, int x, int y) {
     if (!e2e_move_to(ctx, x, y)) {
         return 0;
     }
+    if (!e2e_monitor_cmd(ctx, "mouse_button 1")) {
+        return 0;
+    }
+    e2e_sleep_ms(60);
+    return e2e_monitor_cmd(ctx, "mouse_button 0");
+}
+
+/* Second button press right after e2e_click: re-homing the pointer between
+ * clicks would exceed the guest double-click window. */
+int e2e_double_click(e2e *ctx, int x, int y) {
+    if (!e2e_click(ctx, x, y)) {
+        return 0;
+    }
+    e2e_sleep_ms(120);
     if (!e2e_monitor_cmd(ctx, "mouse_button 1")) {
         return 0;
     }
@@ -1039,6 +1057,55 @@ void e2e_shot(e2e *ctx, const char *prefix, const char *name) {
     snprintf(ev, sizeof(ev), "%s-%s", prefix, name);
     if (!e2e_screendump(ctx, ev, ctx->evidence)) {
         e2e_screendump(ctx, ev, NULL);
+    }
+}
+
+/* Poll screenshots until the screen differs from ref by at least thresh. A
+ * loaded host can render a change well after the click returns. */
+double e2e_wait_shot_diff(e2e *ctx, const char *prefix, const char *ref, const char *name,
+                          double thresh, int timeout_ms) {
+    double d = 0.0;
+    for (int waited = 0; waited < timeout_ms; waited += 250) {
+        e2e_sleep_ms(250);
+        e2e_shot(ctx, prefix, name);
+        d = e2e_shot_diff(ctx, prefix, ref, name, 40, 4);
+        if (d >= thresh) {
+            return d;
+        }
+    }
+    return d;
+}
+
+double e2e_wait_shot_restore(e2e *ctx, const char *prefix, const char *ref, const char *name,
+                             double thresh, int timeout_ms) {
+    double d = 1.0;
+    for (int waited = 0; waited < timeout_ms; waited += 250) {
+        e2e_sleep_ms(250);
+        e2e_shot(ctx, prefix, name);
+        d = e2e_shot_diff(ctx, prefix, ref, name, 40, 4);
+        if (d < thresh) {
+            return d;
+        }
+    }
+    return d;
+}
+
+/* Wait until three consecutive screenshot pairs 400 ms apart are nearly
+ * identical: a slow guest repaints background windows well after a click. */
+void e2e_wait_stable(e2e *ctx, const char *prefix, int timeout_ms) {
+    int stable = 0;
+    for (int waited = 0; waited < timeout_ms; waited += 400) {
+        e2e_shot(ctx, prefix, "stable-a");
+        e2e_sleep_ms(400);
+        e2e_shot(ctx, prefix, "stable-b");
+        if (e2e_shot_diff(ctx, prefix, "stable-a", "stable-b", 40, 4) < 0.003) {
+            stable++;
+            if (stable >= 3) {
+                return;
+            }
+        } else {
+            stable = 0;
+        }
     }
 }
 

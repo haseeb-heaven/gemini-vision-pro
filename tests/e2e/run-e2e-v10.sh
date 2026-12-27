@@ -27,7 +27,11 @@ command -v "$QEMU_BIN" >/dev/null 2>&1 || blocked "missing $QEMU_BIN"
 command -v "$CC_BIN" >/dev/null 2>&1 || blocked "missing C compiler $CC_BIN"
 [[ -f "$IMAGE" ]] || blocked "missing release image $IMAGE (set REUNIX_E2E_V10_IMAGE)"
 ACTUAL_SHA="$(shasum -a 256 "$IMAGE" | awk '{print $1}')"
-[[ "$ACTUAL_SHA" = "$EXPECTED_SHA" ]] || blocked "image sha256 mismatch: $ACTUAL_SHA (expected $EXPECTED_SHA)"
+if [[ "${REUNIX_E2E_REQUIRE_RELEASE_SHA:-1}" = "1" ]]; then
+    [[ "$ACTUAL_SHA" = "$EXPECTED_SHA" ]] || blocked "image sha256 mismatch: $ACTUAL_SHA (expected $EXPECTED_SHA)"
+else
+    echo "local image: $IMAGE sha256 $ACTUAL_SHA (release SHA check skipped)"
+fi
 
 if [[ ! -x "$V7FS" ]]; then
     if ! cmake -S "$REPO" -B "$REPO/build" >/dev/null 2>&1; then

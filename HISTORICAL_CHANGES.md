@@ -538,6 +538,23 @@ For every changed historical file, record:
   0 UNSUPPORTED including `threads.pthread_create` and the new
   `threads.pthread_preempt` probe.
 
+## V7/UDE input queue delivers individual pointer moves
+
+- Historical files changed: none. Downstream device behaviour in
+  `os/kernel/reunix/dev_input.c` (ReUnix code, not historical V7 source).
+- Changed functions: `mouse_queue_push` in `os/kernel/reunix/dev_input.c`.
+- Original behaviour: every queued move was folded into the previous queue
+  entry while the button mask matched, so a burst of relative motion collapsed
+  into one large delta.
+- New behaviour: moves are queued individually and only folded into the newest
+  entry when the ring is full, so the consumer sees the same path the device
+  reported and screen-edge clamping stays exact.
+- Reason: the collapsing turned a re-home sequence (large negative delta
+  followed by the target delta) into one clamped jump that left the pointer at
+  the wrong position, which broke pointer accuracy in the UDE end-to-end
+  pointer checks.
+- Tests: host `ctest` 44/44; `tests/e2e/run-e2e-v10.sh` 29/29 PASS on a branch
+  built image (`docs/evidence/e2e/v10.checks.tsv`).
 ## GSettings schema database in the glib shim (glib shim bring-up)
 
 - Upstream source: GLib/GSettings (`gsettings-schema-db`, `gschema.xsd`), used only as behavioral reference; the ReUnix implementation is a small local schema database, not the real GLib one.
