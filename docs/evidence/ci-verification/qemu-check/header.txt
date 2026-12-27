@@ -1,0 +1,8 @@
+commit sha:      88db7a037512e9f7d0845e1bd778693539839088
+selectors:       boot-test kernel-v10-userland kernel-x11-fb userland-qemu filesystem-suite process-model networking-af-unix drivers-console security-kernel-guard
+started:         2026-12-27T19:18:37Z
+finished:        2026-12-27T19:29:21Z (644s)
+totals:          PASS=8 FAIL=1 SKIP=0 UNSUPPORTED=0 BLOCKED=0 NOT_RUN=0 ENVIRONMENT_BLOCKED=0
+environment-blocked: 
+runner exit:     1
+gate exit:       1

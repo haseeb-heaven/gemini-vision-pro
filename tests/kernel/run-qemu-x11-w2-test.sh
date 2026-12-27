@@ -50,6 +50,16 @@ cleanup() {
 trap cleanup EXIT INT TERM
 
 cp "${IMAGE}" "${WORK_DIR}/test.img"
+if ! "${V7FS}" ls "${WORK_DIR}/test.img" a /dev 2>/dev/null | grep -q ' sr0$'; then
+    "${V7FS}" mknod "${WORK_DIR}/test.img" a /dev/sr0 020666 3 0
+fi
+cat > "${WORK_DIR}/profile" <<'EOF'
+PATH=/usr/bin:/bin
+export PATH
+/etc/mount /dev/hd0e /usr >/dev/null 2>&1
+exec /bin/sh < /dev/sr0 > /dev/sr0 2>&1
+EOF
+"${V7FS}" put "${WORK_DIR}/test.img" a "${WORK_DIR}/profile" /.profile 0755
 "${V7FS}" put "${WORK_DIR}/test.img" a "${ROOT_DIR}/build-x86/unix" /unix 0755
 for bin in Xorg xwatch x11wire x11test x11demo; do
     "${V7FS}" put "${WORK_DIR}/test.img" e "${ROOT_DIR}/build-x86/${bin}" "/bin/${bin}" 0755

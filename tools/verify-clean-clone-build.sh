@@ -156,7 +156,6 @@ collect_hashes() {
     iso="$(find "${dir}/build-x86" -maxdepth 1 -name 'reunix-*-x86.iso' | head -1)"
     if [ -n "${img}" ] && [ -f "${img}" ]; then
         printf '%s  %s\n' "$(hash_of "${img}")" "${img##*/}" >> "${out}"
-        printf '%s\n' "${img}" > "${out}.img_path"
     else
         printf 'MISSING  reunix-image\n' >> "${out}"
         step_fail "missing image in ${tag}"

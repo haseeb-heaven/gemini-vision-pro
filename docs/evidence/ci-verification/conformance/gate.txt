@@ -1,0 +1,10 @@
+commit 88db7a037512e9f7d0845e1bd778693539839088
+image_sha256 56b91da330b443af75d8b6f2c9edf51314246dd39e42ee00b5860f9ba2d3677d
+total 128
+pass 117
+fail 11
+unsupported 0
+not_run 0
+baseline_fail 11
+regressions 0
+gate PASS

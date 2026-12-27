@@ -51,7 +51,11 @@ SHA="$(git -C "${ROOT}" rev-parse HEAD 2>/dev/null || echo unknown)"
 BRANCH="$(git -C "${ROOT}" rev-parse --abbrev-ref HEAD 2>/dev/null || echo unknown)"
 VERSION_LINE="$(sed -n '1p' "${ROOT}/VERSION" | tr -d '[:space:]')"
 VERSION_NUM="$(printf '%s' "${VERSION_LINE}" | sed 's/-[^-]*$//')"
-IMAGE="${ROOT}/build-x86/reunix-${VERSION_NUM}-x86.img"
+ARTIFACT_ID="${VERSION_NUM}"
+case "${VERSION_LINE}" in
+    *-v[0-9]*) ARTIFACT_ID="${VERSION_LINE##*-}-${VERSION_NUM}" ;;
+esac
+IMAGE="${ROOT}/build-x86/reunix-${ARTIFACT_ID}-x86.img"
 
 if [ -z "${REUNIX_MATERIALS:-}" ]; then
     if [ -d "${ROOT}/reunix-materials" ]; then

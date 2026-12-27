@@ -289,7 +289,7 @@ jobs:
           mkdir -p ci-reports
           git rev-parse HEAD > ci-reports/commit.txt
           sh tools/verify-ci-suites.sh --report-dir ci-reports/desktop --no-build \
-            --environment-blocked kernel-marco,w3-gio,w3-glib,w3-zlib desktop
+            --environment-blocked kernel-marco,w3-gio,w3-glib desktop
       - name: Upload desktop reports
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

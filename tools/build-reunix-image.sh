@@ -290,6 +290,9 @@ verify_file "${OUT_IMG}" a /bin login
 verify_file "${OUT_IMG}" a /etc getty
 verify_file "${OUT_IMG}" a /bin passwd
 
+if [ "${VERSION_NUM}" != "${ARTIFACT_ID}" ]; then
+    ln -sf "reunix-${ARTIFACT_ID}-x86.img" "${OUT_DIR}/reunix-${VERSION_NUM}-x86.img"
+fi
 if command -v sha256sum >/dev/null 2>&1; then
     SHA=$(sha256sum "${OUT_IMG}" | awk '{print $1}')
 else

@@ -1,0 +1,9 @@
+PASS	boot-test	boot	qemu	20	ok
+PASS	kernel-x11-fb	desktop	qemu	97	ok
+PASS	kernel-v10-userland	userland	qemu	12	ok
+PASS	networking-af-unix	networking	qemu	91	ok
+PASS	process-model	process	qemu	43	ok
+FAIL	filesystem-suite	filesystem	qemu	219	exit 1; PASS persisted /usr data intact after crash and fsck 
+PASS	drivers-console	drivers	qemu	14	ok
+PASS	security-kernel-guard	security	qemu	95	ok
+PASS	userland-qemu	userland	qemu	48	ok

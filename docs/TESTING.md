@@ -302,6 +302,14 @@ directly with `bash tests/sysv/run-e2e-kde.sh`.
   exits 2 and is reported `BLOCKED`.
 - The desktop UDE guest path has host coverage but no separate QEMU acceptance
   script beyond `kernel-x11-fb` and the image boot test.
+- `filesystem-suite` currently FAILs on develop at `rmdir refuses non-empty
+  directory` because the guest reports `rmdir /tmp/fsp/dir1: error` instead of
+  `not empty` (log: `docs/evidence/ci-verification/qemu-check/logs/filesystem-suite.log`).
+  CI keeps this failure visible rather than weakening the test.
+- `kernel-marco`, `w3-gio` and `w3-glib` report `BLOCKED` when their
+  out-of-tree build products are absent. CI lists them explicitly as
+  environment-blocked and never counts them as PASS; `w3-zlib` builds its
+  pinned dependency and runs.
 - `tests/common/test_utrash.c` remains unwired (stale `ude/` headers); it is
   reported as `NOT_RUN`/excluded, not counted as a pass.
 - Host coverage is not 100%; the uncovered-function list in
@@ -334,9 +342,9 @@ missing results fail the gate. Only suites named with
 `--environment-blocked` may report `ENVIRONMENT_BLOCKED`; they are shown
 explicitly in the report and are never counted as `PASS`. `kernel-marco` and
 the W3 GLib/zlib suites need separate out-of-tree build products and are
-listed as environment-blocked in the desktop job. System V licensed-media
-suites are environment-blocked on hosted runners; the static System V checks
-still run.
+listed as environment-blocked in the desktop job; `w3-zlib` builds its pinned
+dependency and runs. System V licensed-media suites are environment-blocked on
+hosted runners; the static System V checks still run.
 
 `tools/verify-conformance.sh` runs the conformance probe suite in QEMU and
 fails on any regression versus `docs/evidence/posix-conformance/results.json`.

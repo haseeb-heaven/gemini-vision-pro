@@ -76,7 +76,18 @@ ISO contains the identical bootable image and boots that extracted image.
 Evidence from the latest local run is committed under
 [`docs/evidence/reproducible-build/`](evidence/reproducible-build/):
 `header.txt`, `report.md`, `hashes-a.txt`, `hashes-b.txt` and raw logs under
-`logs/`.
+`logs/`. The run at commit `88db7a03` produced matching hashes in both clones:
+
+| Artifact | SHA-256 |
+| --- | --- |
+| `build-x86/unix` | `c4f33d3c50fbee419d9bedb629cd2dfcdd6fec60068747274dca7926b5610250` |
+| `build-x86/unix.elf` | `549501bc90c802b769999a4fb45a8deb66d50822a1df177de2cb0728fc3e3b1f` |
+| `reunix-v10-0.2.1-x86.img` | `56b91da330b443af75d8b6f2c9edf51314246dd39e42ee00b5860f9ba2d3677d` |
+| `reunix-v10-0.2.1-x86.iso` | `d0113aa94b7f77826a0cc14d66369cd8f5249416fa81a7acd0711d9c07c49cc9` |
+
+The first clone also passed 44/44 host CTests, provenance and manifest checks;
+the image booted in QEMU (`PASS test-boot`) and the ISO payload booted after
+extraction. Raw `ctest` output is in `logs/clean-a.log`.
 
 ### Reproducibility result and remaining limits
 
@@ -101,7 +112,8 @@ Evidence from the latest local run is committed under
 - The external Research Unix V10 reference snapshot is not redistributed; the
   43 tracked V10 userland sources under `vendor/research-unix-v10/` are the
   build inputs.
-- Out-of-tree optional guest suites (`kernel-marco`, `w3-gio`, `w3-glib`,
-  `w3-zlib`) require separate build workflows or upstream libraries that are
-  not part of the image build; they report `BLOCKED` and are explicitly
-  listed as environment-blocked in CI rather than counted as passing.
+- Out-of-tree optional guest suites (`kernel-marco`, `w3-gio`, `w3-glib`)
+  require separate build workflows or upstream libraries that are not part of
+  the image build; they report `BLOCKED` and are explicitly listed as
+  environment-blocked in CI rather than counted as passing. `w3-zlib` builds
+  its pinned zlib dependency itself and runs.
