@@ -1,0 +1,168 @@
+/* ReUnix project code; not part of original AT&T Unix. */
+/* Workstream 7: automated end-to-end validation of the ReUnix Desktop 1.0
+ * Preview image (v0.1.1-sysv-desktop) on AT&T System V R4.2 (UnixWare 1.0). */
+
+#define _POSIX_C_SOURCE 200809L
+#define _DEFAULT_SOURCE
+
+#include "e2e_common.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+
+static void open_applications_menu(e2e *ctx) {
+    e2e_click(ctx, 173, 17);
+    e2e_sleep_ms(1200);
+}
+
+static int open_menu_verified(e2e *ctx) {
+    char pre[64];
+    for (int attempt = 0; attempt < 3; attempt++) {
+        snprintf(pre, sizeof(pre), "premenu-%d", attempt);
+        e2e_shot(ctx, "svr4", pre);
+        open_applications_menu(ctx);
+        e2e_shot(ctx, "svr4", "menu");
+        if (e2e_shot_diff(ctx, "svr4", pre, "menu", 40, 4) >= 0.01) {
+            return 1;
+        }
+        e2e_key(ctx, "esc");
+        e2e_sleep_ms(400);
+    }
+    return 0;
+}
+
+static int launch_menu_item(e2e *ctx, int item_y, const char *out_name) {
+    for (int attempt = 0; attempt < 3; attempt++) {
+        if (!open_menu_verified(ctx)) {
+            continue;
+        }
+        e2e_click(ctx, 188, item_y);
+        e2e_sleep_ms(1500);
+        e2e_shot(ctx, "svr4", out_name);
+        if (e2e_shot_diff(ctx, "svr4", "menu", out_name, 40, 4) >= 0.01) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+int main(int argc, char **argv) { /* NOSONAR */
+    e2e ctx;
+    char monitor_sock[E2E_PATH_CAP];
+    char log_path[E2E_PATH_CAP];
+    char image[E2E_PATH_CAP];
+    char workdir[E2E_PATH_CAP];
+    char evidence[E2E_PATH_CAP];
+    int telnet_port;
+    char out[8192];
+    double nb;
+    int colors;
+    int w;
+    int h;
+
+    if (argc < 5) {
+        fprintf(stderr, "usage: %s <svr4-image> <workdir> <evidence-dir> <telnet-port>\n",
+                argv[0]);
+        return 2;
+    }
+    snprintf(image, sizeof(image), "%s", argv[1]);
+    snprintf(workdir, sizeof(workdir), "%s", argv[2]);
+    snprintf(evidence, sizeof(evidence), "%s", argv[3]);
+    telnet_port = atoi(argv[4]);
+    snprintf(monitor_sock, sizeof(monitor_sock), "%s/monitor.sock", workdir);
+    snprintf(log_path, sizeof(log_path), "%s/svr4-desktop-e2e.log", evidence);
+    unlink(monitor_sock);
+    if (!e2e_init(&ctx, "svr4-desktop", workdir, evidence, log_path)) {
+        return 2;
+    }
+    e2e_logf(&ctx, "ReUnix Desktop 1.0 e2e: image=%s telnet=%d", image, telnet_port);
+
+    if (!e2e_spawn_unixware(&ctx, image, monitor_sock, "ReUnix Desktop 1.0 e2e", "128",
+                             telnet_port)) {
+        e2e_check(&ctx, "boot-desktop", 0, "failed to launch LEMU qemu-system-i386");
+        return e2e_finish(&ctx);
+    }
+    if (!e2e_monitor_open(&ctx, monitor_sock)) {
+        e2e_check(&ctx, "boot-desktop", 0, "QEMU monitor did not open");
+        e2e_stop_qemu(&ctx);
+        return e2e_finish(&ctx);
+    }
+
+    /* Wait for the graphical desktop to replace the text boot screen. */
+    e2e_check(&ctx, "boot-desktop",
+              e2e_wait_desktop(&ctx, "svr4", 60, &nb, &colors, &w, &h),
+              "SVR4.2 booted straight into the ReUnix Desktop 1.0 framebuffer");
+    e2e_logf(&ctx, "screen %dx%d nonblack=%.3f colors=%d", w, h, nb, colors);
+    if (w <= 0 || h <= 0) {
+        w = 1024;
+        h = 768;
+    }
+    ctx.pointer_x = w / 2;
+    ctx.pointer_y = h / 2;
+
+    if (!e2e_telnet_open(&ctx, telnet_port, 60000)) {
+        e2e_check(&ctx, "telnet-console", 0, "guest telnet console did not accept a connection");
+        e2e_stop_qemu(&ctx);
+        return e2e_finish(&ctx);
+    }
+    if (!e2e_telnet_login(&ctx)) {
+        e2e_check(&ctx, "telnet-console", 0, "user/user then su root login failed");
+        e2e_stop_qemu(&ctx);
+        return e2e_finish(&ctx);
+    }
+    e2e_telnet_shell(&ctx, "uname -a", out, sizeof(out), 15000);
+    e2e_check(&ctx, "guest-is-att-svr4.2",
+              strstr(out, "UNIX_SV") != NULL && strstr(out, "4.2") != NULL,
+              "uname reports AT&T UNIX System V Release 4.2");
+    e2e_telnet_shell(&ctx, "ps -ef | egrep 'reunix-desktop|/usr/X/bin/X' | grep -v grep", out,
+                     sizeof(out), 15000);
+    e2e_check(&ctx, "desktop-processes",
+              strstr(out, "reunix-desktop") != NULL && strstr(out, "X :0") != NULL,
+              "X :0 and /usr/local/bin/reunix-desktop are running");
+
+    /* Applications menu: open it, then launch Files / Editor / System Info. */
+    {
+        int menu_ok = open_menu_verified(&ctx);
+        e2e_check(&ctx, "applications-menu", menu_ok,
+                  "Applications menu opened from the panel");
+    }
+    e2e_check(&ctx, "launch-files", launch_menu_item(&ctx, 113, "files"),
+              "Files window opened from Applications menu");
+    e2e_check(&ctx, "launch-editor", launch_menu_item(&ctx, 169, "editor"),
+              "Text Editor window opened from Applications menu");
+
+    /* Type into the editor and Ctrl+S, then verify the file on disk. */
+    {
+        int saved = 0;
+        for (int attempt = 0; attempt < 3; attempt++) {
+            e2e_click(&ctx, 600, 350);
+            e2e_sleep_ms(400);
+            e2e_type(&ctx, "e2e-svr4-editor-ok");
+            e2e_sleep_ms(300);
+            e2e_key(&ctx, "ctrl-s");
+            e2e_sleep_ms(1000);
+            e2e_shot(&ctx, "svr4", "editor-saved");
+            e2e_telnet_shell(&ctx, "cat /work/reunix/notes.txt", out, sizeof(out), 15000);
+            if (strstr(out, "e2e-svr4-editor-ok") != NULL) {
+                saved = 1;
+                break;
+            }
+        }
+        e2e_check(&ctx, "editor-save-file", saved,
+                  "Ctrl+S wrote the editor buffer to /work/reunix/notes.txt");
+    }
+
+    e2e_check(&ctx, "launch-system-info", launch_menu_item(&ctx, 273, "info"),
+              "System Info window opened from Applications menu");
+
+    e2e_telnet_shell(&ctx, "ps -ef | egrep 'uname|reunix-desktop' | grep -v grep", out,
+                     sizeof(out), 15000);
+    e2e_logf(&ctx, "process check: %s", out);
+
+    e2e_close_fd(&ctx.telnet_fd);
+    e2e_close_fd(&ctx.monitor_fd);
+    e2e_stop_qemu(&ctx);
+    return e2e_finish(&ctx);
+}
