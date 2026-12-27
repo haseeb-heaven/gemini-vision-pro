@@ -1,20 +1,20 @@
 {
-  "generated_at": "2026-12-27T04:16:56Z",
+  "generated_at": "2026-12-27T18:23:33Z",
   "meta": {
-    "commit": "c37d8e8bf3d2fc11928c86dc70b6c7eeffcaeb41",
+    "commit": "0affae33f649714ff8e06803c3d10d8203b3d3ec",
     "image": "build-x86/reunix-v10-0.2.1-x86.img",
-    "image_sha256": "40b9c85162e553d46cb745b38f90bb554037b716e8a03f155dbad9912c6e7921",
+    "image_sha256": "1cdd5db5d932f2c5a8be35e40a7957551b39c5cf88023e42cb7ade304b427b35",
     "qemu": "QEMU emulator version 11.2.0",
     "target": "ReUnix IA-32 V7 guest (QEMU pc, 1024 MiB, headless serial)",
     "suite": "tests/conformance (reunix-conformance-1)"
   },
   "summary": {
-    "total": 128,
-    "pass": 117,
+    "total": 131,
+    "pass": 120,
     "fail": 11,
     "unsupported": 0,
     "not_run": 0,
-    "pass_rate_percent": 91.41
+    "pass_rate_percent": 91.6
   },
   "categories": {
     "applications": {
@@ -54,7 +54,7 @@
       "NOT_RUN": 0
     },
     "sus": {
-      "PASS": 6,
+      "PASS": 9,
       "FAIL": 0,
       "UNSUPPORTED": 0,
       "NOT_RUN": 0
@@ -321,13 +321,31 @@
       "detail": "binary exit 0"
     },
     {
+      "id": "sus.iconv_test",
+      "category": "sus",
+      "status": "PASS",
+      "detail": "binary exit 0"
+    },
+    {
       "id": "sus.locale",
       "category": "sus",
       "status": "PASS",
       "detail": "binary exit 0"
     },
     {
+      "id": "sus.locale_data",
+      "category": "sus",
+      "status": "PASS",
+      "detail": "binary exit 0"
+    },
+    {
       "id": "sus.realtime",
+      "category": "sus",
+      "status": "PASS",
+      "detail": "binary exit 0"
+    },
+    {
+      "id": "sus.rt_timers",
       "category": "sus",
       "status": "PASS",
       "detail": "binary exit 0"

@@ -36,13 +36,13 @@ Measured by `tests/conformance/` running C11 probes in the actual ReUnix guest
 
 | Metric | Value |
 | --- | ---: |
-| Total probes | 128 |
-| PASS | **117** |
+| Total probes | 131 |
+| PASS | **120** |
 | FAIL | **11** |
 | UNSUPPORTED | **0** |
 | NOT_RUN | **0** (all declared probes produced a result or build classification) |
-| Pass rate (PASS / all probes) | 91.41% |
-| Pass rate (PASS / (PASS + FAIL)) | 91.41% |
+| Pass rate (PASS / all probes) | 91.60% |
+| Pass rate (PASS / (PASS + FAIL)) | 91.60% |
 
 All 11 FAIL results are `shell.*` probes against the preserved Research Unix V7
 `/bin/sh`. They are deliberate historical V7 shell behaviours (no `$(...)`,
@@ -64,7 +64,7 @@ Per-category PASS / FAIL / UNSUPPORTED:
 | terminal | 4 | 0 | 0 |
 | shell | 17 | 11 | 0 |
 | utilities | 38 | 0 | 0 |
-| sus (selected areas) | 6 | 0 | 0 |
+| sus (selected areas) | 9 | 0 | 0 |
 | xsi | 1 | 0 | 0 |
 | historical | 10 | 0 | 0 |
 | applications | 1 | 0 | 0 |
@@ -84,7 +84,7 @@ POSIX.1-2017 constituent standards, see `CERTIFICATION_TARGET.md`):
 | --- | --- | --- |
 | Internationalised System Calls and Libraries Extended V4 | **Not demonstrated** | Probed system-interface subsets all pass (process, filesystem, memory, threads, IPC, networking, terminal, sus, xsi), but this is a core subset only; many mandatory interfaces and semantics were not exercised and no authorized suite ran |
 | Commands and Utilities V5 | **Not demonstrated** | Utilities probes 38/38 PASS; the preserved V7 `/bin/sh` lacks POSIX shell syntax (11 FAIL, deliberate V7 behaviour) |
-| C Language V2 | **No** | No validated ISO C compiler test report on target; sysroot libc is partial |
+| C Language V2 | **No** | Guest has only K&R V7 `/bin/cc` (rejects ISO `const`; no `<stdint.h>`); no validated ISO C compiler or report — see `C_COMPILER_ON_TARGET.md` |
 | Internationalised Terminal Interfaces V2 | **Not demonstrated** | termios, `posix_openpt`, and job-control probes pass over the V7 PTY driver; no terminal database or full terminal-interface validation |
 | Optional RBAC | Not assessed | Not present |
 | Authorized test suite executed | **No** | No VSX-PCTS2016, VSC-PCTS2016, or Northwood run |
@@ -99,5 +99,5 @@ certification.
 | Score | Status |
 | --- | --- |
 | A. Historical authenticity | Strong, verifiable V7 / V7x86 provenance; modern additions clearly separated |
-| B. POSIX conformance | 117/128 probes PASS (91.41%); 11 FAIL (all preserved V7 `/bin/sh`); 0 UNSUPPORTED — partial subset, not conformant |
+| B. POSIX conformance | 120/131 probes PASS (91.60%); 11 FAIL (all preserved V7 `/bin/sh`); 0 UNSUPPORTED — partial subset, not conformant |
 | C. SUS/UNIX readiness | Not conformant; not certified; 0 of 4 mandatory areas demonstrated |

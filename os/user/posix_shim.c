@@ -48,6 +48,7 @@
 #include <wchar.h>
 #include <wctype.h>
 #include "reunix_dns_wire.h"
+#include "reunix_l10n.h"
 
 int errno = 0;
 int h_errno = 0;
@@ -1350,29 +1351,6 @@ int closedir(DIR *dirp)
     return 0;
 }
 
-/* ---- locale ---- */
-
-char *setlocale(int category, const char *locale)
-{
-    static char current[16] = "C";
-
-    (void)category;
-    if (locale == NULL)
-        return current;
-    if (locale[0] == '\0' || strcmp(locale, "C") == 0 ||
-        strcmp(locale, "POSIX") == 0) {
-        strcpy(current, "C");
-        return current;
-    }
-    return NULL;
-}
-
-char *nl_langinfo(int item)
-{
-    (void)item;
-    return "ANSI_X3.4-1968";
-}
-
 /* ---- environment mutation ---- */
 
 static char **env_owned = NULL;
@@ -1856,30 +1834,6 @@ int setpgid(pid_t pid, pid_t pgid)
 pid_t setsid(void)
 {
     return (pid_t)sync_err(v7_setsid());
-}
-
-/* ---- realtime clock ---- */
-
-int clock_gettime(int clk_id, struct timespec *tp)
-{
-    if (tp == NULL) {
-        errno = EFAULT;
-        return -1;
-    }
-    (void)clk_id;
-    tp->tv_sec = (time_t)v7_time(NULL);
-    tp->tv_nsec = 0;
-    return 0;
-}
-
-int clock_getres(int clk_id, struct timespec *res)
-{
-    (void)clk_id;
-    if (res != NULL) {
-        res->tv_sec = 1;
-        res->tv_nsec = 0;
-    }
-    return 0;
 }
 
 /* ---- fcntl ---- */
@@ -2602,33 +2556,32 @@ size_t mbstowcs(wchar_t *dest, const char *src, size_t n)
 
 int iswalpha(wint_t wc)
 {
-    return (wc >= 'a' && wc <= 'z') || (wc >= 'A' && wc <= 'Z');
+    return reunix_ctype_test((int)wc, REUNIX_CT_ALPHA);
 }
 
 int iswdigit(wint_t wc)
 {
-    return wc >= '0' && wc <= '9';
+    return reunix_ctype_test((int)wc, REUNIX_CT_DIGIT);
 }
 
 int iswalnum(wint_t wc)
 {
-    return iswalpha(wc) || iswdigit(wc);
+    return reunix_ctype_test((int)wc, REUNIX_CT_ALNUM);
 }
 
 int iswspace(wint_t wc)
 {
-    return wc == ' ' || wc == '\t' || wc == '\n' || wc == '\r' ||
-           wc == '\f' || wc == '\v';
+    return reunix_ctype_test((int)wc, REUNIX_CT_SPACE);
 }
 
 int iswupper(wint_t wc)
 {
-    return wc >= 'A' && wc <= 'Z';
+    return reunix_ctype_test((int)wc, REUNIX_CT_UPPER);
 }
 
 int iswlower(wint_t wc)
 {
-    return wc >= 'a' && wc <= 'z';
+    return reunix_ctype_test((int)wc, REUNIX_CT_LOWER);
 }
 
 /* ---- pthread rwlock over the shared futex mutex ---- */

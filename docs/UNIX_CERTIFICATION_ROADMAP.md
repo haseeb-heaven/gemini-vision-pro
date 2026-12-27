@@ -1,8 +1,8 @@
 # UNIX Certification Roadmap and POSIX.1-2017 Gap Analysis
 
 Assessment date: 2026-12-27. Baseline: ReUnix Original (Research Unix V7/V10)
-IA-32 guest, commit `c37d8e8b` (from `develop` `7c86e5f1`); results in
-`docs/evidence/posix-conformance/results.json` (128 probes: 117 PASS, 11 FAIL,
+IA-32 guest, commit `0affae33` plus the realtime/i18n branch; results in
+`docs/evidence/posix-conformance/results.json` (131 probes: 120 PASS, 11 FAIL,
 0 UNSUPPORTED).
 
 Target selected in `CERTIFICATION_TARGET.md`: **POSIX.1-2017 / SUSv4 / Base
@@ -18,7 +18,7 @@ registers the product.
 ## 1. Current status of the measured gaps
 
 The original audit (commit `0cba1c3`, 127 probes: 85 PASS / 18 FAIL /
-24 UNSUPPORTED) drove Phases 2 and 3. The current 128-probe measurement is:
+24 UNSUPPORTED) drove Phases 2 and 3. The current 131-probe measurement is:
 
 | Original gap item | Current state |
 | --- | --- |
@@ -32,9 +32,9 @@ The original audit (commit `0cba1c3`, 127 probes: 85 PASS / 18 FAIL /
 | 8. SysV IPC and `select()` | **Closed** — shm/msg/sem and select probes PASS |
 | 9. Terminal (`termios`, `posix_openpt`, `grantpt`/`unlockpt`/`ptsname`, job control) | **Closed for the probe set** — probes PASS over the V7 PTY driver; terminal databases not validated |
 | 10. Networking beyond loopback (full TCP/IP stack, NIC drivers, DNS) | **Remaining** — AF_INET is loopback-only and no external network was exercised (`-nic none`) |
-| 11. Realtime interfaces (`clock_gettime`, timers) | **Partially closed** — `clock_gettime` PASS; POSIX timers/realtime extensions remain |
-| 12. Internationalisation (real locales, wide characters, iconv, `nl_langinfo`) | **Partially closed** — locale fallback and wide-character probes PASS; real locale databases and broad iconv coverage remain |
-| 13. Utilities and C compiler | **Partially closed** — utilities probes 38/38 PASS (incl. `getconf`, `locale`, `mkfifo`, `env`, `grep -E`, `od`); validated ISO C compiler (C Language V2) on the target remains |
+| 11. Realtime interfaces (`clock_gettime`, timers) | **Closed for the probe set** — kernel `sys_rtcall` (syscall 75) + userland: `clock_gettime`/`clock_getres`/`nanosleep`/`clock_nanosleep`, POSIX timers with SIGEV_SIGNAL/SIGEV_NONE, 60 Hz tick resolution — `sus.rt_timers` PASS; realtime queued signals/SA_SIGINFO remain unprobed/absent |
+| 12. Internationalisation (real locales, wide characters, iconv, `nl_langinfo`) | **Closed for C/POSIX** — real C and POSIX locale records, `setlocale`, `localeconv`, all standard `nl_langinfo` items, locale-driven ctype/case and `strftime`; iconv UTF-8/ASCII/Latin-1/UTF-16 — `sus.locale_data` and `sus.iconv_test` PASS; locale databases beyond C/POSIX remain |
+| 13. Utilities and C compiler | **Partially closed** — utilities probes 38/38 PASS (incl. `getconf`, `locale`, `mkfifo`, `env`, `grep -E`, `od`); validated ISO C compiler (C Language V2) on the target remains. Guest check confirms only K&R V7 `/bin/cc` is present (ISO `const` rejected, no `<stdint.h>`); blockers and plain-C options recorded in `C_COMPILER_ON_TARGET.md` |
 | 14. Authorized test campaign | **Remaining** — no Open Group suite obtained or run |
 
 ## 2. Ordered execution plan
@@ -51,8 +51,8 @@ The original audit (commit `0cba1c3`, 127 probes: 85 PASS / 18 FAIL /
    signal edge cases and terminal databases; add targeted probes before
    claiming coverage.
 4. **Kernel-dependent remaining work (L):** full TCP/IP stack and NIC drivers
-   (item 10), POSIX timers (item 11), internationalisation databases (item 12),
-   and a validated ISO C compiler environment (item 13).
+   (item 10), locale databases beyond C/POSIX (item 12), and a validated ISO C
+   compiler environment (item 13; on-target blockers in `C_COMPILER_ON_TARGET.md`).
 5. **Then consider SUSv5 alignment** once Open Group approves a UNIXV8 mode.
 
 ## 3. Formal certification preparation checklist

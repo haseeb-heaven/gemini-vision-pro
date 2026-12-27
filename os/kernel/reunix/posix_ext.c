@@ -134,6 +134,7 @@ void posix_release_proc(int pid)
 {
 	int i;
 
+	posix_rt_release_proc(pid);
 	for (i = 0; i < K_MAX_LOCKS; i++)
 		if (k_locks[i].used && k_locks[i].pid == pid)
 			k_locks[i].used = 0;

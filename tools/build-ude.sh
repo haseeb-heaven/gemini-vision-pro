@@ -32,6 +32,7 @@ os/user/v7_syscalls.S
 
 C_SRCS="
 os/user/v7_libc.c
+os/user/v7_locale.c
 userland/v10/libtermlib/termlib.c
 userland/v10/libcurses/curses.c
 os/user/ude_main.c
@@ -102,7 +103,9 @@ done
 
 for src in ${C_SRCS}; do
     obj="${OBJ_DIR}/$(echo "${src}" | tr '/' '_').o"
-    ${CC} ${CFLAGS} -c "${ROOT_DIR}/${src}" -o "${obj}"
+    EXTRA=""
+    case "${src}" in *v7_locale.c|*v7_realtime.c) EXTRA="-I${ROOT_DIR}/os/user/sysroot/include" ;; esac
+    ${CC} ${CFLAGS} ${EXTRA} -c "${ROOT_DIR}/${src}" -o "${obj}"
     OBJS="${OBJS} ${obj}"
 done
 

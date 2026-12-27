@@ -2,10 +2,10 @@
 
 Assessment date: 2026-12-27. Target: **ReUnix Original (Research Unix
 V7/V10) IA-32 guest image** `build-x86/reunix-v10-0.2.1-x86.img` (SHA-256
-`40b9c85162e553d46cb745b38f90bb554037b716e8a03f155dbad9912c6e7921`), built
-from `develop` `7c86e5f1` plus the conformance build fixes on this branch
-(verified at commit `c37d8e8b`), executed inside QEMU (`qemu-system-i386`
-11.2.0, 1024 MiB, headless serial, `-nic none`). No host mocks were used:
+`1cdd5db5d932f2c5a8be35e40a7957551b39c5cf88023e42cb7ade304b427b35`), built
+from `develop` `0affae33` plus the realtime/i18n changes on this branch,
+executed inside QEMU (`qemu-system-i386` 11.2.0, 1024 MiB, headless serial,
+`-nic none`). No host mocks were used:
 every C probe was cross-compiled for IA-32 with the ReUnix sysroot and
 executed inside the actual ReUnix guest.
 
@@ -32,13 +32,13 @@ VSC-PCTS2016. They do not establish POSIX certification.
 
 | Metric | Value |
 | --- | ---: |
-| Total probe results | 128 |
-| PASS | 117 |
+| Total probe results | 131 |
+| PASS | 120 |
 | FAIL | 11 |
 | UNSUPPORTED (did not compile against target sysroot) | 0 |
 | NOT_RUN | 0 |
-| Pass rate over all 128 probes | 91.41% |
-| Pass rate over executed probes (PASS + FAIL = 128) | 91.41% |
+| Pass rate over all 131 probes | 91.60% |
+| Pass rate over executed probes (PASS + FAIL = 131) | 91.60% |
 
 `UNSUPPORTED` is never counted as a pass. All 11 remaining failures are the
 `shell.*` probes running the **preserved Research Unix V7 `/bin/sh`** (the
@@ -59,7 +59,7 @@ classification. No probe in the suite now fails because of ReUnix C11 code.
 | terminal | 4 | 0 | 0 | 0 |
 | shell (preserved V7 `/bin/sh`) | 17 | 11 | 0 | 0 |
 | utilities | 38 | 0 | 0 | 0 |
-| sus (selected interface areas) | 6 | 0 | 0 | 0 |
+| sus (selected interface areas) | 9 | 0 | 0 | 0 |
 | xsi | 1 | 0 | 0 | 0 |
 | historical | 10 | 0 | 0 | 0 |
 | applications | 1 | 0 | 0 | 0 |
@@ -79,8 +79,8 @@ classification. No probe in the suite now fails because of ReUnix C11 code.
 | `process.pgroups_sessions` | getpgrp / setpgid / setsid | PASS — kernel process groups and sessions, via POSIX extensions |
 | `process.signal_api` | sigaction, raise, sigprocmask, sigset_t | PASS |
 
-**Not measured here:** full signal delivery corner cases, FD_CLOEXEC, POSIX
-timers, realtime signal queueing.
+**Not measured here:** full signal delivery corner cases, FD_CLOEXEC,
+realtime signal queueing, overrun notification delivery.
 
 ### 3.2 Filesystem
 
@@ -220,25 +220,28 @@ modern ReUnix/V10-inspired commands in `/usr/bin`):
 | `sus.dlopen` | PASS — dlopen/dlsym/dlclose with `/usr/lib/libutest.so` |
 | `sus.unistd_access` | PASS — access F_OK/R_OK/W_OK and ENOENT |
 | `sus.locale` | PASS — supported locales accepted; unsupported locale returns NULL |
+| `sus.locale_data` | PASS — C/POSIX locale data, `nl_langinfo` items, `localeconv`, ctype classification and case conversion, `strftime` locale names |
 | `sus.realtime` | PASS — clock_gettime |
+| `sus.rt_timers` | PASS — `clock_gettime`/`clock_getres` (tick resolution), `nanosleep`, `clock_nanosleep`, `timer_create`/`timer_settime`/`timer_gettime`/`timer_delete`, SIGEV_SIGNAL delivery, SIGEV_NONE silence |
+| `sus.iconv_test` | PASS — UTF-8, Latin-1, ASCII and UTF-16LE conversions, EILSEQ/EINVAL error paths |
 | `sus.wide_char` | PASS — `<wchar.h>` helpers |
 | `xsi.xsi_headers` | PASS — XSI/SysV IPC headers |
 
 ## 4. Interpretation
 
-- **What works:** all 117 non-shell probes pass: process creation/execution,
+- **What works:** all 120 non-shell probes pass: process creation/execution,
   process groups/sessions, signal API, file I/O and stat, directory streams,
   permissions, links, symlinks, FIFOs, fcntl locks, anonymous/shared mmap and
   memory protection, pipes, AF_UNIX sockets, poll/select, SysV IPC (shm/msg/sem),
   AF_INET loopback sockets, `getaddrinfo`, PTY device nodes, termios,
   `posix_openpt`, job control, mutex/condvar/rwlock/TLS/user-space pthreads with
-  preemption, dynamic loading, realtime clock, wide characters, and the 38
-  utility probes.
+  preemption, dynamic loading, realtime clock and POSIX timers, nanosleep,
+  locale data and iconv, wide characters, and the 38 utility probes.
 - **Remaining FAIL:** the 11 `shell.*` probes listed in section 3.7, all
   preserved V7 Bourne-shell behaviours. They are intentionally not fixed by
   weakening or rewriting the probes and not by altering the historical shell.
 - **No claim of POSIX conformance or certification** is made. This matrix is an
-  engineering measurement on a 128-probe subset; many mandatory interfaces and
+  engineering measurement on a 131-probe subset; many mandatory interfaces and
   error semantics are not probed, the guest is single-user root, networking is
   loopback-only, and no authorized VSX-PCTS2016/Northwood suite has been run.
   The next step for formal testing remains the authorized campaign in
@@ -316,3 +319,30 @@ declaration that broke the userland build (removed, and `pthread_create` now
 forwards the attribute stack size to the thread layer). The conformance runner
 now derives the V10 image artifact name the same way `tools/build-reunix-image.sh`
 does. Host `ctest` passes 44/44.
+
+### 9.4 Realtime timers and locale data (2026-12-27, branch `feature/issue-576-rt-i18n`)
+
+Fresh build and QEMU run on the V10-track image
+(`build-x86/reunix-v10-0.2.1-x86.img`, SHA-256
+`1cdd5db5d932f2c5a8be35e40a7957551b39c5cf88023e42cb7ade304b427b35`) from
+`develop` `0affae33` plus the realtime/i18n changes:
+
+| Metric | Before (baseline) | After |
+| --- | ---: | ---: |
+| Total | 128 | 131 |
+| PASS | 117 | 120 |
+| FAIL | 11 | 11 |
+| UNSUPPORTED | 0 | 0 |
+| NOT_RUN | 0 | 0 |
+| Pass rate | 91.41% | 91.60% |
+| Regressions vs baseline | — | 0 |
+
+Added probes (all PASS): `sus.rt_timers` (clocks, nanosleep,
+clock_nanosleep, POSIX timers with SIGEV_SIGNAL and SIGEV_NONE),
+`sus.locale_data` (C/POSIX locale records, `nl_langinfo`, `localeconv`,
+locale-driven ctype/case, `strftime`), and `sus.iconv_test` (UTF-8, Latin-1,
+ASCII, UTF-16LE, EILSEQ/EINVAL). The 11 remaining failures are unchanged
+preserved V7 `/bin/sh` probes. Host-side `clang` still cross-compiles the
+probes; the on-target compiler probe is recorded in
+`docs/evidence/posix-conformance/compiler-probe.txt` and assessed in
+`docs/C_COMPILER_ON_TARGET.md`.

@@ -13,6 +13,8 @@
 #include <signal.h>
 #include <time.h>
 #include <locale.h>
+#include <langinfo.h>
+#include "reunix_l10n.h"
 #include <pwd.h>
 #include <sys/types.h>
 #include <sys/stat.h>
@@ -287,46 +289,6 @@ int gethostname(char *name, size_t length)
     return 0;
 }
 
-static const struct lconv v7_locale_conv = {
-    ".",
-    "",
-    "",
-    "",
-    "",
-    "",
-    "",
-    "",
-    "",
-    "",
-    -1,
-    -1,
-    -1,
-    -1,
-    -1,
-    -1,
-    -1,
-    -1,
-    -1,
-    -1,
-};
-
-struct lconv *localeconv(void)
-{
-    return (struct lconv *)&v7_locale_conv;
-}
-
-static const char *const v7_weekday_abbrev[7] = { "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat" };
-static const char *const v7_weekday_full[7] = {
-    "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"
-};
-static const char *const v7_month_abbrev[12] = {
-    "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
-};
-static const char *const v7_month_full[12] = {
-    "January", "February", "March", "April", "May", "June",
-    "July", "August", "September", "October", "November", "December"
-};
-
 static size_t v7_append(char *output, size_t capacity, size_t used, const char *text)
 {
     while (*text != '\0' && used + 1 < capacity)
@@ -387,23 +349,23 @@ size_t strftime(char *output, size_t capacity, const char *format, const struct 
         case 'j': used = v7_append_number(output, capacity, used, tm_pointer->tm_yday + 1, 3, '0'); break;
         case 'w': used = v7_append_number(output, capacity, used, tm_pointer->tm_wday, 0, '0'); break;
         case 'u': used = v7_append_number(output, capacity, used, tm_pointer->tm_wday == 0 ? 7 : tm_pointer->tm_wday, 0, '0'); break;
-        case 'a': used = v7_append(output, capacity, used, v7_weekday_abbrev[tm_pointer->tm_wday % 7]); break;
-        case 'A': used = v7_append(output, capacity, used, v7_weekday_full[tm_pointer->tm_wday % 7]); break;
-        case 'b': case 'h': used = v7_append(output, capacity, used, v7_month_abbrev[tm_pointer->tm_mon % 12]); break;
-        case 'B': used = v7_append(output, capacity, used, v7_month_full[tm_pointer->tm_mon % 12]); break;
-        case 'p': used = v7_append(output, capacity, used, tm_pointer->tm_hour < 12 ? "AM" : "PM"); break;
+        case 'a': used = v7_append(output, capacity, used, nl_langinfo(ABDAY_1 + tm_pointer->tm_wday % 7)); break;
+        case 'A': used = v7_append(output, capacity, used, nl_langinfo(DAY_1 + tm_pointer->tm_wday % 7)); break;
+        case 'b': case 'h': used = v7_append(output, capacity, used, nl_langinfo(ABMON_1 + tm_pointer->tm_mon % 12)); break;
+        case 'B': used = v7_append(output, capacity, used, nl_langinfo(MON_1 + tm_pointer->tm_mon % 12)); break;
+        case 'p': used = v7_append(output, capacity, used, tm_pointer->tm_hour < 12 ? nl_langinfo(AM_STR) : nl_langinfo(PM_STR)); break;
         case 'Z': used = v7_append(output, capacity, used, "UTC"); break;
         case '%': used = v7_append(output, capacity, used, "%"); break;
         case 'c':
-            used = strftime(output + used, capacity - used, "%a %b %e %H:%M:%S %Y", tm_pointer);
+            used = strftime(output + used, capacity - used, nl_langinfo(D_T_FMT), tm_pointer);
             used = strlen(output);
             break;
         case 'x':
-            used = strftime(output + used, capacity - used, "%m/%d/%y", tm_pointer);
+            used = strftime(output + used, capacity - used, nl_langinfo(D_FMT), tm_pointer);
             used = strlen(output);
             break;
         case 'X':
-            used = strftime(output + used, capacity - used, "%H:%M:%S", tm_pointer);
+            used = strftime(output + used, capacity - used, nl_langinfo(T_FMT), tm_pointer);
             used = strlen(output);
             break;
         default:
@@ -498,27 +460,27 @@ void __assert_fail(const char *expression, const char *file, int line)
 
 int isblank(int ch)
 {
-    return ch == ' ' || ch == '\t';
+    return reunix_ctype_test(ch, REUNIX_CT_BLANK);
 }
 
 int isxdigit(int ch)
 {
-    return (ch >= '0' && ch <= '9') || (ch >= 'a' && ch <= 'f') || (ch >= 'A' && ch <= 'F');
+    return reunix_ctype_test(ch, REUNIX_CT_XDIGIT);
 }
 
 int ispunct(int ch)
 {
-    return ch > 32 && ch < 127 && !isalnum(ch);
+    return reunix_ctype_test(ch, REUNIX_CT_PUNCT);
 }
 
 int iscntrl(int ch)
 {
-    return (ch >= 0 && ch < 32) || ch == 127;
+    return reunix_ctype_test(ch, REUNIX_CT_CNTRL);
 }
 
 int isgraph(int ch)
 {
-    return ch > 32 && ch < 127;
+    return reunix_ctype_test(ch, REUNIX_CT_GRAPH);
 }
 
 int isascii(int ch)
@@ -839,14 +801,6 @@ int pthread_setname_np(pthread_t thread, const char *name)
     return 0;
 }
 
-int clock_settime(int clk_id, const struct timespec *tp)
-{
-    (void)clk_id;
-    (void)tp;
-    errno = ENOSYS;
-    return -1;
-}
-
 struct tm *gmtime_r(const time_t *timep, struct tm *result)
 {
     struct tm *converted = gmtime(timep);
@@ -1059,27 +1013,6 @@ int utime(const char *path, const struct utimbuf *times)
     (void)times;
     errno = ENOSYS;
     return -1;
-}
-
-int nanosleep(const struct timespec *request, struct timespec *remaining)
-{
-    struct v7_pollfd empty;
-    int milliseconds;
-
-    if (request == NULL)
-        return -1;
-    if (remaining != NULL) {
-        remaining->tv_sec = 0;
-        remaining->tv_nsec = 0;
-    }
-    milliseconds = (int)(request->tv_sec * 1000 + (request->tv_nsec + 999999) / 1000000);
-    if (milliseconds <= 0)
-        return 0;
-    empty.fd = -1;
-    empty.events = 0;
-    empty.revents = 0;
-    v7_poll(&empty, 0U, milliseconds);
-    return 0;
 }
 
 int pthread_rwlock_tryrdlock(pthread_rwlock_t *rwlock)
