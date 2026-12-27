@@ -4,9 +4,9 @@ Engineering test-suite measurement only; not an official Open Group certificatio
 
 | Field | Value |
 | --- | --- |
-| commit | 3b7f31add9af4530880f05395852d246605da22d |
+| commit | 1785d8f39977a81f216ca901ed1c8255a3cb50d3 |
 | image | build-x86/reunix-v10-0.2.2-x86.img |
-| image_sha256 | 2ddd9459b8121b3ede892c72e9a1088d15e6e07597935ffdf6fa1949bec043f2 |
+| image_sha256 | 73bdd7cf4e9892a903aff4f9cdf50cdd3fef64fd5400dd15f698664741231de0 |
 | qemu | QEMU emulator version 11.2.0 |
 | target | ReUnix IA-32 V7 guest (QEMU pc, 1024 MiB, headless serial) |
 | suite | tests/conformance (reunix-conformance-1) |
@@ -15,13 +15,13 @@ Engineering test-suite measurement only; not an official Open Group certificatio
 
 | Status | Count |
 | --- | --- |
-| PASS | 134 |
+| PASS | 137 |
 | FAIL | 0 |
 | UNSUPPORTED | 0 |
 | NOT_RUN | 0 |
-| Total | 134 |
+| Total | 137 |
 
-Pass rate: 134/134 (100.00%) of executed and build-classified checks.
+Pass rate: 137/137 (100.00%) of executed and build-classified checks.
 
 ## By category
 
@@ -35,7 +35,7 @@ Pass rate: 134/134 (100.00%) of executed and build-classified checks.
 | networking | 4 | 0 | 0 | 0 |
 | process | 8 | 0 | 0 | 0 |
 | shell | 34 | 0 | 0 | 0 |
-| sus | 6 | 0 | 0 | 0 |
+| sus | 9 | 0 | 0 | 0 |
 | terminal | 4 | 0 | 0 | 0 |
 | threads | 6 | 0 | 0 | 0 |
 | utilities | 38 | 0 | 0 | 0 |
@@ -82,8 +82,11 @@ Pass rate: 134/134 (100.00%) of executed and build-classified checks.
 | process.signal_api | process | PASS | binary exit 0 |
 | sus.c99_stdint | sus | PASS | binary exit 0 |
 | sus.dlopen | sus | PASS | binary exit 0 |
+| sus.iconv_test | sus | PASS | binary exit 0 |
 | sus.locale | sus | PASS | binary exit 0 |
+| sus.locale_data | sus | PASS | binary exit 0 |
 | sus.realtime | sus | PASS | binary exit 0 |
+| sus.rt_timers | sus | PASS | binary exit 0 |
 | sus.unistd_access | sus | PASS | binary exit 0 |
 | sus.wide_char | sus | PASS | binary exit 0 |
 | terminal.job_control | terminal | PASS | binary exit 0 |

@@ -1,6 +1,6 @@
 Thompson-Ritchie Kernel -- ReUnix
-mem = 1042536 KiB (detected=1048060 KiB, usable=1042536 KiB, reserved=5524 KiB)
-REUNIX_RTC_OK utc=1798406415
+mem = 1042532 KiB (detected=1048060 KiB, usable=1042532 KiB, reserved=5528 KiB)
+REUNIX_RTC_OK utc=1798406950
 REUNIX_ROOTFS_OK
 REUNIX_INIT_OK
 ===CONF_GUEST_BEGIN===
@@ -277,17 +277,91 @@ ok   dlsym symbol executes correctly
 ok   dlclose
 RESULT PASS
 CONF_END sus.dlopen 0
+CONF_BEGIN sus.iconv_test
+ok   UTF-8 to Latin-1
+ok   Latin-1 to UTF-8
+ok   UTF-8 to ASCII
+ok   UTF-8 to UTF-16LE
+ok   UTF-16LE to UTF-8
+ok   iconv_open ASCII/UTF-8
+ok   non-ASCII to ASCII reports EILSEQ
+ok   iconv_close
+ok   unknown encoding returns EINVAL
+RESULT PASS
+CONF_END sus.iconv_test 0
 CONF_BEGIN sus.locale
 ok   setlocale(LC_ALL, C)
 ok   unsupported locale returns NULL
 ok   nl_langinfo(CODESET)
 RESULT PASS
 CONF_END sus.locale 0
+CONF_BEGIN sus.locale_data
+ok   setlocale(LC_ALL, C)
+ok   setlocale(LC_ALL, POSIX)
+ok   POSIX locale reports canonical C
+ok   unsupported locale returns NULL
+ok   failed setlocale keeps current locale
+ok   setlocale query LC_CTYPE
+ok   nl_langinfo CODESET
+ok   nl_langinfo DAY_1
+ok   nl_langinfo ABDAY_3
+ok   nl_langinfo MON_12
+ok   nl_langinfo ABMON_12
+ok   nl_langinfo RADIXCHAR
+ok   nl_langinfo D_FMT
+ok   nl_langinfo AM_STR
+ok   nl_langinfo YESEXPR
+ok   localeconv decimal_point
+ok   localeconv thousands_sep
+ok   localeconv C-locale frac_digits
+ok   ctype isalpha
+ok   ctype isdigit
+ok   ctype isxdigit
+ok   ctype isspace
+ok   ctype isblank
+ok   ctype ispunct
+ok   ctype isprint
+ok   ctype isgraph
+ok   ctype iscntrl
+ok   ctype case classes
+ok   case conversion
+ok   non-letters unchanged
+ok   EOF is not alpha
+ok   strftime uses locale names
+RESULT PASS
+CONF_END sus.locale_data 0
 CONF_BEGIN sus.realtime
 ok   clock_gettime
 ok   clock_gettime epoch
 RESULT PASS
 CONF_END sus.realtime 0
+CONF_BEGIN sus.rt_timers
+ok   clock_gettime realtime
+ok   realtime epoch and nsec range
+ok   clock_gettime monotonic
+ok   clock_getres
+ok   invalid clock id EINVAL
+ok   nanosleep
+ok   monotonic after sleep
+ok   nanosleep consumed at least a tick
+ok   sigaction SIGUSR1
+ok   timer_create SIGEV_SIGNAL
+ok   timer_settime
+ok   timer_gettime reports armed timer
+ok   timer delivered SIGUSR1
+ok   one-shot timer disarmed
+ok   timer_getoverrun
+ok   timer_delete
+ok   deleted timer id is rejected
+ok   timer_create SIGEV_NONE
+ok   timer_settime SIGEV_NONE
+ok   SIGEV_NONE timer delivers no signal
+ok   timer_delete SIGEV_NONE
+ok   clock_nanosleep relative
+ok   clock_gettime for abtime
+ok   clock_nanosleep TIMER_ABSTIME
+RESULT PASS
+CONF_END sus.rt_timers 0
 CONF_BEGIN sus.unistd_access
 ok   access F_OK
 ok   access R_OK|W_OK
@@ -466,4 +540,4 @@ CONF_RESULT historical.v7_ar PASS
 CONF_RESULT historical.v7_csh PASS
 === CONF_HISTORICAL_END ===
 ===CONF_GUEST_END===
-qemu-system-i386: terminating on signal 15 from pid 99897 (<unknown process>)
+qemu-system-i386: terminating on signal 15 from pid 53147 (<unknown process>)

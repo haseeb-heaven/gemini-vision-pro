@@ -2,9 +2,10 @@
 
 Assessment date: 2026-12-27. Target: **ReUnix Original (Research Unix
 V7/V10) IA-32 guest image** `build-x86/reunix-v10-0.2.2-x86.img` (SHA-256
-`2ddd9459b8121b3ede892c72e9a1088d15e6e07597935ffdf6fa1949bec043f2`), built
-from `develop` `5864532a` plus the POSIX shell work on this branch
-(verified at commit `3b7f31ad`, issue #576), executed inside QEMU (`qemu-system-i386`
+`73bdd7cf4e9892a903aff4f9cdf50cdd3fef64fd5400dd15f698664741231de0`), built
+from `develop` `5864532a` with the issue #576/#577 integration branch
+(kernel reliability #587, POSIX realtime/locale #579, POSIX shell #581;
+verified at commit `1785d8f3`), executed inside QEMU (`qemu-system-i386`
 11.2.0, 1024 MiB, headless serial, `-nic none`). No host mocks were used:
 every C probe was cross-compiled for IA-32 with the ReUnix sysroot and
 executed inside the actual ReUnix guest.
@@ -32,15 +33,15 @@ VSC-PCTS2016. They do not establish POSIX certification.
 
 | Metric | Value |
 | --- | ---: |
-| Total probe results | 134 |
-| PASS | 134 |
+| Total probe results | 137 |
+| PASS | 137 |
 | FAIL | 0 |
 | UNSUPPORTED (did not compile against target sysroot) | 0 |
 | NOT_RUN | 0 |
-| Pass rate over all 134 probes | 100.00% |
-| Pass rate over executed probes (PASS + FAIL = 134) | 100.00% |
+| Pass rate over all 137 probes | 100.00% |
+| Pass rate over executed probes (PASS + FAIL = 137) | 100.00% |
 
-`UNSUPPORTED` is never counted as a pass. All 134 probes pass. The designated
+`UNSUPPORTED` is never counted as a pass. All 137 probes pass. The designated
 POSIX shell is the ReUnix plain-C11 shell at `/usr/bin/posix-sh`; every `shell.*` probe invokes that shell explicitly. The
 historical Research Unix V7 Bourne shell remains `/bin/sh`, is used by the
 guest driver for the utility/historical scripts, and is tested directly by
@@ -60,7 +61,7 @@ guest driver for the utility/historical scripts, and is tested directly by
 | terminal | 4 | 0 | 0 | 0 |
 | shell (ReUnix POSIX shell `/usr/bin/posix-sh`) | 34 | 0 | 0 | 0 |
 | utilities | 38 | 0 | 0 | 0 |
-| sus (selected interface areas) | 6 | 0 | 0 | 0 |
+| sus (selected interface areas) | 9 | 0 | 0 | 0 |
 | xsi | 1 | 0 | 0 | 0 |
 | historical | 10 | 0 | 0 | 0 |
 | applications | 1 | 0 | 0 | 0 |
@@ -249,20 +250,23 @@ modern ReUnix/V10-inspired commands in `/usr/bin`):
 | `sus.unistd_access` | PASS — access F_OK/R_OK/W_OK and ENOENT |
 | `sus.locale` | PASS — supported locales accepted; unsupported locale returns NULL |
 | `sus.realtime` | PASS — clock_gettime |
+| `sus.rt_timers` | PASS — `clock_gettime`/`clock_getres` (tick resolution), `nanosleep`, `clock_nanosleep`, `timer_create`/`timer_settime`/`timer_gettime`/`timer_delete`, SIGEV_SIGNAL delivery, SIGEV_NONE silence |
+| `sus.locale_data` | PASS — C/POSIX locale data, `nl_langinfo` items, `localeconv`, ctype classification and case conversion, `strftime` locale names |
+| `sus.iconv_test` | PASS — UTF-8, Latin-1, ASCII and UTF-16LE conversions, EILSEQ/EINVAL error paths |
 | `sus.wide_char` | PASS — `<wchar.h>` helpers |
 | `xsi.xsi_headers` | PASS — XSI/SysV IPC headers |
 
 ## 4. Interpretation
 
-- **What works:** all 134 probes pass: process creation/execution, process
+- **What works:** all 137 probes pass: process creation/execution, process
   groups/sessions, signal API, file I/O and stat, directory streams,
   permissions, links, symlinks, FIFOs, fcntl locks, anonymous/shared mmap and
   memory protection, pipes, AF_UNIX sockets, poll/select, SysV IPC
   (shm/msg/sem), AF_INET loopback sockets, `getaddrinfo`, PTY device nodes,
   termios, `posix_openpt`, job control, mutex/condvar/rwlock/TLS/user-space
-  pthreads with preemption, dynamic loading, realtime clock, wide characters,
-  the 38 utility probes, the 34 POSIX shell probes and the 10 historical
-  probes.
+  pthreads with preemption, dynamic loading, realtime clock and POSIX timers,
+  nanosleep, C/POSIX locale data, iconv, wide characters, the 38 utility
+  probes, the 34 POSIX shell probes and the 10 historical probes.
 - **Historical V7 shell preserved:** the original V7 Bourne shell remains
   `/bin/sh` untouched from the base image; historical source trees were not
   edited. The modern POSIX shell is ReUnix-authored plain C11 code
@@ -270,7 +274,7 @@ modern ReUnix/V10-inspired commands in `/usr/bin`):
   `/usr/bin/posix-sh` and `/bin/posixsh`.
 - **Remaining FAIL:** none in this suite.
 - **No claim of POSIX conformance or certification** is made. This matrix is an
-  engineering measurement on a 134-probe subset; many mandatory interfaces and
+  engineering measurement on a 137-probe subset; many mandatory interfaces and
   error semantics are not probed, the guest is single-user root, networking is
   loopback-only, and no authorized VSX-PCTS2016/Northwood suite has been run.
   The next step for formal testing remains the authorized campaign in
@@ -375,3 +379,19 @@ Image SHA-256: `2ddd9459b8121b3ede892c72e9a1088d15e6e07597935ffdf6fa1949bec043f2
 The 11 previously failing shell probes now pass on the ReUnix POSIX shell
 `/usr/bin/posix-sh` without touching the historical V7 `/bin/sh` or its
 sources.
+
+### 9.5 Realtime timers and locale data (2026-12-27, issues #576/#577 integration)
+
+The kernel realtime syscall (`sys_rtcall`, slot 75) and userland realtime/locale
+support from #579 were merged with the kernel reliability (#587) and POSIX shell
+(#581) work. Fresh build and QEMU conformance run on the combined tree
+(`build-x86/reunix-v10-0.2.2-x86.img`, SHA-256
+`73bdd7cf4e9892a903aff4f9cdf50cdd3fef64fd5400dd15f698664741231de0`, tested
+commit `1785d8f3`) gave 137 probes: 137 PASS, 0 FAIL, 0 UNSUPPORTED, 0 NOT_RUN
+(100.00%). Added probes (all PASS): `sus.rt_timers`, `sus.locale_data`,
+`sus.iconv_test`. The 11 previously failing shell probes originally recorded for
+#579 all pass on the combined tree through the ReUnix POSIX shell
+`/usr/bin/posix-sh` while `/bin/sh` remains the preserved V7 shell. Host-side
+`clang` cross-compiles the probes; the on-target compiler probe is recorded in
+`docs/evidence/posix-conformance/compiler-probe.txt` and assessed in
+`docs/C_COMPILER_ON_TARGET.md`.

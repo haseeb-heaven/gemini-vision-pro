@@ -75,6 +75,7 @@ clang ${CFLAGS} -c "${ROOT_DIR}/tests/kernel/reliability_probe.c" -o "${WORK_DIR
 clang -target i386-unknown-none-elf -m32 -c "${ROOT_DIR}/tests/kernel/reliability_sys.S" -o "${WORK_DIR}/reliability_sys.o"
 ld.lld -m elf_i386 -T "${ROOT_DIR}/os/user/linker.ld" -o "${WORK_DIR}/relprobe.elf" \
     "${OBJ_DIR}/v7_crt0.o" "${OBJ_DIR}/v7_syscalls.o" "${OBJ_DIR}/v7_libc.o" \
+    "${OBJ_DIR}/v7_locale.o" \
     "${WORK_DIR}/reliability_sys.o" "${WORK_DIR}/reliability_probe.o"
 "${ELF2AOUT}" --magic 0407 "${WORK_DIR}/relprobe.elf" "${WORK_DIR}/relprobe"
 

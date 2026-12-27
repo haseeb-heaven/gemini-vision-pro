@@ -494,6 +494,16 @@ In file included from tests/conformance/cases/sus/../conf_test.h:7:
    22 | #define EDEADLK 35
       |         ^
 1 warning generated.
+=== compile sus.iconv_test (tests/conformance/cases/sus/iconv_test.c) ===
+In file included from tests/conformance/cases/sus/iconv_test.c:2:
+In file included from tests/conformance/cases/sus/../conf_test.h:7:
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWN10QKDFWWATC2GN43KVM1/reunix/build-x86/sysroot/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWN10QKDFWWATC2GN43KVM1/reunix/build-x86/sysroot/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+1 warning generated.
 === compile sus.locale (tests/conformance/cases/sus/locale.c) ===
 In file included from tests/conformance/cases/sus/locale.c:2:
 In file included from tests/conformance/cases/sus/../conf_test.h:7:
@@ -504,8 +514,28 @@ In file included from tests/conformance/cases/sus/../conf_test.h:7:
    22 | #define EDEADLK 35
       |         ^
 1 warning generated.
+=== compile sus.locale_data (tests/conformance/cases/sus/locale_data.c) ===
+In file included from tests/conformance/cases/sus/locale_data.c:2:
+In file included from tests/conformance/cases/sus/../conf_test.h:7:
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWN10QKDFWWATC2GN43KVM1/reunix/build-x86/sysroot/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWN10QKDFWWATC2GN43KVM1/reunix/build-x86/sysroot/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+1 warning generated.
 === compile sus.realtime (tests/conformance/cases/sus/realtime.c) ===
 In file included from tests/conformance/cases/sus/realtime.c:2:
+In file included from tests/conformance/cases/sus/../conf_test.h:7:
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWN10QKDFWWATC2GN43KVM1/reunix/build-x86/sysroot/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWN10QKDFWWATC2GN43KVM1/reunix/build-x86/sysroot/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+1 warning generated.
+=== compile sus.rt_timers (tests/conformance/cases/sus/rt_timers.c) ===
+In file included from tests/conformance/cases/sus/rt_timers.c:2:
 In file included from tests/conformance/cases/sus/../conf_test.h:7:
 /Users/haseeb-mir/.capy/worktrees/jam_01MAWN10QKDFWWATC2GN43KVM1/reunix/build-x86/sysroot/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
    45 | #define EDEADLK 45
