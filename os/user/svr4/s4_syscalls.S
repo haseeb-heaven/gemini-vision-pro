@@ -161,6 +161,8 @@ S4_UNSUPPORTED v7_setprio
 S4_UNSUPPORTED v7_w5sys
 
 S4_SYSCALL v7_sync, 36
+/* No SVR4.2 thread tick scheduler: user-space threads run cooperatively. */
+S4_UNSUPPORTED v7_thrtick
 S4_SYSCALL v7_stime, 25
 
 /*

@@ -2,6 +2,10 @@
 #ifndef _TRUEUNIX_TIME_H
 #define _TRUEUNIX_TIME_H
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 #include <sys/types.h>
 
 struct timespec {
@@ -44,4 +48,8 @@ time_t timegm(struct tm *tm);
 int clock_settime(int clk_id, const struct timespec *tp);
 extern long timezone;
 extern int daylight;
+
+#ifdef __cplusplus
+}
+#endif
 #endif

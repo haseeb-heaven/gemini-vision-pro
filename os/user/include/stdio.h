@@ -3,6 +3,10 @@
 #ifndef REUNIX_USER_STDIO_H
 #define REUNIX_USER_STDIO_H
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 #include <stdarg.h>
 #include <stddef.h>
 
@@ -74,4 +78,8 @@ FILE *freopen(const char *path, const char *mode, FILE *stream);
 int fscanf(FILE *stream, const char *format, ...);
 void clearerr(FILE *stream);
 int vfprintf(FILE *stream, const char *format, va_list args);
+
+#ifdef __cplusplus
+}
+#endif
 #endif
