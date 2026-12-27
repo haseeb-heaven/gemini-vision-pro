@@ -5,6 +5,11 @@
 #include "x11_internal.h"
 #include "x11_font.h"
 
+#ifdef REUNIX_SVR4
+int reunix_s4_vbe_init(uint32_t *out_w, uint32_t *out_h);
+void reunix_s4_vbe_present(const uint32_t *pixels, uint32_t w, uint32_t h);
+#endif
+
 struct x11_client x11_clients[X11_MAX_CLIENTS];
 struct x11_window x11_windows[X11_MAX_WINDOWS];
 struct x11_pixmap x11_pixmaps[X11_MAX_PIXMAPS];
@@ -300,6 +305,8 @@ static void draw_frame_decoration(struct x11_surface dst, const struct x11_windo
     uint32_t tlen;
     int bx;
 
+    if (frame->fullscreen)
+        return;
     if (!focused) {
         accent = 0xff4b5563U;
         title_bg = 0xff222a33U;
@@ -502,8 +509,12 @@ static void render_panel(struct x11_surface dst)
 static void fb_present(void)
 {
     struct reunix_fb_blit blit;
-    if (x11_fb_fd < 0)
+    if (x11_fb_fd < 0) {
+#ifdef REUNIX_SVR4
+        reunix_s4_vbe_present(backbuf, x11_screen_width, x11_screen_height);
+#endif
         return;
+    }
     memset(&blit, 0, sizeof(blit));
     blit.x = 0;
     blit.y = 0;
@@ -532,7 +543,8 @@ void x11_render_all(void)
         else
             render_unmanaged_window(dst, w);
     }
-    render_panel(dst);
+    if (!x11_fullscreen_window_mapped())
+        render_panel(dst);
     draw_cursor(dst);
     fb_present();
 }
@@ -587,6 +599,16 @@ int x11_fb_init(void)
         }
         x11_screen_width = 800U;
         x11_screen_height = 600U;
+#ifdef REUNIX_SVR4
+        {
+            uint32_t vw = 800U;
+            uint32_t vh = 600U;
+            if (reunix_s4_vbe_init(&vw, &vh) == 0) {
+                x11_screen_width = vw;
+                x11_screen_height = vh;
+            }
+        }
+#endif
     } else {
         x11_screen_width = fb_info.width;
         x11_screen_height = fb_info.height;

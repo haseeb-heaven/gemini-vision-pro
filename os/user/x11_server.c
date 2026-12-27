@@ -2084,6 +2084,15 @@ static void send_event_request(int c, const uint8_t *req, uint32_t len)
     if (dest == 1U)
         dest = x11_focus_window;
     if (dest == X11_ROOT_WINDOW) {
+        if (ev[0] == X11_EV_CLIENT_MESSAGE) {
+            uint32_t mtype = xw_u32(ev + 8);
+            uint32_t state_atom = x11_atom_intern("_NET_WM_STATE", 0);
+            if (mtype != 0U && mtype == state_atom) {
+                x11_wm_net_wm_state(xw_u32(ev + 4), xw_u32(ev + 12),
+                                    xw_u32(ev + 16), xw_u32(ev + 20));
+                return;
+            }
+        }
         for (int i = 0; i < X11_MAX_CLIENTS; i++) {
             if (x11_clients[i].used)
                 emit_to_client(i, ev);
