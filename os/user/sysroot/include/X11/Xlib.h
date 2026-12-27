@@ -6,7 +6,41 @@
 #include <stddef.h>
 
 typedef struct _XDisplay Display;
-typedef struct _XVisual Visual;
+typedef struct _XImage {
+    int width;
+    int height;
+    int xoffset;
+    int format;
+    char *data;
+    int byte_order;
+    int bitmap_unit;
+    int bitmap_bit_order;
+    int bitmap_pad;
+    int depth;
+    int bytes_per_line;
+    int bits_per_pixel;
+    unsigned long red_mask;
+    unsigned long green_mask;
+    unsigned long blue_mask;
+    void *obdata;
+    struct funcs {
+        void *create_image;
+        int (*destroy_image)(struct _XImage *);
+        unsigned long (*get_pixel)(struct _XImage *, int, int);
+        int (*put_pixel)(struct _XImage *, int, int, unsigned long);
+        struct _XImage *(*sub_image)(struct _XImage *, int, int, unsigned int, unsigned int);
+        int (*add_pixel)(struct _XImage *, long);
+    } f;
+} XImage;
+typedef struct _XVisual {
+    VisualID visualid;
+    int class;
+    unsigned long red_mask;
+    unsigned long green_mask;
+    unsigned long blue_mask;
+    int bits_per_rgb;
+    int map_entries;
+} Visual;
 typedef struct _XGC *GC;
 typedef struct _XRRScreenConfiguration XRRScreenConfiguration;
 typedef struct _XRRModeInfo XRRModeInfo;
@@ -239,6 +273,12 @@ typedef struct {
     int clip_x_origin;
     int clip_y_origin;
     Pixmap clip_mask;
+    int fill_style;
+    int fill_rule;
+    int cap_style;
+    int join_style;
+    int line_style;
+    char dashes;
 } XGCValues;
 
 typedef struct {
@@ -269,13 +309,111 @@ typedef struct {
 } XSizeHints;
 
 typedef struct {
+    Visual *visual;
+    VisualID visualid;
+    int screen;
+    int depth;
+    int c_class;
+    unsigned long red_mask;
+    unsigned long green_mask;
+    unsigned long blue_mask;
+    int colormap_size;
+    int bits_per_rgb;
+} XVisualInfo;
+
+typedef struct {
+    int depth;
+    int nvisuals;
+    Visual *visuals;
+} Depth;
+
+typedef struct {
     Display *display;
+    Window root;
     int width;
     int height;
-    int depth;
+    int mwidth;
+    int mheight;
+    int mm_width;
+    int mm_height;
+    int ndepths;
+    Depth *depths;
+    int root_depth;
+    Visual *root_visual;
+    int default_gc;
+    Colormap cmap;
+    int white_pixel;
+    int black_pixel;
+    int min_maps;
+    int max_maps;
+    int backing_store;
 } Screen;
 
+typedef struct {
+    unsigned char byte1;
+    unsigned char byte2;
+} XChar2b;
+
+typedef struct {
+    GlyphSet glyphset;
+    _Xconst char *chars;
+    int nchars;
+    int xOff;
+    int yOff;
+} XGlyphElt8;
+
+typedef struct {
+    GlyphSet glyphset;
+    _Xconst unsigned short *chars;
+    int nchars;
+    int xOff;
+    int yOff;
+} XGlyphElt16;
+
+typedef struct {
+    GlyphSet glyphset;
+    _Xconst unsigned int *chars;
+    int nchars;
+    int xOff;
+    int yOff;
+} XGlyphElt32;
+
+typedef struct {
+    int type;
+    Display *display;
+    XID resourceid;
+    unsigned long serial;
+    unsigned char error_code;
+    unsigned char request_code;
+    unsigned char minor_code;
+} XErrorEvent;
+
+typedef struct {
+    int extension;
+    int major_opcode;
+    int first_event;
+    int first_error;
+} XExtCodes;
+
+typedef struct {
+    unsigned long pixel;
+    unsigned short red;
+    unsigned short green;
+    unsigned short blue;
+    char flags;
+    char pad;
+} XColor;
+
+#define AllPlanes (~0UL)
+#define PolyModePrecise 0
+#define PolyModeImprecise 1
+#define ClipByChildren 0
+#define IncludeInferiors 1
 #define DefaultScreen(dpy) XDefaultScreen(dpy)
+#define DisplayOfScreen(s) ((s)->display)
+#define DefaultDepthOfScreen(s) ((s)->root_depth)
+#define DefaultVisualOfScreen(s) ((s)->root_visual)
+#define RootWindowOfScreen(s) ((s)->root)
 #define RootWindow(dpy, scr) XRootWindow(dpy, scr)
 #define DefaultColormap(dpy, scr) XDefaultColormap(dpy, scr)
 #define DefaultDepth(dpy, scr) 24
@@ -286,11 +424,30 @@ typedef struct {
 Display *XOpenDisplay(const char *display_name);
 int XCloseDisplay(Display *display);
 int XDefaultScreen(Display *display);
+Screen *XDefaultScreenOfDisplay(Display *display);
+int ScreenCount(Display *display);
+Screen *ScreenOfDisplay(Display *display, int screen_number);
+Screen *XScreenOfDisplay(Display *display, int screen_number);
+Visual *XDefaultVisual(Display *display, int screen_number);
+int XDefaultDepth(Display *display, int screen_number);
+int XQueryColors(Display *display, Colormap colormap, XColor *defs, int ncolors);
 Window XRootWindow(Display *display, int screen_number);
 Colormap XDefaultColormap(Display *display, int screen_number);
 uint32_t XBlackPixel(Display *display, int screen_number);
 uint32_t XWhitePixel(Display *display, int screen_number);
 int XDisplayWidth(Display *display, int screen_number);
+char *ServerVendor(Display *display);
+int BitmapBitOrder(Display *display);
+long XMaxRequestSize(Display *display);
+long XExtendedMaxRequestSize(Display *display);
+int BitmapPad(Display *display);
+int ImageByteOrder(Display *display);
+char *XGetDefault(Display *display, const char *program, const char *option);
+void *XESetCloseDisplay(Display *display, int code, void *proc);
+void *XSetErrorHandler(void *handler);
+XExtCodes *XAddExtension(Display *display);
+int XScreenNumberOfScreen(Screen *screen);
+int VendorRelease(Display *display);
 int XDisplayHeight(Display *display, int screen_number);
 
 Window XCreateWindow(Display *display, Window parent, int x, int y,
@@ -379,6 +536,9 @@ int XCopyGC(Display *display, GC src, unsigned long valuemask, GC dest);
 int XFreeGC(Display *display, GC gc);
 int XSetForeground(Display *display, GC gc, unsigned long foreground);
 int XSetBackground(Display *display, GC gc, unsigned long background);
+int XSetClipRectangles(Display *display, GC gc, int clip_x_origin, int clip_y_origin,
+                       XRectangle *rectangles, int n, int ordering);
+int XSetClipMask(Display *display, GC gc, Pixmap pixmap);
 int XSetLineAttributes(Display *display, GC gc, unsigned int line_width, int line_style,
                        int cap_style, int join_style);
 int XFillRectangle(Display *display, Drawable d, GC gc,
@@ -398,6 +558,18 @@ int XFreePixmap(Display *display, Pixmap pixmap);
 int XCopyArea(Display *display, Drawable src, Drawable dest, GC gc,
               int src_x, int src_y, unsigned int width, unsigned int height,
               int dest_x, int dest_y);
+XImage *XCreateImage(Display *display, Visual *visual, unsigned int depth,
+                     int format, int offset, char *data, unsigned int width,
+                     unsigned int height, int bitmap_pad, int bytes_per_line);
+XImage *XGetImage(Display *display, Drawable d, int x, int y,
+                  unsigned int width, unsigned int height,
+                  unsigned long plane_mask, int format);
+XImage *XSubImage(XImage *image, int x, int y, unsigned int width, unsigned int height);
+int XInitImage(XImage *image);
+int XDestroyImage(XImage *image);
+unsigned long XGetPixel(XImage *image, int x, int y);
+int XPutPixel(XImage *image, int x, int y, unsigned long pixel);
+int XAddPixel(XImage *image, long value);
 int XPutImage(Display *display, Drawable d, GC gc, void *image,
               int src_x, int src_y, int dest_x, int dest_y,
               unsigned int width, unsigned int height);

@@ -24,14 +24,16 @@ blockers.
 | Expat | 2.6.0 | builds | static input for Fontconfig |
 | Fontconfig | 2.14.2 | builds | **PASS** version 2.14.2 in guest |
 | pixman | 0.42.2 | builds | **PASS** pixel `0xffff0000` in guest |
-| Cairo (+cairo-gobject) | 1.18.0 | builds (`-Dxlib=disabled`) | **PASS** version 1.18.0, pixel `0xffff0000`, stride 64 |
+| Cairo (+cairo-gobject) | 1.18.0 | builds with Xlib/XRender backend | **PASS** version 1.18.0, pixel `0xffff0000`, stride 64 |
 | fribidi | 1.0.13 | builds | static input for Pango |
 | gdk-pixbuf | 2.42.10 | builds (main library; loaders disabled) | **PASS** version 2.42.10, 2×2 RGBA pixbuf |
 | ATK | 2.38.0 | builds | **PASS** version 2.38.0 + `atk_no_op_object_new` |
 | user-space thread layer | ReUnix C11 | builds into `libpthread.a` | **PASS** 2 threads, mutex counter=200, TLS, join |
-| HarfBuzz | 8.3.0 | **BLOCKED** (C++ standard library) | not run |
-| Pango | 1.42.4 (and 1.50.14) | **BLOCKED** (requires HarfBuzz) | not run |
-| GTK 3 | 3.24.38 | **BLOCKED** (requires Pango) | not run |
+| HarfBuzz | 8.3.0 | builds (`libharfbuzz.a`, minimal C++11 headers) | linked into Pango |
+| Pango | 1.42.4 | builds (`libpango-1.0.a`, `libpangoft2-1.0.a`, `libpangocairo-1.0.a`) | linked into GTK configure |
+| GTK 3 | 3.24.38 | **configures** (meson setup passes); compile blocked on Xlib internals | not run |
+| S4 STREAMS/TLI sockets | ReUnix C11 | builds into S4 `libc.a` | **PASS** two-process AF_UNIX stream connect/accept/send/recv |
+| S4 X11 RENDER server | ReUnix C11 | builds (`Xorg`) | **PASS** headless 800x600, SHAPE/RANDR 1.2/RENDER 0.11, RENDER fill |
 
 All component binaries and probes are built by
 `tools/w3/build-svr4-gtk.sh` into `build-x86/svr4/`:
@@ -106,21 +108,28 @@ W3_S4_RC=0
 - **S4 syscall backend** (`os/user/svr4/s4_syscalls.S`): added `v7_sync` (36),
   `v7_stime` (25) and a `v7_w5sys` unsupported stub so the existing libc links
   against S4.
-- **STREAMS/TLI socket adapter — not implemented yet.**
-  Measured source facts (USL SVR4.2 tree `calmsacibis995/usl-svr42`):
-  - i386 syscall table has **no `socketcall`** (`i386/uts/svc/syscall.h`);
-    only `getmsg` (85) / `putmsg` (86) STREAMS primitives.
-  - `libsocket` is a user-land library over STREAMS: `socket()` opens a device
-    from `getnetconfig` (`/dev/ticotsord` for AF_UNIX loopback, `/dev/tcp` /
-    `/dev/udp` for INET), pushes `sockmod` with `I_PUSH`, and drives TPI
-    messages (`T_BIND_REQ`, `T_CONN_REQ`, `T_CONN_IND`, `T_CONN_RES`, …).
-  - AF_UNIX addresses are encoded by `sockmod` as a `bind_ux` vnode reference
-    (a FIFO `mknod` + `stat` dev/ino), while the loopback provider itself
-    treats the address as opaque bytes.
-  - `t_accept()` uses `ioctl(I_FDINSERT)` to insert the accepting endpoint's
-    queue pointer into `T_CONN_RES`.
-  This adapter (AF_UNIX first, then `/dev/tcp`) is the next concrete step for
-  the X11 server port; it was not written in this increment.
+- **STREAMS/TLI socket adapter** (`os/user/svr4/s4_tli_sockets.c`, built into
+  S4 `libc.a`): implements the `v7_socketcall` ABI for AF_UNIX
+  `SOCK_STREAM` on `/dev/ticotsord` + `sockmod`.
+  - `socket()` opens `/dev/ticotsord`, pushes `sockmod`, sets `I_SWCLTIME`/
+    `I_SWROPT`, and reads `SI_GETUDATA`.
+  - `bind()` creates the FIFO path and encodes a `bind_ux` vnode (dev/ino)
+    reference, then issues `TI_BIND` through `ioctl(I_STR)`.
+  - `listen()` uses the `SI_LISTEN` ioctl; `connect()` sends a `T_CONN_REQ`
+    with `putmsg` and waits for `T_OK_ACK` plus `T_CONN_CON`; `accept()` reads
+    `T_CONN_IND`, opens a fresh endpoint, and returns `T_CONN_RES` using
+    `ioctl(I_FDINSERT)`.
+  - `send()`/`recv()` use the connected stream (`write`/`getmsg`), and
+    `shutdown()` uses `SI_SHUTDOWN`.
+  - `os/user/svr4/s4_mmap.c` adds the matching S4 mmap bridge (anonymous
+    mappings come from a static arena because SVR4.2 i386 has no `MAP_ANON`).
+  Verified in the guest by `w3s4sockd` + `w3s4sockc`:
+  `W3CLI_OK`, `W3SRV_OK`, `W3_S4_RC=0`.
+- **S4 X11 RENDER server**: `Xorg` builds for the S4 sysroot and starts
+  headless (800x600x32 software backbuffer when `/dev/fb0` is absent). A
+  wire-protocol client (`x11wire`) confirms setup, atoms, properties, SHAPE,
+  RANDR 1.2 and RENDER 0.11 including CreatePicture + FillRectangles:
+  `REUNIX_X11_WIRE_OK` over the TLI socket adapter in the 64 MiB guest.
 - **SVR4 LWP syscalls** (reference: `SYS_lwpcreate=173`, `lwpexit=174`,
   `lwpwait=175`, `lwpself=176`, `lwpinfo=177`, `lwpkill=193`,
   `lwpsuspend=203`, `lwpcontinue=204`) remain unused; the cooperative
@@ -128,30 +137,28 @@ W3_S4_RC=0
 
 ## 4. Host/guest blockers
 
-### 4.1 HarfBuzz 8.3.0 requires a C++ standard library
+### 4.1 HarfBuzz 8.3.0 — resolved
 
-HarfBuzz core is C++11 (`src/*.cc`, `hb-algs.hh`, `hb-meta.hh`) and includes
-`<algorithm>`, `<type_traits>`, `<memory>`, `<new>`, `<functional>`,
-`<initializer_list>`, `<atomic>`, `<mutex>`. The ReUnix IA-32 sysroot is C11
-only. A cross C++ driver (`tools/w3/i386-reunix-cxx`) compiling against
-header-only libc++ was prototyped; compilation gets past libc++ configuration
-but conflicts with the minimal freestanding C library surface (e.g. missing
-`wchar`/`ldiv`/`FP_*`/standard C++ header dependencies), so HarfBuzz does not
-build yet.
+HarfBuzz builds with a minimal C++11 freestanding header set under
+`os/user/cxx/include` and `tools/w3/i386-reunix-cxx` (`-DHB_NO_MT`), producing
+`libharfbuzz.a`. It is consumed by Pango.
 
-### 4.2 Pango requires HarfBuzz
+### 4.2 Pango 1.42.4 — builds
 
-- Pango 1.50.14 requires HarfBuzz >= 2.6 at configure time.
-- Pango 1.42.4 (meson) also gates its FreeType/Fontconfig backends on
-  `harfbuzz_dep.found()` (`meson.build:297-298`), so with no HarfBuzz there
-  are "No Cairo font backends found" and no usable `pangoft2`/`pangocairo`.
+Pango builds against the ReUnix HarfBuzz/FreeType/Fontconfig/Cairo chain and
+installs `libpango-1.0.a`, `libpangoft2-1.0.a`, `libpangocairo-1.0.a` plus
+pkg-config files.
 
-### 4.3 GTK 3.24.38 requires Pango
+### 4.3 GTK 3.24.38 — configure passes, compile blocked
 
-GTK 3.24.38's meson setup reaches `pango` and falls back to its bundled pango
-subproject (which requires GLib >= 2.88; this tree has GLib 2.74.7). GTK also
-needs `libepoxy`, `xkbcommon`, the X11 client libraries and, at runtime, an
-X server with RENDER; those are downstream of Pango.
+`meson setup` now passes all dependency checks (glib, gdk-pixbuf, atk, pango,
+harfbuzz, cairo-xlib, xrandr/xi/xcursor/xfixes/xdamage/xcomposite, epoxy).
+The compile stage is blocked on Xlib internals that GTK's X11 backend uses
+directly (`Xlibint.h`: `_XAsyncHandler`, `xReply`, `Display` internals for
+`gdkasync.c`, `XESetCloseDisplay`/`XAddExtension`) and on libepoxy's
+header/OS assumptions. ReUnix exposes only the public Xlib wire subset so far.
+Those Xlib internal entry points are the next step for a compiled GTK 3
+library; the runtime X11/RENDER server itself is now verified on S4.
 
 ## 5. ReUnix sysroot/libc additions required by the chain
 
@@ -178,9 +185,11 @@ Added in this change set (all C11, freestanding, IA-32):
 
 ```sh
 tools/w3/fetch-sources.sh            # pins + verifies all tarballs
-tools/w3/build-svr4-gtk.sh all       # sysroot + all working stages
+tools/w3/build-svr4-gtk.sh all       # sysroot + working chain through Pango
+tools/w3/build-svr4-x11.sh           # S4 Xorg, x11wire, TLI socket probes
 tests/sysv/run-w3-svr4-gtk-chain.sh  # private UnixWare 1.0 guest, 64 MiB, own ports
+tests/sysv/run-w3-svr4-x11.sh        # TLI socket + S4 X11 RENDER guest tests
 ```
 
-The guest runner uses its own work directory and monitor/telnet ports
-(4705 / 26635) and never touches other threads' VMs.
+The guest runners use their own work directories and monitor/telnet ports and
+never touch other threads' VMs.

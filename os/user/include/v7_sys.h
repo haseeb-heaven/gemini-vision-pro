@@ -209,6 +209,8 @@ struct v7_sock_req {
 };
 
 int v7_socketcall(const struct v7_sock_req *req);
+int v7_getmsg(int fd, void *ctl, void *data, int *flags);
+int v7_putmsg(int fd, const void *ctl, const void *data, int flags);
 
 #define V7_POLLIN   0x0001
 #define V7_POLLOUT  0x0004

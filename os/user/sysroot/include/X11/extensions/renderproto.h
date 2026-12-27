@@ -5,6 +5,8 @@
 
 #include <X11/Xlib.h>
 
+typedef int XFixed;
+
 #define PictTypeIndexed 0
 #define PictTypeDirect 1
 
@@ -68,6 +70,18 @@
 #define PictOpConjointMinimum 0x20
 #define PictOpConjointMaximum 0x2f
 
+#define PictFormatType (1L << 0)
+#define PictFormatDepth (1L << 1)
+#define PictFormatRed (1L << 2)
+#define PictFormatRedMask (1L << 3)
+#define PictFormatGreen (1L << 4)
+#define PictFormatGreenMask (1L << 5)
+#define PictFormatBlue (1L << 6)
+#define PictFormatBlueMask (1L << 7)
+#define PictFormatAlpha (1L << 8)
+#define PictFormatAlphaMask (1L << 9)
+#define PictFormatColormap (1L << 10)
+
 #define PictStandardARGB32 0
 #define PictStandardRGB24 1
 #define PictStandardA8 2
@@ -111,6 +125,10 @@
 #define SubPixelNone 5
 
 typedef struct {
+    XFixed matrix[3][3];
+} XTransform;
+
+typedef struct {
     unsigned short red;
     unsigned short green;
     unsigned short blue;
@@ -130,28 +148,41 @@ typedef struct {
 
 typedef struct {
     XID id;
-    short type;
-    short depth;
-    unsigned int direct_format_red;
-    unsigned short direct_format_red_mask;
-    unsigned short direct_format_green;
-    unsigned short direct_format_green_mask;
-    unsigned short direct_format_blue;
-    unsigned short direct_format_blue_mask;
-    unsigned short direct_format_alpha;
-    unsigned short direct_format_alpha_mask;
-    unsigned short colormap;
+    int type;
+    int depth;
+    XRenderDirectFormat direct;
+    Colormap colormap;
 } XRenderPictFormat;
 
 typedef struct {
-    long mask;
-    unsigned long *params;
+    Bool repeat;
+    Picture alpha_map;
+    int alpha_x_origin;
+    int alpha_y_origin;
+    int clip_x_origin;
+    int clip_y_origin;
+    Pixmap clip_mask;
+    Bool graphics_exposures;
+    int subwindow_mode;
+    Bool poly_edge;
+    Bool poly_mode;
+    Atom dither;
+    Bool component_alpha;
 } XRenderPictureAttributes;
 
 typedef struct {
     int num_filters;
     char **filters;
 } XRenderFilters;
+
+typedef struct {
+    unsigned short width;
+    unsigned short height;
+    short x;
+    short y;
+    short xOff;
+    short yOff;
+} XGlyphInfo;
 
 typedef struct {
     short x;
@@ -163,3 +194,11 @@ typedef struct {
 } XRenderGlyphInfo;
 
 #endif
+
+#define sz_xGlyphInfo 12
+#define sz_xGlyphElt 16
+#define sz_xRenderAddGlyphsReq 16
+
+#define sz_xRenderCompositeGlyphs8Req 28
+#define sz_xRenderCompositeGlyphs16Req 28
+#define sz_xRenderCompositeGlyphs32Req 28

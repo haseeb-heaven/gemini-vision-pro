@@ -2,12 +2,13 @@
 # ReUnix project code; not part of original Research Unix V7.
 # Cross-build the upstream GTK-3 graphics chain for AT&T SVR4.2 (UnixWare 1.0)
 # into build-x86/w3-s4: FreeType 2.13.2, Expat 2.6.0, Fontconfig 2.14.2,
-# pixman 0.42.2, Cairo 1.18.0 (+ cairo-gobject), fribidi 1.0.13, gdk-pixbuf
-# 2.42.10 and ATK 2.38.0.  HarfBuzz/Pango/GTK are attempted but blocked on a
-# C++ standard library for the freestanding IA-32 sysroot (see
-# docs/SVR4_GTK3_CHAIN.md).
+# pixman 0.42.2, Cairo 1.18.0 (+ cairo-gobject and Xlib/XRender backend),
+# fribidi 1.0.13, gdk-pixbuf 2.42.10, ATK 2.38.0, HarfBuzz 8.3.0 and
+# Pango 1.42.4.  GTK 3.24.38 configures against this chain; its compile stage
+# still needs Xlib internals that the ReUnix X11 client does not expose yet
+# (see docs/SVR4_GTK3_CHAIN.md).
 #
-# usage: tools/w3/build-svr4-gtk.sh [all|freetype|expat|fontconfig|pixman|cairo|glib|fribidi|gdk-pixbuf|atk]
+# usage: tools/w3/build-svr4-gtk.sh [all|freetype|expat|fontconfig|pixman|cairo|glib|fribidi|gdk-pixbuf|atk|harfbuzz|pango|gtk]
 set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
@@ -44,6 +45,7 @@ endian = 'little'
 
 [properties]
 needs_exe_wrapper = true
+ipc_rmid_deferred_release = false
 CROSSEOF
 
 write_pc_files() {
@@ -136,6 +138,58 @@ Requires: glib-2.0 gobject-2.0
 Libs: -L${libdir} -latk-1.0
 Cflags: -I${includedir}/atk-1.0
 PCEOF
+    for spec in \
+        "xext:Xext:1.3.0" "xrender:Xrender:0.9.10" "xrandr:Xrandr:1.5.2" \
+        "xinerama:Xinerama:1.1.4" "xfixes:Xfixes:5.0.0" "xcursor:Xcursor:1.2.0" \
+        "xi:Xi:1.8.0" "xdamage:Xdamage:1.1.0" "xcomposite:Xcomposite:0.4.2"; do
+        name=${spec%%:*}
+        rest=${spec#*:}
+        pname=${rest%%:*}
+        ver=${rest#*:}
+        cat > "$OVERLAY/usr/lib/pkgconfig/$name.pc" <<PCEOF
+prefix=/usr
+libdir=\${prefix}/lib
+includedir=\${prefix}/include
+
+Name: $pname
+Description: X $pname extension client library
+Version: $ver
+Requires: x11
+Libs: -L\${libdir} -lX11
+Cflags: -I\${includedir}
+PCEOF
+    done
+    if [ ! -f "$REUNIX_SYSROOT/usr/lib/libXext.a" ]; then
+        printf 'void __reunix_xext_stub(void) {}\n' > "$WORK/xext-stub.c"
+        ${CC} -target i386-unknown-none-elf -m32 -c "$WORK/xext-stub.c" -o "$WORK/xext-stub.o"
+        llvm-ar rcs "$REUNIX_SYSROOT/usr/lib/libXext.a" "$WORK/xext-stub.o"
+        cp "$REUNIX_SYSROOT/usr/lib/libXext.a" "$REUNIX_SYSROOT/usr/lib/libXrender.a"
+    fi
+    cat > "$OVERLAY/usr/lib/pkgconfig/atk-bridge-2.0.pc" <<'PCEOF'
+prefix=/usr
+libdir=${prefix}/lib
+includedir=${prefix}/include
+
+Name: atk-bridge
+Description: ATK to AT-SPI2 bridge (ReUnix stub)
+Version: 2.38.0
+Requires: atk glib-2.0 gobject-2.0
+Libs: -L${libdir} -latk-bridge-2.0
+Cflags: -I${includedir}
+PCEOF
+    if [ ! -f "$OVERLAY/usr/lib/libatk-bridge-2.0.a" ]; then
+        printf '#include <stddef.h>\nint atk_bridge_adaptor_init(void *cb, void *data) { (void)cb; (void)data; return 0; }\n' > "$WORK/atkbridge-stub.c"
+        cat > "$OVERLAY/usr/include/atk-bridge.h" <<'HEOF'
+/* ReUnix project code; not part of original Research Unix V7. */
+#ifndef REUNIX_ATK_BRIDGE_H
+#define REUNIX_ATK_BRIDGE_H
+typedef void (*AtkBridgeAdaptorCallback)(void *data);
+int atk_bridge_adaptor_init(AtkBridgeAdaptorCallback callback, void *data);
+#endif
+HEOF
+        ${CC} -target i386-unknown-none-elf -m32 -I"$OVERLAY/usr/include" -c "$WORK/atkbridge-stub.c" -o "$WORK/atkbridge-stub.o"
+        llvm-ar rcs "$OVERLAY/usr/lib/libatk-bridge-2.0.a" "$WORK/atkbridge-stub.o"
+    fi
 }
 
 glib_install() {
@@ -295,7 +349,7 @@ if 'typedef struct FT_Color_ FT_Color;' not in s.split('#if HAVE_FT_SVG_DOCUMENT
 PYEOF
     meson setup build-i386 --cross-file "$CROSS" --prefix="$OVERLAY/usr" \
         -Ddefault_library=static -Dtests=disabled -Dpng=disabled -Dzlib=enabled \
-        -Dfreetype=enabled -Dfontconfig=enabled -Dxlib=disabled -Dxcb=disabled \
+        -Dfreetype=enabled -Dfontconfig=enabled -Dxlib=enabled -Dxcb=disabled \
         -Dgtk_doc=false -Dglib=enabled > "$LOGS/cairo-setup.log" 2>&1
     ninja -C build-i386 src/libcairo.a util/cairo-gobject/libcairo-gobject.a \
         > "$LOGS/cairo-build.log" 2>&1
@@ -305,7 +359,33 @@ PYEOF
     cp util/cairo-gobject/cairo-gobject.h "$OVERLAY/usr/include/cairo/"
     cp build-i386/util/cairo-gobject/*.h "$OVERLAY/usr/include/cairo/" 2>/dev/null || true
     cp build-i386/src/libcairo.a build-i386/util/cairo-gobject/libcairo-gobject.a "$OVERLAY/usr/lib/"
-    echo "cairo 1.18.0: installed libcairo.a + libcairo-gobject.a"
+    cat > "$OVERLAY/usr/lib/pkgconfig/cairo-xlib.pc" <<'PCEOF'
+prefix=/usr
+exec_prefix=${prefix}
+libdir=${exec_prefix}/lib
+includedir=${prefix}/include
+
+Name: cairo-xlib
+Description: Xlib surface backend for cairo graphics library
+Version: 1.18.0
+Requires: cairo x11 xext
+Libs: -L${libdir} -lcairo
+Cflags: -I${includedir}/cairo
+PCEOF
+    cat > "$OVERLAY/usr/lib/pkgconfig/cairo-xlib-xrender.pc" <<'PCEOF'
+prefix=/usr
+exec_prefix=${prefix}
+libdir=${exec_prefix}/lib
+includedir=${prefix}/include
+
+Name: cairo-xlib-xrender
+Description: Xlib Xrender surface backend for cairo graphics library
+Version: 1.18.0
+Requires: cairo-xlib xrender
+Libs: -L${libdir} -lcairo
+Cflags: -I${includedir}/cairo
+PCEOF
+    echo "cairo 1.18.0: installed libcairo.a + libcairo-gobject.a (xlib/xrender enabled)"
 }
 
 build_fribidi() {
@@ -358,6 +438,108 @@ build_atk() {
     echo "atk 2.38.0: installed libatk-1.0.a"
 }
 
+build_harfbuzz() {
+    cd "$WORK"
+    rm -rf harfbuzz-8.3.0
+    tar xJf "$SOURCES/harfbuzz-8.3.0.tar.xz"
+    cd harfbuzz-8.3.0
+    meson setup build-i386 --cross-file "$CROSS" --prefix="$OVERLAY/usr" \
+        -Ddefault_library=static -Dtests=disabled -Dutilities=disabled \
+        -Dfreetype=enabled -Dglib=disabled -Dcairo=disabled \
+        > "$LOGS/harfbuzz-setup.log" 2>&1
+    ninja -C build-i386 src/libharfbuzz.a > "$LOGS/harfbuzz-build.log" 2>&1
+    I="$OVERLAY/usr/include/harfbuzz"
+    mkdir -p "$I"
+    cp src/hb*.h "$I/"
+    cp build-i386/src/hb-version.h "$I/" 2>/dev/null || true
+    cp build-i386/src/libharfbuzz.a "$OVERLAY/usr/lib/"
+    cat > "$OVERLAY/usr/lib/pkgconfig/harfbuzz.pc" <<'PCEOF'
+prefix=/usr
+libdir=${prefix}/lib
+includedir=${prefix}/include
+
+Name: harfbuzz
+Description: HarfBuzz text shaping library
+Version: 8.3.0
+Requires.private: freetype2
+Libs: -L${libdir} -lharfbuzz
+Cflags: -I${includedir}/harfbuzz
+PCEOF
+    echo "harfbuzz 8.3.0: installed libharfbuzz.a"
+}
+
+build_pango() {
+    cd "$WORK"
+    rm -rf pango-1.42.4
+    tar xJf "$SOURCES/pango-1.42.4.tar.xz"
+    cd pango-1.42.4
+    meson setup build-i386 --cross-file "$CROSS" --prefix="$OVERLAY/usr" \
+        -Ddefault_library=static -Denable_docs=false -Dgir=false \
+        > "$LOGS/pango-setup.log" 2>&1
+    ninja -C build-i386 pango/libpango-1.0.a pango/libpangoft2-1.0.a \
+        pango/libpangocairo-1.0.a > "$LOGS/pango-build.log" 2>&1
+    I="$OVERLAY/usr/include/pango-1.0"
+    mkdir -p "$I/pango"
+    cp pango/*.h "$I/pango/"
+    cp build-i386/pango/*.h "$I/pango/" 2>/dev/null || true
+    cp build-i386/pango/libpango-1.0.a build-i386/pango/libpangoft2-1.0.a \
+        build-i386/pango/libpangocairo-1.0.a "$OVERLAY/usr/lib/"
+    cat > "$OVERLAY/usr/lib/pkgconfig/pango.pc" <<'PCEOF'
+prefix=/usr
+libdir=${prefix}/lib
+includedir=${prefix}/include
+
+Name: Pango
+Description: Internationalized text handling
+Version: 1.42.4
+Requires: glib-2.0 gobject-2.0
+Requires.private: freetype2 fontconfig fribidi harfbuzz
+Libs: -L${libdir} -lpango-1.0
+Cflags: -I${includedir}/pango-1.0
+PCEOF
+    cat > "$OVERLAY/usr/lib/pkgconfig/pangoft2.pc" <<'PCEOF'
+prefix=/usr
+libdir=${prefix}/lib
+includedir=${prefix}/include
+
+Name: Pango FT2 and Pango Fc
+Description: Freetype 2.0 and fontconfig font support for Pango
+Version: 1.42.4
+Requires: pango freetype2 fontconfig
+Libs: -L${libdir} -lpangoft2-1.0
+Cflags: -I${includedir}/pango-1.0
+PCEOF
+    cat > "$OVERLAY/usr/lib/pkgconfig/pangocairo.pc" <<'PCEOF'
+prefix=/usr
+libdir=${prefix}/lib
+includedir=${prefix}/include
+
+Name: Pango Cairo
+Description: Cairo rendering support for Pango
+Version: 1.42.4
+Requires: pango cairo
+Libs: -L${libdir} -lpangocairo-1.0
+Cflags: -I${includedir}/pango-1.0
+PCEOF
+    echo "pango 1.42.4: installed libpango-1.0.a, libpangoft2-1.0.a, libpangocairo-1.0.a"
+}
+
+build_gtk() {
+    cd "$WORK"
+    rm -rf gtk-3.24.38
+    tar xzf "$SOURCES/gtk-3.24.38.tar.gz"
+    cd gtk-3.24.38
+    meson setup build-i386 --cross-file "$CROSS" --prefix="$OVERLAY/usr" \
+        -Ddefault_library=static -Dtests=false -Ddemos=false -Dexamples=false \
+        -Dintrospection=false -Dx11_backend=true -Dwayland_backend=false \
+        -Dbroadway_backend=false -Dquartz_backend=false -Dwin32_backend=false \
+        -Dcloudproviders=false -Dcolord=no -Dprofiler=false -Dtracker3=false \
+        -Dgtk_doc=false -Dxinerama=no -Dlibepoxy:glx=no -Dlibepoxy:egl=no \
+        -Dlibepoxy:tests=false > "$LOGS/gtk-setup.log" 2>&1
+    ninja -C build-i386 gtk/libgtk-3.a > "$LOGS/gtk-build.log" 2>&1
+    echo "gtk 3.24.38: built gtk/libgtk-3.a"
+}
+
 run_stage() {
     stage="$1"
     case "$stage" in
@@ -370,6 +552,9 @@ run_stage() {
         fribidi) build_fribidi ;;
         gdk-pixbuf) build_gdk_pixbuf ;;
         atk) build_atk ;;
+        harfbuzz) build_harfbuzz ;;
+        pango) build_pango ;;
+        gtk) build_gtk ;;
         *) echo "unknown stage: $stage" >&2 ; exit 2 ;;
     esac
 }
@@ -377,7 +562,7 @@ run_stage() {
 if [ "$MODE" = all ] || [ "$MODE" = chain ]; then
     sh "$ROOT/tools/w3/build-svr4-chain.sh" all > "$LOGS/base-chain.log" 2>&1
     write_pc_files
-    for stage in freetype expat fontconfig pixman cairo glib fribidi gdk-pixbuf atk; do
+    for stage in freetype expat fontconfig pixman cairo glib fribidi gdk-pixbuf atk harfbuzz pango; do
         echo "== $stage"
         run_stage "$stage"
     done

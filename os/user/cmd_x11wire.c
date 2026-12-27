@@ -350,6 +350,84 @@ static int probe_extension(const char *name, int check_randr_version)
     return 0;
 }
 
+static int probe_render(uint32_t id_base, uint32_t root)
+{
+    uint8_t req[64];
+    uint8_t pkt[32];
+    uint8_t ext_major;
+
+    {
+        uint32_t n = 6U;
+        uint32_t total = 8U + pad4(n);
+        memset(req, 0, sizeof(req));
+        req[0] = 98;
+        p16(req + 2, (uint16_t)(total / 4U));
+        p16(req + 4, (uint16_t)n);
+        memcpy(req + 8, "RENDER", n);
+        if (send_req(req, total) < 0 || read_packet(pkt, NULL, 0, NULL) != 0 || pkt[1] != 1) {
+            printf("FAIL x11wire query_extension RENDER\n");
+            failures++;
+            return 1;
+        }
+        ext_major = pkt[8];
+        printf("PASS x11wire query_extension RENDER major=%u\n", (unsigned)ext_major);
+    }
+    memset(req, 0, sizeof(req));
+    req[0] = ext_major;
+    req[1] = 0;
+    p16(req + 2, 3U);
+    p32(req + 4, 0U);
+    p32(req + 8, 11U);
+    if (send_req(req, 12U) < 0 || read_packet(pkt, NULL, 0, NULL) != 0 ||
+        g32(pkt + 8) != 0U || g32(pkt + 12) != 11U) {
+        printf("FAIL x11wire render_version\n");
+        failures++;
+        return 1;
+    }
+    printf("PASS x11wire render_version 0.11\n");
+    memset(req, 0, sizeof(req));
+    req[0] = ext_major;
+    req[1] = 4;
+    p16(req + 2, 5U);
+    p32(req + 4, id_base + 0x100U);
+    p32(req + 8, root);
+    p32(req + 12, 0U);
+    p32(req + 16, 0U);
+    if (send_req(req, 20U) < 0) {
+        printf("FAIL x11wire render_create_picture\n");
+        failures++;
+        return 1;
+    }
+    memset(req, 0, sizeof(req));
+    req[0] = ext_major;
+    req[1] = 26;
+    p16(req + 2, 7U);
+    p32(req + 8, id_base + 0x100U);
+    p16(req + 12, 0xff00U);
+    p16(req + 14, 0U);
+    p16(req + 16, 0U);
+    p16(req + 18, 0xffffU);
+    p16(req + 20, 40U);
+    p16(req + 22, 40U);
+    p16(req + 24, 32U);
+    p16(req + 26, 32U);
+    if (send_req(req, 28U) < 0) {
+        printf("FAIL x11wire render_fill_rectangles\n");
+        failures++;
+        return 1;
+    }
+    memset(req, 0, sizeof(req));
+    req[0] = 43;
+    p16(req + 2, 1U);
+    if (send_req(req, 4U) < 0 || read_packet(pkt, NULL, 0, NULL) != 0 || pkt[0] != 1) {
+        printf("FAIL x11wire render_sync\n");
+        failures++;
+        return 1;
+    }
+    printf("PASS x11wire render_create_fill_sync\n");
+    return 0;
+}
+
 int main(void)
 {
     uint8_t *extra = NULL;
@@ -373,6 +451,7 @@ int main(void)
     probe_property(root);
     probe_extension("SHAPE", 0);
     probe_extension("RANDR", 1);
+    probe_render(id_base, root);
     close(fd);
     if (failures == 0) {
         printf("REUNIX_X11_WIRE_OK\n");
