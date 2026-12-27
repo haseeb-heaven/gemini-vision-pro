@@ -233,7 +233,7 @@ write_release_notes() {
             SESSION="At boot the image starts X on \`:0\` and a KDE 1.1.2 session: \`kwm\`, \`kpanel\`, \`kfm\`, \`krootwm\`, \`kvt\` running the AT&T Bourne shell, \`kedit\`, \`kcalc\` and \`kfind\`, with desktop entries labelled ORIGINAL (AT&T Unix), MODERN (KDE 1.1.2) and HYBRID (KDE front-end driving the original Unix tool). The desktop also ships the ORIGINAL lock/logout entries: **ORIGINAL Lock Screen (xlock)** runs the AT&T X11R5 \`/usr/X/bin/xlock\`, and **ORIGINAL Log Out (xdm login)** runs \`/work/reunix/bin/reunix-logout.sh\`, which ends the KDE session and hands \`:0\` to AT&T \`/usr/X/bin/xdm\`. Guest telnet is on 127.0.0.1:25023 (\`user\` / \`user\`, then \`su -\` with \`root\` / \`root\`)."
             SCREEN=""
             LIMITS="- Networking is limited to the WD8003E NIC behind QEMU user-mode NAT (guest 192.168.1.112, host 192.168.1.10): no default route or DNS; telnet is forwarded to 127.0.0.1:25023.
-- KDE 1.1.2 is the newest KDE that builds and runs on this SVR4.2 base; KDE 2.x/3.x and Plasma are out of reach (see [docs/KDE_CEILING.md]($repo_url/blob/develop/docs/KDE_CEILING.md)).
+- KDE 1.1.2 is the newest KDE that builds and runs on this SVR4.2 base; KDE 2.x/3.x and Plasma are out of reach (see [docs/KDE_CEILING.md]($repo_url/blob/main/docs/KDE_CEILING.md)).
 - The guest has 128 MiB RAM; a 486 MiB virtual disk; toolchain is gcc 2.5.8 and g++ 2.95.3 under \`/opt/gcc295\`; X11R5.
 - Requires the LEMU QEMU fork (\`cmd-during-drq\` IDE quirk and \`wd8003\` device)."
             ENTRY="AT&T SVR4.2 (UnixWare 1.0) + KDE 1.1.2 + hybrid C11 apps"
@@ -241,10 +241,10 @@ write_release_notes() {
         xfce38)
             WHAT="**AT&T UnixWare 1.0 (SVR4.2)** guest with the pure-C **Xfce 3.8.18** desktop built from source on glib 1.2.10 / GTK+ 1.2.10 / libXpm 3.5.10. The desktop starts automatically at boot (stock xdm replaced by \`/etc/rc2.d/S99reunix-desktop\`)."
             SESSION="At boot the image starts X on \`:0\` and an Xfce session: \`xfwm\` (window manager), \`xfce\` (panel), \`xftree\` and \`xterm\` on a solid desktop. Guest telnet is on 127.0.0.1:25023 (\`user\` / \`user\`, then \`su -\` with \`root\` / \`root\`)."
-            SCREEN="![Xfce 3.8 desktop]($repo_url/blob/develop/docs/screenshots/sysv-xfce38-gtk12-desktop.png)
+            SCREEN="![Xfce 3.8 desktop]($repo_url/blob/main/docs/screenshots/sysv-xfce38-gtk12-desktop.png)
 The headless boot test also attaches \`boot-screen.png\` (QEMU screendump of the booted image)."
             LIMITS="- Networking is limited to the WD8003E NIC behind QEMU user-mode NAT (guest 192.168.1.112, host 192.168.1.10): no default route or DNS; telnet is forwarded to 127.0.0.1:25023.
-- Desktop ceiling on this base is the GTK+ 1.2 era: Xfce 3.8.18 (2002). MATE, LXDE and Xfce 4 need GTK 2 and cannot build on X11R5 + gcc 2.95.3 (see [docs/C_DESKTOP_EVALUATION.md]($repo_url/blob/develop/docs/C_DESKTOP_EVALUATION.md)).
+- Desktop ceiling on this base is the GTK+ 1.2 era: Xfce 3.8.18 (2002). MATE, LXDE and Xfce 4 need GTK 2 and cannot build on X11R5 + gcc 2.95.3 (see [docs/C_DESKTOP_EVALUATION.md]($repo_url/blob/main/docs/C_DESKTOP_EVALUATION.md)).
 - The guest has 128 MiB RAM; a 486 MiB virtual disk; toolchain is gcc 2.5.8 and g++ 2.95.3 under \`/opt/gcc295\`; X11R5.
 - Requires the LEMU QEMU fork (\`cmd-during-drq\` IDE quirk and \`wd8003\` device)."
             ENTRY="AT&T SVR4.2 (UnixWare 1.0) + Xfce 3.8.18 (GTK+ 1.2)"
@@ -311,7 +311,7 @@ Standalone QEMU invocation matching the validated boot test:
 
 For a headless run add \`-display none\`; read the screen with \`tools/sysv/monitor.sh 4445 "screendump /tmp/screen.ppm"\`, and connect to the guest console with \`telnet 127.0.0.1 25023\` (accounts: \`user\`/\`user\`, \`root\`/\`root\`; answer \`n\` to 'Display Desktop').
 
-The repository helper \`tools/sysv/run-unixware10.sh\` boots the working image directory in the same way. Rebuild / validation instructions: [docs/RELEASE_PROCESS.md]($repo_url/blob/develop/docs/RELEASE_PROCESS.md).
+The repository helper \`tools/sysv/run-unixware10.sh\` boots the working image directory in the same way. Rebuild / validation instructions: [docs/RELEASE_PROCESS.md]($repo_url/blob/main/docs/RELEASE_PROCESS.md).
 
 \${SCREEN_BLOCK}## Validation
 
@@ -331,7 +331,7 @@ ${LIMITS}
 
 ## Licensing
 
-The images include USL/AT&T UnixWare 1.0 binaries and historical third-party software (USL \`cc\`, X11R5, and on the KDE image Qt 1.44/KDE 1.1.2; on the Xfce image glib/GTK+ 1.2/Xfce 3.8.18). They are published for **historical preservation and hobby testing** — the ReUnix project does not claim ownership of the AT&T/USL or third-party components. See [docs/SYSV_KDE_TRACK.md]($repo_url/blob/develop/docs/SYSV_KDE_TRACK.md) and [docs/C_DESKTOP_EVALUATION.md]($repo_url/blob/develop/docs/C_DESKTOP_EVALUATION.md). The repository itself contains no USL/AT&T source or binaries; images live only on this release page.
+The images include USL/AT&T UnixWare 1.0 binaries and historical third-party software (USL \`cc\`, X11R5, and on the KDE image Qt 1.44/KDE 1.1.2; on the Xfce image glib/GTK+ 1.2/Xfce 3.8.18). They are published for **historical preservation and hobby testing** — the ReUnix project does not claim ownership of the AT&T/USL or third-party components. See [docs/SYSV_KDE_TRACK.md]($repo_url/blob/main/docs/SYSV_KDE_TRACK.md) and [docs/C_DESKTOP_EVALUATION.md]($repo_url/blob/main/docs/C_DESKTOP_EVALUATION.md). The repository itself contains no USL/AT&T source or binaries; images live only on this release page.
 EOF
 }
 
