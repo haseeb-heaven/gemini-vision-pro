@@ -1,8 +1,10 @@
 # ReUnix release process
 
-ReUnix releases are cut from `master` (the default branch and active
-integration line). New work and release tags land on `master`. This document is
-the exact procedure for cutting a V7/x86 release.
+`develop` is the default and integration branch; work lands through pull
+requests into `develop`. `master` is the stable line. Release tags are cut from
+a verified commit (checked out and tagged `v<VERSION>`), and this document is the
+exact procedure for cutting a V7/V10 Original release. The System V train has its
+own script (`tools/sysv/release-sysv.sh`) and tags, see section 7.
 
 ## 1. What "fully working" means (verify-all gate)
 
@@ -12,7 +14,7 @@ being released:
 | Gate | Command | Expected result |
 |---|---|---|
 | Host build | `cmake -S . -B build && cmake --build build --parallel` | exit 0 |
-| Host test suite | `ctest --test-dir build --output-on-failure` | `100% tests passed out of 38` |
+| Host test suite | `ctest --test-dir build --output-on-failure` | `100% tests passed` (45 tests at `0affae33`) |
 | Historical provenance | `./tools/verify-provenance.sh` | `Provenance OK: ... historical files verified.` |
 | Materials kit | `./tools/verify-materials.sh` | `Materials OK: ...` |
 | Kernel | `./tools/build-kernel.sh` | exit 0, `build-x86/unix` built |
@@ -78,8 +80,8 @@ Then bump the version and changelog on a feature branch:
 
 1. Update `VERSION` (for example `0.0.5-alpha`).
 2. Update `CHANGELOG.md` with the release date and changes.
-3. Open a pull request into `master`; do not merge it yourself.
-4. After review and merge, run the release script on `master`.
+3. Open a pull request into `develop`; do not merge it yourself.
+4. After review and merge, check out the verified commit and run the release script.
 
 ## 4. One-command release
 

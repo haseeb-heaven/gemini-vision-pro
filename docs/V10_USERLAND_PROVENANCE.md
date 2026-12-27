@@ -2,12 +2,13 @@
 
 ## Licensing & Provenance Policy
 
-Research Unix V10 (`v10/`) is covered by historical academic/research licensing distinct from the Caldera-licensed Research Unix V7 baseline preserved in `kernel/`, `userland/`, `utils/`, and `shell/`. To avoid redistribution or licensing ambiguity:
+Research Unix V10 (`v10/`) is covered by historical academic/research licensing distinct from the Caldera-licensed Research Unix V7 baseline preserved in `kernel/`, `userland/`, `utils/`, and `shell/`.
 
-- **No verbatim V10 source files were copied** into ReUnix.
+**Current state (updated for issue #578, 2026-12-27):** this document originally described the pre-`v0.2.0-v10` policy in which no V10 source was copied into the repo. Since `v0.2.0-v10` the 41 Research Unix V10 command sources compiled into ReUnix Original are vendored **verbatim** under `vendor/research-unix-v10/v10/cmd/` with `vendor/research-unix-v10/NOTICE.md` and a SHA-256 manifest (`vendor/research-unix-v10/v10/MANIFEST.sha256`, 41/41 verified). The rest of the V10 snapshot (kernel, libc, libraries, networking, games) is still fetched locally by `tools/fetch-v10-source.sh` (commit `59b9cdae24725c9832d4ff615cf22507d26796f3`) and is not redistributed.
+
+- The 41 vendored commands are compiled unmodified by `tools/build-v10-userland.sh` against the ReUnix V7 runtime and installed into `/usr/bin` on the ReUnix Original image.
 - Utilities under `user/commands/` are **clean-room C11 implementations** authored for ReUnix, using only V7-compatible syscalls and ReUnix's freestanding `os/user/v7_libc.c` interfaces.
 - Original V7 commands, `/bin/sh`, kernel, and libc remain byte-identical and intact.
-- The pinned upstream V10 snapshot is fetched locally with `tools/fetch-v10-source.sh` (commit `59b9cdae24725c9832d4ff615cf22507d26796f3`) and is not redistributed.
 
 ## Commands implemented (`user/commands/`)
 
@@ -81,6 +82,7 @@ tests for the ported commands, and QEMU runs inside ReUnix.
 
 ## Verification
 
-- **Host CTest**: `tests/commands/test_v10_commands.sh` (`v10-userland-commands`) verifies the utilities, pipes, exit codes and error cases; the full suite passes 29/29.
-- **IA-32 V7 image**: commands are compiled by `tools/build-ude.sh` and installed on partition `e` (`/usr/bin`) by `tools/build-reunix-image.sh`, then exercised in QEMU through a serial shell.
+- **Host CTest**: `tests/commands/test_v10_commands.sh` (`v10-userland-commands`) verifies the utilities, pipes, exit codes and error cases; the test passed in the full 45/45 host run at `0affae33` (2026-12-27).
+- **Vendored V10 sources**: `(cd vendor/research-unix-v10/v10/cmd && shasum -a 256 -c ../MANIFEST.sha256)` — 41/41 OK (2026-12-27).
+- **IA-32 V7 image**: the vendored V10 commands are installed on partition `e` (`/usr/bin`) by `tools/build-reunix-image.sh`, then exercised in QEMU through a serial shell; the recorded transcript is in `docs/evidence/reunix-original-v10.md` (stored guest evidence).
 - **OpenQodex**: local agent review of the change passes with no findings.

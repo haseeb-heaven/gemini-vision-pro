@@ -1,57 +1,67 @@
 # Implementation Status
 
-Baseline audited: `8e442b46e4600adbf13eaa76da4b8279f077fa6f` (merged with `origin/develop` in `integration/v7-baseline` at `c58d35c`).
+Audited for issue #578 on 2026-12-27 against `develop` at commit `0affae33`.
+This replaces the 2026-12-25 baseline audit at `8e442b4` (kept in git history);
+that baseline predates the restored UDE desktop, the Research Unix V10 userland,
+the complete host test suite and the System V track's working images, so its
+"NOT PRESENT" / "out of 16" entries are no longer current.
+
+The per-claim evidence map is [CAPABILITY_EVIDENCE.md](CAPABILITY_EVIDENCE.md).
+Every row below names the evidence it rests on; a row is never promoted from
+source presence alone.
 
 **Status definitions used here**
 
-- **IMPLEMENTED+TESTED** — code exists and the test was executed in this audit, or a reproducible test target exists with stored passing evidence that this audit verified.
-- **IMPLEMENTED UNTESTED** — code and (usually) a test runner exist, but this audit did not execute the test; no complete raw log is stored in the repo, or the test depends on untracked image inputs. Recorded claims in docs are noted but not promoted to PASS.
-- **PARTIAL** — a bounded subset exists and is verified, with explicitly listed missing work.
-- **NOT PRESENT** — no implementation at the baseline tip.
+- **VERIFIED (host)** — re-run by this audit on `0affae33`.
+- **STORED GUEST EVIDENCE** — a QEMU run recorded in the repo at the cited
+  commit/image; not re-run by this audit (two guests from other threads were
+  running during the audit window).
+- **PARTIAL** — a bounded subset has evidence; listed work is missing.
+- **NOT VERIFIED** — code exists, no recorded run; not claimed as working.
+- **NOT FUNCTIONAL / NOT PRESENT** — no working implementation.
 
-QEMU was present on this host (`/opt/homebrew/bin/qemu-system-i386`), but the QEMU/boot evidence run is owned by the parallel boot-evidence thread. This audit ran host CMake/CTest on the merged baseline (`16/16` passed, `13.55 s`) and the provenance script (failed, see below). Do not read "IMPLEMENTED UNTESTED" as a failure; it means this audit has not re-verified it.
-
-| Subsystem | Status | Implementation evidence (paths) | Test / evidence evidence | Gaps / notes |
-|---|---|---|---|---|
-| **Boot** | IMPLEMENTED UNTESTED | `os/kernel/conf/mch.S`, `os/kernel/linker.ld`, `os/kernel/conf/c.c`, `tools/build-kernel.sh`, `tools/build-v7-userland.sh`, `tools/build-reunix-image.sh`, `tools/build-reunix-iso.sh`; historical boot loader from Nordier V7/x86 | 17 scripts under `tests/kernel/run-qemu-*.sh`; recorded image-boot claim in `docs/BOOTABLE_IMAGE.md`, `docs/evidence/mw-qemu-e2e-log.txt` (4-line log from an older Microwindows image) | Image build requires untracked `reunix-materials/extracted/v7x86-vm/.../hd0.img` and `.../boot`; no clean-clone reproduction yet. Parallel build thread owns fresh boot proof. |
-| **Kernel core** | IMPLEMENTED UNTESTED | `os/kernel/` (77 files, C11-modernized V7/x86 from `feat/mate-att-unix`): `os/kernel/sys/{main,sysent,trap,clock,subr}.c`, `os/kernel/dev/*`, `os/kernel/reunix/*`; historical `kernel/` (81 files, untouched) | `tests/kernel/run-qemu-elf32-test.sh`, `run-qemu-security-tests.sh`, `run-qemu-os-services-test.sh`; `docs/TRUE_UNIX_AUDIT.md` §5–6 claims syscall table (V7 slots + 45/49/50/57/58/62/63) | Kernel sources present; recorded PASS claims are not raw logs in the repo. `HISTORICAL_CHANGES.md` records each behaviour change. |
-| **Memory** | IMPLEMENTED UNTESTED | `os/kernel/sys/sys_mmap.c` (`mmap`/`munmap`/`mprotect`, `MAP_SHARED` refcount, `sys_futex`), `os/kernel/sys/utab.c` (64 MiB VA via `pdir[1..15]`), `os/kernel/h/param.h` (`MAXMEM`), `os/kernel/sys/malloc.c`, `os/kernel/sys/alloc.c` | `tests/kernel/run-qemu-mmap-test.sh`, `run-qemu-thread-test.sh`; host tests `tests/svr4/test_svr4_vm.c` (`svr4-vm` — passed in host CTest) | Host SVR4 VMA validator is separate from kernel VM; QEMU mmap/thread runs not re-executed. V7 swap/limits still model the era. |
-| **Process / execution** | IMPLEMENTED UNTESTED | `os/kernel/sys/{sys1,sysent,trap,slp,text,sig,clock}.c`; native ELF32 `ET_EXEC` loader + `PT_INTERP` in `os/kernel/sys/sys1.c`; `os/user/{v7_dl.c,v7_pthread.c,ldso.c,ldso_crt0.S}`; `os/kernel/sys/sys4.c` kill/setprio guards | `tests/kernel/run-qemu-elf32-test.sh`, `run-qemu-dlopen-test.sh`, `run-qemu-ptinterp-test.sh`, `run-qemu-thread-test.sh`, `run-qemu-pty-test.sh`; host `tests/svr4/test_svr4_elf.c` (`svr4-elf` passed) | No scripted QEMU run in this audit; shared-library/thread implementation is custom (not upstream glibc/pthread). |
-| **Filesystem** | IMPLEMENTED UNTESTED | V7 filesystem in `os/kernel/sys/{iget,nami,rdwri,pipe,subr}.c`, `os/kernel/dev/{bio,hd}.c`; `src/tools/v7fs_tool.c`; protected path logic in `os/kernel/sys/{main,sys2,sys3,sys4}.c`; `tools/build-reunix-image.sh` installs nodes via `v7fs_tool` | Host `tool-v7fs` test (passed); `tests/kernel/run-qemu-security-tests.sh`; `docs/SECURITY_AUDIT.md` QEMU table | QEMU security run not re-executed. Trash/restore lived in the removed Microwindows desktop; not in baseline. Root/link/sticky rules implemented in kernel. |
-| **Drivers** | IMPLEMENTED UNTESTED | `os/kernel/reunix/dev_fb.c` (char 8 `/dev/fb0`), `dev_input.c` (`/dev/mouse`, `/dev/kbd`), `pty.c` (`/dev/ptym0..3`, `/dev/ptys0..3`), `os/kernel/dev/sc.c`, `dev/sr.c`, `dev/hd.c`, `os/kernel/conf/c.c`; historical remaining drivers in `kernel/dev/` | `tests/kernel/run-qemu-pty-test.sh`, `run-qemu-x11-test.sh`, `run-qemu-security-tests.sh`; `docs/evidence/ude-qemu-desktop-ocr.txt` notes framebuffer/PS2 decoding in an earlier model | QEMU framebuffer/input/pty tests not re-executed; no NIC driver, no USB, no modern storage. `mch.S` IRQ12/IPL edits recorded in `HISTORICAL_CHANGES.md`. |
-| **Userland / libc** | IMPLEMENTED+TESTED | `os/user/{v7_libc.c,v7_syscalls.S,v7_crt0.S,posix_shim.c,v7_dl.c,v7_pthread.c}`; `user/commands/` (26 C11 commands: `cut`, `paste`, `head`, `tail`, `fold`, `expand`, `unexpand`, `fmt`, `xargs`, `dirname`, `printenv`, `strings`, `seq`, `printf`, `id`, `groups`, `vmstat`, `renice`, `ps`, `mk`, `useradd`, `userdel`, `hoc`, `cpio`, `compress`, `tput`, plus sources); `userland/v10/{libcurses,libtermlib}`; historical `userland/` 416 files | **Verified in this audit:** `ctest` 1–16 all passed, including `reunix-accounts`, `v10-userland-commands`, `vendor-v7-sources`, `v10-curses`, `umonitor-*`, `svr4-*`, `desktop-registry`, `tool-*` | `verify-provenance.sh` FAILS (exit 1) because `userland/v10` is flagged as untracked historical files — see below. V10 snapshot is fetched locally, not redistributed. |
-| **Networking** | PARTIAL | `os/kernel/sys/sys_socket.c` (`AF_UNIX` stream/dgram, `socketpair`, `SO_PEERCRED`; `AF_INET` loopback only), `os/kernel/sys/sys_poll.c`, `os/kernel/h/file.h`, `os/user/posix_shim.c` (`inet_addr`, sockaddr translation) | `tests/kernel/run-qemu-socket-test.sh`, `run-qemu-inet-test.sh`, `run-qemu-poll-test.sh`, `run-qemu-dbus-test.sh`, `run-qemu-libdbus-test.sh`; `docs/TRUE_UNIX_AUDIT.md` §6 labels #53 loopback only | No TCP/IP protocol stack, no NIC/Ethernet driver, no STREAMS, no SVR4 networking import; `vendor/usl-svr42` not in repo. Loopback only. |
-| **Security** | PARTIAL | Kernel: `os/kernel/sys/{sys2,sys3,sys4,main}.c` (protected inodes/entries, sticky dirs, link ownership, superuser mount/umount, kill guard, setprio); userland auth: removed desktop had `mw_auth.c` on hybrid, not at baseline; `tests/kernel/security_guard.c`; `docs/SECURITY_AUDIT.md` | Host `reunix-accounts`, `v10-userland-commands` passed; QEMU `run-qemu-security-tests.sh` exists; `docs/SECURITY_AUDIT.md` marks #54 partially complete and lists open items | Open: interactive lock/logout/user switching, supplementary groups, full syscall audit/fuzzing, boot integrity, password rotation tools wired to desktop. Kernel memory safety is limited by V7 segmentation. |
-| **Desktop (primary UDE)** | NOT PRESENT | Baseline `gui/` contains only `.gitkeep`; UDE was removed before `feat/mate-att-unix`. Last intact UDE code: `gui/ude/` on `feat/modern-ude` (80 files) / `feat/v10-userland` (62); Microwindows UDE `gui/mw/` on `feat/att-unix-hybrid-desktop` (64) | Removed UDE branch tests: `tests/ude/...`; removed Microwindows branch tests: `tests/mw/...` (host) | Must be restored under the feature-branch flow per ADR-002; not buildable from baseline today. |
-| **Desktop (reference-only MATE/X11 shims)** | PARTIAL | `os/user/lib{glib,gtk3,x11,cairo,pango,gdkpixbuf,dbus,dconf}_trueunix.c`, `os/user/{cmd_xorg.c,cmd_dbus_daemon.c,cmd_gtk3test.c,...}`, `os/user/sysroot/include/*` (custom headers), `src/desktop/app_registry.c`, `mate/branding/*`; upstream MATE fetched only to ignored `reunix-materials` | `tests/kernel/run-qemu-{sysroot,x11,glib-cairo,gtk3,libdbus,dbus}-test.sh` exist; host `tests/svr4/*`, `tests/desktop/test_app_registry.c` passed; `docs/MATE_BRINGUP_HANDOFF.md` says upstream `mate-desktop` does not compile | Not upstream MATE; no MATE binary built or booted; custom Xorg/dbus shims; reference-only per ADR-002, not default image. |
-| **Tests (host)** | IMPLEMENTED+TESTED | CMake `add_test` for 16 targets across `tests/{vendor,tools,v10,svr4,desktop}`, `system-monitor/`, `tests/commands/*.sh` | **This audit:** configure/build/ctest on `integration/v7-baseline` → `100% tests passed, 0 tests failed out of 16` | One test (`vendor-v7-sources`) passes while the separate CI step `tools/verify-provenance.sh` fails — CI will be red at the provenance step. |
-| **Tests (QEMU)** | IMPLEMENTED UNTESTED | 17 runner scripts under `tests/kernel/run-qemu-*.sh` plus `tests/kernel/security_guard.c` | Scripts are self-checking (grep for `REUNIX_*_OK`, exit 0/1); `docs/TRUE_UNIX_AUDIT.md` §8 lists PASS results; `docs/evidence/` has only stale Microwindows-era evidence | Not re-executed here; depend on untracked image/materials; parallel boot thread owns fresh evidence. Do not cite recorded doc claims as independently verified. |
-
-## Known verification failures / blockers at baseline
-
-1. **`tools/verify-provenance.sh` exits 1** on the merged baseline:
-   ```text
-   error: untracked or missing files in historical directories:
-       userland/v10/include/curses.h
-       userland/v10/include/termlib.h
-       userland/v10/libcurses/curses.c
-       userland/v10/libtermlib/termlib.c
-   ```
-   This is a tooling/scan-boundary defect introduced with the V10 userland work; it blocks the CI provenance step.
-2. **Reproducible image build requires ignored materials**: `tools/build-reunix-image.sh` reads `reunix-materials/extracted/v7x86-vm/v7x86-0.8a-vm/hd0.img` and `.../boot`. No fetch/verify script for those V7/x86 materials is in `tools/`.
-3. **No primary desktop at the baseline tip**: UDE and Microwindows trees are absent from `8e442b4`; restoring the chosen UDE direction is a Day 2 task.
-4. **Upstream MATE is not functional**: `docs/MATE_BRINGUP_HANDOFF.md` documents incomplete compilation of `mate-desktop`; only the custom sysroot shims and `mate-common` pass some steps.
-5. **Recorded evidence is stale relative to the branch**: `docs/evidence/ude-*.png` and `mw-qemu-e2e-log.txt` describe the removed Microwindows desktop, not the baseline code.
-
-## Verified commands (reproducible on this host)
+## Host verification re-run on `0affae33`
 
 ```sh
-# On integration/v7-baseline (8e442b4 + origin/develop merge)
-cmake -S . -B build
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
 cmake --build build --parallel
 ctest --test-dir build --output-on-failure
-# Result: 100% tests passed, 0 tests failed out of 16 (13.55 s)
-
-./tools/verify-provenance.sh
-# Result: exit 1 (4 userland/v10 files)
+sh tools/verify-provenance.sh
+sh tests/check-manifest.sh
 ```
+
+| Step | Result |
+| --- | --- |
+| Host build | exit 0 |
+| Host tests | `100% tests passed out of 45` (44 before this audit's `docs-evidence-consistency` test) |
+| Provenance | exit 0 — `Provenance OK: 377 TUHS V7 + 888 V7/x86 = 1265 historical files verified.` |
+| V10 vendored sources | 41/41 checksums OK in `vendor/research-unix-v10/v10/MANIFEST.sha256` |
+| Suite manifest | `sh tests/check-manifest.sh` exits 1: 55 suites registered but 7 QEMU scripts are unregistered (listed in `docs/CAPABILITY_EVIDENCE.md`) |
+
+## Subsystem status
+
+| Subsystem | Status | Implementation | Evidence | Gaps / notes |
+|---|---|---|---|---|
+| **Boot (ReUnix Original)** | STORED GUEST EVIDENCE | `os/kernel`, `os/user/ude_main.c`, `tools/build-reunix-image.sh` | `docs/evidence/e2e/v10.checks.tsv` (`boot`, `login` PASS); release `v0.2.1-v10` assets confirmed | Branch-build e2e 2026-12-27; not re-run in this audit |
+| **Kernel core / memory / process / filesystem / drivers** | PARTIAL (stored matrix) | `os/kernel` | 2026-12-25 matrix at `e161830` in `docs/TESTING.md`; 55-suite manifest | Not re-verified on `0affae33`; QEMU suites need the out-of-tree materials kit |
+| **Userland / libc** | VERIFIED (host) + STORED GUEST EVIDENCE | `os/user`, `user/commands`, `vendor/research-unix-v10/v10/cmd` | `v10-userland-commands` and host tests RE-VERIFIED; guest transcript in `docs/evidence/reunix-original-v10.md` | 41 V10 commands vendored verbatim and checksum-verified |
+| **Networking** | PARTIAL | `os/kernel/reunix/net_core.c`, `net_tcp.c`, `net_inet.c` | host `reunix-net-protocol-test` RE-VERIFIED; guest `network-connectivity` ping PASS in e2e | The last recorded NIC/TCP suite (`networking-ne2000`) FAILED; full TCP interoperability is not claimed until it passes |
+| **Security / auth** | PARTIAL | `os/kernel/sys`, `os/user` session auth | host `reunix-auth`, `reunix-pwhash` RE-VERIFIED; `docs/evidence/ude-lock-session-e2e.txt` | Open items listed in `docs/SECURITY_AUDIT.md`; QEMU security suites not re-run |
+| **Desktop — native UDE (V7/V10)** | STORED GUEST EVIDENCE | `gui/ude` | `docs/evidence/e2e/v10.checks.tsv` 29/29 PASS; `docs/screenshots/reunix-original-desktop.png` | Harness-driven single-session run; W6 apps guest run only partially recorded |
+| **ReUnix Desktop 1.0 Preview (AT&T SVR4.2)** | STORED GUEST EVIDENCE | `tools/sysv/modern-desktop` | `docs/evidence/e2e/svr4-desktop.checks.tsv` 8/8 PASS; release `v0.1.2-sysv-desktop` assets confirmed | FreeType text rendering works; no MATE |
+| **KDE 1.1.2 + HYBRID apps (AT&T SVR4.2)** | STORED GUEST EVIDENCE | `tools/sysv/stage8-kde-session.sh`, `tools/sysv/hybrid` | `docs/evidence/e2e/kde112.checks.tsv` 15/15 PASS; release `v0.1.1-kde112` (prerelease) | Lock/logout staging fixed in `v0.1.1-kde112` |
+| **GTK 3 on SVR4.2** | PARTIAL | `tools/w3/build-svr4-gtk.sh`, `os/user/cmd_gtk3_demo.c` | component probes in `docs/SVR4_GTK3_CHAIN.md`; fullscreen demo harness `tests/sysv/run-w3-svr4-gtk3.sh` (PR #569) | Full GTK 3 library not compiled; demo text is missing-glyph boxes (no fonts) |
+| **Upstream MATE** | NOT FUNCTIONAL | — | `docs/C_DESKTOP_EVALUATION.md`, `docs/MATE_BRINGUP_HANDOFF.md` | Blocked by GTK 2 floor on UnixWare 1.0; no MATE binary built or booted |
+| **POSIX conformance subset** | STORED GUEST EVIDENCE | `tests/conformance` | 117 PASS / 11 FAIL / 0 UNSUPPORTED of 128 (`docs/evidence/posix-conformance/results.json`) | Project-authored subset; 11 FAIL are preserved V7 `/bin/sh` probes; not certification |
+| **SUS / UNIX certification** | NOT CERTIFIED | — | `docs/TRUE_UNIX_CONFORMANCE_SCORECARD.md` | 0 of 4 mandatory areas demonstrated; no authorized suite run |
+| **Host tests** | VERIFIED (host) | 45 CTest targets | `ctest` 45/45 PASS | Includes `docs-evidence-consistency` added by this audit |
+| **QEMU matrix (55 suites)** | NOT RE-VERIFIED on this commit | `tests/suites.manifest` | last full matrix 2026-12-25 at `e161830` (43 PASS / 1 FAIL, `kernel-dbus` intermittent) | Run `sh tools/verify-all.sh` with the V7/x86 materials kit |
+
+## Known verification gaps at this commit
+
+1. `networking-ne2000` last recorded FAIL; no passing run is stored.
+2. The complete QEMU matrix has not been re-run on `0affae33`.
+3. GTK 3 has no fonts in the guest and the full library does not compile yet.
+4. Upstream MATE is not built or booted on either track.
+5. `sh tests/check-manifest.sh` exits 1: 7 QEMU scripts (`run-qemu-marco-test.sh`, `run-qemu-v10-userland-test.sh`, `run-qemu-w6-ude-test.sh`, `run-qemu-x11-w2-test.sh`, and the three `tests/w3/run-qemu-w3-*-test.sh` scripts) are not registered in `tests/suites.manifest`, so `host-manifest-check` fails.
+6. No SUS/UNIX certification; the POSIX suite is a project-authored subset.

@@ -126,7 +126,15 @@ not by the host profile; historical sources (`kernel/`, `userland/`, `utils/`,
 `shell/`) and `vendor/` are not instrumented; host-conditional platform
 branches may remain uncovered on one host.
 
-## Current status matrix (2026-12-25, develop e161830 + verification pipeline)
+## Historical status matrix (2026-12-25, develop e161830 + verification pipeline)
+
+> **Not current (issue #578, 2026-12-27).** This matrix records one complete
+> `verify-all.sh` run at commit `e161830` on 2026-12-25 and is kept as evidence.
+> Since then the manifest has grown to **55 suites** and the host CTest suite to
+> **45 tests** (re-run at `0affae33` on 2026-12-27: `100% tests passed out of
+> 45`). The complete matrix has not been re-run on `0affae33`; current
+> per-capability status is in [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md)
+> and [CAPABILITY_EVIDENCE.md](CAPABILITY_EVIDENCE.md).
 
 <!-- STATUS_MATRIX_START -->
 Measured by `sh tools/verify-all.sh` on 2026-12-25 against commit
@@ -235,7 +243,10 @@ vendor provenance/checksums, `elf2aout` and `v7fs_tool` host tools, System V
 models (`svr4-elf/vm/ipc`), desktop registry, UDE host suite (`ude-*` and
 `reunix-version`), `system-monitor` backends, V10 curses subset, ReUnix auth
 (PBKDF2/shadow accounts), ReUnix allocator/memory discovery invariants, host
-account/command scripts, and `reunix-info`.
+account/command scripts, `reunix-info`, and `docs-evidence-consistency`
+(`tests/tools/test_doc_evidence.sh`), which fails when the README showcase,
+the conformance scorecard, the e2e report or `CAPABILITY_EVIDENCE.md` drift from
+the stored evidence they cite.
 
 ### QEMU suites (in `tests/suites.manifest`)
 

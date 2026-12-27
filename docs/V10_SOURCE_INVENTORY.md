@@ -3,7 +3,9 @@
 Inventory of the pinned V10 snapshot used as reference for issue #55.
 Upstream: <https://github.com/Alhadis/Research-Unix-v10>, commit
 `59b9cdae24725c9832d4ff615cf22507d26796f3`, fetched locally by
-`tools/fetch-v10-source.sh`. The snapshot is not redistributed.
+`tools/fetch-v10-source.sh`. The full snapshot is not redistributed; only the
+41 command sources compiled into ReUnix Original are vendored verbatim under
+`vendor/research-unix-v10/v10/cmd/` (see below and `vendor/research-unix-v10/NOTICE.md`).
 
 Measured sizes of the `v10/` tree in the local snapshot (they are context, not
 API guarantees):

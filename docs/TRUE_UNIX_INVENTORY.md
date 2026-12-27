@@ -1,5 +1,10 @@
 # True Unix Inventory & MATE Hybrid Desktop Audit
 
+> **Historical audit — superseded (issue #578, 2026-12-27).** Written for the
+> `feat/mate-att-unix` branch era. Current capability status and per-claim
+> evidence are in [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) and
+> [CAPABILITY_EVIDENCE.md](CAPABILITY_EVIDENCE.md).
+
 ## 1. Existing Functionality
 
 ### Kernel & Runtime (IA-32 Research UNIX + ReUnix Drivers)
