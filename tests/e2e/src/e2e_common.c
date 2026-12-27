@@ -530,12 +530,17 @@ void e2e_serial_send(const e2e *ctx, const char *text) {
 }
 
 static void buf_consume(char *buf, size_t *len, size_t n) {
+    size_t remain;
     if (n > *len) {
         n = *len;
     }
     if (n > 0) {
-        memmove(buf, buf + n, *len - n + 1U);
-        *len -= n;
+        remain = *len - n;
+        for (size_t i = 0; i < remain; i++) {
+            buf[i] = buf[i + n];
+        }
+        buf[remain] = '\0';
+        *len = remain;
     }
 }
 
@@ -1037,7 +1042,7 @@ void e2e_shot(e2e *ctx, const char *prefix, const char *name) {
     }
 }
 
-int e2e_shot_stats(e2e *ctx, const char *prefix, const char *name, double *nonblack,
+int e2e_shot_stats(const e2e *ctx, const char *prefix, const char *name, double *nonblack,
                    int *colors, int *w, int *h) {
     char path[E2E_PATH_CAP];
     e2e_ppm ppm;
@@ -1079,12 +1084,16 @@ void e2e_find_lemu_qemu(char *buf, size_t cap) {
 int e2e_spawn_unixware(e2e *ctx, const char *image, const char *monitor_sock,
                        const char *name, const char *mem, int telnet_port) {
     char qemu_bin[E2E_PATH_CAP];
+    char name_buf[128];
+    char mem_buf[32];
     static char drive_arg[E2E_PATH_CAP + 64];
     static char netdev_arg[512];
     static char monitor_arg[E2E_PATH_CAP + 64];
     char *qargv[40];
     int qargc = 0;
     e2e_find_lemu_qemu(qemu_bin, sizeof(qemu_bin));
+    snprintf(name_buf, sizeof(name_buf), "%s", name);
+    snprintf(mem_buf, sizeof(mem_buf), "%s", mem);
     snprintf(drive_arg, sizeof(drive_arg), "file=%s,if=none,id=hd0,format=qcow2", image);
     snprintf(netdev_arg, sizeof(netdev_arg),
              "user,id=n0,net=192.168.1.0/24,host=192.168.1.10,dns=192.168.1.1,"
@@ -1093,13 +1102,13 @@ int e2e_spawn_unixware(e2e *ctx, const char *image, const char *monitor_sock,
     snprintf(monitor_arg, sizeof(monitor_arg), "unix:%s,server=on,wait=off", monitor_sock);
     qargv[qargc++] = qemu_bin;
     qargv[qargc++] = "-name";
-    qargv[qargc++] = (char *)name;
+    qargv[qargc++] = name_buf;
     qargv[qargc++] = "-M";
     qargv[qargc++] = "pc-i440fx-11.2";
     qargv[qargc++] = "-cpu";
     qargv[qargc++] = "pentium";
     qargv[qargc++] = "-m";
-    qargv[qargc++] = (char *)mem;
+    qargv[qargc++] = mem_buf;
     qargv[qargc++] = "-rtc";
     qargv[qargc++] = "base=localtime";
     qargv[qargc++] = "-vga";
@@ -1129,14 +1138,14 @@ int e2e_spawn_unixware(e2e *ctx, const char *image, const char *monitor_sock,
     return e2e_spawn_qemu(ctx, qargv);
 }
 
-int e2e_wait_desktop(e2e *ctx, const char *prefix, int attempts, int sleep_ms, double *nb,
-                     int *colors, int *w, int *h) {
+int e2e_wait_desktop(e2e *ctx, const char *prefix, int attempts, double *nb, int *colors,
+                     int *w, int *h) {
     *w = 0;
     *h = 0;
     *nb = 0.0;
     *colors = 0;
     for (int i = 0; i < attempts; i++) {
-        e2e_sleep_ms(sleep_ms);
+        e2e_sleep_ms(2000);
         e2e_shot(ctx, prefix, "boot");
         if (e2e_shot_stats(ctx, prefix, "boot", nb, colors, w, h) && *colors >= 12 &&
             *nb >= 0.05) {

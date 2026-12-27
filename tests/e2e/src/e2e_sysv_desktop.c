@@ -92,7 +92,7 @@ int main(int argc, char **argv) { /* NOSONAR */
 
     /* Wait for the graphical desktop to replace the text boot screen. */
     e2e_check(&ctx, "boot-desktop",
-              e2e_wait_desktop(&ctx, "svr4", 60, 2000, &nb, &colors, &w, &h),
+              e2e_wait_desktop(&ctx, "svr4", 60, &nb, &colors, &w, &h),
               "SVR4.2 booted straight into the ReUnix Desktop 1.0 framebuffer");
     e2e_logf(&ctx, "screen %dx%d nonblack=%.3f colors=%d", w, h, nb, colors);
     if (w <= 0 || h <= 0) {

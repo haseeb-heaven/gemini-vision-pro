@@ -55,7 +55,7 @@ int main(int argc, char **argv) {
     }
 
     e2e_check(&ctx, "boot-kde-session",
-              e2e_wait_desktop(&ctx, "kde", 70, 2000, &nb, &colors, &w, &h),
+              e2e_wait_desktop(&ctx, "kde", 70, &nb, &colors, &w, &h),
               "SVR4.2 booted straight into the graphical KDE 1.1.2 session");
     e2e_logf(&ctx, "screen %dx%d nonblack=%.3f colors=%d", w, h, nb, colors);
 

@@ -12,7 +12,7 @@
 #include <string.h>
 #include <unistd.h>
 
-static double shot_mean(e2e *ctx, const char *name) {
+static double shot_mean(const e2e *ctx, const char *name) {
     char path[E2E_PATH_CAP];
     e2e_ppm ppm;
     size_t total;
@@ -502,13 +502,13 @@ int main(int argc, char **argv) { /* NOSONAR */
             const char *needle;
             const char *detail;
         } files[] = {
-            {"/tmp/notes.txt", "editor-save-readback", "E2E_V7_EDITOR_OK",
+            {"/tmp/notes.txt", "editor-save-readback", "E2E_V7_EDITOR_OK", /* NOSONAR */
              "Ctrl+S in UDE Editor wrote /tmp/notes.txt"},
-            {"/tmp/e2e-term.txt", "terminal-execution", "E2E_TERM_OK",
+            {"/tmp/e2e-term.txt", "terminal-execution", "E2E_TERM_OK", /* NOSONAR */
              "command typed in the UDE Terminal executed in the real V10 shell"},
-            {"/tmp/e2e-clip.txt", "clipboard-copy-paste", "E2E_CLIP_OK",
+            {"/tmp/e2e-clip.txt", "clipboard-copy-paste", "E2E_CLIP_OK", /* NOSONAR */
              "Editor Ctrl+C line copied and pasted into Terminal with Ctrl+V"},
-            {"/tmp/e2e-recover.txt", "app-crash-recovery-file", "E2E_RECOVER_OK",
+            {"/tmp/e2e-recover.txt", "app-crash-recovery-file", "E2E_RECOVER_OK", /* NOSONAR */
              "post-crash terminal wrote /tmp/e2e-recover.txt"},
         };
         for (size_t i = 0; i < sizeof(files) / sizeof(files[0]); i++) {

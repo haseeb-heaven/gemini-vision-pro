@@ -94,11 +94,11 @@ char *e2e_shot_path(const e2e *ctx, const char *prefix, const char *name, char *
 double e2e_shot_diff(const e2e *ctx, const char *prefix, const char *a, const char *b,
                      int threshold, int step);
 void e2e_shot(e2e *ctx, const char *prefix, const char *name);
-int e2e_shot_stats(e2e *ctx, const char *prefix, const char *name, double *nonblack,
+int e2e_shot_stats(const e2e *ctx, const char *prefix, const char *name, double *nonblack,
                    int *colors, int *w, int *h);
 int e2e_guest_has(e2e *ctx, const char *cmd, const char *needle, char *out, size_t cap);
 void e2e_find_lemu_qemu(char *buf, size_t cap);
 int e2e_spawn_unixware(e2e *ctx, const char *image, const char *monitor_sock,
                        const char *name, const char *mem, int telnet_port);
-int e2e_wait_desktop(e2e *ctx, const char *prefix, int attempts, int sleep_ms, double *nb,
-                     int *colors, int *w, int *h);
+int e2e_wait_desktop(e2e *ctx, const char *prefix, int attempts, double *nb, int *colors,
+                     int *w, int *h);
