@@ -1,10 +1,10 @@
 # POSIX Conformance Matrix
 
 Assessment date: 2026-12-27. Target: **ReUnix Original (Research Unix
-V7/V10) IA-32 guest image** `build-x86/reunix-v10-0.2.1-x86.img` (SHA-256
-`94380bbc1fff3a69f155715e227317087cad31f3caae4d75ef4714bba3f777e7`), built
-from `develop` `0affae33` plus the POSIX shell work on this branch
-(verified at commit `4f9450e5`, issue #576), executed inside QEMU (`qemu-system-i386`
+V7/V10) IA-32 guest image** `build-x86/reunix-v10-0.2.2-x86.img` (SHA-256
+`2ddd9459b8121b3ede892c72e9a1088d15e6e07597935ffdf6fa1949bec043f2`), built
+from `develop` `5864532a` plus the POSIX shell work on this branch
+(verified at commit `3b7f31ad`, issue #576), executed inside QEMU (`qemu-system-i386`
 11.2.0, 1024 MiB, headless serial, `-nic none`). No host mocks were used:
 every C probe was cross-compiled for IA-32 with the ReUnix sysroot and
 executed inside the actual ReUnix guest.
@@ -371,7 +371,7 @@ subshell isolation); all `shell.*` probes invoke `/usr/bin/posix-sh`, while
 | NOT_RUN | 0 | 0 |
 | Pass rate | 91.41% | 100.00% |
 
-Image SHA-256: `94380bbc1fff3a69f155715e227317087cad31f3caae4d75ef4714bba3f777e7`.
+Image SHA-256: `2ddd9459b8121b3ede892c72e9a1088d15e6e07597935ffdf6fa1949bec043f2`.
 The 11 previously failing shell probes now pass on the ReUnix POSIX shell
 `/usr/bin/posix-sh` without touching the historical V7 `/bin/sh` or its
 sources.
