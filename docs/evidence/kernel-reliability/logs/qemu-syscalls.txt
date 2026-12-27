@@ -1,0 +1,45 @@
+Thompson-Ritchie Kernel -- ReUnix
+mem = 64420 KiB (detected=65020 KiB, usable=64420 KiB, reserved=600 KiB)
+REUNIX_RTC_OK utc=1798400076
+REUNIX_ROOTFS_OK
+REUNIX_INIT_OK
+PASS invalid syscall numbers 75..127 return an error
+PASS open bad pointer
+PASS creat bad pointer
+PASS stat bad pointer
+PASS lstat bad pointer
+PASS chdir bad pointer
+PASS unlink bad pointer
+PASS access bad pointer
+PASS link bad target
+PASS link bad newpath
+PASS readlink bad buffer
+PASS read bad fd
+PASS write bad fd
+PASS close bad fd
+PASS dup bad fd
+PASS lseek bad fd
+PASS fstat bad fd
+PASS open file trailing slash
+PASS open dir for write
+PASS chdir regular file
+PASS unlink missing
+PASS break impossible size
+PASS write zero bytes
+PASS fstat bad result pointer
+PASS read zero bytes
+PASS write to read-only fd
+PASS read at negative offset
+PASS open-file descriptor table exhaustion reports EMFILE
+PASS descriptor available after close
+PASS mmap zero length
+PASS mmap bad prot
+PASS mmap file mode bad fd
+PASS mmap enormous length
+PASS mmap unaligned fixed address
+PASS mmap impossible fixed address
+PASS mmap unaligned file offset
+PASS munmap zero length
+PASS munmap unknown address
+PASS mprotect unknown address
+RELIABILITY_MODE_syscalls_OK
