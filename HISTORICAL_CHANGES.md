@@ -662,3 +662,43 @@ reference counts; and `tests/drivers/common.sh` artifact image path resolution
 matching `tools/build-reunix-image.sh`. Tests: host CTest and
 `sh tests/drivers/run-driver-tests.sh` (10 QEMU driver tests, see
 `docs/evidence/drivers-issue-575/`).
+
+## Filesystem and process fault-injection hardening (issue #577, Agent A2)
+
+- Upstream source: TUHS Unix V7 (`v7-src`) as modernized in `os/kernel/`
+  (historical `kernel/` and `vendor/` remain untouched).
+- Files: `os/kernel/sys/nami.c`, `os/kernel/sys/sys3.c`,
+  `os/kernel/sys/sig.c`, `os/kernel/reunix/posix_ext.c`.
+- Changed functions:
+  - `namei_core()` / new `namei_ino_valid()` in `os/kernel/sys/nami.c`:
+    reject a directory entry whose `d_ino` is outside the filesystem i-list
+    (`< ROOTINO` or `itod(ino) >= s_isize`). Previously such an entry was
+    passed to `iget()`, which read — and on `iupdat()` rewrote — an arbitrary
+    data block as if it were an inode block. A corrupt entry now yields
+    `ENOENT` (or is skipped when scanning for another name).
+  - `smount()` / new `superblock_valid()` in `os/kernel/sys/sys3.c`:
+    check `B_ERROR` on the superblock read and validate `s_isize`, `s_fsize`,
+    the derived inode count, `s_nfree` and `s_ninode` before copying the
+    superblock onto the mount table. A corrupt superblock (e.g. a torn
+    `s_isize` larger than `s_fsize`) is rejected with `EINVAL` instead of
+    being accepted and driving `ialloc()`/`alloc()` out of range.
+  - `issig()` in `os/kernel/sys/sig.c` and `sys_sigprocmask()` in
+    `os/kernel/reunix/posix_ext.c`: the POSIX signal mask may not suppress
+    `SIGKILL`. Previously `sigprocmask()` could block signal 9 and make a
+    process unkillable.
+- Classification: behavioral reliability fixes in the downstream C11 kernel;
+  no pristine historical source or `vendor/` file changed.
+- Original and new behavior:
+  - Original V7 had no directory-entry bounds check and no superblock mount
+    validation; the ReUnix POSIX `sigprocmask()` extension applied its mask to
+    all signals including `SIGKILL`.
+  - New behavior rejects corrupt metadata with a clean error and keeps
+    `SIGKILL` uncatchable and unblockable, matching V7 semantics.
+- Tests and regression results: `tests/filesystem/run-qemu-fs-stress-tests.sh`
+  (corrupt directory entry: `cat` returns error, `rm` fails cleanly, `fsck`
+  detects `I OUT OF RANGE` and repairs; corrupt superblock: mount fails with
+  `EINVAL`, `bad super block` printed, no panic) and
+  `tests/process/run-qemu-process-stress-tests.sh` (`STRESS SIGKILL
+  unblockable ok`). Pre-fix runs failed the matching assertions (`rm` on the
+  corrupt entry reached the wild inode; `SIGKILL` stayed masked and the child
+  survived); post-fix runs pass. Evidence: `docs/FILESYSTEM_PROCESS_RELIABILITY.md`.

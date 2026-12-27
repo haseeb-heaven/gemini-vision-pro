@@ -251,6 +251,8 @@ void sys_sigprocmask(void)
 			u.u_error = EINVAL;
 			return;
 		}
+		/* ReUnix (#577): SIGKILL can never be blocked. */
+		saved &= ~(1U << (SIGKIL - 1));
 		u.u_sigmask = saved;
 	}
 	if (uap->oldset != NULL &&

@@ -131,6 +131,34 @@ void dup(void)
 }
 
 /*
+ * ReUnix: validate a freshly read filesystem superblock before accepting the
+ * mount. A torn write or corrupt superblock must not be trusted: an
+ * out-of-range i-list size would make alloc/ialloc hand out blocks outside
+ * the filesystem or scan far past the i-list, and out-of-range free-list
+ * counts would otherwise be silently zeroed by getfs().
+ */
+static int superblock_valid(struct filsys *fs)
+{
+	unsigned long inodes;
+
+	if (fs->s_isize <= SUPERB + 1)
+		return 0;
+	if ((daddr_t)fs->s_isize >= fs->s_fsize)
+		return 0;
+	if (fs->s_fsize <= 0 || fs->s_fsize > (daddr_t)0x0fffffff)
+		return 0;
+	inodes = ((unsigned long)fs->s_isize - (unsigned long)(SUPERB + 1)) *
+		 (unsigned long)INOPB;
+	if (inodes > 65535UL)
+		return 0;
+	if (fs->s_nfree < 0 || fs->s_nfree > NICFREE)
+		return 0;
+	if (fs->s_ninode < 0 || fs->s_ninode > NICINOD)
+		return 0;
+	return 1;
+}
+
+/*
  * the mount system call.
  */
 void smount(void)
@@ -176,8 +204,15 @@ void smount(void)
 	if(u.u_error)
 		goto out;
 	bp = bread(dev, SUPERB);
-	if(u.u_error) {
+	if ((bp->b_flags & B_ERROR) != 0) {
 		brelse(bp);
+		u.u_error = EIO;
+		goto out1;
+	}
+	if (!superblock_valid((struct filsys *)bp->b_un.b_addr)) {
+		printf("bad super block on dev %d/%d\n", major(dev), minor(dev));
+		brelse(bp);
+		u.u_error = EINVAL;
 		goto out1;
 	}
 	mp->m_inodp = ip;

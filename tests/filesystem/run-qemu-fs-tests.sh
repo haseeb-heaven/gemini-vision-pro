@@ -11,8 +11,17 @@
 set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
+VERSION_STR=$(tr -d '[:space:]' < "$ROOT/VERSION")
 VERSION_NUM=$(sed -n '1s/-[^-]*$//p' "$ROOT/VERSION" | tr -d '[:space:]')
-IMAGE="$ROOT/build-x86/reunix-${VERSION_NUM}-x86.img"
+ARTIFACT_ID="$VERSION_NUM"
+case "$VERSION_STR" in
+    *-v[0-9]*) ARTIFACT_ID="${VERSION_STR##*-}-${VERSION_NUM}" ;;
+    *) ;;
+esac
+IMAGE="$ROOT/build-x86/reunix-${ARTIFACT_ID}-x86.img"
+if [ ! -f "$IMAGE" ]; then
+    IMAGE="$ROOT/build-x86/reunix-${VERSION_NUM}-x86.img"
+fi
 LOG_DIR="$ROOT/build-x86/fs-tests"
 MEM="1024M"
 QEMU_BIN="${QEMU:-qemu-system-i386}"
@@ -254,7 +263,14 @@ if boot_to_shell; then
     capture_cmd "cat /tmp/fsp/dir1/f" "$WORK/out"
     expect_line "shell redirect and cat" "one" "$WORK/out"
     capture_cmd "rmdir /tmp/fsp/dir1" "$WORK/out"
-    expect_in "rmdir refuses non-empty directory" "not empty" "$WORK/out"
+    # V7 rmdir prints "not empty"; the V10 userland rmdir (installed first in
+    # PATH on /usr/bin) prints "name: error" via perror.
+    if grep -Eq "not empty|: error" "$WORK/out"; then
+        pass "rmdir refuses non-empty directory"
+    else
+        fail "rmdir refuses non-empty directory"
+        cat "$WORK/out" >&2
+    fi
     capture_cmd "mv /tmp/fsp/dir1/f /tmp/fsp/renamed" "$WORK/out"
     capture_cmd "ls /tmp/fsp/dir1" "$WORK/out"
     expect_not_in "mv removed old name" "f" "$WORK/out"

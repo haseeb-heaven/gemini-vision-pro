@@ -11,8 +11,17 @@
 set -eu
 
 ROOT_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
+VERSION_STR="$(tr -d '[:space:]' < "${ROOT_DIR}/VERSION")"
 VERSION_NUM="$(sed -n '1s/-[^-]*$//p' "${ROOT_DIR}/VERSION" | tr -d '[:space:]')"
-IMAGE="${ROOT_DIR}/build-x86/reunix-${VERSION_NUM}-x86.img"
+ARTIFACT_ID="${VERSION_NUM}"
+case "${VERSION_STR}" in
+    *-v[0-9]*) ARTIFACT_ID="${VERSION_STR##*-}-${VERSION_NUM}" ;;
+    *) ;;
+esac
+IMAGE="${ROOT_DIR}/build-x86/reunix-${ARTIFACT_ID}-x86.img"
+if [ ! -f "${IMAGE}" ]; then
+    IMAGE="${ROOT_DIR}/build-x86/reunix-${VERSION_NUM}-x86.img"
+fi
 V7FS="${ROOT_DIR}/build/v7fs_tool"
 ELF2AOUT="${ROOT_DIR}/build/elf2aout"
 OBJ_DIR="${ROOT_DIR}/build-x86/user-obj"

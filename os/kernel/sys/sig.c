@@ -86,7 +86,9 @@ int issig(void)
 
 	p = u.u_procp;
 	while(p->p_sig) {
-		int pending = p->p_sig & ~(int)u.u_sigmask;
+		/* ReUnix (#577): a signal mask may never suppress SIGKILL. */
+		int pending = p->p_sig &
+			~((int)u.u_sigmask & ~(1 << (SIGKIL - 1)));
 		int i;
 		if (pending == 0)
 			return(0);
