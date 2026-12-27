@@ -3,9 +3,19 @@
 #define _TRUEUNIX_X11_XLIB_H
 
 #include <X11/X.h>
+#include <X11/keysym.h>
 #include <stddef.h>
 
+typedef char *XPointer;
+#define NoSymbol 0L
+#define XNoMemory -1
+#define XLocaleNotSupported -2
+#define XConverterNotFound -3
+#define RevertToNone 0
+#define RevertToPointerRoot 1
+#define RevertToParent 2
 typedef struct _XDisplay Display;
+typedef struct _XScreen Screen;
 typedef struct _XImage {
     int width;
     int height;
@@ -182,9 +192,7 @@ typedef struct {
     Bool send_event;
     Display *display;
     Window window;
-    int x, y;
-    int width, height;
-    int count;
+    int state;
 } XVisibilityEvent;
 
 typedef struct {
@@ -237,12 +245,210 @@ typedef struct {
     Time time;
 } XSelectionClearEvent;
 
+typedef struct {
+    int type;
+    unsigned long serial;
+    Bool send_event;
+    Display *display;
+    int extension;
+    int evtype;
+    unsigned int cookie;
+    void *data;
+} XGenericEventCookie;
+
+typedef struct {
+    int type;
+    unsigned long serial;
+    Bool send_event;
+    Display *display;
+    Window window;
+    Window root;
+    Window subwindow;
+    Time time;
+    int x, y;
+    int x_root, y_root;
+    int mode;
+    int detail;
+    Bool same_screen;
+    Bool focus;
+    unsigned int state;
+    unsigned int width, height;
+} XCrossingEvent;
+
+
+typedef struct {
+    int type;
+    unsigned long serial;
+    Bool send_event;
+    Display *display;
+    Window parent;
+    Window window;
+    int x, y;
+    int width, height;
+    int border_width;
+    Bool override_redirect;
+} XCreateWindowEvent;
+
+typedef struct {
+    int type;
+    unsigned long serial;
+    Bool send_event;
+    Display *display;
+    Window event;
+    Window window;
+} XMapRequestEvent;
+
+typedef struct {
+    int type;
+    unsigned long serial;
+    Bool send_event;
+    Display *display;
+    Window event;
+    Window window;
+    Window parent;
+    int x, y;
+    Bool override_redirect;
+} XReparentEvent;
+
+typedef struct {
+    int type;
+    unsigned long serial;
+    Bool send_event;
+    Display *display;
+    Window event;
+    Window window;
+    int x, y;
+} XGravityEvent;
+
+typedef struct {
+    int type;
+    unsigned long serial;
+    Bool send_event;
+    Display *display;
+    Window event;
+    Window window;
+    int place;
+} XCirculateEvent;
+
+typedef struct {
+    int type;
+    unsigned long serial;
+    Bool send_event;
+    Display *display;
+    Window parent;
+    Window window;
+    int place;
+} XCirculateRequestEvent;
+
+typedef struct {
+    int type;
+    unsigned long serial;
+    Bool send_event;
+    Display *display;
+    Window parent;
+    Window window;
+    int x, y;
+    int width, height;
+    int border_width;
+    Window above;
+    int detail;
+    unsigned long value_mask;
+} XConfigureRequestEvent;
+
+typedef struct {
+    int type;
+    unsigned long serial;
+    Bool send_event;
+    Display *display;
+    Window window;
+    unsigned int width, height;
+} XResizeRequestEvent;
+
+typedef struct {
+    int type;
+    unsigned long serial;
+    Bool send_event;
+    Display *display;
+    Drawable drawable;
+    int x, y;
+    int width, height;
+    int count;
+    int major_code;
+    int minor_code;
+} XGraphicsExposeEvent;
+
+typedef struct {
+    int type;
+    unsigned long serial;
+    Bool send_event;
+    Display *display;
+    Drawable drawable;
+    int major_code;
+    int minor_code;
+} XNoExposeEvent;
+
+typedef struct {
+    int type;
+    unsigned long serial;
+    Bool send_event;
+    Display *display;
+    Window window;
+    unsigned char key_vector[32];
+} XKeymapEvent;
+
+typedef struct {
+    int type;
+    unsigned long serial;
+    Bool send_event;
+    Display *display;
+    Window window;
+    Window request;
+    int first_keycode;
+    int count;
+} XMappingEvent;
+
+typedef struct {
+    int type;
+    unsigned long serial;
+    Bool send_event;
+    Display *display;
+    Window window;
+    Colormap colormap;
+    Bool new;
+    int state;
+} XColormapEvent;
+
+typedef struct {
+    int type;
+    unsigned long serial;
+    Bool send_event;
+    Display *display;
+    int extension;
+    int evtype;
+} XGenericEvent;
+
 typedef union _XEvent {
     int type;
     XAnyEvent xany;
     XKeyEvent xkey;
     XButtonEvent xbutton;
     XMotionEvent xmotion;
+    XCreateWindowEvent xcreatewindow;
+    XMapRequestEvent xmaprequest;
+    XReparentEvent xreparent;
+    XGravityEvent xgravity;
+    XCirculateEvent xcirculate;
+    XCirculateRequestEvent xcirculaterequest;
+    XConfigureRequestEvent xconfigurerequest;
+    XResizeRequestEvent xresizerequest;
+    XGraphicsExposeEvent xgraphicsexpose;
+    XNoExposeEvent xnoexpose;
+    XKeymapEvent xkeymap;
+    XMappingEvent xmapping;
+    XColormapEvent xcolormap;
+    XGenericEvent xgeneric;
+    XCrossingEvent xcrossing;
+    XGenericEventCookie xcookie;
     XExposeEvent xexpose;
     XMapEvent xmap;
     XUnmapEvent xunmap;
@@ -286,8 +492,10 @@ typedef struct {
     int width, height;
     int border_width;
     int depth;
-    VisualID visual;
+    Visual *visual;
+    VisualID visualid;
     Window root;
+    Screen *screen;
     int c_class;
     int map_state;
     int override_redirect;
@@ -296,24 +504,87 @@ typedef struct {
     Colormap colormap;
 } XWindowAttributes;
 
+#define USPosition (1L << 0)
+#define USSize (1L << 1)
+#define PPosition (1L << 2)
+#define PSize (1L << 3)
+#define PMinSize (1L << 4)
+#define PMaxSize (1L << 5)
+#define PResizeInc (1L << 6)
+#define PAspect (1L << 7)
+#define PBaseSize (1L << 8)
+#define PWinGravity (1L << 9)
+#define PAllHints (PPosition|PSize|PMinSize|PMaxSize|PResizeInc|PAspect)
+#define VisualIDMask (1L << 0)
+#define VisualScreenMask (1L << 1)
+#define VisualDepthMask (1L << 2)
+#define VisualClassMask (1L << 3)
+#define VisualRedMaskMask (1L << 4)
+#define VisualGreenMaskMask (1L << 5)
+#define VisualBlueMaskMask (1L << 6)
+#define VisualColormapSizeMask (1L << 7)
+#define VisualBitsPerRGBMask (1L << 8)
+#define VisualAllMask (1L << 9)
+
 typedef struct {
+    long flags;
     int x, y;
     int width, height;
     int min_width, min_height;
     int max_width, max_height;
     int width_inc, height_inc;
-    int min_aspect_x, min_aspect_y;
-    int max_aspect_x, max_aspect_y;
+    struct { int x, y; } min_aspect, max_aspect;
     int base_width, base_height;
     int win_gravity;
 } XSizeHints;
+
+typedef struct {
+    Time time;
+    short x;
+    short y;
+} XTimeCoord;
+
+typedef struct {
+    Pixmap background_pixmap;
+    unsigned long background_pixel;
+    Pixmap border_pixmap;
+    unsigned long border_pixel;
+    int bit_gravity;
+    int win_gravity;
+    int backing_store;
+    unsigned long backing_planes;
+    unsigned long backing_pixel;
+    Bool save_under;
+    long event_mask;
+    long do_not_propagate_mask;
+    Bool override_redirect;
+    Colormap colormap;
+    Cursor cursor;
+} XSetWindowAttributes;
+
+typedef struct {
+    char *res_name;
+    char *res_class;
+} XClassHint;
+
+typedef struct {
+    unsigned long flags;
+    Bool input;
+    int initial_state;
+    Pixmap icon_pixmap;
+    Window icon_window;
+    int icon_x;
+    int icon_y;
+    Pixmap icon_mask;
+    Window window_group;
+} XWMHints;
 
 typedef struct {
     Visual *visual;
     VisualID visualid;
     int screen;
     int depth;
-    int c_class;
+    int class;
     unsigned long red_mask;
     unsigned long green_mask;
     unsigned long blue_mask;
@@ -327,7 +598,7 @@ typedef struct {
     Visual *visuals;
 } Depth;
 
-typedef struct {
+struct _XScreen {
     Display *display;
     Window root;
     int width;
@@ -347,7 +618,7 @@ typedef struct {
     int min_maps;
     int max_maps;
     int backing_store;
-} Screen;
+};
 
 typedef struct {
     unsigned char byte1;
@@ -407,6 +678,16 @@ typedef struct {
 #define AllPlanes (~0UL)
 #define PolyModePrecise 0
 #define PolyModeImprecise 1
+#define GrabSuccess 0
+#define AlreadyGrabbed 1
+#define GrabInvalidTime 2
+#define GrabNotViewable 3
+#define GrabFrozen 4
+#define GrabModeSync 0
+#define GrabModeAsync 1
+#define SyncPointer 0
+#define SyncKeyboard 1
+#define SyncBoth 2
 #define ClipByChildren 0
 #define IncludeInferiors 1
 #define DefaultScreen(dpy) XDefaultScreen(dpy)
@@ -519,6 +800,14 @@ int XDeleteProperty(Display *display, Window w, Atom property);
 int XListProperties(Display *display, Window w, int *nprops_return);
 int XSetWMProtocols(Display *display, Window w, Atom *protocols, int count);
 int XSetWMNormalHints(Display *display, Window w, XSizeHints *hints);
+Status XGetWMNormalHints(Display *display, Window w, XSizeHints *hints, long *supplied_return);
+int XWithdrawWindow(Display *display, Window w, int screen_number);
+int XIconifyWindow(Display *display, Window w, int screen_number);
+int XSetWMProperties(Display *display, Window w, char *window_name, char *icon_name,
+                     char **argv, int argc, XSizeHints *normal_hints, XWMHints *wm_hints,
+                     XClassHint *class_hints);
+int XSetClassHint(Display *display, Window w, XClassHint *class_hints);
+int XSetWMHints(Display *display, Window w, XWMHints *wm_hints);
 
 int XSetSelectionOwner(Display *display, Atom selection, Window owner, Time time);
 Window XGetSelectionOwner(Display *display, Atom selection);
@@ -534,6 +823,30 @@ GC XCreateGC(Display *display, Drawable d, unsigned long valuemask, XGCValues *v
 int XChangeGC(Display *display, GC gc, unsigned long valuemask, XGCValues *values);
 int XCopyGC(Display *display, GC src, unsigned long valuemask, GC dest);
 int XFreeGC(Display *display, GC gc);
+int XDefineCursor(Display *display, Window w, Cursor cursor);
+int XFreeCursor(Display *display, Cursor cursor);
+Cursor XCreateFontCursor(Display *display, unsigned int shape);
+Cursor XCreatePixmapCursor(Display *display, Pixmap source, Pixmap mask,
+                           XColor *foreground, XColor *background,
+                           unsigned int xhot, unsigned int yhot);
+int XQueryBestCursor(Display *display, Drawable d, unsigned int width,
+                     unsigned int height, unsigned int *width_return,
+                     unsigned int *height_return);
+unsigned long XNextRequest(Display *display);
+#define NextRequest(dpy) XNextRequest(dpy)
+int XUndefineCursor(Display *display, Window w);
+Colormap XCreateColormap(Display *display, Window w, Visual *visual, int alloc);
+int XFreeColormap(Display *display, Colormap colormap);
+int XSetWindowBackground(Display *display, Window w, unsigned long pixel);
+int XSetWindowBorder(Display *display, Window w, unsigned long pixel);
+int XSetWindowBorderWidth(Display *display, Window w, unsigned int width);
+int XSetWindowBackgroundPixmap(Display *display, Window w, Pixmap pixmap);
+int XChangeWindowAttributes(Display *display, Window w, unsigned long valuemask, XSetWindowAttributes *attributes);
+int XStoreColors(Display *display, Colormap colormap, XColor *colors, int ncolors);
+int XQueryColor(Display *display, Colormap colormap, XColor *def);
+int XAllocColorCells(Display *display, Colormap colormap, Bool contig, unsigned long *plane_masks,
+                     unsigned int nplanes, unsigned long *pixels, unsigned int ncolors);
+XTimeCoord *XGetMotionEvents(Display *display, Window w, Time start, Time stop, int *nevents_return);
 int XSetForeground(Display *display, GC gc, unsigned long foreground);
 int XSetBackground(Display *display, GC gc, unsigned long background);
 int XSetClipRectangles(Display *display, GC gc, int clip_x_origin, int clip_y_origin,
@@ -581,6 +894,15 @@ int XLookupColor(Display *display, Colormap cmap, const char *colorname,
 
 int XPending(Display *display);
 int XNextEvent(Display *display, XEvent *event_return);
+Bool XFilterEvent(XEvent *event, Window w);
+Bool XCheckIfEvent(Display *display, XEvent *event_return,
+                   Bool (*predicate)(Display *, XEvent *, XPointer), XPointer arg);
+Bool XIfEvent(Display *display, XEvent *event_return,
+              Bool (*predicate)(Display *, XEvent *, XPointer), XPointer arg);
+Bool XPeekIfEvent(Display *display, XEvent *event_return,
+                  Bool (*predicate)(Display *, XEvent *, XPointer), XPointer arg);
+int XConnectionNumber(Display *display);
+#define ConnectionNumber(dpy) XConnectionNumber(dpy)
 int XPeekEvent(Display *display, XEvent *event_return);
 int XFlush(Display *display);
 int XSync(Display *display, Bool discard);
@@ -594,4 +916,142 @@ int XLookupString(XKeyEvent *event_struct, char *buffer_return,
                   int bytes_buffer, KeySym *keysym_return, void *status_in_out);
 int XFree(void *data);
 
+
+typedef struct {
+    int max_keypermod;
+    KeyCode *modifiermap;
+} XModifierKeymap;
+
+int XGrabKey(Display *display, int keycode, unsigned int modifiers, Window grab_window,
+             Bool owner_events, int pointer_mode, int keyboard_mode);
+int XUngrabKey(Display *display, int keycode, unsigned int modifiers, Window grab_window);
+void *XSetIOErrorHandler(void *handler);
+XModifierKeymap *XGetModifierMapping(Display *display);
+int XFreeModifiermap(XModifierKeymap *modmap);
+int XDisplayKeycodes(Display *display, int *min_keycodes_return, int *max_keycodes_return);
+KeySym *XGetKeyboardMapping(Display *display, KeyCode first_keycode, int keycode_count,
+                            int *keysyms_per_keycode_return);
+#define DefaultRootWindow(dpy) RootWindow(dpy, DefaultScreen(dpy))
+#define DefaultVisual(dpy, scr) XDefaultVisual(dpy, scr)
+#define DefaultDepth(dpy, scr) XDefaultDepth(dpy, scr)
+#define DefaultVisualOfScreen(s) ((s)->root_visual)
+#define DefaultDepthOfScreen(s) ((s)->root_depth)
+Bool XGetEventData(Display *display, XGenericEventCookie *cookie);
+void XFreeEventData(Display *display, XGenericEventCookie *cookie);
+
+#define VisualScreenMask (1L << 1)
+#define AllocNone 0
+#define AllocAll 1
+#define VisibilityUnobscured 0
+#define VisibilityPartiallyObscured 1
+#define VisibilityFullyObscured 2
+#define WidthMMOfScreen(s) ((s)->mm_width)
+#define HeightMMOfScreen(s) ((s)->mm_height)
+XVisualInfo *XGetVisualInfo(Display *display, long vinfo_mask, XVisualInfo *vinfo_template, int *nitems_return);
+Visual *XDefaultVisual(Display *display, int screen_number);
+int XDefaultDepth(Display *display, int screen_number);
+
+void XRefreshKeyboardMapping(XMappingEvent *event_map);
+Bool XSynchronize(Display *display, Bool onoff);
+XClassHint *XAllocClassHint(void);
+void XFreeClassHint(XClassHint *class_hints);
+Status XmbSetWMProperties(Display *display, Window w, const char *window_name,
+                          const char *icon_name, char **argv, int argc,
+                          XSizeHints *normal_hints, XWMHints *wm_hints,
+                          XClassHint *class_hints);
+void XProcessInternalConnection(Display *display, int fd);
+int XBell(Display *display, int percent);
+
+typedef struct {
+    unsigned char *value;
+    Atom encoding;
+    int format;
+    unsigned long nitems;
+} XTextProperty;
+
+int XGetErrorText(Display *display, int code, char *buffer_return, int length);
+unsigned long XLastKnownRequestProcessed(Display *display);
+Status XGetTextProperty(Display *display, Window window, XTextProperty *text_prop,
+                        Atom property);
+Status XSetTextProperty(Display *display, Window window, XTextProperty *text_prop,
+                        Atom property);
+Status XmbTextPropertyToTextList(Display *display, const XTextProperty *text_prop,
+                                 char ***list_return, int *count_return);
+Status Xutf8TextPropertyToTextList(Display *display, const XTextProperty *text_prop,
+                                   char ***list_return, int *count_return);
+Status XStringListToTextProperty(char **list, int count, XTextProperty *text_prop_return);
+void XFreeStringList(char **list);
+
+#define DisplayWidth(dpy, scr) XDisplayWidth(dpy, scr)
+#define DisplayHeight(dpy, scr) XDisplayHeight(dpy, scr)
+#define DisplayWidthMM(dpy, scr) XDisplayWidthMM(dpy, scr)
+#define DisplayHeightMM(dpy, scr) XDisplayHeightMM(dpy, scr)
+#define XCompoundTextStyle 3
+VisualID XVisualIDFromVisual(Visual *visual);
+Status XmbTextListToTextProperty(Display *display, char **list, int count,
+                                 int style, XTextProperty *text_prop_return);
+int XDisplayWidthMM(Display *display, int screen_number);
+int XDisplayHeightMM(Display *display, int screen_number);
+
+/* Standard X11 constants and types used by GTK 3's X11 backend. */
+#ifndef CurrentTime
+#define CurrentTime 0L
+#endif
+#define None 0L
+#define ParentRelative 1L
+#define CopyFromParent 0L
+#define PointerWindow 0L
+#define InputFocus 1L
+#define PointerRoot 1L
+#define AnyPropertyType 0L
+#define AnyKey 0L
+#define AnyButton 0L
+#define AllTemporary 0L
+#define IsUnmapped 0
+#define IsUnviewable 1
+#define IsViewable 2
+#define ForgetGravity 0
+#define NorthWestGravity 1
+#define NorthGravity 2
+#define NorthEastGravity 3
+#define WestGravity 4
+#define CenterGravity 5
+#define EastGravity 6
+#define SouthWestGravity 7
+#define SouthGravity 8
+#define SouthEastGravity 9
+#define StaticGravity 10
+#define UnmapGravity 0
+#define BlackPixel(dpy, scr) XBlackPixel(dpy, scr)
+#define WhitePixel(dpy, scr) XWhitePixel(dpy, scr)
+
+#define InputHint (1L << 0)
+#define StateHint (1L << 1)
+#define IconPixmapHint (1L << 2)
+#define IconWindowHint (1L << 3)
+#define IconPositionHint (1L << 4)
+#define IconMaskHint (1L << 5)
+#define WindowGroupHint (1L << 6)
+#define AllHints (InputHint|StateHint|IconPixmapHint|IconWindowHint|IconPositionHint|IconMaskHint|WindowGroupHint)
+#define XUrgencyHint (1L << 8)
+#define WithdrawnState 0
+#define NormalState 1
+#define IconicState 3
+
+typedef struct {
+    int x, y;
+    int width, height;
+    int border_width;
+    Window sibling;
+    int stack_mode;
+} XWindowChanges;
+
+XSizeHints *XAllocSizeHints(void);
+XClassHint *XAllocClassHint(void);
+int XSetTransientForHint(Display *display, Window w, Window prop_window);
+int XParseGeometry(const char *string, int *x_return, int *y_return,
+                   unsigned int *width_return, unsigned int *height_return);
+int XRestackWindows(Display *display, Window *windows, int nwindows);
+int XReconfigureWMWindow(Display *display, Window w, int screen_number,
+                         unsigned int value_mask, XWindowChanges *changes);
 #endif

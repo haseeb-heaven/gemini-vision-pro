@@ -14,6 +14,7 @@ OVERLAY="${REUNIX_W3_PREFIX:-$ROOT/build-x86/w3}"
 SYSROOT="${REUNIX_SYSROOT:-$ROOT/build-x86/sysroot}"
 LOGS="${OVERLAY}/logs"
 CC="${ROOT}/tools/w3/i386-reunix-cc"
+CXX="${ROOT}/tools/w3/i386-reunix-cxx"
 PKG_CONFIG="${ROOT}/tools/w3/i386-reunix-pkg-config"
 MODE="${1:-all}"
 
@@ -67,6 +68,10 @@ endian = 'little'
 
 [properties]
 needs_exe_wrapper = true
+
+[built-in options]
+c_args = ['-Os', '-ffunction-sections', '-fdata-sections']
+cpp_args = ['-Os', '-ffunction-sections', '-fdata-sections']
 CROSSEOF
     pyshim="${WORK}/pyshim"
     mkdir -p "${pyshim}/distutils"
@@ -91,13 +96,15 @@ class LooseVersion:
 class StrictVersion(LooseVersion):
     pass
 PYEOF
+    if [ ! -d "${WORK}/glib-2.74.7/subprojects/pcre2-10.40" ]; then
+        (cd "${WORK}/glib-2.74.7" && PYTHONPATH="${pyshim}" meson subprojects download) || true
+    fi
     (cd "${WORK}/glib-2.74.7" && \
-        PYTHONPATH="${pyshim}" meson setup build-i386 --cross-file "${WORK}/cross-i386-reunix.txt" \
+        PYTHONPATH="${pyshim}" meson setup build-i386 --cross-file "${WORK}/cross-i386-reunix.txt" -Doptimization=s -Ddebug=false \
             -Dtests=false -Dnls=disabled -Dlibmount=disabled -Dselinux=disabled -Dxattr=false \
             -Ddefault_library=static && \
         PYTHONPATH="${pyshim}" ninja -C build-i386 -k 0 glib/libglib-2.0.a gobject/libgobject-2.0.a)
     echo "glib 2.74.7: core+GObject built -> ${WORK}/glib-2.74.7/build-i386/{glib,gobject}"
-    echo "note: GIO still fails on upstream OS-conditional files (see docs/W3_MATE_BASELINE_DECISION.md)"
 }
 
 case "${MODE}" in

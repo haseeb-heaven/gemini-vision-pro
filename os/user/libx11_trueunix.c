@@ -9,6 +9,9 @@
 #include <X11/extensions/shape.h>
 #include <X11/extensions/Xrandr.h>
 #include <X11/extensions/Xrender.h>
+#include <X11/extensions/sync.h>
+#include <X11/Xlibint.h>
+#include <stdio.h>
 #include "x11_wire.h"
 
 #include <poll.h>
@@ -20,55 +23,13 @@
 
 #define X_EV_QUEUE_CAP 64
 #define X_REPLY_CAP 2048
+#define X_REQ_BUF_CAP 8192
 
 struct _XGC {
     uint32_t id;
     uint32_t fg;
     uint32_t bg;
     int line_width;
-};
-
-struct _XDisplayScreen {
-    int width;
-    int height;
-    int depth;
-    uint32_t root;
-    uint32_t colormap;
-    uint32_t white;
-    uint32_t black;
-    uint32_t visual;
-    uint32_t max_req_len;
-};
-
-struct _XDisplayExt {
-    int shape_op;
-    int shape_ev;
-    int shape_err;
-    int randr_op;
-    int randr_ev;
-    int randr_err;
-    int render_op;
-    int render_ev;
-    int render_err;
-    int ext_queried;
-};
-
-struct _XDisplayQueue {
-    uint8_t evq[X_EV_QUEUE_CAP][32];
-    int ev_head;
-    int ev_tail;
-    int ev_count;
-};
-
-struct _XDisplay {
-    int fd;
-    uint32_t next_seq;
-    uint32_t id_base;
-    uint32_t id_mask;
-    uint32_t next_id;
-    struct _XDisplayScreen scr;
-    struct _XDisplayExt ext;
-    struct _XDisplayQueue q;
 };
 
 /* ---------- transport ---------- */
@@ -168,11 +129,54 @@ static int wait_reply(Display *d, uint32_t seq, uint8_t *out, uint32_t out_cap)
     }
 }
 
+static int x_flush_outbuf(Display *d)
+{
+    if (d == NULL || d->out_len == 0U)
+        return 0;
+    if (x_write_all(d->fd, d->outbuf, d->out_len) < 0)
+        return -1;
+    d->out_len = 0U;
+    return 0;
+}
+
 static uint32_t send_request(Display *d, const uint8_t *req, uint32_t len)
 {
-    uint32_t seq = d->next_seq++;
+    uint32_t seq;
+
+    x_flush_outbuf(d);
+    seq = (uint32_t)(++d->request);
     x_write_all(d->fd, req, len);
     return seq;
+}
+
+void *_XGetRequest(Display *dpy, unsigned char type, unsigned int len)
+{
+    uint32_t bytes;
+    uint8_t *slot;
+
+    if (dpy == NULL || len == 0U)
+        return NULL;
+    bytes = len * 4U;
+    if (dpy->outbuf == NULL) {
+        dpy->out_cap = X_REQ_BUF_CAP;
+        dpy->outbuf = (uint8_t *)malloc(dpy->out_cap);
+        if (dpy->outbuf == NULL)
+            return NULL;
+    }
+    if (dpy->out_len + bytes > dpy->out_cap)
+        x_flush_outbuf(dpy);
+    slot = dpy->outbuf + dpy->out_len;
+    memset(slot, 0, bytes);
+    slot[0] = type;
+    xw_put16(slot + 2, (uint16_t)len);
+    dpy->out_len += bytes;
+    dpy->request++;
+    return slot;
+}
+
+void _XFlushRequest(Display *dpy)
+{
+    x_flush_outbuf(dpy);
 }
 
 static uint32_t x_alloc_id(Display *d)
@@ -265,7 +269,6 @@ Display *XOpenDisplay(const char *display_name)
         return NULL;
     }
     d->fd = fd;
-    d->next_seq = 1U;
     d->id_base = xw_u32(hdr + 12);
     d->id_mask = xw_u32(hdr + 16);
     vendor_len = xw_u16(hdr + 24);
@@ -530,10 +533,10 @@ int XSetWMNormalHints(Display *display, Window w, XSizeHints *hints)
         data[8] = (uint32_t)hints->max_height;
         data[9] = (uint32_t)hints->width_inc;
         data[10] = (uint32_t)hints->height_inc;
-        data[11] = (uint32_t)hints->min_aspect_x;
-        data[12] = (uint32_t)hints->min_aspect_y;
-        data[13] = (uint32_t)hints->max_aspect_x;
-        data[14] = (uint32_t)hints->max_aspect_y;
+        data[11] = (uint32_t)hints->min_aspect.x;
+        data[12] = (uint32_t)hints->min_aspect.y;
+        data[13] = (uint32_t)hints->max_aspect.x;
+        data[14] = (uint32_t)hints->max_aspect.y;
         data[15] = (uint32_t)hints->base_width;
         data[16] = (uint32_t)hints->base_height;
         data[17] = (uint32_t)hints->win_gravity;
@@ -553,7 +556,7 @@ Window XCreateWindow(Display *display, Window parent, int x, int y, /* NOSONAR: 
     uint32_t off = 32U;
     uint32_t wid;
     unsigned int mask = (unsigned int)valuemask;
-    uint32_t *attrs = (uint32_t *)attributes;
+    Visual *vis = (Visual *)visual;
     if (display == NULL)
         return None;
     wid = x_alloc_id(display);
@@ -568,15 +571,38 @@ Window XCreateWindow(Display *display, Window parent, int x, int y, /* NOSONAR: 
     xw_put16(req + 18, (uint16_t)height);
     xw_put16(req + 20, (uint16_t)border_width);
     xw_put16(req + 22, (uint16_t)wclass);
-    xw_put32(req + 24, visual ? (uint32_t)(uintptr_t)visual : display->scr.visual);
+    xw_put32(req + 24, vis ? vis->visualid : display->scr.visual);
     xw_put32(req + 28, mask);
-    if (attrs != NULL) {
-        for (int bit = 0; bit < 15U; bit++) {
-            if (mask & (1U << bit)) {
-                xw_put32(req + off, attrs[0]);
-                attrs++;
-                off += 4U;
+    if (attributes != NULL) {
+        const XSetWindowAttributes *attr = (const XSetWindowAttributes *)attributes;
+        uint32_t values[15];
+        unsigned int n = 0;
+        unsigned int i;
+        for (int bit = 0; bit < 15; bit++) {
+            if ((mask & (1U << bit)) == 0U)
+                continue;
+            switch (bit) {
+            case 0: values[n++] = attr->background_pixmap; break;
+            case 1: values[n++] = attr->background_pixel; break;
+            case 2: values[n++] = attr->border_pixmap; break;
+            case 3: values[n++] = attr->border_pixel; break;
+            case 4: values[n++] = (uint32_t)attr->bit_gravity; break;
+            case 5: values[n++] = (uint32_t)attr->win_gravity; break;
+            case 6: values[n++] = (uint32_t)attr->backing_store; break;
+            case 7: values[n++] = attr->backing_planes; break;
+            case 8: values[n++] = attr->backing_pixel; break;
+            case 9: values[n++] = attr->override_redirect ? 1U : 0U; break;
+            case 10: values[n++] = attr->save_under ? 1U : 0U; break;
+            case 11: values[n++] = (uint32_t)attr->event_mask; break;
+            case 12: values[n++] = (uint32_t)attr->do_not_propagate_mask; break;
+            case 13: values[n++] = attr->colormap; break;
+            case 14: values[n++] = attr->cursor; break;
+            default: break;
             }
+        }
+        for (i = 0; i < n; i++) {
+            xw_put32(req + off, values[i]);
+            off += 4U;
         }
     }
     xw_put16(req + 2, (uint16_t)(off / 4U));
@@ -745,7 +771,9 @@ int XGetWindowAttributes(Display *display, Window w, XWindowAttributes *a)
     if (wait_reply(display, send_request(display, req, 8U), rep, sizeof(rep)) < 0)
         return 0;
     memset(a, 0, sizeof(*a));
-    a->visual = (VisualID)xw_u32(rep + 8);
+    a->visualid = (VisualID)xw_u32(rep + 8);
+    a->visual = XDefaultVisual(display, 0);
+    a->screen = ScreenOfDisplay(display, 0);
     a->c_class = xw_u16(rep + 12);
     a->map_state = rep[26];
     a->override_redirect = rep[27];
@@ -753,6 +781,10 @@ int XGetWindowAttributes(Display *display, Window w, XWindowAttributes *a)
     a->all_event_masks = (long)xw_u32(rep + 32);
     a->your_event_mask = (long)xw_u32(rep + 36);
     a->root = display ? display->scr.root : X11_ROOT_WINDOW;
+    if (!XGetGeometry(display, w, &a->root, &a->x, &a->y,
+                      (unsigned int *)&a->width, (unsigned int *)&a->height,
+                      (unsigned int *)&a->border_width, (unsigned int *)&a->depth))
+        return 0;
     return 1;
 }
 
@@ -1422,11 +1454,18 @@ int XPutImage(Display *display, Drawable d, GC gc, void *image, /* NOSONAR: Xlib
               int src_x, int src_y, int dest_x, int dest_y,
               unsigned int width, unsigned int height)
 {
-    uint32_t total = 24U + width * height * 4U;
-    uint8_t *req = (uint8_t *)malloc(total);
-    uint32_t *src = (uint32_t *)image;
-    (void)src_x;
-    (void)src_y;
+    XImage *img = (XImage *)image;
+    uint32_t total;
+    uint8_t *req;
+    int bpp;
+    int stride;
+    unsigned int x;
+    unsigned int y;
+
+    if (display == NULL || img == NULL || img->data == NULL || width == 0U || height == 0U)
+        return 0;
+    total = 24U + width * height * 4U;
+    req = (uint8_t *)malloc(total);
     if (req == NULL)
         return 0;
     memset(req, 0, total);
@@ -1441,8 +1480,28 @@ int XPutImage(Display *display, Drawable d, GC gc, void *image, /* NOSONAR: Xlib
     xw_put16(req + 18, (uint16_t)(int16_t)dest_y);
     req[20] = 0;
     req[21] = 24;
-    for (int i = 0; i < width * height; i++)
-        xw_put32(req + 24U + i * 4U, src ? src[i] : 0U);
+    bpp = img->bits_per_pixel > 0 ? img->bits_per_pixel : 32;
+    stride = img->bytes_per_line > 0 ? img->bytes_per_line
+                                     : (int)((unsigned int)(src_x + (int)width) * (unsigned int)(bpp / 8));
+    for (y = 0U; y < height; y++) {
+        const uint8_t *row = (const uint8_t *)img->data +
+            (size_t)(src_y + (int)y) * (size_t)stride;
+        for (x = 0U; x < width; x++) {
+            const uint8_t *p = row + (size_t)(src_x + (int)x) * (size_t)(bpp / 8);
+            uint32_t px;
+            if (bpp == 32)
+                px = (uint32_t)p[0] | ((uint32_t)p[1] << 8) |
+                     ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
+            else if (bpp == 24)
+                px = (uint32_t)p[0] | ((uint32_t)p[1] << 8) |
+                     ((uint32_t)p[2] << 16) | 0xff000000U;
+            else if (bpp == 16)
+                px = (uint32_t)p[0] | ((uint32_t)p[1] << 8);
+            else
+                px = p[0];
+            xw_put32(req + 24U + (y * width + x) * 4U, px);
+        }
+    }
     send_request(display, req, total);
     free(req);
     return 1;
@@ -1603,7 +1662,7 @@ static void convert_event(Display *d, const uint8_t *p, XEvent *ev)
         break;
     case VisibilityNotify:
         ev->xvisibility.window = (Window)xw_u32(p + 4);
-        ev->xvisibility.count = p[8];
+        ev->xvisibility.state = p[8];
         break;
     case SelectionRequest:
         ev->xselectionrequest.time = xw_u32(p + 4);
@@ -1700,8 +1759,9 @@ int XPeekEvent(Display *display, XEvent *event_return)
 
 int XFlush(Display *display)
 {
-    (void)display;
-    return 0;
+    if (display == NULL)
+        return -1;
+    return x_flush_outbuf(display);
 }
 
 int XSync(Display *display, Bool discard)
@@ -1719,6 +1779,176 @@ int XSync(Display *display, Bool discard)
     req[0] = X11_OP_GET_INPUT_FOCUS;
     xw_put16(req + 2, 1U);
     return wait_reply(display, send_request(display, req, 4U), rep, sizeof(rep));
+}
+
+unsigned long XNextRequest(Display *display)
+{
+    if (display == NULL)
+        return 0UL;
+    return display->request + 1UL;
+}
+
+unsigned long XLastKnownRequestProcessed(Display *display)
+{
+    if (display == NULL)
+        return 0UL;
+    return display->last_request_read;
+}
+
+void _XEatData(Display *dpy, unsigned long n)
+{
+    if (dpy == NULL)
+        return;
+    (void)reply_discard(dpy, (uint32_t)n);
+}
+
+void _XRead32(Display *dpy, long *data, long len)
+{
+    uint8_t *out = (uint8_t *)data;
+    uint32_t left;
+
+    if (dpy == NULL || data == NULL || len <= 0)
+        return;
+    left = (uint32_t)len;
+    while (left > 0U) {
+        uint32_t chunk = left < 512U ? left : 512U;
+        if (x_read_exact(dpy->fd, out, chunk, 4000) < 0)
+            return;
+        out += chunk;
+        left -= chunk;
+    }
+}
+
+char *_XGetAsyncReply(Display *dpy, char *replbuf, xReply *rep, char *buf, int len, int extra, Bool discard)
+{
+    uint32_t n;
+    (void)dpy;
+    (void)discard;
+    if (replbuf == NULL || rep == NULL)
+        return replbuf;
+    memcpy(replbuf, rep, 32U);
+    n = (extra > 0) ? (uint32_t)(extra * 4) : 0U;
+    if (n > 0U && buf != NULL && len >= 0 && (uint32_t)len >= n)
+        memcpy(replbuf + 32, buf, n);
+    return replbuf;
+}
+
+void _XDeqAsyncHandler(Display *dpy, _XAsyncHandler *handler)
+{
+    _XAsyncHandler **link;
+
+    if (dpy == NULL || handler == NULL)
+        return;
+    link = &dpy->async_handlers;
+    while (*link != NULL) {
+        if (*link == handler) {
+            *link = handler->next;
+            return;
+        }
+        link = &(*link)->next;
+    }
+}
+
+Bool _XReply(Display *dpy, xReply *rep, int extra, Bool discard)
+{
+    unsigned long target;
+
+    if (dpy == NULL)
+        return 0;
+    x_flush_outbuf(dpy);
+    target = dpy->request;
+    (void)extra;
+    for (;;) {
+        uint8_t pkt[32];
+        uint32_t extra_bytes;
+        unsigned long seq;
+
+        if (x_read_exact(dpy->fd, pkt, 32U, 4000) < 0)
+            return 0;
+        if (pkt[0] >= 2U) {
+            push_event(dpy, pkt);
+            continue;
+        }
+        seq = (unsigned long)xw_u16(pkt + 2);
+        dpy->last_request_read = seq;
+        extra_bytes = (pkt[0] == 1U) ? xw_u32(pkt + 4) * 4U : 0U;
+        if (dpy->async_handlers != NULL) {
+            uint8_t *ebuf = NULL;
+            _XAsyncHandler *h;
+            Bool handled = 0;
+
+            if (extra_bytes > 0U) {
+                ebuf = (uint8_t *)malloc(extra_bytes);
+                if (ebuf != NULL && x_read_exact(dpy->fd, ebuf, extra_bytes, 4000) < 0) {
+                    free(ebuf);
+                    return 0;
+                }
+            }
+            for (h = dpy->async_handlers; h != NULL; h = h->next) {
+                if (h->handler != NULL &&
+                    h->handler(dpy, (xReply *)pkt, (char *)ebuf, (int)extra_bytes, h->data)) {
+                    handled = 1;
+                    break;
+                }
+            }
+            free(ebuf);
+            if (handled)
+                continue;
+        }
+        if (pkt[0] == 1U) {
+            if (seq == target) {
+                if (rep != NULL)
+                    memcpy(rep, pkt, 32U);
+                if (extra_bytes > 0U && discard != 0) {
+                    if (reply_discard(dpy, extra_bytes) < 0)
+                        return 0;
+                }
+                return 1;
+            }
+            if (reply_discard(dpy, extra_bytes) < 0)
+                return 0;
+            continue;
+        }
+        if (seq == target) {
+            if (rep != NULL)
+                memcpy(rep, pkt, 32U);
+            return 0;
+        }
+    }
+}
+
+Bool XAddConnectionWatch(Display *dpy, XConnectionWatchProc proc, XPointer client_data)
+{
+    (void)dpy;
+    (void)proc;
+    (void)client_data;
+    return 1;
+}
+
+void XRemoveConnectionWatch(Display *dpy, XConnectionWatchProc proc, XPointer client_data)
+{
+    (void)dpy;
+    (void)proc;
+    (void)client_data;
+}
+
+void XProcessInternalConnection(Display *dpy, int fd)
+{
+    (void)dpy;
+    (void)fd;
+}
+
+Bool XGetEventData(Display *dpy, XGenericEventCookie *cookie)
+{
+    (void)dpy;
+    (void)cookie;
+    return 0;
+}
+
+void XFreeEventData(Display *dpy, XGenericEventCookie *cookie)
+{
+    (void)dpy;
+    (void)cookie;
 }
 
 KeySym XLookupKeysym(XKeyEvent *key_event, int index)
@@ -1910,7 +2140,7 @@ void XShapeCombineRectangles(Display *display, Window dest, int dest_kind, /* NO
 void XShapeCombineMask(Display *display, Window dest, int dest_kind,
                        int x_off, int y_off, Pixmap src, int op)
 {
-    uint8_t req[24];
+    uint8_t req[20];
     if (display == NULL)
         return;
     ext_init(display);
@@ -1923,14 +2153,14 @@ void XShapeCombineMask(Display *display, Window dest, int dest_kind,
     xw_put32(req + 8, dest);
     xw_put16(req + 12, (uint16_t)(int16_t)x_off);
     xw_put16(req + 14, (uint16_t)(int16_t)y_off);
-    xw_put32(req + 20, src);
-    send_request(display, req, 24U);
+    xw_put32(req + 16, src);
+    send_request(display, req, 20U);
 }
 
 void XShapeCombineShape(Display *display, Window dest, int dest_kind, /* NOSONAR: Xlib ABI signature */
                         int x_off, int y_off, Window src, int src_kind, int op)
 {
-    uint8_t req[24];
+    uint8_t req[20];
     if (display == NULL)
         return;
     ext_init(display);
@@ -1944,8 +2174,8 @@ void XShapeCombineShape(Display *display, Window dest, int dest_kind, /* NOSONAR
     xw_put32(req + 8, dest);
     xw_put16(req + 12, (uint16_t)(int16_t)x_off);
     xw_put16(req + 14, (uint16_t)(int16_t)y_off);
-    xw_put32(req + 20, src);
-    send_request(display, req, 24U);
+    xw_put32(req + 16, src);
+    send_request(display, req, 20U);
 }
 
 void XShapeOffsetShape(Display *display, Window dest, int dest_kind, int x_off, int y_off)
@@ -1959,9 +2189,9 @@ void XShapeOffsetShape(Display *display, Window dest, int dest_kind, int x_off, 
     req[1] = X11_SHAPE_OFFSET;
     xw_put16(req + 2, 4U);
     req[5] = (uint8_t)dest_kind;
-    xw_put32(req + 4, dest);
-    xw_put16(req + 8, (uint16_t)(int16_t)x_off);
-    xw_put16(req + 10, (uint16_t)(int16_t)y_off);
+    xw_put32(req + 8, dest);
+    xw_put16(req + 12, (uint16_t)(int16_t)x_off);
+    xw_put16(req + 14, (uint16_t)(int16_t)y_off);
     send_request(display, req, 16U);
 }
 
@@ -2395,22 +2625,67 @@ Status XRenderQueryVersion(Display *display, int *major, int *minor)
     return 1;
 }
 
+static XRenderPictFormat trueunix_pict_format_rgb24;
+static XRenderPictFormat trueunix_pict_format_argb32;
+static XRenderPictFormat trueunix_pict_format_a8;
+
+static XRenderPictFormat *trueunix_pict_format_rgb24_get(void)
+{
+    XRenderPictFormat *f = &trueunix_pict_format_rgb24;
+    memset(f, 0, sizeof(*f));
+    f->id = 1U;
+    f->type = PictTypeDirect;
+    f->depth = 24;
+    f->direct.red = 16;
+    f->direct.redMask = 0xff;
+    f->direct.green = 8;
+    f->direct.greenMask = 0xff;
+    f->direct.blue = 0;
+    f->direct.blueMask = 0xff;
+    return f;
+}
+
+static XRenderPictFormat *trueunix_pict_format_argb32_get(void)
+{
+    XRenderPictFormat *f = &trueunix_pict_format_argb32;
+    memset(f, 0, sizeof(*f));
+    f->id = 2U;
+    f->type = PictTypeDirect;
+    f->depth = 32;
+    f->direct.red = 16;
+    f->direct.redMask = 0xff;
+    f->direct.green = 8;
+    f->direct.greenMask = 0xff;
+    f->direct.blue = 0;
+    f->direct.blueMask = 0xff;
+    f->direct.alpha = 24;
+    f->direct.alphaMask = 0xff;
+    return f;
+}
+
 XRenderPictFormat *XRenderFindVisualFormat(Display *display, Visual *visual)
 {
     (void)display;
     (void)visual;
-    return NULL;
+    return trueunix_pict_format_rgb24_get();
 }
 
 XRenderPictFormat *XRenderFindStandardFormat(Display *display, int format)
 {
-    static XRenderPictFormat f;
     (void)display;
-    (void)format;
-    f.id = 1U;
-    f.type = 1;
-    f.depth = 32;
-    return &f;
+    if (format == PictStandardARGB32)
+        return trueunix_pict_format_argb32_get();
+    if (format == PictStandardA8)
+    {
+        memset(&trueunix_pict_format_a8, 0, sizeof(trueunix_pict_format_a8));
+        trueunix_pict_format_a8.id = 3U;
+        trueunix_pict_format_a8.type = PictTypeDirect;
+        trueunix_pict_format_a8.depth = 8;
+        trueunix_pict_format_a8.direct.alpha = 0;
+        trueunix_pict_format_a8.direct.alphaMask = 0xff;
+        return &trueunix_pict_format_a8;
+    }
+    return trueunix_pict_format_rgb24_get();
 }
 
 Picture XRenderCreatePicture(Display *display, Drawable drawable, XRenderPictFormat *format,
@@ -2520,4 +2795,1404 @@ void XRenderComposite(Display *display, int op, Picture src, Picture mask, Pictu
     xw_put16(req + 32, (uint16_t)width);
     xw_put16(req + 34, (uint16_t)height);
     send_request(display, req, 36U);
+}
+
+Bool XIGetClientPointer(Display *dpy, Window win, int *deviceid)
+{
+    (void)dpy;
+    (void)win;
+    if (deviceid != NULL)
+        *deviceid = 2;
+    return 0;
+}
+
+Bool XSyncQueryExtension(Display *display, int *event_base_return, int *error_base_return)
+{
+    (void)display;
+    if (event_base_return != NULL)
+        *event_base_return = 0;
+    if (error_base_return != NULL)
+        *error_base_return = 0;
+    return 0;
+}
+
+Status XSyncInitialize(Display *display, int *major_version_return, int *minor_version_return)
+{
+    (void)display;
+    (void)major_version_return;
+    (void)minor_version_return;
+    return 0;
+}
+
+XSyncCounter XSyncCreateCounter(Display *display, XSyncValue initial_value)
+{
+    (void)display;
+    (void)initial_value;
+    return 0;
+}
+
+Bool XSyncDestroyCounter(Display *display, XSyncCounter counter)
+{
+    (void)display;
+    (void)counter;
+    return 0;
+}
+
+Bool XSyncSetCounter(Display *display, XSyncCounter counter, XSyncValue value)
+{
+    (void)display;
+    (void)counter;
+    (void)value;
+    return 0;
+}
+
+void XSyncIntToValue(XSyncValue *value_return, int int_value)
+{
+    if (value_return != NULL) {
+        value_return->hi = 0;
+        value_return->lo = (unsigned int)int_value;
+    }
+}
+
+void XSyncIntsToValue(XSyncValue *value_return, unsigned int low, int high)
+{
+    if (value_return != NULL) {
+        value_return->hi = high;
+        value_return->lo = low;
+    }
+}
+
+Bool XSyncValueIsZero(XSyncValue value)
+{
+    return value.hi == 0 && value.lo == 0U;
+}
+
+long XMaxRequestSize(Display *display)
+{
+    if (display == NULL)
+        return 65535L;
+    return (long)display->scr.max_req_len;
+}
+
+long XExtendedMaxRequestSize(Display *display)
+{
+    (void)display;
+    return 0L;
+}
+
+int XConnectionNumber(Display *display)
+{
+    return (display != NULL) ? display->fd : -1;
+}
+
+XClassHint *XAllocClassHint(void)
+{
+    return (XClassHint *)calloc(1, sizeof(XClassHint));
+}
+
+void XFreeClassHint(XClassHint *class_hints)
+{
+    free(class_hints);
+}
+
+Bool XFilterEvent(XEvent *event, Window w)
+{
+    (void)event;
+    (void)w;
+    return False;
+}
+
+Bool XCheckIfEvent(Display *display, XEvent *event_return,
+                   Bool (*predicate)(Display *, XEvent *, XPointer), XPointer arg)
+{
+    int i;
+
+    if (display == NULL || event_return == NULL || predicate == NULL)
+        return False;
+    (void)XPending(display);
+    for (i = 0; i < display->q.ev_count; i++) {
+        int idx = (display->q.ev_head + i) % X_EV_QUEUE_CAP;
+        XEvent ev;
+
+        memset(&ev, 0, sizeof(ev));
+        convert_event(display, display->q.evq[idx], &ev);
+        if (predicate(display, &ev, arg)) {
+            int j;
+            *event_return = ev;
+            for (j = i; j < display->q.ev_count - 1; j++) {
+                int a = (display->q.ev_head + j) % X_EV_QUEUE_CAP;
+                int b = (display->q.ev_head + j + 1) % X_EV_QUEUE_CAP;
+                memcpy(display->q.evq[a], display->q.evq[b], 32U);
+            }
+            display->q.ev_count--;
+            display->q.ev_tail = (display->q.ev_head + display->q.ev_count) % X_EV_QUEUE_CAP;
+            return True;
+        }
+    }
+    return False;
+}
+
+Bool XIfEvent(Display *display, XEvent *event_return,
+              Bool (*predicate)(Display *, XEvent *, XPointer), XPointer arg)
+{
+    while (!XCheckIfEvent(display, event_return, predicate, arg)) {
+        if (XPending(display) == 0) {
+            uint8_t pkt[32];
+            if (read_event_packet(display, pkt, 5000) < 0)
+                return False;
+            push_event(display, pkt);
+        }
+    }
+    return True;
+}
+
+Bool XPeekIfEvent(Display *display, XEvent *event_return,
+                  Bool (*predicate)(Display *, XEvent *, XPointer), XPointer arg)
+{
+    int i;
+    int saved;
+
+    if (display == NULL || event_return == NULL || predicate == NULL)
+        return False;
+    (void)XPending(display);
+    saved = display->q.ev_count;
+    for (i = 0; i < saved; i++) {
+        int idx = (display->q.ev_head + i) % X_EV_QUEUE_CAP;
+        XEvent ev;
+
+        memset(&ev, 0, sizeof(ev));
+        convert_event(display, display->q.evq[idx], &ev);
+        if (predicate(display, &ev, arg)) {
+            *event_return = ev;
+            return True;
+        }
+    }
+    return False;
+}
+
+Cursor XCreateFontCursor(Display *display, unsigned int shape)
+{
+    (void)shape;
+    if (display == NULL)
+        return 0;
+    return (Cursor)x_alloc_id(display);
+}
+
+Cursor XCreatePixmapCursor(Display *display, Pixmap source, Pixmap mask,
+                           XColor *foreground, XColor *background,
+                           unsigned int xhot, unsigned int yhot)
+{
+    (void)source;
+    (void)mask;
+    (void)foreground;
+    (void)background;
+    (void)xhot;
+    (void)yhot;
+    if (display == NULL)
+        return 0;
+    return (Cursor)x_alloc_id(display);
+}
+
+int XFreeCursor(Display *display, Cursor cursor)
+{
+    (void)display;
+    (void)cursor;
+    return 1;
+}
+
+int XDefineCursor(Display *display, Window w, Cursor cursor)
+{
+    (void)display;
+    (void)w;
+    (void)cursor;
+    return 1;
+}
+
+int XUndefineCursor(Display *display, Window w)
+{
+    (void)display;
+    (void)w;
+    return 1;
+}
+
+int XQueryBestCursor(Display *display, Drawable d, unsigned int width,
+                     unsigned int height, unsigned int *width_return,
+                     unsigned int *height_return)
+{
+    (void)display;
+    (void)d;
+    if (width_return != NULL)
+        *width_return = width;
+    if (height_return != NULL)
+        *height_return = height;
+    return 1;
+}
+
+int XGetErrorText(Display *display, int code, char *buffer_return, int length)
+{
+    static const char message[] = "X11 protocol error";
+
+    (void)display;
+    (void)code;
+    if (buffer_return == NULL || length <= 0)
+        return 0;
+    {
+        int i;
+        for (i = 0; i < length - 1 && message[i] != '\0'; i++)
+            buffer_return[i] = message[i];
+        buffer_return[i] = '\0';
+    }
+    return 0;
+}
+
+XTimeCoord *XGetMotionEvents(Display *display, Window w, Time start, Time stop, int *nevents_return)
+{
+    (void)display;
+    (void)w;
+    (void)start;
+    (void)stop;
+    if (nevents_return != NULL)
+        *nevents_return = 0;
+    return NULL;
+}
+
+Status XGetWMNormalHints(Display *display, Window w, XSizeHints *hints, long *supplied_return)
+{
+    (void)display;
+    (void)w;
+    if (hints != NULL)
+        memset(hints, 0, sizeof(*hints));
+    if (supplied_return != NULL)
+        *supplied_return = 0L;
+    return 0;
+}
+
+void XRefreshKeyboardMapping(XMappingEvent *event_map)
+{
+    (void)event_map;
+}
+
+int XScreenNumberOfScreen(Screen *screen)
+{
+    (void)screen;
+    return 0;
+}
+
+Bool XSynchronize(Display *display, Bool onoff)
+{
+    (void)display;
+    (void)onoff;
+    return False;
+}
+
+static Visual *trueunix_default_visual(Display *display);
+
+Visual *XDefaultVisual(Display *display, int screen_number)
+{
+    (void)screen_number;
+    return trueunix_default_visual(display);
+}
+
+static Depth trueunix_default_depth;
+static Visual trueunix_default_visual_store;
+
+static Visual *trueunix_default_visual(Display *display)
+{
+    if (display == NULL)
+        return NULL;
+    memset(&trueunix_default_visual_store, 0, sizeof(trueunix_default_visual_store));
+    trueunix_default_visual_store.visualid = display->scr.visual;
+    trueunix_default_visual_store.class = TrueColor;
+    trueunix_default_visual_store.red_mask = 0xff0000UL;
+    trueunix_default_visual_store.green_mask = 0x00ff00UL;
+    trueunix_default_visual_store.blue_mask = 0x0000ffUL;
+    trueunix_default_visual_store.bits_per_rgb = 8;
+    trueunix_default_visual_store.map_entries = 256;
+    memset(&trueunix_default_depth, 0, sizeof(trueunix_default_depth));
+    trueunix_default_depth.depth = display->scr.depth;
+    trueunix_default_depth.nvisuals = 1;
+    trueunix_default_depth.visuals = &trueunix_default_visual_store;
+    return &trueunix_default_visual_store;
+}
+
+
+XVisualInfo *XGetVisualInfo(Display *display, long vinfo_mask, XVisualInfo *vinfo_template, int *nitems_return)
+{
+    XVisualInfo *info;
+    Visual *vis;
+
+    if (nitems_return != NULL)
+        *nitems_return = 0;
+    if (display == NULL)
+        return NULL;
+    if (vinfo_template != NULL) {
+        if ((vinfo_mask & VisualIDMask) != 0L && vinfo_template->visualid != display->scr.visual)
+            return NULL;
+        if ((vinfo_mask & VisualScreenMask) != 0L && vinfo_template->screen != 0)
+            return NULL;
+        if ((vinfo_mask & VisualDepthMask) != 0L && vinfo_template->depth != display->scr.depth)
+            return NULL;
+        if ((vinfo_mask & VisualClassMask) != 0L && vinfo_template->class != TrueColor)
+            return NULL;
+    }
+    info = (XVisualInfo *)calloc(1, sizeof(XVisualInfo));
+    vis = trueunix_default_visual(display);
+    if (info == NULL || vis == NULL) {
+        free(info);
+        return NULL;
+    }
+    info->visual = vis;
+    info->visualid = display->scr.visual;
+    info->screen = 0;
+    info->depth = display->scr.depth;
+    info->class = TrueColor;
+    info->red_mask = 0xff0000UL;
+    info->green_mask = 0x00ff00UL;
+    info->blue_mask = 0x0000ffUL;
+    info->colormap_size = 256;
+    info->bits_per_rgb = 8;
+    if (nitems_return != NULL)
+        *nitems_return = 1;
+    return info;
+}
+
+int XGrabKey(Display *display, int keycode, unsigned int modifiers, Window grab_window,
+             Bool owner_events, int pointer_mode, int keyboard_mode)
+{
+    uint8_t req[16];
+
+    if (display == NULL)
+        return 0;
+    memset(req, 0, sizeof(req));
+    req[0] = 33U;
+    req[1] = owner_events ? 1U : 0U;
+    xw_put16(req + 2, 4U);
+    xw_put32(req + 4, grab_window);
+    xw_put16(req + 8, (uint16_t)modifiers);
+    req[10] = (uint8_t)keycode;
+    req[11] = (uint8_t)pointer_mode;
+    req[12] = (uint8_t)keyboard_mode;
+    send_request(display, req, 16U);
+    return 1;
+}
+
+int XUngrabKey(Display *display, int keycode, unsigned int modifiers, Window grab_window)
+{
+    uint8_t req[12];
+
+    if (display == NULL)
+        return 0;
+    memset(req, 0, sizeof(req));
+    req[0] = 34U;
+    req[1] = (uint8_t)keycode;
+    xw_put16(req + 2, 3U);
+    xw_put32(req + 4, grab_window);
+    xw_put16(req + 8, (uint16_t)modifiers);
+    send_request(display, req, 12U);
+    return 1;
+}
+
+int XBell(Display *display, int percent)
+{
+    uint8_t req[4];
+
+    if (display == NULL)
+        return 0;
+    memset(req, 0, sizeof(req));
+    req[0] = 104U;
+    req[1] = (uint8_t)(percent < 0 ? -percent : percent);
+    xw_put16(req + 2, 1U);
+    send_request(display, req, 4U);
+    return 1;
+}
+
+Status XmbSetWMProperties(Display *display, Window w, const char *window_name,
+                          const char *icon_name, char **argv, int argc,
+                          XSizeHints *normal_hints, XWMHints *wm_hints,
+                          XClassHint *class_hints)
+{
+    (void)icon_name;
+    (void)argv;
+    (void)argc;
+    (void)normal_hints;
+    (void)wm_hints;
+    (void)class_hints;
+    if (display == NULL)
+        return 0;
+    if (window_name != NULL)
+        XStoreName(display, w, window_name);
+    return 1;
+}
+
+int XDisplayKeycodes(Display *display, int *min_keycodes_return, int *max_keycodes_return)
+{
+    (void)display;
+    if (min_keycodes_return != NULL)
+        *min_keycodes_return = 8;
+    if (max_keycodes_return != NULL)
+        *max_keycodes_return = 255;
+    return 1;
+}
+
+KeySym *XGetKeyboardMapping(Display *display, KeyCode first_keycode, int keycode_count,
+                            int *keysyms_per_keycode_return)
+{
+    KeySym *map;
+    int i;
+
+    (void)display;
+    if (keycode_count <= 0) {
+        if (keysyms_per_keycode_return != NULL)
+            *keysyms_per_keycode_return = 0;
+        return NULL;
+    }
+    map = (KeySym *)calloc((size_t)keycode_count, sizeof(KeySym));
+    if (map == NULL)
+        return NULL;
+    for (i = 0; i < keycode_count; i++) {
+        int kc = (int)first_keycode + i;
+        if (kc == 36)
+            map[i] = 0xff0d; /* Return */
+        else if (kc == 65)
+            map[i] = 0x0020; /* space */
+        else if (kc == 9)
+            map[i] = 0xff1b; /* Escape */
+        else
+            map[i] = (KeySym)kc;
+    }
+    if (keysyms_per_keycode_return != NULL)
+        *keysyms_per_keycode_return = 1;
+    return map;
+}
+
+XModifierKeymap *XGetModifierMapping(Display *display)
+{
+    XModifierKeymap *map;
+
+    (void)display;
+    map = (XModifierKeymap *)calloc(1, sizeof(XModifierKeymap));
+    if (map == NULL)
+        return NULL;
+    map->max_keypermod = 8;
+    map->modifiermap = (KeyCode *)calloc(8U * 8U, 1U);
+    if (map->modifiermap == NULL) {
+        free(map);
+        return NULL;
+    }
+    map->modifiermap[0 * 8 + 0] = 50; /* Shift_L */
+    map->modifiermap[1 * 8 + 0] = 62; /* Shift_R */
+    map->modifiermap[2 * 8 + 0] = 37; /* Control_L */
+    map->modifiermap[3 * 8 + 0] = 105; /* Control_R */
+    map->modifiermap[4 * 8 + 0] = 64; /* Meta_L */
+    map->modifiermap[6 * 8 + 0] = 66; /* Caps_Lock */
+    return map;
+}
+
+int XFreeModifiermap(XModifierKeymap *modmap)
+{
+    if (modmap != NULL) {
+        free(modmap->modifiermap);
+        free(modmap);
+    }
+    return 1;
+}
+
+int ImageByteOrder(Display *display)
+{
+    (void)display;
+    return 0;
+}
+
+Screen *ScreenOfDisplay(Display *display, int screen_number)
+{
+    static Screen screen;
+
+    (void)screen_number;
+    if (display == NULL)
+        return NULL;
+    memset(&screen, 0, sizeof(screen));
+    screen.display = display;
+    screen.root = display->scr.root;
+    screen.width = display->scr.width;
+    screen.height = display->scr.height;
+    screen.mwidth = display->scr.width;
+    screen.mheight = display->scr.height;
+    screen.mm_width = display->scr.width;
+    screen.mm_height = display->scr.height;
+    screen.root_depth = display->scr.depth;
+    screen.cmap = display->scr.colormap;
+    screen.white_pixel = (int)display->scr.white;
+    screen.black_pixel = (int)display->scr.black;
+    screen.root_visual = trueunix_default_visual(display);
+    screen.ndepths = 1;
+    screen.depths = &trueunix_default_depth;
+    return &screen;
+}
+
+Screen *XDefaultScreenOfDisplay(Display *display)
+{
+    return ScreenOfDisplay(display, 0);
+}
+
+Screen *XScreenOfDisplay(Display *display, int screen_number)
+{
+    return ScreenOfDisplay(display, screen_number);
+}
+
+int ScreenCount(Display *display)
+{
+    (void)display;
+    return 1;
+}
+
+int XDefaultDepth(Display *display, int screen_number)
+{
+    (void)screen_number;
+    return (display != NULL) ? display->scr.depth : 24;
+}
+
+VisualID XVisualIDFromVisual(Visual *visual)
+{
+    return (visual != NULL) ? visual->visualid : 0;
+}
+
+Colormap XCreateColormap(Display *display, Window w, Visual *visual, int alloc)
+{
+    uint8_t req[16];
+    Colormap cmap;
+
+    if (display == NULL)
+        return 0;
+    cmap = (Colormap)x_alloc_id(display);
+    memset(req, 0, sizeof(req));
+    req[0] = 78U;
+    req[1] = (uint8_t)alloc;
+    xw_put16(req + 2, 4U);
+    xw_put32(req + 4, w);
+    xw_put32(req + 8, cmap);
+    xw_put32(req + 12, (visual != NULL) ? visual->visualid : display->scr.visual);
+    send_request(display, req, 16U);
+    return cmap;
+}
+
+int XFreeColormap(Display *display, Colormap colormap)
+{
+    uint8_t req[8];
+
+    if (display == NULL)
+        return 0;
+    memset(req, 0, sizeof(req));
+    req[0] = 79U;
+    xw_put16(req + 2, 2U);
+    xw_put32(req + 4, colormap);
+    send_request(display, req, 8U);
+    return 1;
+}
+
+int XDestroyImage(XImage *image)
+{
+    if (image == NULL)
+        return 0;
+    free(image->data);
+    free(image);
+    return 1;
+}
+
+void XFreeStringList(char **list)
+{
+    int i;
+
+    if (list == NULL)
+        return;
+    for (i = 0; list[i] != NULL; i++)
+        free(list[i]);
+    free(list);
+}
+
+XImage *XGetImage(Display *display, Drawable d, int x, int y,
+                  unsigned int width, unsigned int height,
+                  unsigned long plane_mask, int format)
+{
+    uint8_t req[20];
+    uint8_t hdr[32];
+    uint8_t *pixels;
+    uint32_t nbytes;
+    uint32_t seq;
+    int r;
+    XImage *img;
+
+    if (display == NULL || width == 0U || height == 0U)
+        return NULL;
+    if ((uint64_t)width * (uint64_t)height > 16384U)
+        return NULL;
+    memset(req, 0, sizeof(req));
+    req[0] = X11_OP_GET_IMAGE;
+    req[1] = (uint8_t)format;
+    xw_put16(req + 2, 5U);
+    xw_put32(req + 4, d);
+    xw_put16(req + 8, (uint16_t)(int16_t)x);
+    xw_put16(req + 10, (uint16_t)(int16_t)y);
+    xw_put16(req + 12, (uint16_t)width);
+    xw_put16(req + 14, (uint16_t)height);
+    xw_put32(req + 16, (uint32_t)plane_mask);
+    nbytes = (uint32_t)(width * height * 4U);
+    pixels = (uint8_t *)malloc(nbytes);
+    if (pixels == NULL)
+        return NULL;
+    {
+        uint8_t *reply = (uint8_t *)malloc(32U + nbytes);
+        if (reply == NULL) {
+            free(pixels);
+            return NULL;
+        }
+        x_flush_outbuf(display);
+        seq = send_request(display, req, 20U);
+        r = wait_reply(display, seq, reply, 32U + nbytes);
+        if (r < 0) {
+            free(reply);
+            free(pixels);
+            return NULL;
+        }
+        memcpy(hdr, reply, 32U);
+        memcpy(pixels, reply + 32U, nbytes);
+        free(reply);
+    }
+    img = (XImage *)calloc(1, sizeof(XImage));
+    if (img == NULL) {
+        free(pixels);
+        return NULL;
+    }
+    img->width = (int)width;
+    img->height = (int)height;
+    img->format = format;
+    img->depth = hdr[1];
+    img->bytes_per_line = (int)(width * 4U);
+    img->bits_per_pixel = 32;
+    img->bitmap_unit = 32;
+    img->bitmap_pad = 32;
+    img->bitmap_bit_order = 0;
+    img->byte_order = 0;
+    img->red_mask = 0xff0000UL;
+    img->green_mask = 0x00ff00UL;
+    img->blue_mask = 0x0000ffUL;
+    img->data = (char *)pixels;
+    return img;
+}
+
+int XSetWindowBackgroundPixmap(Display *display, Window w, Pixmap pixmap)
+{
+    uint8_t req[12];
+
+    if (display == NULL)
+        return 0;
+    memset(req, 0, sizeof(req));
+    req[0] = 2U; /* ChangeWindowAttributes */
+    xw_put16(req + 2, 3U);
+    xw_put32(req + 4, w);
+    xw_put32(req + 8, CWBackPixmap);
+    /* value list follows in a second request block */
+    {
+        uint8_t full[16];
+        memset(full, 0, sizeof(full));
+        full[0] = 2U;
+        xw_put16(full + 2, 4U);
+        xw_put32(full + 4, w);
+        xw_put32(full + 8, CWBackPixmap);
+        xw_put32(full + 12, pixmap);
+        send_request(display, full, 16U);
+    }
+    return 1;
+}
+
+int XSetClassHint(Display *display, Window w, XClassHint *class_hints)
+{
+    Atom prop;
+    Atom type;
+    char class_name[256];
+
+    if (display == NULL || class_hints == NULL)
+        return 0;
+    prop = XInternAtom(display, "WM_CLASS", False);
+    type = XInternAtom(display, "STRING", False);
+    {
+        int n = 0;
+        const char *name = class_hints->res_name ? class_hints->res_name : "";
+        const char *cls = class_hints->res_class ? class_hints->res_class : "";
+        int i;
+        for (i = 0; name[i] != '\0' && n < 120; i++)
+            class_name[n++] = name[i];
+        class_name[n++] = '\0';
+        for (i = 0; cls[i] != '\0' && n < 254; i++)
+            class_name[n++] = cls[i];
+        class_name[n++] = '\0';
+        XChangeProperty(display, w, prop, type, 8, PropModeReplace,
+                        (const unsigned char *)class_name, n);
+    }
+    return 1;
+}
+
+void *XSetErrorHandler(void *handler)
+{
+    static void *current = NULL;
+    void *previous = current;
+
+    current = handler;
+    return previous;
+}
+
+void *XSetIOErrorHandler(void *handler)
+{
+    static void *current = NULL;
+    void *previous = current;
+
+    current = handler;
+    return previous;
+}
+
+void XShapeSelectInput(Display *display, Window window, unsigned long mask)
+{
+    uint8_t req[12];
+    uint8_t *buf;
+
+    if (display == NULL)
+        return;
+    buf = (uint8_t *)_XGetRequest(display, (unsigned char)(display->ext.shape_op ? display->ext.shape_op : X11_EXT_SHAPE_OPCODE), 3U);
+    if (buf == NULL)
+        return;
+    memset(req, 0, sizeof(req));
+    buf[1] = 6U; /* ShapeSelectInput */
+    xw_put16(buf + 2, 3U);
+    xw_put32(buf + 4, window);
+    buf[8] = (mask != 0UL) ? 1U : 0U;
+    (void)req;
+    _XFlushRequest(display);
+}
+
+Status XmbTextListToTextProperty(Display *display, char **list, int count,
+                                 int style, XTextProperty *text_prop_return)
+{
+    char *joined;
+    size_t total;
+    int i;
+    Atom type;
+
+    (void)style;
+    if (display == NULL || text_prop_return == NULL)
+        return 0;
+    memset(text_prop_return, 0, sizeof(*text_prop_return));
+    if (list == NULL || count <= 0)
+        return 0;
+    total = 0;
+    for (i = 0; i < count; i++)
+        total += strlen(list[i]);
+    joined = (char *)malloc(total + 1U);
+    if (joined == NULL)
+        return 0;
+    joined[0] = '\0';
+    for (i = 0; i < count; i++)
+        strcat(joined, list[i]);
+    type = XInternAtom(display, "STRING", False);
+    text_prop_return->value = (unsigned char *)joined;
+    text_prop_return->encoding = type;
+    text_prop_return->format = 8;
+    text_prop_return->nitems = (unsigned long)total;
+    return 1;
+}
+
+Status XmbTextPropertyToTextList(Display *display, const XTextProperty *text_prop,
+                                 char ***list_return, int *count_return)
+{
+    char **list;
+    char *copy;
+
+    (void)display;
+    if (text_prop == NULL || list_return == NULL || count_return == NULL)
+        return 0;
+    *list_return = NULL;
+    *count_return = 0;
+    if (text_prop->value == NULL || text_prop->nitems == 0UL)
+        return 0;
+    copy = (char *)malloc((size_t)text_prop->nitems + 1U);
+    list = (char **)calloc(2U, sizeof(char *));
+    if (copy == NULL || list == NULL) {
+        free(copy);
+        free(list);
+        return 0;
+    }
+    memcpy(copy, text_prop->value, (size_t)text_prop->nitems);
+    copy[text_prop->nitems] = '\0';
+    list[0] = copy;
+    *list_return = list;
+    *count_return = 1;
+    return 1;
+}
+
+XRROutputInfo *XRRGetOutputInfo(Display *display, XRRScreenResources *resources, RROutput output)
+{
+    XRROutputInfo *info;
+
+    (void)display;
+    (void)resources;
+    (void)output;
+    info = (XRROutputInfo *)calloc(1, sizeof(XRROutputInfo));
+    if (info == NULL)
+        return NULL;
+    info->name = (char *)malloc(8U);
+    if (info->name != NULL) {
+        memcpy(info->name, "default", 8U);
+        info->nameLen = 7;
+    }
+    info->mm_width = 300;
+    info->mm_height = 200;
+    info->connection = RR_Connected;
+    info->ncrtc = 0;
+    info->crtcs = NULL;
+    info->nclone = 0;
+    info->noutput = 0;
+    info->npreferred = 0;
+    info->outputs = NULL;
+    info->crtc = 0;
+    return info;
+}
+
+void XRRFreeOutputInfo(XRROutputInfo *output_info)
+{
+    if (output_info == NULL)
+        return;
+    free(output_info->name);
+    free(output_info->crtcs);
+    free(output_info->outputs);
+    free(output_info);
+}
+
+RROutput XRRGetOutputPrimary(Display *display, Window window)
+{
+    (void)display;
+    (void)window;
+    return 0;
+}
+
+void XRRSelectInput(Display *display, Window window, int mask)
+{
+    (void)display;
+    (void)window;
+    (void)mask;
+}
+
+Bool XRRUpdateConfiguration(XEvent *event)
+{
+    (void)event;
+    return 1;
+}
+
+char *ServerVendor(Display *display)
+{
+    (void)display;
+    return (char *)"ReUnix X11";
+}
+
+int VendorRelease(Display *display)
+{
+    (void)display;
+    return 1;
+}
+
+XExtCodes *XAddExtension(Display *display)
+{
+    static XExtCodes codes;
+
+    (void)display;
+    memset(&codes, 0, sizeof(codes));
+    return &codes;
+}
+
+void *XESetCloseDisplay(Display *display, int code, void *proc)
+{
+    (void)display;
+    (void)code;
+    (void)proc;
+    return NULL;
+}
+
+char *XGetDefault(Display *display, const char *program, const char *option)
+{
+    (void)display;
+    (void)program;
+    (void)option;
+    return NULL;
+}
+
+XSizeHints *XAllocSizeHints(void)
+{
+    return (XSizeHints *)calloc(1, sizeof(XSizeHints));
+}
+
+int XIconifyWindow(Display *display, Window w, int screen_number)
+{
+    (void)display;
+    (void)w;
+    (void)screen_number;
+    return 1;
+}
+
+int XWithdrawWindow(Display *display, Window w, int screen_number)
+{
+    (void)screen_number;
+    if (display == NULL)
+        return 0;
+    XUnmapWindow(display, w);
+    XSync(display, False);
+    return 1;
+}
+
+int XInitImage(XImage *image)
+{
+    if (image == NULL)
+        return 0;
+    image->f.create_image = NULL;
+    image->f.destroy_image = XDestroyImage;
+    return 1;
+}
+
+int XPutPixel(XImage *image, int x, int y, unsigned long pixel)
+{
+    unsigned char *pixel_addr;
+    int bytes_per_pixel;
+
+    if (image == NULL || image->data == NULL)
+        return 0;
+    if (x < 0 || y < 0 || x >= image->width || y >= image->height)
+        return 0;
+    bytes_per_pixel = image->bits_per_pixel / 8;
+    if (bytes_per_pixel <= 0 || bytes_per_pixel > 4)
+        return 0;
+    pixel_addr = (unsigned char *)image->data +
+                 (size_t)y * (size_t)image->bytes_per_line +
+                 (size_t)x * (size_t)bytes_per_pixel;
+    pixel_addr[0] = (unsigned char)(pixel & 0xffU);
+    if (bytes_per_pixel > 1)
+        pixel_addr[1] = (unsigned char)((pixel >> 8) & 0xffU);
+    if (bytes_per_pixel > 2)
+        pixel_addr[2] = (unsigned char)((pixel >> 16) & 0xffU);
+    if (bytes_per_pixel > 3)
+        pixel_addr[3] = (unsigned char)((pixel >> 24) & 0xffU);
+    return 1;
+}
+
+int XChangeWindowAttributes(Display *display, Window w, unsigned long valuemask, XSetWindowAttributes *attributes)
+{
+    uint8_t buf[12 + 15 * 4];
+    unsigned int len = 3U;
+    int bit;
+
+    if (display == NULL || attributes == NULL)
+        return 0;
+    memset(buf, 0, sizeof(buf));
+    xw_put32(buf + 4, w);
+    xw_put32(buf + 8, (uint32_t)valuemask);
+    {
+        uint32_t values[15];
+        unsigned int n = 0;
+        for (bit = 0; bit < 15; bit++) {
+            if ((valuemask & (1UL << bit)) == 0UL)
+                continue;
+            switch (bit) {
+            case 0: values[n++] = attributes->background_pixmap; break;
+            case 1: values[n++] = attributes->background_pixel; break;
+            case 2: values[n++] = attributes->border_pixmap; break;
+            case 3: values[n++] = attributes->border_pixel; break;
+            case 4: values[n++] = (uint32_t)attributes->bit_gravity; break;
+            case 5: values[n++] = (uint32_t)attributes->win_gravity; break;
+            case 6: values[n++] = (uint32_t)attributes->backing_store; break;
+            case 7: values[n++] = attributes->backing_planes; break;
+            case 8: values[n++] = attributes->backing_pixel; break;
+            case 9: values[n++] = attributes->override_redirect ? 1U : 0U; break;
+            case 10: values[n++] = attributes->save_under ? 1U : 0U; break;
+            case 11: values[n++] = (uint32_t)attributes->event_mask; break;
+            case 12: values[n++] = (uint32_t)attributes->do_not_propagate_mask; break;
+            case 13: values[n++] = attributes->colormap; break;
+            case 14: values[n++] = attributes->cursor; break;
+            default: break;
+            }
+        }
+        for (unsigned int i = 0; i < n; i++)
+            xw_put32(buf + 12 + i * 4U, values[i]);
+        len += n;
+    }
+    buf[0] = 2U;
+    xw_put16(buf + 2, (uint16_t)len);
+    send_request(display, buf, len * 4U);
+    return 1;
+}
+
+int XSetWindowBackground(Display *display, Window w, unsigned long pixel)
+{
+    XSetWindowAttributes attr;
+
+    memset(&attr, 0, sizeof(attr));
+    attr.background_pixel = pixel;
+    return XChangeWindowAttributes(display, w, CWBackPixel, &attr);
+}
+
+int XSetTransientForHint(Display *display, Window w, Window prop_window)
+{
+    Atom atom;
+
+    if (display == NULL)
+        return 0;
+    atom = XInternAtom(display, "WM_TRANSIENT_FOR", False);
+    XChangeProperty(display, w, atom, XA_WINDOW, 32, PropModeReplace,
+                    (const unsigned char *)&prop_window, 1);
+    return 1;
+}
+
+int XSetWMHints(Display *display, Window w, XWMHints *wm_hints)
+{
+    (void)display;
+    (void)w;
+    (void)wm_hints;
+    return 1;
+}
+
+int XSetWMProperties(Display *display, Window w, char *window_name, char *icon_name,
+                     char **argv, int argc, XSizeHints *normal_hints, XWMHints *wm_hints,
+                     XClassHint *class_hints)
+{
+    (void)icon_name;
+    (void)argv;
+    (void)argc;
+    (void)normal_hints;
+    (void)wm_hints;
+    if (display == NULL)
+        return 0;
+    if (window_name != NULL)
+        XStoreName(display, w, window_name);
+    if (class_hints != NULL)
+        XSetClassHint(display, w, class_hints);
+    return 1;
+}
+
+int XRestackWindows(Display *display, Window *windows, int nwindows)
+{
+    int i;
+
+    if (display == NULL || windows == NULL)
+        return 0;
+    for (i = 0; i < nwindows - 1; i++) {
+        XWindowChanges changes;
+        memset(&changes, 0, sizeof(changes));
+        changes.sibling = windows[i + 1];
+        changes.stack_mode = Above;
+        XConfigureWindow(display, windows[i], CWSibling | CWStackMode, &changes);
+    }
+    return 1;
+}
+
+int XReconfigureWMWindow(Display *display, Window w, int screen_number,
+                         unsigned int value_mask, XWindowChanges *changes)
+{
+    (void)screen_number;
+    if (display == NULL || changes == NULL)
+        return 0;
+    return XConfigureWindow(display, w, value_mask, changes);
+}
+
+int XShmPutImage(Display *display, Drawable d, GC gc, XImage *image,
+                 int src_x, int src_y, int dest_x, int dest_y,
+                 unsigned int width, unsigned int height, Bool send_event)
+{
+    (void)display;
+    (void)d;
+    (void)gc;
+    (void)image;
+    (void)src_x;
+    (void)src_y;
+    (void)dest_x;
+    (void)dest_y;
+    (void)width;
+    (void)height;
+    (void)send_event;
+    return 0;
+}
+
+void XRenderChangePicture(Display *display, Picture picture, unsigned long mask,
+                          XRenderPictureAttributes *attributes)
+{
+    uint8_t req[16];
+
+    if (display == NULL)
+        return;
+    ext_init(display);
+    memset(req, 0, sizeof(req));
+    req[0] = (uint8_t)(display->ext.render_op ? display->ext.render_op : X11_EXT_RENDER_OPCODE);
+    req[1] = 5U; /* ChangePicture */
+    xw_put16(req + 2, 4U);
+    xw_put32(req + 4, picture);
+    xw_put32(req + 8, (uint32_t)mask);
+    xw_put32(req + 12, (attributes != NULL) ? 0U : 0U);
+    send_request(display, req, 16U);
+}
+
+XRenderPictFormat *XRenderFindFormat(Display *display, unsigned long mask,
+                                     XRenderPictFormat *templ, int count)
+{
+    (void)display;
+    (void)mask;
+    (void)count;
+    if (templ != NULL && templ->depth == 32)
+        return trueunix_pict_format_argb32_get();
+    return trueunix_pict_format_rgb24_get();
+}
+
+int BitmapBitOrder(Display *display)
+{
+    (void)display;
+    return 0;
+}
+
+unsigned long XGetPixel(XImage *image, int x, int y)
+{
+    unsigned char *pixel_addr;
+    int bytes_per_pixel;
+    unsigned long pixel = 0;
+
+    if (image == NULL || image->data == NULL)
+        return 0;
+    if (x < 0 || y < 0 || x >= image->width || y >= image->height)
+        return 0;
+    bytes_per_pixel = image->bits_per_pixel / 8;
+    if (bytes_per_pixel <= 0 || bytes_per_pixel > 4)
+        return 0;
+    pixel_addr = (unsigned char *)image->data +
+                 (size_t)y * (size_t)image->bytes_per_line +
+                 (size_t)x * (size_t)bytes_per_pixel;
+    pixel = pixel_addr[0];
+    if (bytes_per_pixel > 1)
+        pixel |= (unsigned long)pixel_addr[1] << 8;
+    if (bytes_per_pixel > 2)
+        pixel |= (unsigned long)pixel_addr[2] << 16;
+    if (bytes_per_pixel > 3)
+        pixel |= (unsigned long)pixel_addr[3] << 24;
+    return pixel;
+}
+
+int XQueryColors(Display *display, Colormap colormap, XColor *defs, int ncolors)
+{
+    (void)display;
+    (void)colormap;
+    if (defs != NULL) {
+        for (int i = 0; i < ncolors; i++) {
+            defs[i].red = 0;
+            defs[i].green = 0;
+            defs[i].blue = 0;
+            defs[i].flags = 0;
+        }
+    }
+    return 1;
+}
+
+int XSetClipRectangles(Display *display, GC gc, int clip_x_origin, int clip_y_origin,
+                       XRectangle *rectangles, int n, int ordering)
+{
+    (void)display;
+    (void)gc;
+    (void)clip_x_origin;
+    (void)clip_y_origin;
+    (void)rectangles;
+    (void)n;
+    (void)ordering;
+    return 1;
+}
+
+int XSetClipMask(Display *display, GC gc, Pixmap pixmap)
+{
+    (void)display;
+    (void)gc;
+    (void)pixmap;
+    return 1;
+}
+
+int XShmGetImage(Display *display, Drawable d, XImage *image, int x, int y, unsigned long plane_mask)
+{
+    (void)display;
+    (void)d;
+    (void)image;
+    (void)x;
+    (void)y;
+    (void)plane_mask;
+    return 0;
+}
+
+GlyphSet XRenderCreateGlyphSet(Display *display, XRenderPictFormat *format)
+{
+    (void)display;
+    (void)format;
+    return 1;
+}
+
+void XRenderFreeGlyphSet(Display *display, GlyphSet glyphset)
+{
+    (void)display;
+    (void)glyphset;
+}
+
+void XRenderFreeGlyphs(Display *display, GlyphSet glyphset, void *gids, int nglyphs)
+{
+    (void)display;
+    (void)glyphset;
+    (void)gids;
+    (void)nglyphs;
+}
+
+void XRenderAddGlyphs(Display *display, GlyphSet glyphset, void *gids,
+                      void *glyphs, int nglyphs, const char *images, int nbyte_images)
+{
+    (void)display;
+    (void)glyphset;
+    (void)gids;
+    (void)glyphs;
+    (void)nglyphs;
+    (void)images;
+    (void)nbyte_images;
+}
+
+void XRenderCompositeText8(Display *display, int op, Picture src, Picture dst,
+                           _Xconst XRenderPictFormat *mask_format, int src_x, int src_y,
+                           int x_dst, int y_dst, _Xconst XGlyphElt8 *glyphs, int nglyphs)
+{
+    (void)display;
+    (void)op;
+    (void)src;
+    (void)dst;
+    (void)mask_format;
+    (void)src_x;
+    (void)src_y;
+    (void)x_dst;
+    (void)y_dst;
+    (void)glyphs;
+    (void)nglyphs;
+}
+
+void XRenderCompositeText16(Display *display, int op, Picture src, Picture dst,
+                            _Xconst XRenderPictFormat *mask_format, int src_x, int src_y,
+                            int x_dst, int y_dst, _Xconst XGlyphElt16 *glyphs, int nglyphs)
+{
+    (void)display;
+    (void)op;
+    (void)src;
+    (void)dst;
+    (void)mask_format;
+    (void)src_x;
+    (void)src_y;
+    (void)x_dst;
+    (void)y_dst;
+    (void)glyphs;
+    (void)nglyphs;
+}
+
+void XRenderCompositeText32(Display *display, int op, Picture src, Picture dst,
+                            _Xconst XRenderPictFormat *mask_format, int src_x, int src_y,
+                            int x_dst, int y_dst, _Xconst XGlyphElt32 *glyphs, int nglyphs)
+{
+    (void)display;
+    (void)op;
+    (void)src;
+    (void)dst;
+    (void)mask_format;
+    (void)src_x;
+    (void)src_y;
+    (void)x_dst;
+    (void)y_dst;
+    (void)glyphs;
+    (void)nglyphs;
+}
+
+void XRenderCompositeTrapezoids(Display *display, int op, Picture src, Picture dst,
+                                XRenderPictFormat *mask_format, int src_x, int src_y,
+                                void *traps, int ntrap)
+{
+    (void)display;
+    (void)op;
+    (void)src;
+    (void)dst;
+    (void)mask_format;
+    (void)src_x;
+    (void)src_y;
+    (void)traps;
+    (void)ntrap;
+}
+
+void XRenderCompositeTriStrip(Display *display, int op, Picture src, Picture dst,
+                              XRenderPictFormat *mask_format, int src_x, int src_y,
+                              void *points, int npoint)
+{
+    (void)display;
+    (void)op;
+    (void)src;
+    (void)dst;
+    (void)mask_format;
+    (void)src_x;
+    (void)src_y;
+    (void)points;
+    (void)npoint;
+}
+
+void XRenderFillRectangles(Display *display, int op, Picture dst, const XRenderColor *color,
+                           void *rectangles, int n_rects)
+{
+    uint8_t req[20 + 8 * 64];
+    const XRectangle *rects = (const XRectangle *)rectangles;
+    int i;
+    int n = n_rects;
+
+    if (display == NULL || color == NULL || rects == NULL || n <= 0)
+        return;
+    if (n > 64)
+        n = 64;
+    ext_init(display);
+    memset(req, 0, sizeof(req));
+    req[0] = (uint8_t)(display->ext.render_op ? display->ext.render_op : X11_EXT_RENDER_OPCODE);
+    req[1] = 26U; /* FillRectangles */
+    xw_put16(req + 2, (uint16_t)(5 + 2 * n));
+    req[4] = (uint8_t)op;
+    xw_put32(req + 8, dst);
+    xw_put16(req + 12, color->red);
+    xw_put16(req + 14, color->green);
+    xw_put16(req + 16, color->blue);
+    xw_put16(req + 18, color->alpha);
+    for (i = 0; i < n; i++) {
+        xw_put16(req + 20 + i * 8 + 0, (uint16_t)rects[i].x);
+        xw_put16(req + 20 + i * 8 + 2, (uint16_t)rects[i].y);
+        xw_put16(req + 20 + i * 8 + 4, rects[i].width);
+        xw_put16(req + 20 + i * 8 + 6, rects[i].height);
+    }
+    send_request(display, req, (20U + 8U * (uint32_t)n));
+}
+
+void XRenderSetPictureClipRectangles(Display *display, Picture picture, int x_origin,
+                                     int y_origin, void *rects, int nrects)
+{
+    (void)display;
+    (void)picture;
+    (void)x_origin;
+    (void)y_origin;
+    (void)rects;
+    (void)nrects;
+}
+
+void XRenderSetPictureFilter(Display *display, Picture picture, const char *filter,
+                             void *params, int nparams)
+{
+    (void)display;
+    (void)picture;
+    (void)filter;
+    (void)params;
+    (void)nparams;
+}
+
+void XRenderSetPictureTransform(Display *display, Picture picture, void *transform)
+{
+    (void)display;
+    (void)picture;
+    (void)transform;
 }

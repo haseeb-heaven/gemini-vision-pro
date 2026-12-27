@@ -8,7 +8,7 @@
 # still needs Xlib internals that the ReUnix X11 client does not expose yet
 # (see docs/SVR4_GTK3_CHAIN.md).
 #
-# usage: tools/w3/build-svr4-gtk.sh [all|freetype|expat|fontconfig|pixman|cairo|glib|fribidi|gdk-pixbuf|atk|harfbuzz|pango|gtk]
+# usage: tools/w3/build-svr4-gtk.sh [all|freetype|expat|fontconfig|pixman|cairo|glib|fribidi|gdk-pixbuf|atk|harfbuzz|pango|gtk|gtk-demo]
 set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
@@ -29,6 +29,7 @@ mkdir -p "$WORK" "$LOGS" "$OVERLAY/usr/lib" "$OVERLAY/usr/include"
 sh "$ROOT/tools/w3/build-svr4-sysroot.sh" > "$LOGS/sysroot-gtk.log" 2>&1
 
 CROSS="$WORK/cross-i386-reunix.txt"
+write_cross() {
 cat > "$CROSS" <<CROSSEOF
 [binaries]
 c = '${CC}'
@@ -46,7 +47,13 @@ endian = 'little'
 [properties]
 needs_exe_wrapper = true
 ipc_rmid_deferred_release = false
+
+[built-in options]
+c_args = ['-Os', '-ffunction-sections', '-fdata-sections', '-DGLIB_VERSION_2_84=0x025400']
+cpp_args = ['-Os', '-ffunction-sections', '-fdata-sections', '-DGLIB_VERSION_2_84=0x025400']
 CROSSEOF
+}
+write_cross
 
 write_pc_files() {
     cat > "$OVERLAY/usr/lib/pkgconfig/zlib.pc" <<'PCEOF'
@@ -139,9 +146,8 @@ Libs: -L${libdir} -latk-1.0
 Cflags: -I${includedir}/atk-1.0
 PCEOF
     for spec in \
-        "xext:Xext:1.3.0" "xrender:Xrender:0.9.10" "xrandr:Xrandr:1.5.2" \
-        "xinerama:Xinerama:1.1.4" "xfixes:Xfixes:5.0.0" "xcursor:Xcursor:1.2.0" \
-        "xi:Xi:1.8.0" "xdamage:Xdamage:1.1.0" "xcomposite:Xcomposite:0.4.2"; do
+        "xext:Xext:1.3.0" "xrender:Xrender:0.9.10" "xrandr:Xrandr:1.4.0" \
+        "xi:Xi:1.8.0"; do
         name=${spec%%:*}
         rest=${spec#*:}
         pname=${rest%%:*}
@@ -283,7 +289,7 @@ build_freetype() {
     rm -rf freetype-2.13.2
     tar xzf "$SOURCES/freetype-2.13.2.tar.gz"
     cd freetype-2.13.2
-    meson setup build-i386 --cross-file "$CROSS" --prefix="$OVERLAY/usr" \
+    meson setup build-i386 --cross-file "$CROSS" --prefix="$OVERLAY/usr" -Doptimization=s -Ddebug=false \
         -Ddefault_library=static -Dtests=disabled -Dharfbuzz=disabled \
         -Dbrotli=disabled -Dbzip2=disabled -Dpng=disabled -Dzlib=system \
         > "$LOGS/freetype-setup.log" 2>&1
@@ -312,7 +318,7 @@ build_fontconfig() {
     rm -rf fontconfig-2.14.2
     tar xzf "$SOURCES/fontconfig-2.14.2.tar.gz"
     cd fontconfig-2.14.2
-    meson setup build-i386 --cross-file "$CROSS" --prefix="$OVERLAY/usr" \
+    meson setup build-i386 --cross-file "$CROSS" --prefix="$OVERLAY/usr" -Doptimization=s -Ddebug=false \
         -Ddefault_library=static -Dtools=disabled -Dtests=disabled \
         -Ddoc-man=disabled -Ddoc-pdf=disabled -Ddoc-html=disabled -Dnls=disabled \
         > "$LOGS/fontconfig-setup.log" 2>&1
@@ -326,9 +332,9 @@ build_pixman() {
     rm -rf pixman-0.42.2
     tar xzf "$SOURCES/pixman-0.42.2.tar.gz"
     cd pixman-0.42.2
-    meson setup build-i386 --cross-file "$CROSS" --prefix="$OVERLAY/usr" \
+    meson setup build-i386 --cross-file "$CROSS" --prefix="$OVERLAY/usr" -Doptimization=s -Ddebug=false \
         -Ddefault_library=static -Dtests=disabled -Dgtk=disabled \
-        -Dlibpng=disabled -Dopenmp=disabled > "$LOGS/pixman-setup.log" 2>&1
+        -Dlibpng=disabled -Dopenmp=disabled -Dtls=disabled > "$LOGS/pixman-setup.log" 2>&1
     ninja -C build-i386 > "$LOGS/pixman-build.log" 2>&1
     meson install -C build-i386 > "$LOGS/pixman-install.log" 2>&1
     echo "pixman 0.42.2: installed $OVERLAY/usr/lib/libpixman-1.a"
@@ -347,7 +353,7 @@ if 'typedef struct FT_Color_ FT_Color;' not in s.split('#if HAVE_FT_SVG_DOCUMENT
                   'typedef struct FT_Color_ FT_Color;\n\n#if HAVE_FT_SVG_DOCUMENT\n')
     open(p, 'w').write(s)
 PYEOF
-    meson setup build-i386 --cross-file "$CROSS" --prefix="$OVERLAY/usr" \
+    meson setup build-i386 --cross-file "$CROSS" --prefix="$OVERLAY/usr" -Doptimization=s -Ddebug=false \
         -Ddefault_library=static -Dtests=disabled -Dpng=disabled -Dzlib=enabled \
         -Dfreetype=enabled -Dfontconfig=enabled -Dxlib=enabled -Dxcb=disabled \
         -Dgtk_doc=false -Dglib=enabled > "$LOGS/cairo-setup.log" 2>&1
@@ -393,7 +399,7 @@ build_fribidi() {
     rm -rf fribidi-1.0.13
     tar xJf "$SOURCES/fribidi-1.0.13.tar.xz"
     cd fribidi-1.0.13
-    meson setup build-i386 --cross-file "$CROSS" --prefix="$OVERLAY/usr" \
+    meson setup build-i386 --cross-file "$CROSS" --prefix="$OVERLAY/usr" -Doptimization=s -Ddebug=false \
         -Ddefault_library=static -Dtests=false -Ddocs=false -Dbin=false \
         > "$LOGS/fribidi-setup.log" 2>&1
     ninja -C build-i386 > "$LOGS/fribidi-build.log" 2>&1
@@ -406,7 +412,7 @@ build_gdk_pixbuf() {
     rm -rf gdk-pixbuf-2.42.10
     tar xJf "$SOURCES/gdk-pixbuf-2.42.10.tar.xz"
     cd gdk-pixbuf-2.42.10
-    meson setup build-i386 --cross-file "$CROSS" --prefix="$OVERLAY/usr" \
+    meson setup build-i386 --cross-file "$CROSS" --prefix="$OVERLAY/usr" -Doptimization=s -Ddebug=false \
         -Ddefault_library=static -Dtests=false -Ddocs=false \
         -Dintrospection=disabled -Dpng=disabled -Djpeg=disabled -Dtiff=disabled \
         -Dbuiltin_loaders=none -Drelocatable=false -Dgio_sniffing=false \
@@ -426,7 +432,7 @@ build_atk() {
     rm -rf atk-2.38.0
     tar xJf "$SOURCES/atk-2.38.0.tar.xz"
     cd atk-2.38.0
-    meson setup build-i386 --cross-file "$CROSS" --prefix="$OVERLAY/usr" \
+    meson setup build-i386 --cross-file "$CROSS" --prefix="$OVERLAY/usr" -Doptimization=s -Ddebug=false \
         -Ddefault_library=static -Dintrospection=false -Ddocs=false \
         > "$LOGS/atk-setup.log" 2>&1
     ninja -C build-i386 atk/libatk-1.0.a > "$LOGS/atk-build.log" 2>&1
@@ -443,9 +449,9 @@ build_harfbuzz() {
     rm -rf harfbuzz-8.3.0
     tar xJf "$SOURCES/harfbuzz-8.3.0.tar.xz"
     cd harfbuzz-8.3.0
-    meson setup build-i386 --cross-file "$CROSS" --prefix="$OVERLAY/usr" \
+    meson setup build-i386 --cross-file "$CROSS" --prefix="$OVERLAY/usr" -Doptimization=s -Ddebug=false \
         -Ddefault_library=static -Dtests=disabled -Dutilities=disabled \
-        -Dfreetype=enabled -Dglib=disabled -Dcairo=disabled \
+        -Dfreetype=enabled -Dglib=enabled -Dcairo=disabled \
         > "$LOGS/harfbuzz-setup.log" 2>&1
     ninja -C build-i386 src/libharfbuzz.a > "$LOGS/harfbuzz-build.log" 2>&1
     I="$OVERLAY/usr/include/harfbuzz"
@@ -473,7 +479,7 @@ build_pango() {
     rm -rf pango-1.42.4
     tar xJf "$SOURCES/pango-1.42.4.tar.xz"
     cd pango-1.42.4
-    meson setup build-i386 --cross-file "$CROSS" --prefix="$OVERLAY/usr" \
+    meson setup build-i386 --cross-file "$CROSS" --prefix="$OVERLAY/usr" -Doptimization=s -Ddebug=false \
         -Ddefault_library=static -Denable_docs=false -Dgir=false \
         > "$LOGS/pango-setup.log" 2>&1
     ninja -C build-i386 pango/libpango-1.0.a pango/libpangoft2-1.0.a \
@@ -529,15 +535,109 @@ build_gtk() {
     rm -rf gtk-3.24.38
     tar xzf "$SOURCES/gtk-3.24.38.tar.gz"
     cd gtk-3.24.38
-    meson setup build-i386 --cross-file "$CROSS" --prefix="$OVERLAY/usr" \
+    python3 - <<'PYEOF'
+p = 'gtk/gtkdnd.c'
+s = open(p).read()
+old = """  else if (ev->type == GenericEvent)
+    {
+      XGenericEventCookie *cookie;
+      XIDeviceEvent *dev;
+
+      cookie = &ev->xcookie;
+      dev = (XIDeviceEvent *) cookie->data;
+
+      if (dev->evtype == XI_KeyPress ||
+          dev->evtype == XI_KeyRelease)
+        dev->event = (Window)data;
+    }
+"""
+new = """#ifdef XINPUT_2
+  else if (ev->type == GenericEvent)
+    {
+      XGenericEventCookie *cookie;
+      XIDeviceEvent *dev;
+
+      cookie = &ev->xcookie;
+      dev = (XIDeviceEvent *) cookie->data;
+
+      if (dev->evtype == XI_KeyPress ||
+          dev->evtype == XI_KeyRelease)
+        dev->event = (Window)data;
+    }
+#endif
+"""
+if old in s:
+    s = s.replace(old, new, 1)
+    open(p, 'w').write(s)
+PYEOF
+    python3 - <<'PYEOF'
+import os
+p = 'gtk/gen-gtk-gresources-xml.py'
+files = [
+    'theme/Adwaita/gtk.css',
+    'theme/Adwaita/gtk-contained.css',
+]
+src = """#!/usr/bin/env python3
+import os, sys
+srcdir = sys.argv[1]
+files = %r
+xml = "<?xml version='1.0' encoding='UTF-8'?>\\n<gresources>\\n  <gresource prefix='/org/gtk/libgtk'>\\n"
+for f in files:
+    if os.path.exists(os.path.join(srcdir, f)):
+        xml += "    <file compressed='true'>%%s</file>\\n" %% f
+xml += '  </gresource>\\n</gresources>\\n'
+if len(sys.argv) > 2:
+    open(sys.argv[2], 'w').write(xml)
+else:
+    sys.stdout.write(xml)
+""" % (files,)
+open(p, 'w').write(src)
+PYEOF
+    python3 - <<'PYEOF'
+p = 'gdk/x11/meson.build'
+s = open(p).read()
+for src in ("  'gdkdevice-xi2.c',\n", "  'gdkdevicemanager-xi2.c',\n"):
+    s = s.replace(src, "")
+open(p, 'w').write(s)
+PYEOF
+    meson setup build-i386 --cross-file "$CROSS" --prefix="$OVERLAY/usr" -Doptimization=s -Ddebug=false \
         -Ddefault_library=static -Dtests=false -Ddemos=false -Dexamples=false \
         -Dintrospection=false -Dx11_backend=true -Dwayland_backend=false \
         -Dbroadway_backend=false -Dquartz_backend=false -Dwin32_backend=false \
         -Dcloudproviders=false -Dcolord=no -Dprofiler=false -Dtracker3=false \
-        -Dgtk_doc=false -Dxinerama=no -Dlibepoxy:glx=no -Dlibepoxy:egl=no \
-        -Dlibepoxy:tests=false > "$LOGS/gtk-setup.log" 2>&1
-    ninja -C build-i386 gtk/libgtk-3.a > "$LOGS/gtk-build.log" 2>&1
-    echo "gtk 3.24.38: built gtk/libgtk-3.a"
+        -Dgtk_doc=false -Dxinerama=no -Dlibepoxy:glx=yes -Dlibepoxy:egl=no \
+        -Dlibepoxy:tests=false  \
+        > "$LOGS/gtk-setup.log" 2>&1
+    ninja -C build-i386 -k 0 gtk/libgtk-3.a gdk/libgdk-3.a gdk/x11/libgdk-x11.a subprojects/libepoxy/src/libepoxy.a > "$LOGS/gtk-build.log" 2>&1
+    mkdir -p "$OVERLAY/usr/include/gtk-3.0/gtk" "$OVERLAY/usr/include/gtk-3.0/gdk"
+    rsync -a --include='*/' --include='*.h' --exclude='*' gtk/ "$OVERLAY/usr/include/gtk-3.0/gtk/"
+    rsync -a --include='*/' --include='*.h' --exclude='*' gdk/ "$OVERLAY/usr/include/gtk-3.0/gdk/"
+    cp build-i386/gtk/*.h "$OVERLAY/usr/include/gtk-3.0/gtk/" 2>/dev/null || true
+    cp build-i386/gdk/*.h "$OVERLAY/usr/include/gtk-3.0/gdk/" 2>/dev/null || true
+    cp build-i386/gtk/libgtk-3.a build-i386/gdk/libgdk-3.a "$OVERLAY/usr/lib/"
+    cp build-i386/subprojects/libepoxy/src/libepoxy.a "$OVERLAY/usr/lib/"
+    echo "gtk 3.24.38: built gtk/libgtk-3.a gdk/libgdk-3.a gdk/x11/libgdk-x11.a"
+}
+
+build_gtk_demo() {
+    W="$OVERLAY/usr"
+    OUT="$ROOT/build-x86/svr4"
+    DEMO="$ROOT/os/user/cmd_gtk3_demo.c"
+    mkdir -p "$OUT"
+    "$CC" -Os -ffunction-sections -fdata-sections \
+        -I"$W/include/gtk-3.0" -I"$W/include/glib-2.0" -I"$W/include/pango-1.0" \
+        -I"$W/include/cairo" -I"$W/include/gdk-pixbuf-2.0" -I"$W/include/atk-1.0" \
+        -I"$W/include/freetype2" -I"$W/include/harfbuzz" -I"$W/include/pixman-1" \
+        -I"$W/include/fribidi" -c "$DEMO" -o "$WORK/gtk3demo.o"
+    REUNIX_LD_GC=1 "$CC" "$WORK/gtk3demo.o" -o "$OUT/gtk3demo" \
+        "$W/lib/libgtk-3.a" "$W/lib/libgdk-3.a" \
+        $("$PKG_CONFIG" --libs gtk+-3.0) \
+        -latk-1.0 -latk-bridge-2.0 -lcairo-gobject -lpangoft2-1.0 \
+        -lharfbuzz -lfribidi -lexpat -lepoxy -lpthread -lpcre2-8
+    if [ -z "${REUNIX_KEEP_SYM:-}" ]; then
+        llvm-strip "$OUT/gtk3demo"
+    fi
+    echo "gtk3demo: built $OUT/gtk3demo"
 }
 
 run_stage() {
@@ -555,12 +655,14 @@ run_stage() {
         harfbuzz) build_harfbuzz ;;
         pango) build_pango ;;
         gtk) build_gtk ;;
+        gtk-demo) build_gtk_demo ;;
         *) echo "unknown stage: $stage" >&2 ; exit 2 ;;
     esac
 }
 
 if [ "$MODE" = all ] || [ "$MODE" = chain ]; then
     sh "$ROOT/tools/w3/build-svr4-chain.sh" all > "$LOGS/base-chain.log" 2>&1
+    write_cross
     write_pc_files
     for stage in freetype expat fontconfig pixman cairo glib fribidi gdk-pixbuf atk harfbuzz pango; do
         echo "== $stage"

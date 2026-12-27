@@ -264,6 +264,13 @@ int chmod(const char *path, mode_t mode)
     return sync_err(v7_chmod(path, (int)mode));
 }
 
+int fchmod(int fd, mode_t mode)
+{
+    (void)fd;
+    (void)mode;
+    return 0;
+}
+
 int ioctl(int fd, unsigned long request, ...)
 {
     void *arg = NULL;

@@ -3,6 +3,10 @@
 #ifndef REUNIX_USER_STDLIB_H
 #define REUNIX_USER_STDLIB_H
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 #include <stddef.h>
 #define alloca(size) __builtin_alloca(size)
 
@@ -10,7 +14,7 @@ void *malloc(size_t size);
 void *calloc(size_t count, size_t size);
 void *realloc(void *pointer, size_t size);
 void free(void *pointer);
-void exit(int status);
+void exit(int status) __attribute__((noreturn));
 void qsort(void *base, size_t count, size_t element_size,
            int (*compare)(const void *, const void *));
 int atoi(const char *string);
@@ -27,9 +31,10 @@ char *ptsname(int fildes);
 long strtol(const char *text, char **end, int base);
 unsigned long strtoul(const char *text, char **end, int base);
 int abs(int value);
-void abort(void);
+void abort(void) __attribute__((noreturn));
 long atol(const char *text);
 double strtod(const char *text, char **end_pointer);
+double atof(const char *text);
 void *bsearch(const void *key, const void *base, size_t count, size_t size, int (*compare)(const void *, const void *));
 long long strtoll(const char *text, char **end, int base);
 unsigned long long strtoull(const char *text, char **end, int base);
@@ -52,4 +57,8 @@ int rand(void);
 void srand(unsigned int seed);
 long lrand48(void);
 void srand48(long seed);
+
+#ifdef __cplusplus
+}
+#endif
 #endif

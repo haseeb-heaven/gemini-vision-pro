@@ -105,6 +105,37 @@ double round(double value)
     return ceil(value - 0.5);
 }
 
+double nearbyint(double value)
+{
+    double truncated;
+    double frac;
+
+    if (isnan(value) || isinf(value) || fabs(value) >= 4503599627370496.0)
+        return value;
+    truncated = trunc(value);
+    frac = value - truncated;
+    if (frac > 0.5)
+        return truncated + 1.0;
+    if (frac < -0.5)
+        return truncated - 1.0;
+    if (frac == 0.5 || frac == -0.5) {
+        double half = truncated / 2.0;
+        if (half != trunc(half))
+            return truncated + (frac > 0.0 ? 1.0 : -1.0);
+    }
+    return truncated;
+}
+
+double exp2(double value)
+{
+    return pow(2.0, value);
+}
+
+double rint(double value)
+{
+    return nearbyint(value);
+}
+
 double fmod(double value, double divisor)
 {
     double quotient;

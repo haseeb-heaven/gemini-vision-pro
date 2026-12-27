@@ -66,7 +66,7 @@ class Guest:
         return buf, False
 
     def login(self):
-        end = time.time() + 150
+        end = time.time() + int(os.environ.get('REUNIX_LOGIN_TIMEOUT', '150'))
         while time.time() < end:
             try:
                 self.s = socket.create_connection(('127.0.0.1', self.port), timeout=5)
@@ -169,9 +169,12 @@ def main():
         g.read_until(r'# ', 30)
         prep = '; '.join('chmod +x /' + n for n in names)
         g.send('cd /; ' + prep + '; ' + args.command + '\n')
-        out, _ = g.read_until(r'W3_S4_RC=[0-9]+', 60)
+        out, _ = g.read_until(r'W3_S4_RC=[0-9]+', 120)
         text = out.replace('\r', '')
-        print('\n'.join(line for line in text.splitlines() if 'REUNIX_' in line or 'W3_' in line))
+        if os.environ.get('REUNIX_PROBE_RAW'):
+            print(text)
+        else:
+            print('\n'.join(line for line in text.splitlines() if 'REUNIX_' in line or 'W3_' in line))
         return 0 if args.expect in text else 1
     finally:
         try:

@@ -39,7 +39,7 @@ int link(const char *oldpath, const char *newpath);
 int symlink(const char *target, const char *linkpath);
 ssize_t readlink(const char *pathname, char *buf, size_t bufsiz);
 int execve(const char *pathname, char *const argv[], char *const envp[]);
-void _exit(int status);
+void _exit(int status) __attribute__((noreturn));
 void *sbrk(int32_t increment);
 char *getcwd(char *buf, size_t size);
 int mkstemp(char *tmpl);

@@ -2,6 +2,10 @@
 #ifndef _TRUEUNIX_MATH_H
 #define _TRUEUNIX_MATH_H
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 double floor(double x);
 double fmod(double x, double y);
 double atan2(double y, double x);
@@ -44,6 +48,9 @@ int isfinite(double value);
 #endif
 double trunc(double value);
 double round(double value);
+double nearbyint(double value);
+double rint(double value);
+double exp2(double value);
 double frexp(double value, int *exponent);
 double ldexp(double value, int exponent);
 long double frexpl(long double value, int *exponent);
@@ -84,4 +91,8 @@ float ldexpf(float value, int exponent);
 #define INFINITY 1.7976931348623157e308
 #define NAN 0.0
 
+
+#ifdef __cplusplus
+}
+#endif
 #endif

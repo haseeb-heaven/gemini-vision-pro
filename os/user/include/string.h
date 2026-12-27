@@ -3,6 +3,10 @@
 #ifndef REUNIX_USER_STRING_H
 #define REUNIX_USER_STRING_H
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 #include <stddef.h>
 
 void *memcpy(void *destination, const void *source, size_t count);
@@ -37,4 +41,8 @@ char *strsignal(int signal_number);
 char *strerror_r(int error_number, char *buffer, size_t length);
 int strcasecmp(const char *left, const char *right);
 int strncasecmp(const char *left, const char *right, size_t count);
+
+#ifdef __cplusplus
+}
+#endif
 #endif

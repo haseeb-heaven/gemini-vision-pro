@@ -71,6 +71,8 @@ typedef struct {
     RROutput *outputs;
     int nMode;
     XRRModeInfo *modes;
+    int noutput;
+    int nmode;
 } XRRScreenResources;
 
 Bool XRRQueryExtension(Display *display, int *event_base_return, int *error_base_return);
@@ -97,4 +99,57 @@ Status XRRSetCrtcConfig(Display *display, XRRScreenResources *resources, RRCrtc 
                         Time timestamp, int x, int y, RRMode mode, Rotation rotation,
                         RROutput *outputs, int noutputs);
 
+
+#define RRScreenChangeNotify 0
+#define RRNotify 1
+#define RRNumberEvents 2
+#define RRScreenChangeNotifyMask (1L << 0)
+#define RRCrtcChangeNotifyMask (1L << 1)
+#define RROutputChangeNotifyMask (1L << 2)
+#define RROutputPropertyNotifyMask (1L << 3)
+#define RR_Connected 0
+#define RR_Disconnected 1
+#define RR_UnknownConnection 2
+
+typedef struct {
+    char *name;
+    int nameLen;
+    int mm_width;
+    int mm_height;
+    unsigned char connection;
+    SubpixelOrder subpixel_order;
+    int ncrtc;
+    RRCrtc *crtcs;
+    int nclone;
+    int noutput;
+    int npreferred;
+    RROutput *outputs;
+    RRCrtc crtc;
+} XRROutputInfo;
+
+typedef struct {
+    Atom name;
+    Bool primary;
+    Bool automatic;
+    int noutput;
+    int x, y, width, height;
+    int mwidth, mheight;
+    RROutput *outputs;
+} XRRMonitorInfo;
+
+XRRMonitorInfo *XRRGetMonitors(Display *display, Window window, Bool get_active, int *nmonitors);
+void XRRFreeMonitors(XRRMonitorInfo *monitors);
+XRROutputInfo *XRRGetOutputInfo(Display *display, XRRScreenResources *resources, RROutput output);
+void XRRFreeOutputInfo(XRROutputInfo *output_info);
+RROutput XRRGetOutputPrimary(Display *display, Window window);
+
+#define RR_PROPERTY_RANDR_EDID "EDID"
+Status XRRGetOutputProperty(Display *display, RROutput output, Atom property,
+                            long offset, long length, Bool _delete, Bool pending,
+                            Atom req_type, Atom *actual_type_return,
+                            int *actual_format_return, unsigned long *nitems_return,
+                            unsigned long *bytes_after_return,
+                            unsigned char **prop_return);
+void XRRSelectInput(Display *display, Window window, int mask);
+Bool XRRUpdateConfiguration(XEvent *event);
 #endif
