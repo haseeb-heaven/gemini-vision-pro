@@ -55,13 +55,9 @@ cmake -S . -B build && cmake --build build && ctest --test-dir build --output-on
 make run-x86   # boot the IA-32 disk image in QEMU; make x86-iso builds the El Torito ISO
 ```
 
-## Thanks
+## Thanks and historical attribution
 
-Thank you to Dennis M. Ritchie, Ken Thompson, and everyone at Bell Labs for the Unix work this project preserves, and to the AT&T System V developers who carried it forward.
-
-## Historical attribution
-
-Attribution belongs to the source and work it describes: ReUnix UDE and other new desktop components are new project work, not components of the historical systems.
+Thank you to Dennis M. Ritchie, Ken Thompson, and everyone at Bell Labs for the Unix work this project preserves, and to the AT&T System V developers who carried it forward. Attribution belongs to the source and work it describes: ReUnix UDE and other new desktop components are new project work, not components of the historical systems.
 
 ## License
 
