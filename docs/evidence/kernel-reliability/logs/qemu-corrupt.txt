@@ -1,0 +1,10 @@
+Thompson-Ritchie Kernel -- ReUnix
+mem = 64420 KiB (detected=65020 KiB, usable=64420 KiB, reserved=600 KiB)
+REUNIX_RTC_OK utc=1798400106
+REUNIX_ROOTFS_OK
+REUNIX_INIT_OK
+PASS corrupt directory inode number rejected by open
+PASS corrupt directory inode number rejected by stat
+PASS corrupt directory block pointer rejected by open
+PASS filesystem remains usable after corrupt entry probes
+RELIABILITY_MODE_corrupt_OK

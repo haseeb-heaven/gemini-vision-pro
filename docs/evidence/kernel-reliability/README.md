@@ -82,8 +82,8 @@ kernel, memory, filesystem and process model.
 
 - QEMU reliability probe suite (`syscalls process memory filesys corrupt`):
   **73 PASS, 0 FAIL**; raw summary in
-  [logs/qemu-reliability-summary.log](logs/qemu-reliability-summary.log),
-  per-mode serial logs in `logs/qemu-*.log`.
+  [logs/qemu-reliability-summary.txt](logs/qemu-reliability-summary.txt),
+  per-mode serial logs in `logs/qemu-*.txt`.
   - `syscalls`: 38 checks; invalid syscall numbers 75..127 return an error;
     bad pointers, descriptors, fd-table exhaustion, mmap/munmap/mprotect
     argument validation.
@@ -102,7 +102,7 @@ kernel, memory, filesystem and process model.
   - `v7fs_tool check` reported `errors=0` on both partitions after every
     non-corrupt QEMU mode.
 - Host reliability tests: **20 PASS, 0 FAIL**
-  ([logs/host-reliability.log](logs/host-reliability.log)).
+  ([logs/host-reliability.txt](logs/host-reliability.txt)).
 - Existing QEMU checks on the updated image:
   - `tools/test-boot.sh --no-build`: PASS.
   - `tests/kernel/run-qemu-mmap-test.sh`: PASS.
