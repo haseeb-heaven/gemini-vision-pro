@@ -53,12 +53,14 @@ if [ -x /usr/X/bin/xdm ]; then
     cat > /work/reunix/bin/reunix-logout.sh <<'EOF'
 #!/bin/sh
 # ReUnix SVR4 KDE logout: end the KDE 1.1.2 desktop session and hand :0 to AT&T xdm.
-for p in `ps -ef | awk '$8 == "kwm" || $8 == "kpanel" || $8 == "krootwm" || $8 == "kfm" || $8 == "kvt" || $8 == "kedit" || $8 == "kcalc" || $8 == "kfind" {print $2}'`; do
+for p in `ps -ef | awk '$8 == "kwm" || $8 == "kpanel" || $8 == "krootwm" || $8 == "kfm" || $8 == "kvt" || $8 == "kedit" || $8 == "kcalc" || $8 == "kfind" || $8 == "/usr/X/bin/X" {print $2}'`; do
     kill $p 2>/dev/null
 done
-sleep 1
-if ! ps -ef | grep xdm | grep -v grep >/dev/null 2>&1; then
-    /usr/X/bin/xdm > /work/xdm-logout.log 2>&1 &
+sleep 2
+if ps -ef | grep xdm | grep -v grep >/dev/null 2>&1; then
+    :
+else
+    /usr/X/bin/xdm < /dev/null > /work/xdm-logout.log 2>&1 &
 fi
 EOF
     chmod 755 /work/reunix/bin/reunix-logout.sh

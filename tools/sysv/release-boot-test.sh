@@ -4,8 +4,10 @@
 # Boots a temporary copy of a UnixWare 1.0 qcow2 image under the LEMU QEMU
 # fork, logs in over the guest telnet port, asserts the guest identity
 # (UNIX_SV uxw 4.2), asserts the expected desktop processes are running
-# (kde112: kwm+kpanel; xfce38: xfwm+xfce; base: graphical login screen), and
-# captures a QEMU screendump that must not be blank.
+# (kde112: kwm+kpanel+kfm+krootwm+kvt+kedit+kcalc; xfce38: xfwm+xfce; base:
+# graphical login screen), captures a QEMU screendump that must not be blank,
+# and for kde112 verifies the ORIGINAL lock/logout desktop entries, the
+# reunix-logout.sh helper, xlock locking and xdm logout hand-back.
 #
 # usage: tools/sysv/release-boot-test.sh --image FILE --kind base|kde112|xfce38 \
 #            --out DIR [--mon-port N] [--telnet-port N] [--ram MB] [--timeout SECS]
@@ -186,6 +188,10 @@ class Guest:
         self.send('printf "\\n__BEGIN__\\n"; ' + cmd + '; echo __RC__$?\n')
         return self.read_until(r'__RC__[0-9]+', wait)
 
+    def run_async(self, cmd):
+        self.send(cmd + '\n')
+        time.sleep(0.5)
+
     def close(self):
         try:
             if self.s: self.s.close()
@@ -233,6 +239,15 @@ def ppm_nonblack(path):
             if px[o] or px[o+1] or px[o+2]: nb += 1
     return w, h, (nb / n if n else 0.0)
 
+def ppm_diff(a, b):
+    da = open(a, 'rb').read(); db = open(b, 'rb').read()
+    if len(da) != len(db): return 1.0
+    n = 0; d = 0
+    for i in range(100, len(da), 48):
+        n += 1
+        if abs(da[i] - db[i]) > 8: d += 1
+    return d / n if n else 0.0
+
 try:
     g = Guest(telnet_port)
     if not g.login():
@@ -248,7 +263,7 @@ try:
 
     patterns = {
         'base': [],
-        'kde112': [r'kwm', r'kpanel'],
+        'kde112': [r'\bkwm\b', r'\bkpanel\b', r'\bkfm\b', r'\bkvt\b', r'\bkedit\b', r'\bkcalc\b'],
         'xfce38': [r'xfwm', r'xfce'],
     }[kind]
 
@@ -278,6 +293,52 @@ try:
         report('FAIL', 'screen', f'{w}x{h} nonblack={frac:.3f} (blank)')
         raise SystemExit(1)
     report('PASS', 'screen', f'{w}x{h} nonblack={frac:.3f}')
+
+    if kind == 'kde112':
+        out, ok = g.run('grep "Name=" /work/kdehome/Desktop/ORIGINAL-xlock.kdelnk /work/kdehome/Desktop/ORIGINAL-xdm-logout.kdelnk', 20)
+        if 'Lock Screen (xlock)' not in out or 'Log Out (xdm login)' not in out:
+            report('FAIL', 'lock-logout-entries', 'ORIGINAL Lock Screen / Log Out desktop entries missing')
+            raise SystemExit(1)
+        report('PASS', 'lock-logout-entries', 'ORIGINAL Lock Screen (xlock) and Log Out (xdm login) desktop entries present')
+        out, ok = g.run('test -x /work/reunix/bin/reunix-logout.sh && test -x /usr/X/bin/xlock && test -f /etc/rc2.d/xdm.disabled && echo LOGOUT_HOOK_OK', 20)
+        if 'LOGOUT_HOOK_OK' not in out:
+            report('FAIL', 'logout-hook', 'reunix-logout.sh, xlock or xdm.disabled missing')
+            raise SystemExit(1)
+        report('PASS', 'logout-hook', 'reunix-logout.sh, /usr/X/bin/xlock and /etc/rc2.d/xdm.disabled present')
+        pre = ppm_path + '.prelock'
+        xl = ppm_path + '.xlock'
+        if not screendump(pre):
+            report('FAIL', 'lock-screen', 'pre-lock screendump failed')
+            raise SystemExit(1)
+        g.run_async('DISPLAY=:0 /usr/X/bin/xlock > /tmp/xlock-boottest.log 2>&1 &')
+        time.sleep(5)
+        if not screendump(xl):
+            report('FAIL', 'lock-screen', 'xlock screendump failed')
+            raise SystemExit(1)
+        locked = ppm_diff(pre, xl)
+        if locked < 0.05:
+            report('FAIL', 'lock-screen', f'xlock did not change the framebuffer (diff={locked:.3f})')
+            raise SystemExit(1)
+        report('PASS', 'lock-screen', f'xlock locks :0 (framebuffer changed={locked:.3f})')
+        out, ok = g.run('ps -ef | grep xlock', 15)
+        for m in re.finditer(r'(?m)^\s*\S+\s+(\d+)\s+\d+.*xlock', out):
+            g.run('kill -9 ' + m.group(1), 10)
+        time.sleep(2)
+        g.run('/work/reunix/bin/reunix-logout.sh', 20)
+        time.sleep(6)
+        out, ok = g.run('ps -ef', 15)
+        xdm_ok = any('xdm' in l and 'grep' not in l for l in out.splitlines())
+        kwm_ok = any(len(l.split()) >= 8 and l.split()[-1] == 'kwm' for l in out.splitlines())
+        post = ppm_path + '.logout'
+        if not screendump(post):
+            report('FAIL', 'logout-hook-functional', 'post-logout screendump failed')
+            raise SystemExit(1)
+        changed = ppm_diff(pre, post)
+        if not xdm_ok or kwm_ok or changed < 0.05:
+            report('FAIL', 'logout-hook-functional', f'xdm={xdm_ok} kwm_still_running={kwm_ok} screen_changed={changed:.3f}')
+            raise SystemExit(1)
+        report('PASS', 'logout-hook-functional', f'reunix-logout.sh ended KDE and started AT&T xdm on :0 (screen changed={changed:.3f})')
+
     report('PASS', f'boot-test:{kind}', 'all checks passed')
     g.close()
 except SystemExit:

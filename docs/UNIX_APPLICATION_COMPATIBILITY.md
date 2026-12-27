@@ -29,7 +29,7 @@ shell commands for utilities and original binaries. Raw evidence is in
 | Program using POSIX realtime clock (`clock_gettime`) | Project probe | **No** — symbol not declared | Not run | `sus.realtime` UNSUPPORTED |
 | Program using POSIX `setenv`/`unsetenv`, `symlink`, `mkfifo`, `getcwd`, `rmdir`, `link`, fcntl locks | Project probes | **No** — not declared | Not run | corresponding UNSUPPORTED results |
 | Full upstream MATE desktop | Upstream MATE (SysV track) | **No** on UnixWare 1.0 | Not running | `C_DESKTOP_EVALUATION.md`, `docs/evidence/sysv-cde-eval/` |
-| KDE 1.1.2 and Xfce 3.8 desktop sessions | Upstream third-party, SysV track | Built with compatibility work | Run on the UnixWare 1.0 (SVR4.2) track | `SYSV_KDE_TRACK.md`, release assets v0.1.0-kde112 / v0.1.0-xfce38 |
+| KDE 1.1.2 and Xfce 3.8 desktop sessions | Upstream third-party, SysV track | Built with compatibility work | Run on the UnixWare 1.0 (SVR4.2) track | `SYSV_KDE_TRACK.md`, release assets v0.1.1-kde112 / v0.1.2-sysv-desktop |
 
 ## 2. Functional defects in utilities
 

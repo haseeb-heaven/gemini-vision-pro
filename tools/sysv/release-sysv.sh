@@ -5,7 +5,7 @@
 # release artifacts for one or more kinds:
 #
 #   base    v0.1.0-sysv-uw    pristine UnixWare 1.0 base image
-#   kde112  v0.1.0-kde112     AT&T SVR4.2 + KDE 1.1.2 + hybrid C11 apps
+#   kde112  v0.1.1-kde112     AT&T SVR4.2 + KDE 1.1.2 + hybrid C11 apps + ORIGINAL lock/logout entries
 #   xfce38  v0.1.0-xfce38     AT&T SVR4.2 + Xfce 3.8.18 (GTK+ 1.2)
 #
 # For each kind the script stages a bootable qcow2 disk image (.img), packages
@@ -72,9 +72,9 @@ kind_spec() {
             TELNET_PORT="${REUNIX_BOOT_TELNET_PORT:-25891}"
             ;;
         kde112)
-            TAG="v0.1.0-kde112"
+            TAG="v0.1.1-kde112"
             NAME="reunix-sysv-kde112"
-            TITLE="ReUnix System V 0.1.0 — KDE 1.1.2 session (AT&T SVR4.2)"
+            TITLE="ReUnix System V — KDE 1.1.2 session (AT&T SVR4.2)"
             VOLID="REUNIX_SYSV_KDE112"
             MON_PORT="${REUNIX_BOOT_MON_PORT:-4492}"
             TELNET_PORT="${REUNIX_BOOT_TELNET_PORT:-25892}"
@@ -108,7 +108,17 @@ source_image() {
             printf '%s\n' "$cached"
             ;;
         kde112)
-            printf '%s\n' "${REUNIX_KDE_IMAGE:-$WORKDIR/unixware10/unixware10x86-lemu/unixware10.qcow2}"
+            if [ -n "${REUNIX_KDE_IMAGE:-}" ]; then
+                printf '%s\n' "$REUNIX_KDE_IMAGE"
+                return
+            fi
+            for cand in "$WORKDIR/kde112/unixware10.qcow2" "$WORKDIR/unixware10/unixware10x86-lemu/unixware10.qcow2"; do
+                if [ -f "$cand" ]; then
+                    printf '%s\n' "$cand"
+                    return
+                fi
+            done
+            printf '%s\n' "$WORKDIR/kde112/unixware10.qcow2"
             ;;
         xfce38)
             printf '%s\n' "${REUNIX_XFCE_IMAGE:-$WORKDIR/cde/uxdir/unixware10.qcow2}"
@@ -220,12 +230,8 @@ write_release_notes() {
             ;;
         kde112)
             WHAT="**AT&T UnixWare 1.0 (SVR4.2)** guest with the **KDE 1.1.2** desktop built from source on Qt 1.44, plus ReUnix hybrid C11 apps (\`reunix-ed\`, \`reunix-fm\`) wired to the original AT&T Unix tools. The desktop starts automatically at boot (stock xdm replaced by \`/etc/rc2.d/S99reunix-desktop\`)."
-            SESSION="At boot the image starts X on \`:0\` and a KDE 1.1.2 session: \`kwm\`, \`kpanel\`, \`kfm\`, \`krootwm\`, \`kvt\` running the AT&T Bourne shell, \`kedit\`, \`kcalc\` and \`kfind\`, with desktop entries labelled ORIGINAL (AT&T Unix), MODERN (KDE 1.1.2) and HYBRID (KDE front-end driving the original Unix tool). Guest telnet is on 127.0.0.1:25023 (\`user\` / \`user\`, then \`su -\` with \`root\` / \`root\`)."
-            SCREEN="![KDE 1.1.2 session]($repo_url/blob/develop/docs/screenshots/sysv-kde112-session.png)
-![KDE 1.1.2 desktop]($repo_url/blob/develop/docs/screenshots/sysv-kde112-desktop.png)
-![Hybrid editor]($repo_url/blob/develop/docs/screenshots/sysv-hybrid-editor.png)
-![Hybrid file manager]($repo_url/blob/develop/docs/screenshots/sysv-hybrid-files.png)
-The headless boot test also attaches \`boot-screen.png\` (QEMU screendump of the booted image)."
+            SESSION="At boot the image starts X on \`:0\` and a KDE 1.1.2 session: \`kwm\`, \`kpanel\`, \`kfm\`, \`krootwm\`, \`kvt\` running the AT&T Bourne shell, \`kedit\`, \`kcalc\` and \`kfind\`, with desktop entries labelled ORIGINAL (AT&T Unix), MODERN (KDE 1.1.2) and HYBRID (KDE front-end driving the original Unix tool). The desktop also ships the ORIGINAL lock/logout entries: **ORIGINAL Lock Screen (xlock)** runs the AT&T X11R5 \`/usr/X/bin/xlock\`, and **ORIGINAL Log Out (xdm login)** runs \`/work/reunix/bin/reunix-logout.sh\`, which ends the KDE session and hands \`:0\` to AT&T \`/usr/X/bin/xdm\`. Guest telnet is on 127.0.0.1:25023 (\`user\` / \`user\`, then \`su -\` with \`root\` / \`root\`)."
+            SCREEN=""
             LIMITS="- Networking is limited to the WD8003E NIC behind QEMU user-mode NAT (guest 192.168.1.112, host 192.168.1.10): no default route or DNS; telnet is forwarded to 127.0.0.1:25023.
 - KDE 1.1.2 is the newest KDE that builds and runs on this SVR4.2 base; KDE 2.x/3.x and Plasma are out of reach (see [docs/KDE_CEILING.md]($repo_url/blob/develop/docs/KDE_CEILING.md)).
 - The guest has 128 MiB RAM; a 486 MiB virtual disk; toolchain is gcc 2.5.8 and g++ 2.95.3 under \`/opt/gcc295\`; X11R5.
@@ -245,10 +251,15 @@ The headless boot test also attaches \`boot-screen.png\` (QEMU screendump of the
             ;;
     esac
 
+    SCREEN_BLOCK=""
+    if [ -n "$SCREEN" ]; then
+        SCREEN_BLOCK="$(printf '## Screenshots\n\n%s\n' "$SCREEN")"
+    fi
+
     cat > "$1" << EOF
 # ReUnix System V ${ENTRY} — prerelease
 
-**Tag:** \`${tag}\` · **Date:** 2026-12-25 · **Status:** prerelease (historical preservation / hobby testing)
+**Tag:** \`${tag}\` · **Date:** 2026-12-27 · **Status:** prerelease (historical preservation / hobby testing)
 
 ## What this is
 
@@ -264,10 +275,7 @@ This is the System V track of ReUnix (issues #61/#62, ADR-006), separate from th
 |---|---|---|
 | \`${name}.img\` | bootable qcow2 disk image (the boot artifact) | \`${img_sha}\` |
 | \`${name}.iso\` | ISO-9660 archive-style carrier: holds \`${name}.img\`, a launcher script, README and image checksum | \`${iso_sha}\` |
-| \`SHA256SUMS\` | checksums for \`.img\`, \`.iso\`, notes, boot log and boot screenshot | — |
-| \`RELEASE_NOTES.md\` | this file | — |
-| \`boot-test.log\` | headless LEMU QEMU boot validation log | — |
-| \`boot-screen.png\` | screendump captured by the boot validation | — |
+| \`SHA256SUMS\` | SHA-256 checksums for \`.img\` and \`.iso\` | — |
 
 The \`.iso\` is **not** a bootable live CD (no El Torito bootloader for the SVR4.2 disk); it is an archive-style carrier for the qcow2 image plus launcher. Extract it or boot the \`.img\` directly.
 
@@ -305,13 +313,9 @@ For a headless run add \`-display none\`; read the screen with \`tools/sysv/moni
 
 The repository helper \`tools/sysv/run-unixware10.sh\` boots the working image directory in the same way. Rebuild / validation instructions: [docs/RELEASE_PROCESS.md]($repo_url/blob/develop/docs/RELEASE_PROCESS.md).
 
-## Screenshots
+\${SCREEN_BLOCK}## Validation
 
-${SCREEN}
-
-## Validation
-
-The attached \`boot-test.log\` is the raw output of \`tools/sysv/release-boot-test.sh\` run headlessly against this exact image under LEMU QEMU (temporary copy, never the shipped file):
+The raw output of \`tools/sysv/release-boot-test.sh\` run headlessly against this exact image under LEMU QEMU (temporary copy, never the shipped file):
 
 \`\`\`text
 ${boot_lines}
@@ -426,12 +430,11 @@ build_kind() {
     [ -f "$out/boot/boot-screen.png" ] && cp "$out/boot/boot-screen.png" "$out/boot-screen.png"
 
     sums="$out/SHA256SUMS"
-    (cd "$out" && { for f in "$NAME.img" "$NAME.iso" RELEASE_NOTES.md boot-test.log boot-screen.png; do
+    (cd "$out" && { for f in "$NAME.img" "$NAME.iso"; do
         [ -f "$f" ] && sha256_file "$f" | awk -v f="$f" '{print $1 "  " f}'
     done; } > "$sums")
 
-    assets=("$img" "$iso" "$out/RELEASE_NOTES.md" "$out/SHA256SUMS" "$out/boot-test.log")
-    [ -f "$out/boot-screen.png" ] && assets+=("$out/boot-screen.png")
+    assets=("$img" "$iso" "$sums")
     publish_release "$TAG" "$TITLE" "$notes" "${assets[@]}"
 }
 

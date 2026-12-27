@@ -169,7 +169,7 @@ each with a bootable qcow2 disk image (`.img`) and an ISO-9660 carrier
 | Kind | Tag | Image content |
 |---|---|---|
 | `base` | `v0.1.0-sysv-uw` | Pristine UnixWare 1.0 Personal Edition (AT&T SVR4.2, Univel 1992) from the LEMU kit; boots to the stock Univel graphical login. |
-| `kde112` | `v0.1.0-kde112` | UnixWare 1.0 + Qt 1.44 + KDE 1.1.2 (`kwm`, `kpanel`, `kfm`, `krootwm`, `kvt`, `kedit`, `kcalc`, `kfind`) + hybrid C11 apps; autostarts the KDE session at boot. |
+| `kde112` | `v0.1.1-kde112` | UnixWare 1.0 + Qt 1.44 + KDE 1.1.2 (`kwm`, `kpanel`, `kfm`, `krootwm`, `kvt`, `kedit`, `kcalc`, `kfind`) + hybrid C11 apps + ORIGINAL lock/logout entries (`xlock`, xdm logout helper); autostarts the KDE session at boot. |
 | `xfce38` | `v0.1.0-xfce38` | UnixWare 1.0 + glib/GTK+ 1.2.10 + Xfce 3.8.18 (`xfwm`, `xfce`, `xftree`, `xterm`); autostarts the Xfce session at boot. |
 
 ### Artifact format (honest description)
@@ -194,9 +194,11 @@ each with a bootable qcow2 disk image (`.img`) and an ISO-9660 carrier
   - base: extracts automatically from
     `$REUNIX_SYSV_WORKDIR/unixware10/unixware10x86-lemu.tar.lz` into
     `$REUNIX_SYSV_WORKDIR/unixware10-base/` (or set `REUNIX_BASE_IMAGE`).
-  - KDE: `$REUNIX_SYSV_WORKDIR/unixware10/unixware10x86-lemu/unixware10.qcow2`
-    (or `REUNIX_KDE_IMAGE`). Rebuild with `tools/sysv/kde-desktop.sh` and the
-    Stage 8 autostart scripts (`tools/sysv/stage8-guest-autostart.sh`).
+  - KDE: `$REUNIX_SYSV_WORKDIR/kde112/unixware10.qcow2` (or
+    `REUNIX_KDE_IMAGE`; falls back to
+    `$REUNIX_SYSV_WORKDIR/unixware10/unixware10x86-lemu/unixware10.qcow2`).
+    Rebuild with `tools/sysv/kde-desktop.sh` and the Stage 8 autostart scripts
+    (`tools/sysv/stage8-guest-autostart.sh`).
   - Xfce: `$REUNIX_SYSV_WORKDIR/cde/uxdir/unixware10.qcow2` (or
     `REUNIX_XFCE_IMAGE`). Rebuild with `tools/sysv/stage6-*.sh` and the
     Stage 8 autostart installer.
@@ -224,15 +226,19 @@ Per kind, `tools/sysv/release-sysv.sh`:
 4. Runs `tools/sysv/release-boot-test.sh` headlessly under LEMU QEMU on a
    temporary copy of the image: guest telnet login (`user`/`user`, then
    `su -` with `root`/`root`), `uname -a` contains `UNIX_SV uxw 4.2`, expected
-   desktop processes are running (`kde112`: `kwm`+`kpanel`; `xfce38`:
-   `xfwm`+`xfce`; `base`: stock X graphical login), and a QEMU screendump is
-   non-blank. Output is `boot-test.log` + `boot-screen.png`.
-5. Writes `RELEASE_NOTES.md` (what it is, launch command, checksums,
-   screenshots, known limits, licensing note) and `SHA256SUMS` (img, iso,
-   notes, boot log, screenshot).
-6. Creates or updates the GitHub **prerelease** with `.img`, `.iso`,
-   `RELEASE_NOTES.md`, `SHA256SUMS`, `boot-test.log` and `boot-screen.png`,
-   then prints `gh release view` JSON for verification.
+   desktop processes are running (`kde112`: `kwm`+`kpanel`+`kfm`+`kvt`+
+   `kedit`+`kcalc`; `xfce38`: `xfwm`+`xfce`; `base`: stock X graphical
+   login), and a QEMU screendump is non-blank. For `kde112` it also checks the
+   ORIGINAL Lock Screen / Log Out desktop entries, the xlock and
+   `reunix-logout.sh` hooks, xlock locking the framebuffer and the logout
+   helper handing `:0` back to AT&T xdm. Output is `boot-test.log` +
+   `boot-screen.png` (kept locally, not attached).
+5. Writes `RELEASE_NOTES.md` (what it is, launch command, checksums, known
+   limits, licensing note) and `SHA256SUMS` (img and iso).
+6. Creates or updates the GitHub **prerelease** with `.img`, `.iso` and
+   `SHA256SUMS` (release body from `RELEASE_NOTES.md`; no screenshots are
+   attached to the release page), then prints `gh release view` JSON for
+   verification.
 
 ### Known limits and licensing
 

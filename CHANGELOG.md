@@ -4,6 +4,27 @@ All notable changes to ReUnix are documented in this file. The format follows
 [Keep a Changelog](https://keepachangelog.com/), and release tags use the
 `v<VERSION>` scheme (for example `v0.2.1-v10`).
 
+## [0.1.1-kde112] — 2026-12-27
+
+**System V track** KDE 1.1.2 refresh: rebuilt the AT&T UnixWare 1.0 (SVR4.2)
++ Qt 1.44 + KDE 1.1.2 image with the Stage 8 lock/logout staging included,
+published as `reunix-sysv-kde112.img`, `reunix-sysv-kde112.iso` and
+`SHA256SUMS` under tag `v0.1.1-kde112` (prerelease). Supersedes the deleted
+`v0.1.0-kde112` release (issue #131).
+
+### Fixed
+
+- The KDE desktop now ships the **ORIGINAL Lock Screen (xlock)** and
+  **ORIGINAL Log Out (xdm login)** desktop entries plus
+  `/work/reunix/bin/reunix-logout.sh`, built from the same
+  `tools/sysv/stage8-kde-session.sh` staging as the working image.
+- `reunix-logout.sh` now runs under the AT&T SVR4 Bourne shell (no `!`
+  negation) and stops the X server so AT&T `xdm` can take over display
+  `:0` on logout.
+- `tools/sysv/release-boot-test.sh` validates `kwm`, `kpanel`, `kfm`,
+  `krootwm`, `kvt`, `kedit` and `kcalc`, the lock/logout entries, xlock
+  locking and the xdm logout hand-back on the released image.
+
 ## [0.2.1-v10] — 2026-12-27
 
 **ReUnix Original** refresh: the Research Unix V10 userland on the ReUnix
