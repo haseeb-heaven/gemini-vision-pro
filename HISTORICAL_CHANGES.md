@@ -537,3 +537,48 @@ For every changed historical file, record:
   conformance 117 PASS / 11 FAIL (unchanged authentic V7 shell gaps) /
   0 UNSUPPORTED including `threads.pthread_create` and the new
   `threads.pthread_preempt` probe.
+
+## GSettings schema database in the glib shim (glib shim bring-up)
+
+- Upstream source: GLib/GSettings (`gsettings-schema-db`, `gschema.xsd`), used only as behavioral reference; the ReUnix implementation is a small local schema database, not the real GLib one.
+- Change: added `include/reunix/trueunix_glib.h` and `os/user/gsettings_schema_db.c` (work-in-progress in this tree; the live implementation is maintained in the modern-ude worktree).
+- Changed functions: none in historical V7 code. New functions in the ReUnix user shim:
+  - `g_settings_schema_scan_all()` scans `/usr/share/glib-2.0/schemas/*.xml` (V7-safe short filenames such as `marco.xml`) and populates an in-memory `struct _GSettingsSchema` with key names and typed defaults.
+  - `g_settings_schema_list_keys()` now returns the real key list (including `workspace-names`) instead of an empty list.
+  - `g_settings_schema_get_key_default()`, `g_settings_schema_key_is_boolean()`, `g_settings_schema_key_is_string()` return schema defaults/types so `g_settings_get_*` implementations can serve defaults before any user value is written.
+- Classification: behavioral extension to the ReUnix glib shim (not a historical change). The historical V7 source is untouched; this is plumbing for the MATE bring-up.
+- Original and new behavior: before this change, `g_settings_schema_list_keys()` returned an empty list, so marco's `init_workspace_names()` never initialized `workspace_names[]` and `meta_prefs_get_workspace_name()` asserted `workspace_names[i] != NULL`. After this change, the installed `marco.xml` schema is parsed and marco initialises workspace names from the schema default (`Workspace 1|Workspace 2|Workspace 3|Workspace 4`).
+- Why an adapter was insufficient: marco calls `g_settings_schema_list_keys()` directly and uses the result to size/init an array; a per-call fake default cannot unblock that initialization path without replicating the schema/keys model.
+- Tests and regression results: the marco regression test (`tests/kernel/run-qemu-marco-test.sh`) installs `tests/kernel/marco.gschema.xml` as `/usr/share/glib-2.0/schemas/marco.xml` and asserts marco survives under X without the `workspace_names` assertion. Live verification is performed in the modern-ude worktree QEMU harness.
+
+## `v7fs_tool` `mkdir` command
+
+- Upstream source: none (V7 userland had no convenient host-side recursive directory creation tool for image population).
+- Change: added `static int cmd_mkdir(...)` and the corresponding `main()` dispatch to `src/tools/v7fs_tool.c`, plus usage text.
+- Classification: downstream tool addition; the V7 filesystem format and `v7fs_tool` file-writing logic are preserved.
+- Original and new behavior: `v7fs_tool` can now create zero-to-many leading directories for a path component-by-component (each component truncated to the V7 `DIRSIZ` limit) before writing a file, which is used by the marco harness to create `/usr/share/glib-2.0/schemas/` and theme directories.
+- Tests and regression results: host compile check; used by `tests/kernel/run-qemu-marco-test.sh` to prepare the test image.
+
+## marco regression test (`tests/kernel/run-qemu-marco-test.sh`)
+
+- Upstream source: none (new ReUnix test).
+- Change: added `tests/kernel/run-qemu-marco-test.sh`, `tests/kernel/marco.gschema.xml`, and `tests/kernel/theme-1.xml`.
+- Classification: new test + new test fixtures; no historical source change.
+- Original and new behavior: the test builds the host tools, prepares a V7 image with a V7-safe marco GSettings schema and theme XML, installs the loader/Xorg/marco/lib set, boots QEMU, and asserts that marco survives under the ReUnix X server without SIGSEGV or the `workspace_names` assertion and that a `marco` process is visible in guest `ps`.
+- Tests and regression results: the test is the regression gate for the marco bring-up. It must PASS before the workspace-names fix can be considered landed in this tree.
+
+## marco GSettings schema fixture (`tests/kernel/marco.gschema.xml`)
+
+- Upstream source: reference for the `org.mate.marco` schema structure; the installed file is a minimal V7-safe subset.
+- Change: new file, installed by the marco regression test as `/usr/share/glib-2.0/schemas/marco.xml`.
+- Classification: new test fixture; downstream behavior only.
+- Original and new behavior: provides the `workspace-names` default that marco's `init_workspace_names()` consumes. The V7-safe short filename (`marco.xml`) is required because V7 limits every path component to 14 characters.
+- Tests and regression results: exercised by `tests/kernel/run-qemu-marco-test.sh`.
+
+## metacity theme fixture (`tests/kernel/theme-1.xml`)
+
+- Upstream source: metacity theme XML format used by marco's theme parser; the installed file is a minimal subset.
+- Change: new file, installed by the marco regression test as `/usr/share/themes/CLEARL/met-1/theme-1.xml`.
+- Classification: new test fixture; downstream behavior only.
+- Original and new behavior: exercises marco's theme parser without a parse error during the regression run. The glib shim aliases the upstream `metacity-theme-1.xml` name to the V7-safe `theme-1.xml` inside `g_file_get_contents`.
+- Tests and regression results: exercised by `tests/kernel/run-qemu-marco-test.sh`.

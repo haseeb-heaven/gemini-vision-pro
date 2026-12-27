@@ -8,6 +8,20 @@
 #include "ude/ude_icons.h"
 #include "ude/ude_style.h"
 
+static ude_color ude_compositor_title_button_fill(ude_wm_hit_region region)
+{
+    switch (region) {
+    case UDE_WM_HIT_CLOSE_BUTTON:
+        return (ude_color){214, 96, 74};
+    case UDE_WM_HIT_MAXIMIZE_BUTTON:
+        return (ude_color){126, 186, 106};
+    case UDE_WM_HIT_MINIMIZE_BUTTON:
+        return (ude_color){226, 172, 74};
+    default:
+        return (ude_color){0, 0, 0};
+    }
+}
+
 static ude_color ude_compositor_darken(ude_color color, int amount)
 {
     int red = (int)color.red - amount;
@@ -298,7 +312,13 @@ void ude_compositor_draw_window_frame(ude_compositor *compositor, ude_window *wi
     title_color = is_active
                       ? compositor->theme->title_background
                       : compositor->theme->title_background_inactive;
-    title_text_color = compositor->theme->title_text;
+    {
+        int luminance = (title_color.red * 299 + title_color.green * 587 +
+                         title_color.blue * 114) /
+                        1000;
+        title_text_color = luminance > 150 ? compositor->theme->text
+                                           : compositor->theme->title_text;
+    }
 
     ude_compositor_capture_corners(framebuffer, window->frame, compositor->theme->corner_radius,
                                    &corner_backup);
@@ -380,15 +400,16 @@ void ude_compositor_draw_window_frame(ude_compositor *compositor, ude_window *wi
         ude_compositor_draw_breeze_button(framebuffer, close_area, close_background, close_glyph,
                                           0);
     } else {
-        ude_compositor_draw_dot(framebuffer, minimize_area,
-                                is_active ? (ude_color){245, 158, 11}
-                                          : (ude_color){120, 128, 138});
-        ude_compositor_draw_dot(framebuffer, maximize_area,
-                                is_active ? (ude_color){34, 197, 94}
-                                          : (ude_color){120, 128, 138});
-        ude_compositor_draw_dot(framebuffer, close_area,
-                                is_active ? (ude_color){239, 68, 68}
-                                          : (ude_color){120, 128, 138});
+        /* MATE-style colored titlebar buttons: minimize amber, maximize green, close red. */
+        ude_fb_fill_rect(framebuffer, close_area,
+                         ude_compositor_title_button_fill(UDE_WM_HIT_CLOSE_BUTTON));
+        ude_fb_fill_rect(framebuffer, maximize_area,
+                         ude_compositor_title_button_fill(UDE_WM_HIT_MAXIMIZE_BUTTON));
+        ude_fb_fill_rect(framebuffer, minimize_area,
+                         ude_compositor_title_button_fill(UDE_WM_HIT_MINIMIZE_BUTTON));
+        ude_compositor_draw_dot(framebuffer, close_area, (ude_color){255, 255, 255});
+        ude_compositor_draw_dot(framebuffer, maximize_area, (ude_color){255, 255, 255});
+        ude_compositor_draw_dot(framebuffer, minimize_area, (ude_color){255, 255, 255});
     }
 
     content_area = ude_wm_window_content_area(window);

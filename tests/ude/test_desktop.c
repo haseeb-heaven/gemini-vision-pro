@@ -59,10 +59,10 @@ void ude_test_desktop(void)
         UDE_CHECK(desktop.theme == ude_theme_dark());
     }
 
-    /* Open Start Menu via bottom-left graphical ReUnix emblem button click. */
+    /* MATE-style bottom-left panel button shows the desktop (minimizes windows). */
     event = ude_event_make_mouse(UDE_EVENT_MOUSE_DOWN, 26, 750, UDE_MOUSE_BUTTON_LEFT);
     UDE_CHECK(ude_desktop_handle_event(&desktop, &event));
-    UDE_CHECK(desktop.start_menu_open);
+    UDE_CHECK_EQUAL_INT(0, ude_wm_visible_window_count(&desktop.window_manager));
 
     /* Open Desktop Right-Click Context Menu on wallpaper. */
     event = ude_event_make_mouse(UDE_EVENT_MOUSE_DOWN, 900, 120, UDE_MOUSE_BUTTON_RIGHT);
