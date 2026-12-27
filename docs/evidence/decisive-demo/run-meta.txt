@@ -1,0 +1,8 @@
+date_utc=2026-12-26T23:19:56Z
+image=/Users/haseeb-mir/.capy/work/reun-62/reunix-v10.img
+image_sha256=c183b75714006fad68eb77ec2e3dbe265f29b8ddad81432bc360aa05642d037f
+qemu=QEMU emulator version 11.2.0
+boot_to_ready_ms=1494
+soak_seconds=600 samples=10
+ports=tcp:24620 udp:24621 inbound:24622
+host_endpoint=usage: host_endpoint tcp-server|udp-server|tcp-client <port>
