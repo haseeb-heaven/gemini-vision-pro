@@ -2,9 +2,9 @@
 
 Assessment date: 2026-12-27. Target: **ReUnix Original (Research Unix
 V7/V10) IA-32 guest image** `build-x86/reunix-v10-0.2.1-x86.img` (SHA-256
-`3ed0dab5542f48da357c408a2a0a4a1b9e7b0d7c0c6cde4d6a695265d1e5e796`), built
+`94380bbc1fff3a69f155715e227317087cad31f3caae4d75ef4714bba3f777e7`), built
 from `develop` `0affae33` plus the POSIX shell work on this branch
-(verified at commit `ee8846b7`, issue #576), executed inside QEMU (`qemu-system-i386`
+(verified at commit `4f9450e5`, issue #576), executed inside QEMU (`qemu-system-i386`
 11.2.0, 1024 MiB, headless serial, `-nic none`). No host mocks were used:
 every C probe was cross-compiled for IA-32 with the ReUnix sysroot and
 executed inside the actual ReUnix guest.
@@ -41,8 +41,7 @@ VSC-PCTS2016. They do not establish POSIX certification.
 | Pass rate over executed probes (PASS + FAIL = 134) | 100.00% |
 
 `UNSUPPORTED` is never counted as a pass. All 134 probes pass. The designated
-POSIX shell is the ReUnix plain-C11 shell at `/usr/bin/posix-sh` (also
-`/bin/posixsh`); every `shell.*` probe invokes that shell explicitly. The
+POSIX shell is the ReUnix plain-C11 shell at `/usr/bin/posix-sh`; every `shell.*` probe invokes that shell explicitly. The
 historical Research Unix V7 Bourne shell remains `/bin/sh`, is used by the
 guest driver for the utility/historical scripts, and is tested directly by
 `historical.v7_sh` (which runs `/bin/sh`). The historical V7 shell source under
@@ -372,7 +371,7 @@ subshell isolation); all `shell.*` probes invoke `/usr/bin/posix-sh`, while
 | NOT_RUN | 0 | 0 |
 | Pass rate | 91.41% | 100.00% |
 
-Image SHA-256: `3ed0dab5542f48da357c408a2a0a4a1b9e7b0d7c0c6cde4d6a695265d1e5e796`.
+Image SHA-256: `94380bbc1fff3a69f155715e227317087cad31f3caae4d75ef4714bba3f777e7`.
 The 11 previously failing shell probes now pass on the ReUnix POSIX shell
 `/usr/bin/posix-sh` without touching the historical V7 `/bin/sh` or its
 sources.
