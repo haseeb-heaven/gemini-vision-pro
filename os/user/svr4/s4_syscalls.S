@@ -67,7 +67,22 @@ S4_SYSCALL v7_fstat, 28
 S4_SYSCALL v7_nice, 34
 S4_SYSCALL v7_kill, 37
 S4_SYSCALL v7_dup, 41
-S4_SYSCALL v7_pipe, 42
+/* SVR4.2 pipe(2) returns the read end in %eax and the write end in %edx. */
+.globl v7_pipe
+v7_pipe:
+    pushl %ebx
+    movl 8(%esp), %ebx
+    movl $42, %eax
+    lcall $0x7, $0
+    jc 1f
+    movl %eax, (%ebx)
+    movl %edx, 4(%ebx)
+    xorl %eax, %eax
+    popl %ebx
+    ret
+1:
+    popl %ebx
+    jmp cerror
 S4_SYSCALL v7_setgid, 46
 S4_SYSCALL v7_getgid, 47
 S4_SYSCALL v7_signal, 48

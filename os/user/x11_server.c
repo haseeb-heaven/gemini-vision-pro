@@ -704,7 +704,7 @@ static void shape_handle_mask(int c, const uint8_t *req)
     uint8_t kind = req[5];
     struct x11_window *w = x11_window_at(xw_u32(req + 8));
     struct x11_rect rects[X11_MAX_SHAPE_RECTS];
-    int n = shape_bbox_from_pixmap(x11_pixmap_at(xw_u32(req + 20)),
+    int n = shape_bbox_from_pixmap(x11_pixmap_at(xw_u32(req + 16)),
                                    xw_i16(req + 12), xw_i16(req + 14), rects);
     shape_store_rects(w, kind, op, rects, n);
     (void)c;
@@ -716,7 +716,7 @@ static void shape_handle_combine(int c, const uint8_t *req)
     uint8_t kind = req[5];
     uint8_t src_kind = req[6];
     struct x11_window *w = x11_window_at(xw_u32(req + 8));
-    struct x11_window *src = x11_window_at(xw_u32(req + 20));
+    struct x11_window *src = x11_window_at(xw_u32(req + 16));
     struct x11_rect srcrects[X11_MAX_SHAPE_RECTS];
     int n = 0;
     shape_get_rects_list(src, src_kind, srcrects, &n);
@@ -726,10 +726,10 @@ static void shape_handle_combine(int c, const uint8_t *req)
 
 static void shape_handle_offset(int c, const uint8_t *req)
 {
-    struct x11_window *w = x11_window_at(xw_u32(req + 4));
+    struct x11_window *w = x11_window_at(xw_u32(req + 8));
     uint8_t kind = req[5];
-    int16_t xo = xw_i16(req + 8);
-    int16_t yo = xw_i16(req + 10);
+    int16_t xo = xw_i16(req + 12);
+    int16_t yo = xw_i16(req + 14);
     struct x11_rect *r;
     int n;
     if (w == NULL)
@@ -832,10 +832,6 @@ static void handle_shape_req(int c, const uint8_t *req, uint32_t len)
         shape_handle_query_extents(c, req);
         break;
     case X11_SHAPE_SELECT_INPUT:
-        memset(rep, 0, sizeof(rep));
-        rep[0] = 1;
-        rep[1] = 1;
-        x11_send_reply_raw(c, rep);
         break;
     case X11_SHAPE_INPUT_SELECTED:
         memset(rep, 0, sizeof(rep));

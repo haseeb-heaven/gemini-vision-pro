@@ -571,6 +571,29 @@ if old in s:
     open(p, 'w').write(s)
 PYEOF
     python3 - <<'PYEOF'
+import os
+p = 'gtk/gen-gtk-gresources-xml.py'
+files = [
+    'theme/Adwaita/gtk.css',
+    'theme/Adwaita/gtk-contained.css',
+]
+src = """#!/usr/bin/env python3
+import os, sys
+srcdir = sys.argv[1]
+files = %r
+xml = "<?xml version='1.0' encoding='UTF-8'?>\\n<gresources>\\n  <gresource prefix='/org/gtk/libgtk'>\\n"
+for f in files:
+    if os.path.exists(os.path.join(srcdir, f)):
+        xml += "    <file compressed='true'>%%s</file>\\n" %% f
+xml += '  </gresource>\\n</gresources>\\n'
+if len(sys.argv) > 2:
+    open(sys.argv[2], 'w').write(xml)
+else:
+    sys.stdout.write(xml)
+""" % (files,)
+open(p, 'w').write(src)
+PYEOF
+    python3 - <<'PYEOF'
 p = 'gdk/x11/meson.build'
 s = open(p).read()
 for src in ("  'gdkdevice-xi2.c',\n", "  'gdkdevicemanager-xi2.c',\n"):
@@ -611,7 +634,9 @@ build_gtk_demo() {
         $("$PKG_CONFIG" --libs gtk+-3.0) \
         -latk-1.0 -latk-bridge-2.0 -lcairo-gobject -lpangoft2-1.0 \
         -lharfbuzz -lfribidi -lexpat -lepoxy -lpthread -lpcre2-8
-    llvm-strip "$OUT/gtk3demo"
+    if [ -z "${REUNIX_KEEP_SYM:-}" ]; then
+        llvm-strip "$OUT/gtk3demo"
+    fi
     echo "gtk3demo: built $OUT/gtk3demo"
 }
 

@@ -11,6 +11,7 @@
 #include <X11/extensions/Xrender.h>
 #include <X11/extensions/sync.h>
 #include <X11/Xlibint.h>
+#include <stdio.h>
 #include "x11_wire.h"
 
 #include <poll.h>
@@ -555,7 +556,7 @@ Window XCreateWindow(Display *display, Window parent, int x, int y, /* NOSONAR: 
     uint32_t off = 32U;
     uint32_t wid;
     unsigned int mask = (unsigned int)valuemask;
-    uint32_t *attrs = (uint32_t *)attributes;
+    Visual *vis = (Visual *)visual;
     if (display == NULL)
         return None;
     wid = x_alloc_id(display);
@@ -570,15 +571,38 @@ Window XCreateWindow(Display *display, Window parent, int x, int y, /* NOSONAR: 
     xw_put16(req + 18, (uint16_t)height);
     xw_put16(req + 20, (uint16_t)border_width);
     xw_put16(req + 22, (uint16_t)wclass);
-    xw_put32(req + 24, visual ? (uint32_t)(uintptr_t)visual : display->scr.visual);
+    xw_put32(req + 24, vis ? vis->visualid : display->scr.visual);
     xw_put32(req + 28, mask);
-    if (attrs != NULL) {
-        for (int bit = 0; bit < 15U; bit++) {
-            if (mask & (1U << bit)) {
-                xw_put32(req + off, attrs[0]);
-                attrs++;
-                off += 4U;
+    if (attributes != NULL) {
+        const XSetWindowAttributes *attr = (const XSetWindowAttributes *)attributes;
+        uint32_t values[15];
+        unsigned int n = 0;
+        unsigned int i;
+        for (int bit = 0; bit < 15; bit++) {
+            if ((mask & (1U << bit)) == 0U)
+                continue;
+            switch (bit) {
+            case 0: values[n++] = attr->background_pixmap; break;
+            case 1: values[n++] = attr->background_pixel; break;
+            case 2: values[n++] = attr->border_pixmap; break;
+            case 3: values[n++] = attr->border_pixel; break;
+            case 4: values[n++] = (uint32_t)attr->bit_gravity; break;
+            case 5: values[n++] = (uint32_t)attr->win_gravity; break;
+            case 6: values[n++] = (uint32_t)attr->backing_store; break;
+            case 7: values[n++] = attr->backing_planes; break;
+            case 8: values[n++] = attr->backing_pixel; break;
+            case 9: values[n++] = attr->override_redirect ? 1U : 0U; break;
+            case 10: values[n++] = attr->save_under ? 1U : 0U; break;
+            case 11: values[n++] = (uint32_t)attr->event_mask; break;
+            case 12: values[n++] = (uint32_t)attr->do_not_propagate_mask; break;
+            case 13: values[n++] = attr->colormap; break;
+            case 14: values[n++] = attr->cursor; break;
+            default: break;
             }
+        }
+        for (i = 0; i < n; i++) {
+            xw_put32(req + off, values[i]);
+            off += 4U;
         }
     }
     xw_put16(req + 2, (uint16_t)(off / 4U));
@@ -748,7 +772,8 @@ int XGetWindowAttributes(Display *display, Window w, XWindowAttributes *a)
         return 0;
     memset(a, 0, sizeof(*a));
     a->visualid = (VisualID)xw_u32(rep + 8);
-    a->visual = NULL;
+    a->visual = XDefaultVisual(display, 0);
+    a->screen = ScreenOfDisplay(display, 0);
     a->c_class = xw_u16(rep + 12);
     a->map_state = rep[26];
     a->override_redirect = rep[27];
@@ -756,6 +781,10 @@ int XGetWindowAttributes(Display *display, Window w, XWindowAttributes *a)
     a->all_event_masks = (long)xw_u32(rep + 32);
     a->your_event_mask = (long)xw_u32(rep + 36);
     a->root = display ? display->scr.root : X11_ROOT_WINDOW;
+    if (!XGetGeometry(display, w, &a->root, &a->x, &a->y,
+                      (unsigned int *)&a->width, (unsigned int *)&a->height,
+                      (unsigned int *)&a->border_width, (unsigned int *)&a->depth))
+        return 0;
     return 1;
 }
 
@@ -2084,7 +2113,7 @@ void XShapeCombineRectangles(Display *display, Window dest, int dest_kind, /* NO
 void XShapeCombineMask(Display *display, Window dest, int dest_kind,
                        int x_off, int y_off, Pixmap src, int op)
 {
-    uint8_t req[24];
+    uint8_t req[20];
     if (display == NULL)
         return;
     ext_init(display);
@@ -2097,14 +2126,14 @@ void XShapeCombineMask(Display *display, Window dest, int dest_kind,
     xw_put32(req + 8, dest);
     xw_put16(req + 12, (uint16_t)(int16_t)x_off);
     xw_put16(req + 14, (uint16_t)(int16_t)y_off);
-    xw_put32(req + 20, src);
-    send_request(display, req, 24U);
+    xw_put32(req + 16, src);
+    send_request(display, req, 20U);
 }
 
 void XShapeCombineShape(Display *display, Window dest, int dest_kind, /* NOSONAR: Xlib ABI signature */
                         int x_off, int y_off, Window src, int src_kind, int op)
 {
-    uint8_t req[24];
+    uint8_t req[20];
     if (display == NULL)
         return;
     ext_init(display);
@@ -2118,8 +2147,8 @@ void XShapeCombineShape(Display *display, Window dest, int dest_kind, /* NOSONAR
     xw_put32(req + 8, dest);
     xw_put16(req + 12, (uint16_t)(int16_t)x_off);
     xw_put16(req + 14, (uint16_t)(int16_t)y_off);
-    xw_put32(req + 20, src);
-    send_request(display, req, 24U);
+    xw_put32(req + 16, src);
+    send_request(display, req, 20U);
 }
 
 void XShapeOffsetShape(Display *display, Window dest, int dest_kind, int x_off, int y_off)
@@ -2133,9 +2162,9 @@ void XShapeOffsetShape(Display *display, Window dest, int dest_kind, int x_off, 
     req[1] = X11_SHAPE_OFFSET;
     xw_put16(req + 2, 4U);
     req[5] = (uint8_t)dest_kind;
-    xw_put32(req + 4, dest);
-    xw_put16(req + 8, (uint16_t)(int16_t)x_off);
-    xw_put16(req + 10, (uint16_t)(int16_t)y_off);
+    xw_put32(req + 8, dest);
+    xw_put16(req + 12, (uint16_t)(int16_t)x_off);
+    xw_put16(req + 14, (uint16_t)(int16_t)y_off);
     send_request(display, req, 16U);
 }
 
@@ -3304,15 +3333,70 @@ XImage *XGetImage(Display *display, Drawable d, int x, int y,
                   unsigned int width, unsigned int height,
                   unsigned long plane_mask, int format)
 {
-    (void)display;
-    (void)d;
-    (void)x;
-    (void)y;
-    (void)width;
-    (void)height;
-    (void)plane_mask;
-    (void)format;
-    return NULL;
+    uint8_t req[20];
+    uint8_t hdr[32];
+    uint8_t *pixels;
+    uint32_t nbytes;
+    uint32_t seq;
+    int r;
+    XImage *img;
+
+    if (display == NULL || width == 0U || height == 0U)
+        return NULL;
+    if ((uint64_t)width * (uint64_t)height > 16384U)
+        return NULL;
+    memset(req, 0, sizeof(req));
+    req[0] = X11_OP_GET_IMAGE;
+    req[1] = (uint8_t)format;
+    xw_put16(req + 2, 5U);
+    xw_put32(req + 4, d);
+    xw_put16(req + 8, (uint16_t)(int16_t)x);
+    xw_put16(req + 10, (uint16_t)(int16_t)y);
+    xw_put16(req + 12, (uint16_t)width);
+    xw_put16(req + 14, (uint16_t)height);
+    xw_put32(req + 16, (uint32_t)plane_mask);
+    nbytes = (uint32_t)(width * height * 4U);
+    pixels = (uint8_t *)malloc(nbytes);
+    if (pixels == NULL)
+        return NULL;
+    {
+        uint8_t *reply = (uint8_t *)malloc(32U + nbytes);
+        if (reply == NULL) {
+            free(pixels);
+            return NULL;
+        }
+        x_flush_outbuf(display);
+        seq = send_request(display, req, 20U);
+        r = wait_reply(display, seq, reply, 32U + nbytes);
+        if (r < 0) {
+            free(reply);
+            free(pixels);
+            return NULL;
+        }
+        memcpy(hdr, reply, 32U);
+        memcpy(pixels, reply + 32U, nbytes);
+        free(reply);
+    }
+    img = (XImage *)calloc(1, sizeof(XImage));
+    if (img == NULL) {
+        free(pixels);
+        return NULL;
+    }
+    img->width = (int)width;
+    img->height = (int)height;
+    img->format = format;
+    img->depth = hdr[1];
+    img->bytes_per_line = (int)(width * 4U);
+    img->bits_per_pixel = 32;
+    img->bitmap_unit = 32;
+    img->bitmap_pad = 32;
+    img->bitmap_bit_order = 0;
+    img->byte_order = 0;
+    img->red_mask = 0xff0000UL;
+    img->green_mask = 0x00ff00UL;
+    img->blue_mask = 0x0000ffUL;
+    img->data = (char *)pixels;
+    return img;
 }
 
 int XSetWindowBackgroundPixmap(Display *display, Window w, Pixmap pixmap)
@@ -3642,8 +3726,8 @@ int XChangeWindowAttributes(Display *display, Window w, unsigned long valuemask,
             case 6: values[n++] = (uint32_t)attributes->backing_store; break;
             case 7: values[n++] = attributes->backing_planes; break;
             case 8: values[n++] = attributes->backing_pixel; break;
-            case 9: values[n++] = attributes->save_under ? 1U : 0U; break;
-            case 10: values[n++] = attributes->override_redirect ? 1U : 0U; break;
+            case 9: values[n++] = attributes->override_redirect ? 1U : 0U; break;
+            case 10: values[n++] = attributes->save_under ? 1U : 0U; break;
             case 11: values[n++] = (uint32_t)attributes->event_mask; break;
             case 12: values[n++] = (uint32_t)attributes->do_not_propagate_mask; break;
             case 13: values[n++] = attributes->colormap; break;

@@ -66,7 +66,7 @@ class Guest:
         return buf, False
 
     def login(self):
-        end = time.time() + 150
+        end = time.time() + int(os.environ.get('REUNIX_LOGIN_TIMEOUT', '150'))
         while time.time() < end:
             try:
                 self.s = socket.create_connection(('127.0.0.1', self.port), timeout=5)

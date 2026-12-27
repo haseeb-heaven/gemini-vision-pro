@@ -1,0 +1,80 @@
+#!/bin/sh
+# ReUnix project code; not part of original AT&T Unix.
+# Run the real GTK 3 demo window on the ReUnix AT&T System V desktop: start
+# build-x86/svr4/Xorg inside a private UnixWare 1.0 (SVR4.2) guest, run the
+# GTK 3 demo window, and verify the ReUnix X11 server has the mapped GTK
+# window with readable pixels (XGetWindowAttributes, XQueryTree, XGetImage).
+set -eu
+
+ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
+OUT="$ROOT/build-x86/svr4"
+WORK="${REUNIX_SVR4_WORK:-$OUT/guest-gtk3}"
+TFTP="${REUNIX_SVR4_TFTP:-$OUT/tftp-gtk3}"
+PARTS="$WORK/parts"
+RAM="${REUNIX_SVR4_RAM:-96}"
+MON_PORT="${REUNIX_SVR4_MON_PORT:-4741}"
+TELNET_PORT="${REUNIX_SVR4_TELNET_PORT:-26681}"
+log="$WORK/gtk3.log"
+RC=0
+
+for f in Xorg gtk3demo; do
+    if [ ! -f "$OUT/$f" ]; then
+        echo "FAIL $f: $OUT/$f not built (run tools/w3/build-svr4-gtk.sh gtk then gtk-demo)" >&2
+        exit 1
+    fi
+done
+
+mkdir -p "$WORK" "$TFTP"
+rm -rf "$PARTS"
+mkdir -p "$PARTS"
+# UnixWare's root filesystem caps a file at 8 MiB; split the static demo and
+# reassemble it inside the guest.
+split -b 6000000 "$OUT/gtk3demo" "$PARTS/gtk3demo.part"
+cat > "$PARTS/fonts.conf" <<'FCEOF'
+<?xml version="1.0"?>
+<!DOCTYPE fontconfig SYSTEM "fonts.dtd">
+<fontconfig>
+  <dir>/usr/share/fonts</dir>
+  <cachedir>/tmp/fonts-cache</cachedir>
+</fontconfig>
+FCEOF
+cat > "$PARTS/run-gtk3.sh" <<'RUNEOF'
+mkdir -p /etc/fonts /tmp/fonts-cache
+cp /fonts.conf /etc/fonts/fonts.conf
+cat /gtk3demo.part* > /gtk3demo
+chmod +x /gtk3demo
+/Xorg > /tmp/xorg.log 2>&1 &
+sleep 1
+/gtk3demo
+echo W3_S4_RC=$?
+RUNEOF
+
+set -- --upload "$OUT/Xorg=Xorg" --upload "$PARTS/run-gtk3.sh=run-gtk3.sh" \
+       --upload "$PARTS/fonts.conf=fonts.conf"
+for part in "$PARTS"/gtk3demo.part*; do
+    set -- "$@" --upload "$part=$(basename "$part")"
+done
+
+export REUNIX_LOGIN_TIMEOUT="${REUNIX_LOGIN_TIMEOUT:-400}"
+if python3 "$ROOT/tests/sysv/w3-s4-probe.py" --tftp "$TFTP" --work "$WORK/guest" \
+        --mon-port "$MON_PORT" --telnet-port "$TELNET_PORT" --ram "$RAM" \
+        "$@" --command "sh /run-gtk3.sh" --expect W3_S4_RC=0 > "$log" 2>&1; then
+    :
+else
+    RC=1
+fi
+
+for marker in REUNIX_GTK3_INIT REUNIX_GTK3_WINDOW_SHOWN "REUNIX_GTK3_ATTR st=1" \
+              "REUNIX_GTK3_TREE st=1" REUNIX_GTK3_PIXELS REUNIX_GTK3_DEMO_OK W3_S4_RC=0; do
+    if grep -q "$marker" "$log"; then
+        echo "PASS $marker"
+    else
+        echo "FAIL $marker" >&2
+        RC=1
+    fi
+done
+
+if [ "$RC" != 0 ]; then
+    tail -20 "$log" >&2
+fi
+exit "$RC"
