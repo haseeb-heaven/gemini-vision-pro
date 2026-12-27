@@ -15,6 +15,18 @@
 static GtkWidget *app_textview;
 static GtkWidget *app_stats;
 static GtkWidget *app_window;
+static int app_probe_done;
+static int app_probe_scheduled;
+static gboolean app_quit(gpointer data);
+
+static void app_touch_ready_marker(void)
+{
+    FILE *f = fopen("/tmp/gtk3app-probed", "w");
+    if (f != NULL) {
+        fputs("ok\n", f);
+        fclose(f);
+    }
+}
 
 static void set_font(GtkWidget *widget, const char *spec)
 {
@@ -125,6 +137,9 @@ static gboolean app_probe(gpointer data)
     unsigned int qn = 0;
     int st;
 
+    if (app_probe_done)
+        return G_SOURCE_REMOVE;
+    app_probe_done = 1;
     if (gw == NULL) {
         printf("REUNIX_GTK3_APP_PROBE_FAIL no-window\n");
         fflush(stdout);
@@ -165,7 +180,23 @@ static gboolean app_probe(gpointer data)
         }
     }
     fflush(stdout);
+    app_touch_ready_marker();
+    g_timeout_add(4000, app_quit, NULL);
     return G_SOURCE_REMOVE;
+}
+
+static gboolean app_drawn(GtkWidget *widget, cairo_t *cr, gpointer data)
+{
+    (void)widget;
+    (void)cr;
+    (void)data;
+    if (!app_probe_scheduled) {
+        app_probe_scheduled = 1;
+        printf("REUNIX_GTK3_APP_DRAWN\n");
+        fflush(stdout);
+        g_timeout_add(1200, app_probe, app_window);
+    }
+    return FALSE;
 }
 
 static gboolean app_quit(gpointer data)
@@ -374,10 +405,11 @@ int main(int argc, char **argv)
     gtk_box_pack_start(GTK_BOX(root), status, FALSE, FALSE, 4);
 
     gtk_container_add(GTK_CONTAINER(app_window), root);
+    g_signal_connect_after(app_window, "draw", G_CALLBACK(app_drawn), NULL);
     gtk_widget_show_all(app_window);
     printf("REUNIX_GTK3_APP_SHOWN title=ReUnix Notes - welcome.txt\n");
     fflush(stdout);
-    g_timeout_add(4500, app_probe, app_window);
+    g_timeout_add(15000, app_probe, app_window);
     g_timeout_add((guint)hold_ms, app_quit, NULL);
     gtk_main();
     printf("REUNIX_GTK3_APP_OK\n");
