@@ -46,6 +46,17 @@ framebuffer pairs before the menu step made the run reproducible again.
   windows stay open after their shell exits, so repeated launches in one
   session failed silently (`ude_terminal_window_open` returned false). Raised
   to 8.
+- **UDE Appearance page toggles over the quick theme buttons** — after the
+  MATE-style panel refresh the Appearance page drew "Desktop icons" and
+  "24-hour clock" over the "Midnight Dark"/"Paper Light" buttons and the theme
+  list, so the quick theme switch was unreachable by pointer. The toggles now
+  sit below the wallpaper row, and the e2e theme step switches to Midnight
+  Dark and checks the panel colour before and after a fresh sign-in.
+- **e2e V10 panel layout after the MATE-style panel** — the driver still
+  pointed at the old bottom dock, top-bar workspace tabs and the active-window
+  taskbar button. It now uses the left icon column (double click, since the
+  icons require one), the taskbar window button, the taskbar workspace pills
+  and the Applications menu Settings row.
 - **e2e V10 menu/editor steps** — the Calculator/Monitor menu checks clicked
   1 px off the item edges (hitting Monitor for Calculator and missing the
   Monitor row), and the editor-save step relied on a blind centre click after

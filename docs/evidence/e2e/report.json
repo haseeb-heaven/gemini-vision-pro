@@ -25,11 +25,11 @@
       {"name": "launch-calculator-app", "status": "PASS", "detail": "Calculator launched from the menu"},
       {"name": "launch-monitor-app", "status": "PASS", "detail": "System Monitor launched from the menu"},
       {"name": "editor-focus", "status": "PASS", "detail": "Editor window brought to the front from the dock"},
-      {"name": "workspaces", "status": "PASS", "detail": "workspace 1 -> 2 -> 1 via the top-bar switcher"},
+      {"name": "workspaces", "status": "PASS", "detail": "workspace 1 -> 2 -> 1 via the taskbar switcher"},
       {"name": "lock-screen", "status": "PASS", "detail": "KRunner Lock Session showed the lock screen"},
       {"name": "lock-wrong-password", "status": "PASS", "detail": "wrong password kept the session locked"},
       {"name": "unlock-right-password", "status": "PASS", "detail": "root password restored the running session"},
-      {"name": "settings-persist-change", "status": "PASS", "detail": "settings window applied the Paper Light theme"},
+      {"name": "settings-persist-change", "status": "PASS", "detail": "settings window applied the Midnight Dark theme"},
       {"name": "app-crash-recovery", "status": "PASS", "detail": "desktop stayed alive and a new terminal opened after the child shell was killed"},
       {"name": "sustained-operation", "status": "PASS", "detail": "desktop remained live and responsive after repeated interaction"},
       {"name": "logout-shell-prompt", "status": "PASS", "detail": "Log Out closed the UDE session and returned to the V10 shell prompt"},
@@ -38,7 +38,7 @@
       {"name": "clipboard-copy-paste", "status": "PASS", "detail": "Editor Ctrl+C line copied and pasted into Terminal with Ctrl+V"},
       {"name": "app-crash-recovery-file", "status": "PASS", "detail": "post-crash terminal wrote /tmp/e2e-recover.txt"},
       {"name": "logout-login", "status": "PASS", "detail": "relaunching UDE and signing in with root/root starts a fresh session"},
-      {"name": "settings-persistence", "status": "PASS", "detail": "saved light theme survives logout and a fresh UDE sign-in"}
+      {"name": "settings-persistence", "status": "PASS", "detail": "saved dark theme survives logout and a fresh UDE sign-in"}
       ]
     },
     {
