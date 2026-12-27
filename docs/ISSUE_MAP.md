@@ -1,5 +1,30 @@
 # GitHub Issue Map vs Branch Reality
 
+> **Historical snapshot — superseded (issue #578, 2026-12-27).**
+> The audit below was measured on 2026-12-25 at baseline `8e442b4` (before the
+> UDE desktop, Research Unix V10 userland, POSIX conformance suite and System V
+> track images landed). Its "NOT STARTED" / "NOT PRESENT" rows describe that
+> baseline, not current `develop`. Current capability status and its evidence
+> are in [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) and
+> [CAPABILITY_EVIDENCE.md](CAPABILITY_EVIDENCE.md). The body below is kept
+> unchanged as the historical record.
+
+## Current reality versus this snapshot (2026-12-27, develop `0affae33`)
+
+| Snapshot row | Snapshot said | Current state with evidence |
+|---|---|---|
+| #63 authenticity / POSIX / certification | No authenticity audit; no conformance run | `docs/ATT_UNIX_AUTHENTICITY_AUDIT.md`, `docs/TRUE_UNIX_CONFORMANCE_SCORECARD.md` (128 probes: 117 PASS / 11 FAIL, all V7 `/bin/sh`), provenance 1,265 files OK; not certified |
+| #62 System V foundation | No System V branch or build | UnixWare 1.0 (AT&T SVR4.2) boots in LEMU QEMU; releases `v0.1.0-sysv-uw`, `v0.1.2-sysv-desktop`, `v0.1.1-kde112`; see `docs/SYSV_KDE_TRACK.md` |
+| #61 Desktop for System V | Not started | ReUnix Desktop 1.0 Preview and real KDE 1.1.2 released; e2e 8/8 and 15/15 PASS (`docs/evidence/e2e`) |
+| #55 Import Unix V10 userland | 26 clean-room commands, snapshot not vendored | 41 original V10 commands vendored verbatim in `vendor/research-unix-v10/v10/cmd` (checksums verified) plus the clean-room commands in `user/commands` |
+| #54 Security audit | Partial (~40%) | Partial: kernel guards, accounts, session lock e2e recorded; open items in `docs/SECURITY_AUDIT.md` |
+| #53 TCP/IP networking | Loopback only | NE2000 + IPv4/ARP/ICMP/UDP/TCP code exists (`docs/NETWORKING.md`); guest ping PASS stored, NIC suite last recorded FAIL — full TCP not yet claimed |
+| #25 / #44 lock screen and user switching | Not present | UDE session lock, wrong-password deny and unlock recorded in `docs/evidence/ude-lock-session-e2e.txt`; KDE lock/logout entries in `v0.1.1-kde112` |
+| #4 native ReUnixUI | Absent at baseline | Native C11 UDE restored in `gui/ude`; e2e 29/29 PASS; deterministic host `ude-tests` |
+| #5 V9/V10 tools as optional packages | Partial | Not revisited since the snapshot; V10 commands ship in the default image |
+
+## Original audit (2026-12-25, baseline `8e442b4`)
+
 - **Repository:** `haseeb-heaven/reunix`
 - **Audit date:** 2026-12-25
 - **Issues reviewed (read-only):** #63, #62, #61, #55, #54, #53, #25, #5, #4, and closed #44.

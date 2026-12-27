@@ -1,5 +1,11 @@
 # Master Repository Audit
 
+> **Historical snapshot — superseded (issue #578, 2026-12-27).** Measured
+> 2026-12-25 on `feat/baseline-audit`; branch topology has since converged on
+> `develop` (default/integration branch) and `master` (stable). Current status
+> is in [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) and
+> [CAPABILITY_EVIDENCE.md](CAPABILITY_EVIDENCE.md).
+
 - **Repository:** `haseeb-heaven/reunix`
 - **Audit date:** 2026-12-25
 - **Audit branch:** `feat/baseline-audit`

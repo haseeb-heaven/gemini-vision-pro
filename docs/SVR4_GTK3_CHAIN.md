@@ -31,7 +31,7 @@ blockers.
 | user-space thread layer | ReUnix C11 | builds into `libpthread.a` | **PASS** 2 threads, mutex counter=200, TLS, join |
 | HarfBuzz | 8.3.0 | builds (`libharfbuzz.a`, minimal C++11 headers) | linked into Pango |
 | Pango | 1.42.4 | builds (`libpango-1.0.a`, `libpangoft2-1.0.a`, `libpangocairo-1.0.a`) | linked into GTK configure |
-| GTK 3 | 3.24.38 | **configures** (meson setup passes); compile blocked on Xlib internals | not run |
+| GTK 3 | 3.24.38 | configure passes; full toolkit compile still blocked on Xlib internals; the standalone GTK 3 demo links and runs (see §4.4) | demo window drawn on the ReUnix X11 server (text missing glyphs: no fonts in guest) |
 | S4 STREAMS/TLI sockets | ReUnix C11 | builds into S4 `libc.a` | **PASS** two-process AF_UNIX stream connect/accept/send/recv |
 | S4 X11 RENDER server | ReUnix C11 | builds (`Xorg`) | **PASS** headless 800x600, SHAPE/RANDR 1.2/RENDER 0.11, RENDER fill |
 
@@ -159,6 +159,23 @@ directly (`Xlibint.h`: `_XAsyncHandler`, `xReply`, `Display` internals for
 header/OS assumptions. ReUnix exposes only the public Xlib wire subset so far.
 Those Xlib internal entry points are the next step for a compiled GTK 3
 library; the runtime X11/RENDER server itself is now verified on S4.
+
+### 4.4 GTK 3.24.38 demo — runs fullscreen on the ReUnix X11 server
+
+Separate from the full GTK 3 library (which still stops on the Xlib internals
+listed above), a standalone GTK 3.24.38 demo program
+(`os/user/cmd_gtk3_demo.c`, built by `tools/w3/build-svr4-gtk.sh gtk-demo`)
+links against the static GTK/Pango/Cairo chain and runs inside the UnixWare 1.0
+guest on the ReUnix X11 server (`build-x86/svr4/Xorg`, RENDER-capable). The
+server gained `_NET_WM_STATE_FULLSCREEN` handling and an S4 VBE presenter
+(`os/user/svr4/s4_vbe_present.c`) so the fullscreen window reaches the guest
+VGA. Harness: `tests/sysv/run-w3-svr4-gtk3.sh` (9 checks, PR #569, merged;
+run recorded in Captain report REUN-77: 800x600x32, draw area 776x512).
+
+Known gaps, not claimed as working: text renders as missing-glyph boxes because
+the guest has no fonts or fontconfig cache installed; the full GTK 3 library
+still does not compile; no raw guest log for the demo is committed to the repo
+(it lives under untracked `build-x86/svr4/guest-gtk3`).
 
 ## 5. ReUnix sysroot/libc additions required by the chain
 

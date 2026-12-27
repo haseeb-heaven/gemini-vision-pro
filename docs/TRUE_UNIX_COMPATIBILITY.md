@@ -1,5 +1,10 @@
 # True Unix Compatibility & Architectural Assessment
 
+> **Historical audit — superseded (issue #578, 2026-12-27).** Written for the
+> `feat/mate-att-unix` branch era. Current capability status and per-claim
+> evidence are in [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) and
+> [CAPABILITY_EVIDENCE.md](CAPABILITY_EVIDENCE.md).
+
 ## Implemented & QEMU-Verified Kernel/Userland Interfaces
 
 - **Executable Loading:** Native IA-32 `ELF32` `ET_EXEC` (`os/kernel/sys/sys1.c`) + user-space `ET_DYN` `v7_dlopen`/`v7_dlsym` (`os/user/v7_dl.c`).

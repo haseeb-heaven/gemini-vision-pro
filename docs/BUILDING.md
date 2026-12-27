@@ -89,17 +89,21 @@ ctest --test-dir build --output-on-failure
 ./tools/build-reunix-image.sh
 ```
 
-Recorded results on the verified host:
+Recorded results on the verified host (host-only steps re-run at `0affae33` on
+2026-12-27 for issue #578; the kernel and image steps were last run for the
+current image by the release threads):
 
 ```text
-cmake configure: version 0.0.4-alpha (image reunix-0.0.4-x86.iso)
+cmake configure: version 0.2.1-v10
 cmake --build build --parallel: exit 0
-ctest: 100% tests passed out of 16
-./tools/build-kernel.sh: exit 0
-./tools/build-reunix-image.sh: exit 0
+ctest: 100% tests passed out of 45
+sh tools/verify-provenance.sh: Provenance OK: 377 TUHS V7 + 888 V7/x86 = 1265 historical files verified.
+./tools/build-kernel.sh: exit 0 (last recorded in docs/evidence/reunix-original-v10.md)
+./tools/build-reunix-image.sh: exit 0 (same)
 ```
 
-Artifacts:
+Historical artifacts from the 0.0.4-alpha verified run (kept for reference; not
+the current release):
 
 | Artifact | Size | SHA-256 |
 | --- | --- | --- |

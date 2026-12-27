@@ -1,5 +1,10 @@
 # True Unix Audit — Kernel, Userland, Compatibility, and MATE Prerequisites
 
+> **Historical audit — superseded (issue #578, 2026-12-27).** Written for the
+> `feat/mate-att-unix` branch era. Current capability status and per-claim
+> evidence are in [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) and
+> [CAPABILITY_EVIDENCE.md](CAPABILITY_EVIDENCE.md).
+
 True Unix is a modernized operating system built from preserved and evolved AT&T/Bell Labs UNIX source lineages.
 This document records the verified state of `ReUnix` on branch `feat/mate-att-unix`
 against the True Unix OS + Official Upstream MATE Desktop architecture requirements.

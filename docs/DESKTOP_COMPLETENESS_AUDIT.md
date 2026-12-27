@@ -1,5 +1,16 @@
 # ReUnix Desktop Completeness Audit (baseline)
 
+> **Historical baseline snapshot — superseded (issue #578, 2026-12-27).**
+> Measured at `develop` `72c827b` on 2026-12-25/26. Statements here such as
+> "PR #106 open and red", "41/41 CTest", the 127-probe conformance result
+> (80 PASS / 18 FAIL / 24 UNSUPPORTED / 5 NOT_RUN) and the lock-screen status
+> describe that baseline only. Current numbers: CTest 45/45 at `0affae33`,
+> conformance 128 probes 117 PASS / 11 FAIL / 0 UNSUPPORTED, session lock and
+> KDE lock/logout entries shipped. Current status lives in
+> [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) and
+> [CAPABILITY_EVIDENCE.md](CAPABILITY_EVIDENCE.md). The body is kept unchanged
+> as the historical record.
+
 - **Audit date:** 2026-12-25/26
 - **Repository:** `haseeb-heaven/reunix`, branch `develop` at `72c827b`
 - **Program:** owner's ReUnix Complete Modern Unix Desktop Environment Engineering Program (9 workstreams)
