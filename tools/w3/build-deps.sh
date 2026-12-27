@@ -56,7 +56,6 @@ build_glib() {
     cat > "${WORK}/cross-i386-reunix.txt" <<CROSSEOF
 [binaries]
 c = '${CC}'
-cpp = '${CXX}'
 ar = 'llvm-ar'
 strip = 'llvm-strip'
 pkg-config = '${PKG_CONFIG}'

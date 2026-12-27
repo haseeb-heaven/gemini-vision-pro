@@ -8,7 +8,7 @@
 # still needs Xlib internals that the ReUnix X11 client does not expose yet
 # (see docs/SVR4_GTK3_CHAIN.md).
 #
-# usage: tools/w3/build-svr4-gtk.sh [all|freetype|expat|fontconfig|pixman|cairo|glib|fribidi|gdk-pixbuf|atk|harfbuzz|pango|gtk]
+# usage: tools/w3/build-svr4-gtk.sh [all|freetype|expat|fontconfig|pixman|cairo|glib|fribidi|gdk-pixbuf|atk|harfbuzz|pango|gtk|gtk-demo]
 set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
@@ -29,6 +29,7 @@ mkdir -p "$WORK" "$LOGS" "$OVERLAY/usr/lib" "$OVERLAY/usr/include"
 sh "$ROOT/tools/w3/build-svr4-sysroot.sh" > "$LOGS/sysroot-gtk.log" 2>&1
 
 CROSS="$WORK/cross-i386-reunix.txt"
+write_cross() {
 cat > "$CROSS" <<CROSSEOF
 [binaries]
 c = '${CC}'
@@ -51,6 +52,8 @@ ipc_rmid_deferred_release = false
 c_args = ['-Os', '-ffunction-sections', '-fdata-sections', '-DGLIB_VERSION_2_84=0x025400']
 cpp_args = ['-Os', '-ffunction-sections', '-fdata-sections', '-DGLIB_VERSION_2_84=0x025400']
 CROSSEOF
+}
+write_cross
 
 write_pc_files() {
     cat > "$OVERLAY/usr/lib/pkgconfig/zlib.pc" <<'PCEOF'
@@ -583,7 +586,33 @@ PYEOF
         -Dlibepoxy:tests=false  \
         > "$LOGS/gtk-setup.log" 2>&1
     ninja -C build-i386 -k 0 gtk/libgtk-3.a gdk/libgdk-3.a gdk/x11/libgdk-x11.a > "$LOGS/gtk-build.log" 2>&1
+    mkdir -p "$OVERLAY/usr/include/gtk-3.0/gtk" "$OVERLAY/usr/include/gtk-3.0/gdk"
+    rsync -a --include='*/' --include='*.h' --exclude='*' gtk/ "$OVERLAY/usr/include/gtk-3.0/gtk/"
+    rsync -a --include='*/' --include='*.h' --exclude='*' gdk/ "$OVERLAY/usr/include/gtk-3.0/gdk/"
+    cp build-i386/gtk/*.h "$OVERLAY/usr/include/gtk-3.0/gtk/" 2>/dev/null || true
+    cp build-i386/gdk/*.h "$OVERLAY/usr/include/gtk-3.0/gdk/" 2>/dev/null || true
+    cp build-i386/gtk/libgtk-3.a build-i386/gdk/libgdk-3.a "$OVERLAY/usr/lib/"
+    cp build-i386/subprojects/libepoxy/src/libepoxy.a "$OVERLAY/usr/lib/"
     echo "gtk 3.24.38: built gtk/libgtk-3.a gdk/libgdk-3.a gdk/x11/libgdk-x11.a"
+}
+
+build_gtk_demo() {
+    W="$OVERLAY/usr"
+    OUT="$ROOT/build-x86/svr4"
+    DEMO="$ROOT/os/user/cmd_gtk3_demo.c"
+    mkdir -p "$OUT"
+    "$CC" -Os -ffunction-sections -fdata-sections \
+        -I"$W/include/gtk-3.0" -I"$W/include/glib-2.0" -I"$W/include/pango-1.0" \
+        -I"$W/include/cairo" -I"$W/include/gdk-pixbuf-2.0" -I"$W/include/atk-1.0" \
+        -I"$W/include/freetype2" -I"$W/include/harfbuzz" -I"$W/include/pixman-1" \
+        -I"$W/include/fribidi" -c "$DEMO" -o "$WORK/gtk3demo.o"
+    REUNIX_LD_GC=1 "$CC" "$WORK/gtk3demo.o" -o "$OUT/gtk3demo" \
+        "$W/lib/libgtk-3.a" "$W/lib/libgdk-3.a" \
+        $("$PKG_CONFIG" --libs gtk+-3.0) \
+        -latk-1.0 -latk-bridge-2.0 -lcairo-gobject -lpangoft2-1.0 \
+        -lharfbuzz -lfribidi -lexpat -lepoxy -lpthread -lpcre2-8
+    llvm-strip "$OUT/gtk3demo"
+    echo "gtk3demo: built $OUT/gtk3demo"
 }
 
 run_stage() {
@@ -601,12 +630,14 @@ run_stage() {
         harfbuzz) build_harfbuzz ;;
         pango) build_pango ;;
         gtk) build_gtk ;;
+        gtk-demo) build_gtk_demo ;;
         *) echo "unknown stage: $stage" >&2 ; exit 2 ;;
     esac
 }
 
 if [ "$MODE" = all ] || [ "$MODE" = chain ]; then
     sh "$ROOT/tools/w3/build-svr4-chain.sh" all > "$LOGS/base-chain.log" 2>&1
+    write_cross
     write_pc_files
     for stage in freetype expat fontconfig pixman cairo glib fribidi gdk-pixbuf atk harfbuzz pango; do
         echo "== $stage"
