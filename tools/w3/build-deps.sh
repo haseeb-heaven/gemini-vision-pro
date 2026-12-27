@@ -13,6 +13,10 @@ WORK="${REUNIX_W3_WORK:-$ROOT/build-x86/w3/upstream}"
 OVERLAY="${REUNIX_W3_PREFIX:-$ROOT/build-x86/w3}"
 SYSROOT="${REUNIX_SYSROOT:-$ROOT/build-x86/sysroot}"
 LOGS="${OVERLAY}/logs"
+AR_BIN="llvm-ar"
+command -v "${AR_BIN}" >/dev/null 2>&1 || AR_BIN="ar"
+RANLIB_BIN="llvm-ranlib"
+command -v "${RANLIB_BIN}" >/dev/null 2>&1 || RANLIB_BIN="ranlib"
 CC="${ROOT}/tools/w3/i386-reunix-cc"
 CXX="${ROOT}/tools/w3/i386-reunix-cxx"
 PKG_CONFIG="${ROOT}/tools/w3/i386-reunix-pkg-config"
@@ -34,7 +38,7 @@ build_zlib() {
         ok=$((ok + 1))
     done
     rm -f "${OVERLAY}/usr/lib/libz.a"
-    llvm-ar rcs "${OVERLAY}/usr/lib/libz.a" "${obj}"/*.o
+    "${AR_BIN}" rcs "${OVERLAY}/usr/lib/libz.a" "${obj}"/*.o
     cp "${WORK}/zlib-1.3.1/zlib.h" "${WORK}/zlib-1.3.1/zconf.h" "${OVERLAY}/usr/include/"
     echo "zlib 1.3.1: built ${ok} objects -> ${OVERLAY}/usr/lib/libz.a"
 }
@@ -43,7 +47,7 @@ build_libffi() {
     rm -rf "${WORK}/libffi-3.4.6"
     tar xzf "${SOURCES}/libffi-3.4.6.tar.gz" -C "${WORK}"
     (cd "${WORK}/libffi-3.4.6" && \
-        CC="${CC}" AR=llvm-ar RANLIB=llvm-ranlib CFLAGS="-fPIC -O2" \
+        CC="${CC}" AR="${AR_BIN}" RANLIB="${RANLIB_BIN}" CFLAGS="-fPIC -O2" \
         ./configure --host=i386-unknown-elf --prefix="${OVERLAY}/usr" \
             --disable-shared --disable-docs --disable-builddir && \
         make -j4 && make install)
@@ -108,7 +112,13 @@ PYEOF
 }
 
 case "${MODE}" in
-    zlib) build_zlib 2>&1 | tee "${LOGS}/zlib.log" ;;
+    zlib)
+        if ! build_zlib > "${LOGS}/zlib.log" 2>&1; then
+            cat "${LOGS}/zlib.log" >&2
+            exit 1
+        fi
+        cat "${LOGS}/zlib.log"
+        ;;
     libffi) build_libffi 2>&1 | tee "${LOGS}/libffi.log" ;;
     glib) build_glib 2>&1 | tee "${LOGS}/glib.log" ;;
     all)

@@ -63,7 +63,7 @@ exec 3>"${WORK}/serial.in"
 qmp() {
     command="$1"
     ( printf '{"execute":"qmp_capabilities"}\n%s\n' "${command}"; sleep 0.3 ) |
-        nc -U "${WORK}/qmp.sock" >/dev/null 2>&1 || true
+        timeout 2 nc -U "${WORK}/qmp.sock" >/dev/null 2>&1 || true
 }
 
 log_contains() {
