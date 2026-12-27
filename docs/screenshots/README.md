@@ -53,8 +53,10 @@ noted; the copies here use showcase-oriented names.
 The `README.md` **Showcase** section must be refreshed on every ReUnix release
 (and whenever a newer verified desktop capture replaces an older one). It keeps
 three full-frame, full-screen OS entries (no window crops), one paragraph and
-download links each: Research Unix V7 + native UDE, AT&T UnixWare 1.0 + real
-KDE 1.1.2 with HYBRID apps, and AT&T UnixWare 1.0 + Xfce 3.8 pure-C desktop.
+download links each: ReUnix Original (Research Unix V10 + native UDE), AT&T
+UnixWare 1.0 + real KDE 1.1.2 with HYBRID apps, and AT&T UnixWare 1.0 + ReUnix
+Desktop 1.0 Preview. The UnixWare 1.0 base image (`v0.1.0-sysv-uw`) is linked
+from the third entry.
 On each release, confirm the captures still match the shipped systems, update
 this index with the new dates and evidence sources, and update the Showcase
 images, paragraphs, and download links.

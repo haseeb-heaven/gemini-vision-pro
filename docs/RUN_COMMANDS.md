@@ -2,8 +2,9 @@
 
 Copy-paste one-liners to download and boot each live ReUnix release image. Every
 command below was tested on macOS arm64 (2026-12-26): the System V launcher
-boots the UnixWare 1.0 desktop image. The `v0.2.1-v10`, `v0.1.2-sysv-desktop` and `v0.1.1-kde112` asset URLs
-were re-verified HTTP 200 on 2026-12-27. Run
+boots the UnixWare 1.0 desktop image. All four live releases (`v0.2.1-v10`, `v0.1.2-sysv-desktop`,
+`v0.1.1-kde112` and `v0.1.0-sysv-uw`) had their asset and release URLs
+re-verified HTTP 200 on 2026-12-27. Run
 the System V commands from the repository root.
 
 | Release | Asset | `qemu-img info` format | QEMU needed |

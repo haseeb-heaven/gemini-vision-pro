@@ -1,8 +1,8 @@
 # ReUnix release process
 
-ReUnix releases are cut from `develop` (active development) and promoted to
-`master` (stable) separately when appropriate. This document is the exact
-procedure for cutting a V7/x86 release.
+ReUnix releases are cut from `master` (the default branch and active
+integration line). New work and release tags land on `master`. This document is
+the exact procedure for cutting a V7/x86 release.
 
 ## 1. What "fully working" means (verify-all gate)
 
@@ -33,9 +33,9 @@ finished release.
   as a live CD. Boot the `.img` directly in QEMU. The release gate extracts the
   disk image from the ISO and boots that copy to prove the packaged image is
   good.
-- The System V / UnixWare 1.0 + KDE 1.1.2 and Xfce 3.8 track is a separate
-  release train with its own tags, artifacts and prerelease status; see
-  section 7 below.
+- The System V / UnixWare 1.0 track (base image, KDE 1.1.2 and ReUnix
+  Desktop 1.0 Preview) is a separate release train with its own tags,
+  artifacts and prerelease status; see section 7 below.
 - Networking is loopback-only (`AF_UNIX` + `AF_INET` loopback).
 
 ## 2. Required host tools and materials
@@ -60,7 +60,7 @@ The two required inputs are
 ```sh
 git clone https://github.com/haseeb-heaven/reunix.git
 cd reunix
-git checkout develop
+git checkout master
 export REUNIX_MATERIALS=/absolute/path/to/reunix-materials
 
 cmake -S . -B build
@@ -78,8 +78,8 @@ Then bump the version and changelog on a feature branch:
 
 1. Update `VERSION` (for example `0.0.5-alpha`).
 2. Update `CHANGELOG.md` with the release date and changes.
-3. Open a pull request into `develop`; do not merge it yourself.
-4. After review and merge, run the release script on `develop`.
+3. Open a pull request into `master`; do not merge it yourself.
+4. After review and merge, run the release script on `master`.
 
 ## 4. One-command release
 
@@ -133,7 +133,7 @@ committed.
 ## 5. Verify a downloaded release
 
 ```sh
-gh release download v0.2.0-v10 -R haseeb-heaven/reunix
+gh release download v0.2.1-v10 -R haseeb-heaven/reunix
 shasum -a 256 -c SHA256SUMS        # macOS
 sha256sum -c SHA256SUMS            # Linux
 ```
@@ -142,7 +142,7 @@ Boot the image headlessly and interact on VGA, or run the automated boot test:
 
 ```sh
 qemu-system-i386 -M pc -m 32M -rtc base=utc \
-  -drive file=reunix-v10-0.2.0-x86.img,format=raw,media=disk \
+  -drive file=reunix-v10-0.2.1-x86.img,format=raw,media=disk \
   -vga std -display none -serial file:serial.log \
   -monitor unix:/tmp/reunix-mon.sock,server,nowait
 ```
@@ -152,17 +152,16 @@ the test image are `root` / `root`, `reunix` / `reunix`, `guest` / `guest`
 (see `tools/build-reunix-image.sh`); change them before any real use. After
 logging in as `root`, run `/usr/bin/ude` to start the UDE desktop.
 
-## 6. Promotion to stable (`master`)
+## 6. Release stability on `master`
 
-When a tested release should become stable, open a pull request from `develop`
-into `master` (or cherry-pick the release commits), repeat the verify-all gate
-on the promoted commit, and note the promotion in `CHANGELOG.md`. `master` and
-`develop` share the same tag scheme; the release artifact is the one attached
-to the tag.
+`master` is the single default branch and shares the `v<VERSION>` tag scheme.
+There is no separate `develop`/`main` promotion step: once a release tag is
+verified on `master`, the artifact attached to the tag is the released
+artifact.
 
-## 7. System V track releases (UnixWare 1.0, KDE 1.1.2, Xfce 3.8)
+## 7. System V track releases (UnixWare 1.0, KDE 1.1.2, Desktop 1.0 Preview)
 
-The System V track publishes three prereleases alongside the V7/x86 release,
+The System V track publishes three live releases alongside the V7/x86 release,
 each with a bootable qcow2 disk image (`.img`) and an ISO-9660 carrier
 (`.iso`):
 
@@ -170,7 +169,11 @@ each with a bootable qcow2 disk image (`.img`) and an ISO-9660 carrier
 |---|---|---|
 | `base` | `v0.1.0-sysv-uw` | Pristine UnixWare 1.0 Personal Edition (AT&T SVR4.2, Univel 1992) from the LEMU kit; boots to the stock Univel graphical login. |
 | `kde112` | `v0.1.1-kde112` | UnixWare 1.0 + Qt 1.44 + KDE 1.1.2 (`kwm`, `kpanel`, `kfm`, `krootwm`, `kvt`, `kedit`, `kcalc`, `kfind`) + hybrid C11 apps + ORIGINAL lock/logout entries (`xlock`, xdm logout helper); autostarts the KDE session at boot. |
-| `xfce38` | `v0.1.0-xfce38` | UnixWare 1.0 + glib/GTK+ 1.2.10 + Xfce 3.8.18 (`xfwm`, `xfce`, `xftree`, `xterm`); autostarts the Xfce session at boot. |
+| desktop | `v0.1.2-sysv-desktop` | UnixWare 1.0 + ReUnix Desktop 1.0 Preview (native C11/Xlib desktop, FreeType 2.1.10, full C11 app suite, 4 workspaces, Alt+Tab and visible pointer); autostarts the desktop session at boot. |
+
+The earlier Xfce 3.8 prerelease (`v0.1.0-xfce38`) was deleted; see
+[CHANGELOG.md](../CHANGELOG.md). The three rows above plus the ReUnix Original
+release `v0.2.1-v10` are the four live ReUnix releases.
 
 ### Artifact format (honest description)
 
@@ -211,7 +214,7 @@ each with a bootable qcow2 disk image (`.img`) and an ISO-9660 carrier
 
 ```sh
 export GH_TOKEN=$(gh auth token --user haseeb-heaven)
-tools/sysv/release-sysv.sh --kind all          # base + kde112 + xfce38
+tools/sysv/release-sysv.sh --kind all          # base + kde112 + xfce38 (script kinds)
 tools/sysv/release-sysv.sh --kind kde112 --no-github   # build + validate only
 ```
 
@@ -248,6 +251,7 @@ Per kind, `tools/sysv/release-sysv.sh`:
 - The images contain USL/AT&T UnixWare 1.0 binaries and historical third-party
   software, published for historical preservation and hobby testing only. No
   USL/AT&T source or binaries are committed to the repository; they live only
-  on the release page. All three releases are marked prerelease.
-- Do not modify or delete the ReUnix Original release (`v0.2.0-v10`) when
+  on the release page. The KDE 1.1.2 release is marked prerelease; the base and
+  Desktop 1.0 Preview releases are published.
+- Do not modify or delete the ReUnix Original release (`v0.2.1-v10`) when
   publishing System V track releases.

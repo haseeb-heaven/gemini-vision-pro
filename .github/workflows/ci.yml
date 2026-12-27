@@ -2,7 +2,7 @@ name: ReUnix CI
 
 on:
   push:
-    branches: [develop, master]
+    branches: [master]
   pull_request:
 
 permissions:

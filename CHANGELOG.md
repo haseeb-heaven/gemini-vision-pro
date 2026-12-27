@@ -368,7 +368,7 @@ the System V KDE 1.1.2 evaluation evidence.
 - Archive release of the Microwindows-based UDE (`reunix-0.0.3-mwm-alpha.iso`):
   KDE-style panel, launcher, desktop widgets and in-process desktop apps on
   the IA-32 V7/x86 foundation.
-- Superseded on `develop` by the restored native C11 UDE desktop.
+- Superseded on `master` by the restored native C11 UDE desktop.
 
 ## [0.0.2-alpha] — 2026-12-08
 
@@ -394,7 +394,7 @@ the System V KDE 1.1.2 evaluation evidence.
 
 ## Release process
 
-ReUnix releases are cut from `develop`. The complete procedure, including the
+ReUnix releases are cut from `master`. The complete procedure, including the
 definition of "fully working", is in [docs/RELEASE_PROCESS.md](docs/RELEASE_PROCESS.md);
 the short version:
 
@@ -404,8 +404,8 @@ the short version:
    - Update `docs/RELEASE_PROCESS.md` or this changelog when the artifact list
      changes.
    - Commit on a `feature/*` branch and merge through a pull request into
-     `develop`.
-2. **Verify the release (verify-all) on `develop`**
+     `master`.
+2. **Verify the release (verify-all) on `master`**
    ```sh
    export REUNIX_MATERIALS=/absolute/path/to/reunix-materials
    cmake -S . -B build

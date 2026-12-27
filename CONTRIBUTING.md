@@ -13,8 +13,7 @@ ReUnix is a research-oriented pure-C project. Keep changes small, reviewable, an
 
 ## Branches
 
-- `develop`: primary working and integration branch.
-- `master`: stable public branch.
+- `master`: default branch and primary working/integration branch.
 - `feature/*`: focused work branches.
 
 ## Commit messages
