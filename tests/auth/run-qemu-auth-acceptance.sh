@@ -11,9 +11,16 @@
 set -eu
 
 ROOT_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
-VERSION_NUM="$(sed -n '1s/-[^-]*$//p' "${ROOT_DIR}/VERSION" | tr -d '[:space:]')"
-IMAGE="${ROOT_DIR}/build-x86/reunix-${VERSION_NUM}-x86.img"
+VERSION_STR="$(tr -d '[:space:]' < "${ROOT_DIR}/VERSION")"
+VERSION_NUM="$(printf '%s' "${VERSION_STR}" | sed -n '1s/-[^-]*$//p')"
+ARTIFACT_ID="${VERSION_NUM}"
+case "${VERSION_STR}" in
+    *-v[0-9]*) ARTIFACT_ID="${VERSION_STR##*-}-${VERSION_NUM}" ;;
+esac
+IMAGE="${ROOT_DIR}/build-x86/reunix-${ARTIFACT_ID}-x86.img"
 V7FS="${ROOT_DIR}/build/v7fs_tool"
+ELF2AOUT="${ROOT_DIR}/build/elf2aout"
+OBJ_DIR="${ROOT_DIR}/build-x86/user-obj"
 WORK_DIR="$(mktemp -d)"
 
 cleanup() {
@@ -21,7 +28,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-for tool in qemu-system-i386 timeout; do
+for tool in qemu-system-i386 timeout clang ld.lld; do
     if ! command -v "${tool}" >/dev/null 2>&1; then
         echo "BLOCKED auth-acceptance: missing ${tool}" >&2
         exit 2
@@ -36,8 +43,27 @@ if [ ! -f "${IMAGE}" ]; then
     exit 2
 fi
 
+if [ ! -f "${OBJ_DIR}/v7_libc.o" ]; then
+    "${ROOT_DIR}/tools/build-v7-userland.sh"
+fi
+CFLAGS="-target i386-unknown-none-elf -march=i386 -m32 -std=c11 -Os -ffreestanding \
+    -fno-builtin -fno-stack-protector -fno-pic -fno-pie -nostdinc -Wall -Wextra \
+    -DREUNIX_V7_TARGET -I${ROOT_DIR}/os/user/include -I${ROOT_DIR}/include"
+clang ${CFLAGS} -c "${ROOT_DIR}/tests/security/sec_probe.c" -o "${WORK_DIR}/sec_probe.o"
+ld.lld -m elf_i386 -T "${ROOT_DIR}/os/user/linker.ld" -o "${WORK_DIR}/sec_probe.elf" \
+    "${OBJ_DIR}/v7_crt0.o" "${OBJ_DIR}/v7_syscalls.o" "${OBJ_DIR}/v7_libc.o" \
+    "${WORK_DIR}/sec_probe.o"
+"${ELF2AOUT}" --magic 0407 "${WORK_DIR}/sec_probe.elf" "${WORK_DIR}/sec_probe"
+
 cp "${IMAGE}" "${WORK_DIR}/test.img"
 "${V7FS}" mknod "${WORK_DIR}/test.img" a /dev/sr0 020666 3 0
+"${V7FS}" put "${WORK_DIR}/test.img" a "${WORK_DIR}/sec_probe" /bin/sec_probe 0755
+printf '%s\n' \
+    'wheel:*:0:root' \
+    'desk:*:1200:reunix' \
+    'reunix:*:1000:reunix' \
+    'guest:*:1001:guest' > "${WORK_DIR}/group"
+"${V7FS}" put "${WORK_DIR}/test.img" a "${WORK_DIR}/group" /etc/group 0644
 
 cat > "${WORK_DIR}/profile" <<'EOF'
 PATH=/usr/bin:/bin
@@ -78,6 +104,8 @@ LOG="${WORK_DIR}/serial.log"
     printf 'reunix\n'
     sleep 3
     printf 'id\n'
+    sleep 2
+    printf '/bin/sec_probe groups 1200 && echo AUTH_SUPP_GROUPS_OK\n'
     sleep 2
     printf 'ls -l /etc/passwd /etc/shadow /bin/login\n'
     sleep 2
@@ -125,6 +153,8 @@ LOG="${WORK_DIR}/serial.log"
     sleep 2
     printf 'echo AUTH_ACCEPTANCE_PASSED\n'
     sleep 2
+    printf 'sync\n'
+    sleep 4
     printf 'logout\n'
     sleep 2
 ) | timeout 130 qemu-system-i386 -M pc -m 1024 -rtc base=utc \
@@ -161,6 +191,8 @@ require_marker "/etc/passwd: cannot create"
 require_marker "AUTH_PASSWD_PROTECTED"
 require_marker "AUTH_PASSWD_OK"
 require_marker "AUTH_ACCEPTANCE_PASSED"
+require_marker "SEC_PROBE uid=1000 euid=1000 gid=1000 egid=1000"
+require_marker "AUTH_SUPP_GROUPS_OK"
 if grep -q '\$r1\$' "${LOG}"; then
     fail_with_log "password hash leaked to the serial console"
 fi
@@ -170,6 +202,34 @@ fi
 session_ended=$(grep -c "ReUnix login session ended" "${LOG}" || true)
 if [ "${session_ended}" -lt 4 ]; then
     fail_with_log "logout did not return to login prompt ${session_ended} times"
+fi
+
+# Reboot the same disk image and prove the changed password and account
+# database persisted across a machine restart.
+LOG2="${WORK_DIR}/serial-reboot.log"
+(
+    sleep 12
+    printf 'guest\n'
+    sleep 2
+    printf 'newpass\n'
+    sleep 3
+    printf 'id\n'
+    sleep 2
+    printf 'echo AUTH_REBOOT_PERSISTED\n'
+    sleep 2
+    printf 'logout\n'
+    sleep 2
+) | timeout 70 qemu-system-i386 -M pc -m 1024 -rtc base=utc \
+        -drive file="${WORK_DIR}/test.img",format=raw,media=disk \
+        -vga std -display none -serial stdio -monitor none > "${LOG2}" 2>&1 || true
+if ! grep -q "AUTH_REBOOT_PERSISTED" "${LOG2}"; then
+    echo "FAIL auth-acceptance: changed password did not persist across reboot" >&2
+    tr -d '\000' < "${LOG2}" | tail -80 >&2
+    exit 1
+fi
+if ! grep -q "uid=1001(guest) gid=1001(guest)" "${LOG2}"; then
+    echo "FAIL auth-acceptance: reboot login did not reach guest shell" >&2
+    exit 1
 fi
 
 echo "PASS auth-acceptance"

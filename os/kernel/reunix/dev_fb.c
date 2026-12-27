@@ -269,6 +269,9 @@ int fbioctl(dev_t dev, int cmd, caddr_t addr, int flag)
         struct reunix_fb_mode mode;
         int found;
 
+        /* ReUnix: the display mode is system-wide; only root may change it. */
+        if (!suser())
+            return 0;
         if (copyin(addr, (caddr_t)&mode, sizeof(mode)) < 0) {
             u.u_error = EFAULT;
             return 0;

@@ -61,4 +61,8 @@ int reunix_add_account(const char *name, int uid, int gid, const char *home,
 /* Generates a fresh salted hash and stores it in shadow. 0 = success. */
 int reunix_set_password(const char *name, const char *password);
 
+/* Supplementary gids listed for `name` in /etc/group members field.
+ * Returns the number stored (never more than max_gids). */
+int reunix_group_membership(const char *name, int *gids, int max_gids);
+
 #endif

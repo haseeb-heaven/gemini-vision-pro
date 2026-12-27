@@ -64,6 +64,8 @@ int32_t v7_lseek(int fd, int32_t offset, int whence);
 int v7_getpid(void);
 int v7_setuid(int uid);
 int v7_setgid(int gid);
+int v7_setgroups(int size, const int *list);
+int v7_getgroups(int size, int *list);
 int v7_getuid(void);
 int v7_getgid(void);
 int v7_fstat(int fd, struct v7_stat *st);

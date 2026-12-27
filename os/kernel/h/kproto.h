@@ -277,6 +277,14 @@ void sock_write(struct file *fp);
 void sock_close(int sidx);
 int sock_poll_ready(struct file *fp, short events);
 
+/* ReUnix boot-time integrity verification (os/kernel/reunix/integrity.c) */
+int reunix_integrity_verify(void);
+
+/* ReUnix supplementary group membership (os/kernel/reunix/sys_groups.c) */
+int groupmember(short gid);
+void sys_setgroups(void);
+void sys_getgroups(void);
+
 /* ReUnix poll() I/O multiplexing syscall (os/kernel/sys/sys_poll.c) */
 void sys_poll(void);
 

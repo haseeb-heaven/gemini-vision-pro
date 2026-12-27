@@ -3,16 +3,59 @@
 
 #include "ude/ude_platform.h"
 
+#ifdef REUNIX_V7_TARGET
+#include <v7_sys.h>
+#endif
+
 #include <stdio.h>
 #include <string.h>
 
 #include <v7_auth.h>
+
+#include <ude/ude_session_ipc.h>
+
+int reunix_session_auth_fd = -1;
+int reunix_session_reply_fd = -1;
+
+#ifdef REUNIX_V7_TARGET
+static bool session_request_authenticate(const char *username, const char *password)
+{
+    struct ude_session_auth_message message;
+    long reply = 0;
+    int written = 0;
+
+    memset(&message, 0, sizeof(message));
+    message.kind = UDE_SESSION_MSG_VERIFY;
+    snprintf(message.username, sizeof(message.username), "%s", username);
+    snprintf(message.password, sizeof(message.password), "%s", password);
+    while (written < (int)sizeof(message)) {
+        int chunk = v7_write(reunix_session_auth_fd,
+                             (const char *)&message + written,
+                             sizeof(message) - (size_t)written);
+        if (chunk <= 0) {
+            memset(&message, 0, sizeof(message));
+            return false;
+        }
+        written += chunk;
+    }
+    memset(&message, 0, sizeof(message));
+    if (v7_read(reunix_session_reply_fd, &reply, sizeof(reply)) != (int)sizeof(reply)) {
+        return false;
+    }
+    return reply == 1;
+}
+#endif
 
 bool ude_platform_authenticate(const char *username, const char *password)
 {
     if (username == NULL || username[0] == '\0' || password == NULL) {
         return false;
     }
+#ifdef REUNIX_V7_TARGET
+    if (reunix_session_auth_fd >= 0) {
+        return session_request_authenticate(username, password);
+    }
+#endif
     return reunix_check_login(username, password) == 1;
 }
 

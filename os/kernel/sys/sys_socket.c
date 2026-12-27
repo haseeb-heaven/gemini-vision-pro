@@ -156,7 +156,7 @@ static int sock_check_access(const struct k_sock *s)
 		return 0;
 	if (u.u_uid == s->owner_uid)
 		return (s->mode & 0200) ? 0 : -1;
-	if (u.u_gid == s->owner_gid)
+	if (groupmember(s->owner_gid))
 		return (s->mode & 0020) ? 0 : -1;
 	return (s->mode & 0002) ? 0 : -1;
 }

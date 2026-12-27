@@ -173,7 +173,8 @@ int access(register struct inode *ip, int mode)
 		return(0);
 	if(u.u_uid != ip->i_uid) {
 		m >>= 3;
-		if(u.u_gid != ip->i_gid)
+		/* ReUnix: supplementary groups participate in the group class. */
+		if(!groupmember(ip->i_gid))
 			m >>= 3;
 	}
 	if((ip->i_mode&m) != 0)
@@ -205,6 +206,22 @@ owner(void)
 		return(ip);
 	iput(ip);
 	return(NULL);
+}
+
+/*
+ * ReUnix project code; not part of original Research Unix V7.
+ * True when gid is the effective group or one of the supplementary groups.
+ */
+int groupmember(short gid)
+{
+	int i;
+
+	if (u.u_gid == gid)
+		return 1;
+	for (i = 0; i < u.u_ngroups && i < REUNIX_NGROUPS; i++)
+		if (u.u_groups[i] == gid)
+			return 1;
+	return 0;
 }
 
 /*

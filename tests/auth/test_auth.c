@@ -319,6 +319,110 @@ static void test_account_management(void)
     (void)rmdir(root);
 }
 
+
+static void test_group_membership(void)
+{
+    char root[256];
+    char path[300];
+    int gids[8];
+    FILE *fp;
+
+    snprintf(root, sizeof(root), "reunix-auth-groups-XXXXXX");
+    expect(mkdtemp(root) != NULL, "mkdtemp group root");
+    snprintf(path, sizeof(path), "%s/group", root);
+    fp = fopen(path, "w");
+    expect(fp != NULL, "write group file");
+    if (fp != NULL) {
+        fputs("wheel:*:0:root,alice\n", fp);
+        fputs("dev:*:1200:alice,bob\n", fp);
+        fputs("dup:*:1200:alice\n", fp);
+        fputs("empty:*:1300:\n", fp);
+        fputs("malformed-line-without-colons\n", fp);
+        fputs("# comment:*:1400:alice\n", fp);
+        fclose(fp);
+    }
+    setenv("REUNIX_ETC", root, 1);
+    expect(reunix_group_membership("alice", gids, 8) == 2 &&
+           gids[0] == 0 && gids[1] == 1200, "alice supplementary groups");
+    expect(reunix_group_membership("bob", gids, 8) == 1 && gids[0] == 1200,
+           "bob supplementary groups");
+    expect(reunix_group_membership("ali", gids, 8) == 0,
+           "prefix name is not a group member");
+    expect(reunix_group_membership("alice", gids, 1) == 1 && gids[0] == 0,
+           "group membership truncates to max");
+    expect(reunix_group_membership(NULL, gids, 8) == 0, "NULL group user");
+    expect(reunix_group_membership("alice", NULL, 8) == 0, "NULL group output");
+    expect(reunix_group_membership("alice", gids, 0) == 0, "zero group capacity");
+    (void)unlink(path);
+    (void)rmdir(root);
+}
+
+static void test_hash_fuzz(void)
+{
+    const unsigned char salt[REUNIX_AUTH_SALT_BYTES] = {
+        0x11, 0x22, 0x33, 0x44, 0x55, 0x66,
+        0x77, 0x88, 0x99, 0xaa, 0xbb, 0xcc
+    };
+    char hash[160];
+    char mutated[160];
+    unsigned int state = 0x5740c0deU;
+    int i;
+    int j;
+
+    expect(reunix_make_password_hash("secret", salt, hash, sizeof(hash)) == 0,
+           "fuzz base hash");
+    expect(reunix_verify_password("secret", hash) == 1, "fuzz base verify");
+
+    /* Every single-character corruption of the stored hash must reject. */
+    for (i = 0; hash[i] != '\0' && i < 80; i++) {
+        snprintf(mutated, sizeof(mutated), "%s", hash);
+        if (mutated[i] >= '0' && mutated[i] <= '9') {
+            mutated[i] = 'a';
+        } else if (mutated[i] >= 'a' && mutated[i] <= 'f') {
+            mutated[i] = '0';
+        } else if (mutated[i] == '$') {
+            mutated[i] = '!';
+        } else {
+            mutated[i] = 'x';
+        }
+        expect(reunix_verify_password("secret", mutated) == 0,
+               "corrupted stored hash rejected");
+    }
+    /* Truncations, malformed templates and random strings. */
+    for (i = 0; i < (int)strlen(hash); i += 7) {
+        snprintf(mutated, sizeof(mutated), "%.*s", i, hash);
+        expect(reunix_verify_password("secret", mutated) == 0,
+               "truncated hash rejected");
+    }
+    expect(reunix_verify_password("secret", "$r1$") == 0, "bare template rejected");
+    expect(reunix_verify_password("secret", "$r1$abc$d") == 0, "short template rejected");
+    expect(reunix_verify_password("secret", "$r1$5000$zz") == 0, "non-hex salt rejected");
+    expect(reunix_verify_password("secret", "") == 0, "empty stored hash rejected");
+    expect(reunix_verify_password(NULL, hash) == 0, "NULL password rejected");
+    expect(reunix_verify_password("secret", NULL) == 0, "NULL stored hash rejected");
+    for (i = 0; i < 60; i++) {
+        char random_text[96];
+        int length = 0;
+
+        state = state * 1664525U + 1013904223U;
+        length = (int)(state % 90U);
+        for (j = 0; j < length && j < (int)sizeof(random_text) - 1; j++) {
+            state = state * 1664525U + 1013904223U;
+            random_text[j] = (char)(32 + (state % 95U));
+        }
+        random_text[j] = '\0';
+        if (i % 3 == 0) {
+            char prefixed[160];
+            snprintf(prefixed, sizeof(prefixed), "$r1$%d$%s", 1 + i, random_text);
+            expect(reunix_verify_password("secret", prefixed) == 0,
+                   "random prefixed hash rejected");
+        } else {
+            expect(reunix_verify_password(random_text, random_text) == 0,
+                   "random stored hash rejected");
+        }
+    }
+}
+
 int main(void)
 {
     test_hash();
@@ -326,6 +430,8 @@ int main(void)
     test_accounts();
     test_account_edges();
     test_account_management();
+    test_group_membership();
+    test_hash_fuzz();
     if (failures != 0) {
         fprintf(stderr, "FAIL auth tests: %d failures\n", failures);
         return 1;

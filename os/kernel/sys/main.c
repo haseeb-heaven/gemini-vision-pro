@@ -70,6 +70,9 @@ int main(void)
 	u.u_rdir = NULL;
 	reunix_protect_init();
 	printf("REUNIX_ROOTFS_OK\n");
+	if (!reunix_integrity_verify()) {
+		panic("integrity verification failed");
+	}
 	net_kernel_init();
 
 	/*

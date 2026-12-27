@@ -545,6 +545,17 @@ static void desktop_close_all_windows(ude_desktop *desktop)
     ude_clipboard_set("");
 }
 
+static void desktop_user_prefs_path(const char *user, char *path, size_t capacity)
+{
+    if (user == NULL || user[0] == '\0') {
+        snprintf(path, capacity, "/root/.ude.conf");
+    } else if (strcmp(user, "root") == 0) {
+        snprintf(path, capacity, "/root/.ude.conf");
+    } else {
+        snprintf(path, capacity, "/home/%s/.ude.conf", user);
+    }
+}
+
 static void desktop_save_user_prefs(const ude_desktop *desktop)
 {
     char path[UDE_PATH_CAPACITY];
@@ -556,7 +567,7 @@ static void desktop_save_user_prefs(const ude_desktop *desktop)
     if (desktop == NULL || desktop->active_username[0] == '\0') {
         return;
     }
-    snprintf(path, sizeof(path), "/etc/reunix_prefs_%s", desktop->active_username);
+    desktop_user_prefs_path(desktop->active_username, path, sizeof(path));
     len = snprintf(buf, sizeof(buf),
                    "theme=%s\ntheme_index=%d\nwallpaper=%d\nclock24=%d\nspeed=%d\n"
                    "icons=%d\npanel=%d\ndock=%d\nautolock=%d\n"
@@ -749,7 +760,7 @@ static void desktop_prepare_user_session(ude_desktop *desktop)
     desktop->wallpaper_index = 0;
     desktop->notes_editing = false;
 
-    snprintf(prefs_path, sizeof(prefs_path), "/etc/reunix_prefs_%s", user);
+    desktop_user_prefs_path(user, prefs_path, sizeof(prefs_path));
     if (ude_platform_read_file(prefs_path, prefs_buf, sizeof(prefs_buf) - 1U, &prefs_len,
                                err, sizeof(err))) {
         const char *theme_value;
@@ -3782,6 +3793,31 @@ static bool submit_login_form(ude_desktop *desktop)
              "Invalid username or password");
     fprintf(stderr, "REUNIX_SESSION_LOGIN_DENIED user=%s\n", desktop->login_username);
     return false;
+}
+
+void ude_desktop_start_session(ude_desktop *desktop, const char *username)
+{
+    if (desktop == NULL || username == NULL || username[0] == '\0') {
+        return;
+    }
+#if defined(UDE_NUKLEAR_AVAILABLE)
+    ude_nuklear_shutdown(&desktop->nk);
+#endif
+    snprintf(desktop->active_username, sizeof(desktop->active_username), "%s", username);
+    desktop->login_active = false;
+    desktop->login_setup_mode = false;
+    desktop->login_error[0] = '\0';
+    desktop->login_password[0] = '\0';
+    desktop->lock_active = false;
+    desktop->lock_error[0] = '\0';
+    desktop->lock_password[0] = '\0';
+    desktop->open_menu_index = -1;
+    desktop->start_menu_open = false;
+    desktop->context_menu_open = false;
+    desktop_refresh_accounts(desktop);
+    desktop->last_activity_ms = ude_platform_ticks_milliseconds();
+    desktop_prepare_user_session(desktop);
+    mark_scene_dirty(desktop);
 }
 
 static bool handle_login_event(ude_desktop *desktop, const ude_event *event)
