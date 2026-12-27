@@ -171,7 +171,10 @@ def main():
         g.send('cd /; ' + prep + '; ' + args.command + '\n')
         out, _ = g.read_until(r'W3_S4_RC=[0-9]+', 60)
         text = out.replace('\r', '')
-        print('\n'.join(line for line in text.splitlines() if 'REUNIX_' in line or 'W3_' in line))
+        if os.environ.get('REUNIX_PROBE_RAW'):
+            print(text[-4000:])
+        else:
+            print('\n'.join(line for line in text.splitlines() if 'REUNIX_' in line or 'W3_' in line))
         return 0 if args.expect in text else 1
     finally:
         try:
