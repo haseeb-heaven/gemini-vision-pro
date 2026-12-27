@@ -1,0 +1,169 @@
+--- a/meson.build
++++ b/meson.build
+@@ -161,8 +161,14 @@
+ gio_dep = dependency('gio-2.0', version: gio_req)
+ pango_dep = dependency('pango', version: pango_req)
+ mate_desktop_dep = dependency('mate-desktop-2.0', version: mate_desktop_req)
+-libcanberra_gtk_dep = dependency('libcanberra-gtk3')
+-xres_dep = dependency('xres', version: xres_req)
++libcanberra_gtk_dep = dependency('libcanberra-gtk3', required: false)
++if libcanberra_gtk_dep.found()
++  config_h.set('HAVE_LIBCANBERRA', 1, description: 'Building with libcanberra-gtk3')
++endif
++xres_dep = dependency('xres', version: xres_req, required: false)
++if xres_dep.found()
++  config_h.set('HAVE_XRES', 1, description: 'Building with libXres')
++endif
+ x11_dep = dependency('x11')
+ 
+ marco_deps = [
+@@ -170,10 +176,14 @@
+   gtk_dep,
+   gio_dep,
+   pango_dep,
+-  libcanberra_gtk_dep,
+   mate_desktop_dep,
+-  xres_dep,
+ ]
++if libcanberra_gtk_dep.found()
++  marco_deps += [libcanberra_gtk_dep]
++endif
++if xres_dep.found()
++  marco_deps += [xres_dep]
++endif
+ 
+ marco_message_deps = [
+   gtk_dep,
+@@ -294,7 +304,7 @@
+ endif
+ 
+ gdk_pixbuf_csource = find_program('gdk-pixbuf-csource')
+-zenity = find_program('zenity')
++zenity = find_program('zenity', required: false)
+ 
+ libxext = cc.find_library('Xext', required: false)
+ if build_xsync
+--- a/src/core/bell.c
++++ b/src/core/bell.c
+@@ -54,7 +54,9 @@
+ #include "bell.h"
+ #include "screen-private.h"
+ #include "prefs.h"
++#ifdef HAVE_LIBCANBERRA
+ #include <canberra-gtk.h>
++#endif
+ 
+ #ifdef HAVE_XKB
+ /**
+@@ -288,6 +290,7 @@
+ 
+   if (meta_prefs_bell_is_audible ())
+     {
++#ifdef HAVE_LIBCANBERRA
+       ca_proplist *p;
+       XkbBellNotifyEvent *xkb_bell_event = (XkbBellNotifyEvent*) xkb_ev;
+       MetaWindow *window;
+@@ -360,6 +363,16 @@
+                               xkb_bell_event->bell_id,
+                               xkb_bell_event->percent);
+         }
++#else
++      {
++        XkbBellNotifyEvent *xkb_bell_event = (XkbBellNotifyEvent*) xkb_ev;
++        XkbForceDeviceBell (display->xdisplay,
++                            xkb_bell_event->device,
++                            xkb_bell_event->bell_class,
++                            xkb_bell_event->bell_id,
++                            xkb_bell_event->percent);
++      }
++#endif
+     }
+ }
+ #endif /* HAVE_XKB */
+--- a/src/core/workspace.c
++++ b/src/core/workspace.c
+@@ -29,7 +29,9 @@
+ #include "prefs.h"
+ #include <X11/Xatom.h>
+ #include <string.h>
++#ifdef HAVE_LIBCANBERRA
+ #include <canberra-gtk.h>
++#endif
+ 
+ void meta_workspace_queue_calc_showing   (MetaWorkspace *workspace);
+ static void set_active_space_hint        (MetaScreen *screen);
+@@ -355,11 +357,15 @@
+     goto finish;
+   }
+ 
++#ifdef HAVE_LIBCANBERRA
+   ca_context_play(ca_gtk_context_get(), 1,
+                   CA_PROP_EVENT_ID, e,
+                   CA_PROP_EVENT_DESCRIPTION, "Desktop switched",
+                   CA_PROP_CANBERRA_CACHE_CONTROL, "permanent",
+                   NULL);
++#else
++  (void) e;
++#endif
+ 
+  finish:
+   meta_screen_free_workspace_layout (&layout);
+--- a/src/core/display.c
++++ b/src/core/display.c
+@@ -50,7 +50,9 @@
+ #include "compositor.h"
+ #include <X11/Xatom.h>
+ #include <X11/cursorfont.h>
++#ifdef HAVE_XRES
+ #include <X11/extensions/XRes.h>
++#endif
+ 
+ #ifdef HAVE_SOLARIS_XINERAMA
+ 	#include <X11/extensions/xinerama.h>
+@@ -353,6 +355,7 @@
+ 		    XDisplayName (NULL));
+       return FALSE;
+     }
++#ifdef HAVE_XRES
+   /* Make sure to init Xres any extensions */
+   if (XResQueryExtension(xdisplay, &event_base, &error_base) &&
+       XResQueryVersion (xdisplay, &major, &minor) == 1)
+@@ -360,6 +363,7 @@
+       if (major > 1 || (major == 1 && minor >= 2))
+           have_xres = TRUE;
+     }
++#endif
+   if (meta_is_syncing ())
+     XSynchronize (xdisplay, True);
+ 
+--- a/src/core/window-props.c
++++ b/src/core/window-props.c
+@@ -47,7 +47,9 @@
+ #include "frame-private.h"
+ #include "group.h"
+ #include <X11/Xatom.h>
++#ifdef HAVE_XRES
+ #include <X11/extensions/XRes.h>
++#endif
+ #include <unistd.h>
+ #include <string.h>
+ #include <errno.h>
+@@ -298,6 +300,7 @@
+ static pid_t
+ get_local_pid (MetaWindow *window)
+ {
++#ifdef HAVE_XRES
+   pid_t pid;
+   XResClientIdSpec spec;
+   long num_ids;
+@@ -329,6 +332,10 @@
+   XResClientIdsDestroy (num_ids, client_ids);
+ 
+   return pid;
++#else
++  (void) window;
++  return -1;
++#endif
+ }
+ 
+ static void

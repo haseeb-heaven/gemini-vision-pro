@@ -1,0 +1,10 @@
+prefix=/usr
+libdir=${prefix}/lib
+includedir=${prefix}/include/epoxy
+
+Name: epoxy
+Description: epoxy GL dispatch
+Version: 1.5.10
+Requires: glib-2.0
+Libs: -L${libdir} -lepoxy
+Cflags: -I${includedir}
