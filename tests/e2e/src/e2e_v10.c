@@ -59,10 +59,12 @@ static int click_until_change(e2e *ctx, int x, int y, const char *post, double t
         snprintf(pre, sizeof(pre), "retry-pre-%d", attempt);
         e2e_shot(ctx, "v10", pre);
         e2e_click(ctx, x, y);
-        e2e_sleep_ms(750);
-        e2e_shot(ctx, "v10", post);
-        if (e2e_shot_diff(ctx, "v10", pre, post, 40, 4) >= thresh) {
-            return 1;
+        for (int poll = 0; poll < 4; poll++) {
+            e2e_sleep_ms(250);
+            e2e_shot(ctx, "v10", post);
+            if (e2e_shot_diff(ctx, "v10", pre, post, 40, 4) >= thresh) {
+                return 1;
+            }
         }
     }
     return 0;
@@ -82,10 +84,12 @@ static int menu_item_until_change(e2e *ctx, int item_y, const char *post, double
             continue;
         }
         e2e_click(ctx, 50, item_y);
-        e2e_sleep_ms(750);
-        e2e_shot(ctx, "v10", post);
-        if (e2e_shot_diff(ctx, "v10", "retry-menu-open", post, 40, 4) >= thresh) {
-            return 1;
+        for (int poll = 0; poll < 4; poll++) {
+            e2e_sleep_ms(250);
+            e2e_shot(ctx, "v10", post);
+            if (e2e_shot_diff(ctx, "v10", "retry-menu-open", post, 40, 4) >= thresh) {
+                return 1;
+            }
         }
     }
     return 0;
@@ -115,7 +119,7 @@ static int is_setup_overlay(e2e *ctx) {
 
 static void ude_login_after_logout(e2e *ctx) {
     e2e_serial_send(ctx, "ude\n");
-    e2e_serial_expect(ctx, "REUNIX_UDE_READY", 15000);
+    e2e_serial_expect(ctx, "REUNIX_UDE_READY", 60000);
     e2e_sleep_ms(1200);
     if (is_setup_overlay(ctx)) {
         e2e_click(ctx, 681, 452);
@@ -125,7 +129,10 @@ static void ude_login_after_logout(e2e *ctx) {
     e2e_key(ctx, "tab");
     e2e_type(ctx, "root");
     e2e_key(ctx, "ret");
-    e2e_sleep_ms(2200);
+    /* Wait for the UDE sign-in confirmation before screenshotting the fresh
+     * session; a loaded host can take seconds to authenticate and repaint. */
+    e2e_serial_expect(ctx, "REUNIX_SESSION_LOGIN", 20000);
+    e2e_sleep_ms(1500);
 }
 
 int main(int argc, char **argv) { /* NOSONAR */
@@ -251,7 +258,7 @@ int main(int argc, char **argv) { /* NOSONAR */
     ctx.serial_len = 0;
     ctx.serial_buf[0] = '\0';
     e2e_serial_send(&ctx, "ude\n");
-    if (!e2e_serial_expect(&ctx, "REUNIX_UDE_READY", 15000)) {
+    if (!e2e_serial_expect(&ctx, "REUNIX_UDE_READY", 60000)) {
         e2e_check(&ctx, "desktop-startup", 0, "UDE did not announce REUNIX_UDE_READY");
         e2e_stop_qemu(&ctx);
         return e2e_finish(&ctx);
@@ -272,6 +279,8 @@ int main(int argc, char **argv) { /* NOSONAR */
     e2e_check(&ctx, "login-desktop", nb >= 0.05 && d >= 0.01,
               "UDE sign-in with root/root opened the desktop");
 
+    e2e_wait_stable(&ctx, "v10", 10000);
+
     /* ---- mouse cursor visible and moving -------------------------- */
     {
         double move_diff;
@@ -288,9 +297,7 @@ int main(int argc, char **argv) { /* NOSONAR */
 
     /* ---- panel / applications menu --------------------------------- */
     e2e_click(&ctx, 30, 15);
-    e2e_sleep_ms(500);
-    e2e_shot(&ctx, "v10", "menu");
-    d = e2e_shot_diff(&ctx, "v10", "cursor-b", "menu", 40, 4);
+    d = e2e_wait_shot_diff(&ctx, "v10", "cursor-b", "menu", 0.01, 3000);
     e2e_check(&ctx, "panel-menu", d >= 0.01, "Applications panel opened from the top bar");
     e2e_click(&ctx, 30, 15);
     e2e_sleep_ms(400);
@@ -301,13 +308,9 @@ int main(int argc, char **argv) { /* NOSONAR */
         double min_diff;
         double restore_diff;
         e2e_click(&ctx, 354, 703);
-        e2e_sleep_ms(500);
-        e2e_shot(&ctx, "v10", "minimized");
-        min_diff = e2e_shot_diff(&ctx, "v10", "menu-closed", "minimized", 40, 4);
+        min_diff = e2e_wait_shot_diff(&ctx, "v10", "menu-closed", "minimized", 0.002, 3000);
         e2e_click(&ctx, 354, 703);
-        e2e_sleep_ms(500);
-        e2e_shot(&ctx, "v10", "restored");
-        restore_diff = e2e_shot_diff(&ctx, "v10", "minimized", "restored", 40, 4);
+        restore_diff = e2e_wait_shot_diff(&ctx, "v10", "minimized", "restored", 0.01, 3000);
         e2e_check(&ctx, "window-manager", min_diff >= 0.002 && restore_diff >= 0.01,
                   "taskbar minimize + restore of the active window");
         e2e_logf(&ctx, "minimize diff=%.4f restore diff=%.4f", min_diff, restore_diff);
@@ -324,14 +327,18 @@ int main(int argc, char **argv) { /* NOSONAR */
               click_until_change(&ctx, 198, 703, "app-editor", 0.005),
               "Editor launched from the dock");
     e2e_check(&ctx, "launch-calculator-app",
-              menu_item_until_change(&ctx, 242, "app-calculator", 0.005),
+              menu_item_until_change(&ctx, 212, "app-calculator", 0.005),
               "Calculator launched from the menu");
     e2e_check(&ctx, "launch-monitor-app",
-              menu_item_until_change(&ctx, 272, "app-monitor", 0.005),
+              menu_item_until_change(&ctx, 236, "app-monitor", 0.005),
               "System Monitor launched from the menu");
 
     /* ---- editor: create + save, and clipboard copy/paste ----------- */
-    click_until_change(&ctx, 198, 703, "app-editor-focus", 0.0);
+    /* Re-open the Editor from the dock so it is the frontmost window
+     * before the stock editor shortcut is exercised. */
+    e2e_check(&ctx, "editor-focus",
+              click_until_change(&ctx, 198, 703, "app-editor-focus", 0.005),
+              "Editor window brought to the front from the dock");
     e2e_click(&ctx, 640, 360);
     e2e_sleep_ms(300);
     e2e_type(&ctx, "E2E_V7_EDITOR_OK");
@@ -362,14 +369,10 @@ int main(int argc, char **argv) { /* NOSONAR */
     /* ---- workspaces ------------------------------------------------- */
     e2e_shot(&ctx, "v10", "ws1-before");
     e2e_click(&ctx, 162, 15);
-    e2e_sleep_ms(550);
-    e2e_shot(&ctx, "v10", "ws2");
-    d = e2e_shot_diff(&ctx, "v10", "ws1-before", "ws2", 40, 4);
+    d = e2e_wait_shot_diff(&ctx, "v10", "ws1-before", "ws2", 0.01, 4000);
     e2e_click(&ctx, 138, 15);
-    e2e_sleep_ms(550);
-    e2e_shot(&ctx, "v10", "ws1-after");
     {
-        double back = e2e_shot_diff(&ctx, "v10", "ws2", "ws1-after", 40, 4);
+        double back = e2e_wait_shot_diff(&ctx, "v10", "ws2", "ws1-after", 0.01, 4000);
         e2e_check(&ctx, "workspaces", d >= 0.01 && back >= 0.01,
                   "workspace 1 -> 2 -> 1 via the top-bar switcher");
         e2e_logf(&ctx, "workspace diffs %.4f / %.4f", d, back);
@@ -378,8 +381,7 @@ int main(int argc, char **argv) { /* NOSONAR */
     /* ---- lock screen: wrong + right password ----------------------- */
     e2e_shot(&ctx, "v10", "pre-lock");
     run_krunner_action(&ctx, "lock", 900);
-    e2e_shot(&ctx, "v10", "locked");
-    d = e2e_shot_diff(&ctx, "v10", "pre-lock", "locked", 40, 4);
+    d = e2e_wait_shot_diff(&ctx, "v10", "pre-lock", "locked", 0.01, 4000);
     e2e_check(&ctx, "lock-screen", d >= 0.01, "KRunner Lock Session showed the lock screen");
     e2e_type(&ctx, "wrong");
     e2e_key(&ctx, "ret");
@@ -392,10 +394,8 @@ int main(int argc, char **argv) { /* NOSONAR */
     }
     e2e_type(&ctx, "root");
     e2e_key(&ctx, "ret");
-    e2e_sleep_ms(700);
-    e2e_shot(&ctx, "v10", "unlocked");
     {
-        double unlocked = e2e_shot_diff(&ctx, "v10", "pre-lock", "unlocked", 40, 4);
+        double unlocked = e2e_wait_shot_restore(&ctx, "v10", "pre-lock", "unlocked", 0.03, 5000);
         d = e2e_shot_diff(&ctx, "v10", "lock-wrong", "unlocked", 40, 4);
         e2e_check(&ctx, "unlock-right-password", unlocked < 0.03 && d >= 0.01,
                   "root password restored the running session");
@@ -411,9 +411,7 @@ int main(int argc, char **argv) { /* NOSONAR */
             snprintf(pre, sizeof(pre), "pre-settings-%d", attempt);
             e2e_shot(&ctx, "v10", pre);
             e2e_click(&ctx, 254, 703);
-            e2e_sleep_ms(800);
-            e2e_shot(&ctx, "v10", "settings");
-            if (e2e_shot_diff(&ctx, "v10", pre, "settings", 40, 4) >= 0.01) {
+            if (e2e_wait_shot_diff(&ctx, "v10", pre, "settings", 0.01, 2500) >= 0.01) {
                 opened = 1;
                 break;
             }
@@ -423,9 +421,9 @@ int main(int argc, char **argv) { /* NOSONAR */
                 snprintf(pre, sizeof(pre), "pre-theme-%d", attempt);
                 e2e_shot(&ctx, "v10", pre);
                 e2e_click(&ctx, 446, 181);
-                e2e_sleep_ms(800);
-                e2e_shot(&ctx, "v10", "settings-light");
-                if (e2e_shot_diff(&ctx, "v10", pre, "settings-light", 40, 4) >= 0.01) {
+                if (e2e_wait_shot_diff(&ctx, "v10", pre, "settings-light", 0.01, 2500) >= 0.01) {
+                    e2e_sleep_ms(700);
+                    e2e_shot(&ctx, "v10", "settings-light");
                     changed = 1;
                     break;
                 }

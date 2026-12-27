@@ -15,7 +15,22 @@ System V images) private telnet ports `25871` / `25872`.
 
 ## Images under test
 
-The runners verify the SHA-256 of the shipped GitHub release assets before boot.
+By default the runners verify the SHA-256 of the shipped GitHub release assets
+before boot. To validate images freshly built from the current branch instead,
+pass their paths via the `REUNIX_E2E_*_IMAGE` overrides and set
+`REUNIX_E2E_REQUIRE_RELEASE_SHA=0`; each runner then prints the actual image
+SHA-256 it booted.
+
+Image build commands for the current branch:
+
+- ReUnix Original (Research Unix V10 + UDE):
+  `REUNIX_MATERIALS=<kit> tools/build-reunix-image.sh` →
+  `build-x86/reunix-v10-0.2.1-x86.img`.
+- System V KDE 1.1.2 and ReUnix Desktop 1.0 Preview: apply
+  `tools/sysv/stage8-kde-session.sh` / `tools/sysv/hybrid-guest-build.sh` and
+  `tools/sysv/stage9-guest-build.sh` on top of the built UnixWare 1.0 toolchain
+  guest, then copy the qcow2 into `REUNIX_E2E_KDE112_IMAGE` /
+  `REUNIX_E2E_SVR4_DESKTOP_IMAGE`.
 
 | Runner | Release | Image asset | SHA-256 |
 | --- | --- | --- | --- |

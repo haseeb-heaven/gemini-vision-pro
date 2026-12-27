@@ -94,6 +94,11 @@ char *e2e_shot_path(const e2e *ctx, const char *prefix, const char *name, char *
 double e2e_shot_diff(const e2e *ctx, const char *prefix, const char *a, const char *b,
                      int threshold, int step);
 void e2e_shot(e2e *ctx, const char *prefix, const char *name);
+double e2e_wait_shot_diff(e2e *ctx, const char *prefix, const char *ref, const char *name,
+                          double thresh, int timeout_ms);
+double e2e_wait_shot_restore(e2e *ctx, const char *prefix, const char *ref, const char *name,
+                             double thresh, int timeout_ms);
+void e2e_wait_stable(e2e *ctx, const char *prefix, int timeout_ms);
 int e2e_shot_stats(const e2e *ctx, const char *prefix, const char *name, double *nonblack,
                    int *colors, int *w, int *h);
 int e2e_guest_has(e2e *ctx, const char *cmd, const char *needle, char *out, size_t cap);
