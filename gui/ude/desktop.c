@@ -1067,6 +1067,13 @@ static ude_rect settings_toggle_rect(ude_rect content, int index)
     return ude_rect_make(content.x + 16, content.y + 40 + index * 30, content.width - 32, 26);
 }
 
+/* Appearance page toggles sit below the wallpaper row so they do not cover
+ * the quick theme buttons and the theme list. */
+static ude_rect settings_appearance_toggle_rect(ude_rect content, int index)
+{
+    return ude_rect_make(content.x + 16, content.y + 252 + index * 30, content.width - 32, 26);
+}
+
 static ude_rect settings_widget_row_rect(ude_rect content, int index)
 {
     return ude_rect_make(content.x + 16, content.y + 40 + index * 44, content.width - 32, 38);
@@ -1188,9 +1195,9 @@ static void draw_settings_window(ude_window *window, ude_framebuffer *framebuffe
                          ude_desktop_wallpaper_name(desktop->wallpaper_index), theme->text, 1,
                          content_area);
 
-        draw_settings_toggle(framebuffer, settings_toggle_rect(content_area, 0), theme,
+        draw_settings_toggle(framebuffer, settings_appearance_toggle_rect(content_area, 0), theme,
                              "Desktop icons", desktop->show_desktop_icons);
-        draw_settings_toggle(framebuffer, settings_toggle_rect(content_area, 1), theme,
+        draw_settings_toggle(framebuffer, settings_appearance_toggle_rect(content_area, 1), theme,
                              "24-hour clock", desktop->clock_24h);
     } else if (page == UDE_SETTINGS_PAGE_DESKTOP) {
         draw_settings_toggle(framebuffer, settings_toggle_rect(content_area, 0), theme,
@@ -1432,13 +1439,13 @@ static bool handle_settings_event(ude_window *window, const ude_event *event, vo
             return true;
         }
         if (point_in_rect(event->data.mouse.x, event->data.mouse.y,
-                          settings_toggle_rect(content_area, 0))) {
+                          settings_appearance_toggle_rect(content_area, 0))) {
             ude_desktop_execute_action(desktop, UDE_DESKTOP_ACTION_TOGGLE_ICONS);
             desktop_save_user_prefs(desktop);
             return true;
         }
         if (point_in_rect(event->data.mouse.x, event->data.mouse.y,
-                          settings_toggle_rect(content_area, 1))) {
+                          settings_appearance_toggle_rect(content_area, 1))) {
             desktop->clock_24h = !desktop->clock_24h;
             format_display_clock(desktop, desktop->clock_text, sizeof(desktop->clock_text));
             desktop_save_user_prefs(desktop);
