@@ -110,7 +110,7 @@ for v10cmd in "${OUT_DIR}"/v10-bin/*; do
 done
 
 # ReUnix C11 utilities override V10 duplicates (POSIX options such as head -n).
-for cmd in cut paste head tail fold expand unexpand fmt xargs dirname printenv strings seq printf id groups vmstat renice tput ps mk useradd userdel hoc cpio compress; do
+for cmd in cut paste head tail fold expand unexpand fmt xargs dirname printenv strings seq printf id groups vmstat renice tput ps mk useradd userdel hoc cpio compress rmdir; do
     "${V7FS_TOOL}" put "${OUT_IMG}" e "${OUT_DIR}/${cmd}" "/bin/${cmd}" 0755
 done
 for cmd in env locale getconf mkfifo grep od; do
