@@ -1,0 +1,15 @@
+===CCPROBE_BEGIN===
+/usr/bin/cc not found
+-rwxrwxr-x 1 3        6672 Oct  3  2007 /bin/cc
+/usr/bin/as not found
+/usr/bin/ld not found
+-rwxrwxr-x 1 3       67232 Oct  3  2007 /bin/as
+-rwxrwxr-x 1 3       11936 Oct  3  2007 /bin/ld
+KR_EXIT=0
+KR_RUN=0
+"/tmp/iso.c", line 1: identifier const undefined
+"/tmp/iso.c", line 1: type_identifier not expected
+ISO_EXIT=1
+"/tmp/std.c", line 2: fatal error -- cannot open include file "stdint.h"
+STD_EXIT=1
+===CCPROBE_END===

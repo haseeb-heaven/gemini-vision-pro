@@ -74,6 +74,7 @@ void	write(void);
 
 void	sys_w5sys(void);
 void	sys_thrtick(void);
+void	sys_rtcall(void);
 
 struct sysent sysent[128] =
 {
@@ -152,7 +153,8 @@ struct sysent sysent[128] =
 	{ 2, 0, sys_lstat },			/* 72 = lstat (POSIX) */
 	{ 1, 0, sys_w5sys },			/* 73 = W5 system services multiplexed */
 	{ 1, 0, sys_thrtick },			/* 74 = user-thread timer (ReUnix) */
-	{ 0, 0, nosys },			/* 75..127 = unassigned */
+	{ 6, 0, sys_rtcall },			/* 75 = POSIX realtime (ReUnix) */
+	{ 0, 0, nosys },			/* 76..127 = unassigned */
 	{ 0, 0, nosys },
 	{ 0, 0, nosys },
 	{ 0, 0, nosys },

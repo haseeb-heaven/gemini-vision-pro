@@ -68,6 +68,7 @@ V7_SYSCALL v7_stime, 25
 V7_SYSCALL v7_w5sys, 73
 V7_SYSCALL v7_umask, 60
 V7_SYSCALL v7_thrtick, 74
+V7_SYSCALL v7_rtcall, 75
 
 /* V7 dup2 encoding: syscall 41 with fd|0100 and the target descriptor. */
 .globl v7_dup2

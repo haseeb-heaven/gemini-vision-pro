@@ -36,6 +36,7 @@ void clock(struct trap tr)
 	extern caddr_t waitloc;
 
 	net_clock_tick();
+	posix_rt_tick();
 
 	/*
 	 * callouts

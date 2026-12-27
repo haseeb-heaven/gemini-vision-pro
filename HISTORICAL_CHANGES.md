@@ -756,3 +756,44 @@ matching `tools/build-reunix-image.sh`. Tests: host CTest and
   rebuilt image reports 134/134 PASS (0 FAIL, 0 UNSUPPORTED, 0 NOT_RUN);
   previously 117 PASS / 11 FAIL. `historical.v7_sh` runs `/bin/sh`; the
   `shell.*` probes run `/usr/bin/posix-sh`.
+
+## POSIX realtime interfaces and real C/POSIX locale data
+
+- Upstream source: Research Unix V7 kernel `sysent.c`, `clock.c`, and the
+  original V7 `/bin/cc` behaviour as observed (not modified).
+- Change:
+  - New `os/kernel/reunix/posix_rt.c`: syscall 75 (`sys_rtcall`) implementing
+    `clock_gettime`/`clock_getres`/`clock_settime`, `nanosleep`, and per-process
+    POSIX timers (`timer_create`/`timer_settime`/`timer_gettime`/`timer_delete`/
+    `timer_getoverrun`) with SIGEV_SIGNAL/SIGEV_NONE notification driven from
+    the 60 Hz V7 clock interrupt.
+  - `os/kernel/sys/sysent.c`: added syscall 75 entry; `os/kernel/sys/clock.c`:
+    calls `posix_rt_tick()` each tick; `os/kernel/reunix/posix_ext.c`: releases
+    timers on process exit via `posix_rt_release_proc()`.
+  - New `os/user/v7_realtime.c` and POSIX timer/clock declarations in the
+    sysroot `time.h`.
+  - New `os/user/v7_locale.c`: real C and POSIX locale data records (character
+    class strings, numeric/monetary/time/message strings) backing `setlocale`,
+    `localeconv`, `nl_langinfo` (all standard items), ctype classification and
+    case conversion, and `strftime` names. POSIX and C are accepted locale
+    names with the C locale data; unsupported names return NULL.
+  - `os/user/v7_libc.c`, `os/user/v7_posix_extra.c`, `os/user/posix_shim.c`:
+    ctype/wctype and `strftime` now read the locale data tables instead of
+    hardcoded ASCII tests. Existing minimal iconv implementation (UTF-8,
+    ASCII/Latin-1, UTF-16LE/BE) is retained and now covered by a conformance
+    probe.
+  - New conformance probes `sus.rt_timers`, `sus.locale_data` and
+    `sus.iconv_test`.
+- Classification: downstream ReUnix extension; pristine historical sources
+  under `vendor/` are untouched.
+- Original behaviour: V7 had only second-resolution `time()` and one alarm;
+  the earlier shim returned `tv_nsec = 0`, `setlocale` accepted only C/POSIX
+  with no data, and ctype tests were hardcoded ASCII tests.
+- New behaviour: sub-second wall-clock/monotonic/`CLOCK_PROCESS_CPUTIME_ID`
+  reads at 60 Hz tick resolution, real timed sleeps, POSIX timers with signal
+  delivery, real locale records and `nl_langinfo` strings, locale-driven ctype.
+- Tests: `tests/conformance/runner/run-conformance.sh` on the rebuilt image:
+  131 total, 120 PASS, 11 FAIL (all preserved V7 `/bin/sh` probes), 0
+  UNSUPPORTED, 0 NOT_RUN; no regressions vs the previous 117/128 baseline.
+  On-guest compiler probe recorded in
+  `docs/evidence/posix-conformance/compiler-probe.txt`.

@@ -15,10 +15,46 @@ struct timespec {
 
 #define CLOCK_REALTIME  0
 #define CLOCK_MONOTONIC 1
+#define CLOCK_PROCESS_CPUTIME_ID 2
+
+#define TIMER_ABSTIME 1
+
+typedef int clockid_t;
+typedef int timer_t;
+
+union sigval {
+    int sival_int;
+    void *sival_ptr;
+};
+
+#define SIGEV_SIGNAL 0
+#define SIGEV_NONE   1
+#define SIGEV_THREAD 2
+
+struct sigevent {
+    int sigev_notify;
+    int sigev_signo;
+    union sigval sigev_value;
+    void (*sigev_notify_function)(union sigval);
+    void *sigev_notify_attributes;
+};
+
+struct itimerspec {
+    struct timespec it_interval;
+    struct timespec it_value;
+};
 
 int clock_gettime(int clk_id, struct timespec *tp);
 int clock_getres(int clk_id, struct timespec *res);
+int clock_settime(int clk_id, const struct timespec *tp);
+int clock_nanosleep(clockid_t clock_id, int flags, const struct timespec *rqtp, struct timespec *rmtp);
 int nanosleep(const struct timespec *req, struct timespec *rem);
+int timer_create(clockid_t clockid, const struct sigevent *sevp, timer_t *timerid);
+int timer_settime(timer_t timerid, int flags, const struct itimerspec *new_value,
+                  struct itimerspec *old_value);
+int timer_gettime(timer_t timerid, struct itimerspec *curr_value);
+int timer_delete(timer_t timerid);
+int timer_getoverrun(timer_t timerid);
 
 struct tm {
     int tm_sec;
