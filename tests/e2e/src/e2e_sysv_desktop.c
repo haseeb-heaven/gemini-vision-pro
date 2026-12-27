@@ -12,42 +12,6 @@
 #include <string.h>
 #include <unistd.h>
 
-static char *shot_path(e2e *ctx, const char *name, char *buf, size_t cap) {
-    snprintf(buf, cap, "%s/svr4-%s.ppm", ctx->workdir, name);
-    return buf;
-}
-
-static double shot_diff(e2e *ctx, const char *a, const char *b, int threshold, int step) {
-    char pa[E2E_PATH_CAP];
-    char pb[E2E_PATH_CAP];
-    return e2e_ppm_diff_files(shot_path(ctx, a, pa, sizeof(pa)),
-                              shot_path(ctx, b, pb, sizeof(pb)), threshold, step);
-}
-
-static void shot(e2e *ctx, const char *name) {
-    char ev[E2E_PATH_CAP];
-    snprintf(ev, sizeof(ev), "svr4-%s", name);
-    if (!e2e_screendump(ctx, ev, ctx->evidence)) {
-        e2e_screendump(ctx, ev, NULL);
-    }
-}
-
-static int shot_stats(e2e *ctx, const char *name, double *nonblack, int *colors, int *w, int *h) {
-    char path[E2E_PATH_CAP];
-    e2e_ppm ppm;
-    *nonblack = 0.0;
-    *colors = 0;
-    snprintf(path, sizeof(path), "%s/svr4-%s.ppm", ctx->workdir, name);
-    if (!e2e_ppm_load(path, &ppm)) {
-        return 0;
-    }
-    e2e_ppm_stats(&ppm, nonblack, colors);
-    *w = ppm.width;
-    *h = ppm.height;
-    e2e_ppm_free(&ppm);
-    return 1;
-}
-
 static void open_applications_menu(e2e *ctx) {
     e2e_click(ctx, 173, 17);
     e2e_sleep_ms(1200);
@@ -57,10 +21,10 @@ static int open_menu_verified(e2e *ctx) {
     char pre[64];
     for (int attempt = 0; attempt < 3; attempt++) {
         snprintf(pre, sizeof(pre), "premenu-%d", attempt);
-        shot(ctx, pre);
+        e2e_shot(ctx, "svr4", pre);
         open_applications_menu(ctx);
-        shot(ctx, "menu");
-        if (shot_diff(ctx, pre, "menu", 40, 4) >= 0.01) {
+        e2e_shot(ctx, "svr4", "menu");
+        if (e2e_shot_diff(ctx, "svr4", pre, "menu", 40, 4) >= 0.01) {
             return 1;
         }
         e2e_key(ctx, "esc");
@@ -76,8 +40,8 @@ static int launch_menu_item(e2e *ctx, int item_y, const char *out_name) {
         }
         e2e_click(ctx, 188, item_y);
         e2e_sleep_ms(1500);
-        shot(ctx, out_name);
-        if (shot_diff(ctx, "menu", out_name, 40, 4) >= 0.01) {
+        e2e_shot(ctx, "svr4", out_name);
+        if (e2e_shot_diff(ctx, "svr4", "menu", out_name, 40, 4) >= 0.01) {
             return 1;
         }
     }
@@ -88,15 +52,9 @@ int main(int argc, char **argv) { /* NOSONAR */
     e2e ctx;
     char monitor_sock[E2E_PATH_CAP];
     char log_path[E2E_PATH_CAP];
-    char qemu_bin[E2E_PATH_CAP];
     char image[E2E_PATH_CAP];
     char workdir[E2E_PATH_CAP];
     char evidence[E2E_PATH_CAP];
-    static char drive_arg[E2E_PATH_CAP + 64];
-    static char netdev_arg[512];
-    static char monitor_arg[E2E_PATH_CAP + 64];
-    char *qargv[40];
-    int qargc = 0;
     int telnet_port;
     char out[8192];
     double nb;
@@ -113,17 +71,6 @@ int main(int argc, char **argv) { /* NOSONAR */
     snprintf(workdir, sizeof(workdir), "%s", argv[2]);
     snprintf(evidence, sizeof(evidence), "%s", argv[3]);
     telnet_port = atoi(argv[4]);
-    if (getenv("REUNIX_E2E_LEMU_QEMU") != NULL) {
-        snprintf(qemu_bin, sizeof(qemu_bin), "%s", getenv("REUNIX_E2E_LEMU_QEMU"));
-    } else {
-        const char *kit = getenv("REUNIX_UNIXWARE_KIT");
-        if (kit != NULL) {
-            snprintf(qemu_bin, sizeof(qemu_bin), "%s/bin/macos-arm64/qemu-system-i386", kit);
-        } else {
-            snprintf(qemu_bin, sizeof(qemu_bin), "%s/.capy/work/sysv/unixware10/unixware10x86-lemu/bin/macos-arm64/qemu-system-i386",
-                     getenv("HOME") != NULL ? getenv("HOME") : "");
-        }
-    }
     snprintf(monitor_sock, sizeof(monitor_sock), "%s/monitor.sock", workdir);
     snprintf(log_path, sizeof(log_path), "%s/svr4-desktop-e2e.log", evidence);
     unlink(monitor_sock);
@@ -132,34 +79,8 @@ int main(int argc, char **argv) { /* NOSONAR */
     }
     e2e_logf(&ctx, "ReUnix Desktop 1.0 e2e: image=%s telnet=%d", image, telnet_port);
 
-    snprintf(drive_arg, sizeof(drive_arg), "file=%s,if=none,id=hd0,format=qcow2", image);
-    snprintf(netdev_arg, sizeof(netdev_arg),
-             "user,id=n0,net=192.168.1.0/24,host=192.168.1.10,dns=192.168.1.1,"
-             "hostfwd=tcp:127.0.0.1:%d-192.168.1.112:23",
-             telnet_port);
-    snprintf(monitor_arg, sizeof(monitor_arg), "unix:%s,server=on,wait=off", monitor_sock);
-    qargv[qargc++] = qemu_bin;
-    qargv[qargc++] = "-name"; qargv[qargc++] = "ReUnix Desktop 1.0 e2e";
-    qargv[qargc++] = "-M"; qargv[qargc++] = "pc-i440fx-11.2";
-    qargv[qargc++] = "-cpu"; qargv[qargc++] = "pentium";
-    qargv[qargc++] = "-m"; qargv[qargc++] = "128";
-    qargv[qargc++] = "-rtc"; qargv[qargc++] = "base=localtime";
-    qargv[qargc++] = "-vga"; qargv[qargc++] = "std";
-    qargv[qargc++] = "-display"; qargv[qargc++] = "none";
-    qargv[qargc++] = "-drive"; qargv[qargc++] = drive_arg;
-    qargv[qargc++] = "-device";
-    qargv[qargc++] = "ide-hd,drive=hd0,bus=ide.0,unit=0,cyls=987,heads=16,secs=63,"
-                     "bios-chs-trans=none,cmd-during-drq=on";
-    qargv[qargc++] = "-drive"; qargv[qargc++] = "if=floppy,index=0,id=fd0";
-    qargv[qargc++] = "-global"; qargv[qargc++] = "isa-fdc.fallback=144";
-    qargv[qargc++] = "-boot"; qargv[qargc++] = "order=c,menu=off";
-    qargv[qargc++] = "-serial"; qargv[qargc++] = "null";
-    qargv[qargc++] = "-netdev"; qargv[qargc++] = netdev_arg;
-    qargv[qargc++] = "-device"; qargv[qargc++] = "wd8003,netdev=n0,iobase=0x300,irq=3";
-    qargv[qargc++] = "-monitor"; qargv[qargc++] = monitor_arg;
-    qargv[qargc] = NULL;
-
-    if (!e2e_spawn_qemu(&ctx, qargv)) {
+    if (!e2e_spawn_unixware(&ctx, image, monitor_sock, "ReUnix Desktop 1.0 e2e", "128",
+                             telnet_port)) {
         e2e_check(&ctx, "boot-desktop", 0, "failed to launch LEMU qemu-system-i386");
         return e2e_finish(&ctx);
     }
@@ -170,18 +91,8 @@ int main(int argc, char **argv) { /* NOSONAR */
     }
 
     /* Wait for the graphical desktop to replace the text boot screen. */
-    w = 0;
-    h = 0;
-    nb = 0.0;
-    colors = 0;
-    for (int i = 0; i < 60; i++) {
-        e2e_sleep_ms(2000);
-        shot(&ctx, "boot");
-        if (shot_stats(&ctx, "boot", &nb, &colors, &w, &h) && colors >= 12 && nb >= 0.05) {
-            break;
-        }
-    }
-    e2e_check(&ctx, "boot-desktop", nb >= 0.05 && colors >= 12,
+    e2e_check(&ctx, "boot-desktop",
+              e2e_wait_desktop(&ctx, "svr4", 60, 2000, &nb, &colors, &w, &h),
               "SVR4.2 booted straight into the ReUnix Desktop 1.0 framebuffer");
     e2e_logf(&ctx, "screen %dx%d nonblack=%.3f colors=%d", w, h, nb, colors);
     if (w <= 0 || h <= 0) {
@@ -232,7 +143,7 @@ int main(int argc, char **argv) { /* NOSONAR */
             e2e_sleep_ms(300);
             e2e_key(&ctx, "ctrl-s");
             e2e_sleep_ms(1000);
-            shot(&ctx, "editor-saved");
+            e2e_shot(&ctx, "svr4", "editor-saved");
             e2e_telnet_shell(&ctx, "cat /work/reunix/notes.txt", out, sizeof(out), 15000);
             if (strstr(out, "e2e-svr4-editor-ok") != NULL) {
                 saved = 1;

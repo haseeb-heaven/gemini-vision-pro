@@ -1014,3 +1014,134 @@ double e2e_ppm_diff_files(const char *a_path, const char *b_path, int threshold,
     e2e_ppm_free(&b);
     return d;
 }
+
+char *e2e_shot_path(const e2e *ctx, const char *prefix, const char *name, char *buf,
+                    size_t cap) {
+    snprintf(buf, cap, "%s/%s-%s.ppm", ctx->workdir, prefix, name);
+    return buf;
+}
+
+double e2e_shot_diff(const e2e *ctx, const char *prefix, const char *a, const char *b,
+                     int threshold, int step) {
+    char pa[E2E_PATH_CAP];
+    char pb[E2E_PATH_CAP];
+    return e2e_ppm_diff_files(e2e_shot_path(ctx, prefix, a, pa, sizeof(pa)),
+                              e2e_shot_path(ctx, prefix, b, pb, sizeof(pb)), threshold, step);
+}
+
+void e2e_shot(e2e *ctx, const char *prefix, const char *name) {
+    char ev[E2E_PATH_CAP];
+    snprintf(ev, sizeof(ev), "%s-%s", prefix, name);
+    if (!e2e_screendump(ctx, ev, ctx->evidence)) {
+        e2e_screendump(ctx, ev, NULL);
+    }
+}
+
+int e2e_shot_stats(e2e *ctx, const char *prefix, const char *name, double *nonblack,
+                   int *colors, int *w, int *h) {
+    char path[E2E_PATH_CAP];
+    e2e_ppm ppm;
+    *nonblack = 0.0;
+    *colors = 0;
+    e2e_shot_path(ctx, prefix, name, path, sizeof(path));
+    if (!e2e_ppm_load(path, &ppm)) {
+        return 0;
+    }
+    e2e_ppm_stats(&ppm, nonblack, colors);
+    *w = ppm.width;
+    *h = ppm.height;
+    e2e_ppm_free(&ppm);
+    return 1;
+}
+
+int e2e_guest_has(e2e *ctx, const char *cmd, const char *needle, char *out, size_t cap) {
+    int ok = e2e_telnet_shell(ctx, cmd, out, cap, 15000);
+    return ok && strstr(out, needle) != NULL;
+}
+
+void e2e_find_lemu_qemu(char *buf, size_t cap) {
+    const char *env = getenv("REUNIX_E2E_LEMU_QEMU");
+    if (env != NULL) {
+        snprintf(buf, cap, "%s", env);
+        return;
+    }
+    const char *kit = getenv("REUNIX_UNIXWARE_KIT");
+    if (kit != NULL) {
+        snprintf(buf, cap, "%s/bin/macos-arm64/qemu-system-i386", kit);
+        return;
+    }
+    const char *home = getenv("HOME");
+    snprintf(buf, cap,
+             "%s/.capy/work/sysv/unixware10/unixware10x86-lemu/bin/macos-arm64/qemu-system-i386",
+             home != NULL ? home : "");
+}
+
+int e2e_spawn_unixware(e2e *ctx, const char *image, const char *monitor_sock,
+                       const char *name, const char *mem, int telnet_port) {
+    char qemu_bin[E2E_PATH_CAP];
+    static char drive_arg[E2E_PATH_CAP + 64];
+    static char netdev_arg[512];
+    static char monitor_arg[E2E_PATH_CAP + 64];
+    char *qargv[40];
+    int qargc = 0;
+    e2e_find_lemu_qemu(qemu_bin, sizeof(qemu_bin));
+    snprintf(drive_arg, sizeof(drive_arg), "file=%s,if=none,id=hd0,format=qcow2", image);
+    snprintf(netdev_arg, sizeof(netdev_arg),
+             "user,id=n0,net=192.168.1.0/24,host=192.168.1.10,dns=192.168.1.1,"
+             "hostfwd=tcp:127.0.0.1:%d-192.168.1.112:23",
+             telnet_port);
+    snprintf(monitor_arg, sizeof(monitor_arg), "unix:%s,server=on,wait=off", monitor_sock);
+    qargv[qargc++] = qemu_bin;
+    qargv[qargc++] = "-name";
+    qargv[qargc++] = (char *)name;
+    qargv[qargc++] = "-M";
+    qargv[qargc++] = "pc-i440fx-11.2";
+    qargv[qargc++] = "-cpu";
+    qargv[qargc++] = "pentium";
+    qargv[qargc++] = "-m";
+    qargv[qargc++] = (char *)mem;
+    qargv[qargc++] = "-rtc";
+    qargv[qargc++] = "base=localtime";
+    qargv[qargc++] = "-vga";
+    qargv[qargc++] = "std";
+    qargv[qargc++] = "-display";
+    qargv[qargc++] = "none";
+    qargv[qargc++] = "-drive";
+    qargv[qargc++] = drive_arg;
+    qargv[qargc++] = "-device";
+    qargv[qargc++] = "ide-hd,drive=hd0,bus=ide.0,unit=0,cyls=987,heads=16,secs=63,"
+                     "bios-chs-trans=none,cmd-during-drq=on";
+    qargv[qargc++] = "-drive";
+    qargv[qargc++] = "if=floppy,index=0,id=fd0";
+    qargv[qargc++] = "-global";
+    qargv[qargc++] = "isa-fdc.fallback=144";
+    qargv[qargc++] = "-boot";
+    qargv[qargc++] = "order=c,menu=off";
+    qargv[qargc++] = "-serial";
+    qargv[qargc++] = "null";
+    qargv[qargc++] = "-netdev";
+    qargv[qargc++] = netdev_arg;
+    qargv[qargc++] = "-device";
+    qargv[qargc++] = "wd8003,netdev=n0,iobase=0x300,irq=3";
+    qargv[qargc++] = "-monitor";
+    qargv[qargc++] = monitor_arg;
+    qargv[qargc] = NULL;
+    return e2e_spawn_qemu(ctx, qargv);
+}
+
+int e2e_wait_desktop(e2e *ctx, const char *prefix, int attempts, int sleep_ms, double *nb,
+                     int *colors, int *w, int *h) {
+    *w = 0;
+    *h = 0;
+    *nb = 0.0;
+    *colors = 0;
+    for (int i = 0; i < attempts; i++) {
+        e2e_sleep_ms(sleep_ms);
+        e2e_shot(ctx, prefix, "boot");
+        if (e2e_shot_stats(ctx, prefix, "boot", nb, colors, w, h) && *colors >= 12 &&
+            *nb >= 0.05) {
+            return 1;
+        }
+    }
+    return *nb >= 0.05 && *colors >= 12;
+}
