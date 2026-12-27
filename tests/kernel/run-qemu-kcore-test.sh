@@ -41,7 +41,7 @@ set -- -target i386-unknown-none-elf -march=i386 -m32 -std=c11 -Os -ffreestandin
     -fno-builtin -fno-stack-protector -fno-pic -fno-pie -nostdinc -Wall -Wextra \
     -DREUNIX_V7_TARGET -I"${ROOT_DIR}/os/user/include" -I"${ROOT_DIR}/include"
 clang "$@" -c "${ROOT_DIR}/tests/kernel/kcore_guard.c" -o "${WORK_DIR}/kcore_guard.o"
-ld.lld -m elf_i386 -T "${ROOT_DIR}/os/user/linker.ld" -o "${WORK_DIR}/kcore_guard.elf" \
+ld.lld -m elf_i386 -z norelro -T "${ROOT_DIR}/os/user/linker.ld" -o "${WORK_DIR}/kcore_guard.elf" \
     "${OBJ_DIR}/v7_crt0.o" "${OBJ_DIR}/v7_syscalls.o" \
     "${OBJ_DIR}/v7_libc.o" "${WORK_DIR}/kcore_guard.o"
 "${ELF2AOUT}" --magic 0407 "${WORK_DIR}/kcore_guard.elf" "${WORK_DIR}/kcore_guard"

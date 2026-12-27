@@ -47,7 +47,7 @@ drivers_build_guest() {
         -I"${ROOT_DIR}/os/user/compat" \
         -I"${ROOT_DIR}/include" \
         -c "${src}" -o "${obj}"
-    "${DRIVERS_LD}" -m elf_i386 -T "${ROOT_DIR}/os/user/linker.ld" \
+    "${DRIVERS_LD}" -m elf_i386 -z norelro -T "${ROOT_DIR}/os/user/linker.ld" \
         -o "${elf}" \
         "${ROOT_DIR}/build-x86/user-obj/v7_crt0.o" \
         "${ROOT_DIR}/build-x86/user-obj/v7_syscalls.o" \

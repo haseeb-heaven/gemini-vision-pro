@@ -83,7 +83,7 @@ if [ ! -f "$ROOT/build-x86/user-obj/v7_libc.o" ]; then
 fi
 CFLAGS="-target i386-unknown-none-elf -march=i386 -m32 -std=c11 -Os -ffreestanding -fno-builtin -fno-stack-protector -fno-pic -fno-pie -nostdinc -Wall -Wextra -DREUNIX_V7_TARGET -I$ROOT/os/user/include -I$ROOT/include"
 clang $CFLAGS -c "$ROOT/tests/filesystem/fs_probe.c" -o "$WORK/fs_probe.o"
-ld.lld -m elf_i386 -T "$ROOT/os/user/linker.ld" -o "$WORK/fs_probe.elf" \
+ld.lld -m elf_i386 -z norelro -T "$ROOT/os/user/linker.ld" -o "$WORK/fs_probe.elf" \
     "$ROOT/build-x86/user-obj/v7_crt0.o" \
     "$ROOT/build-x86/user-obj/v7_syscalls.o" \
     "$ROOT/build-x86/user-obj/v7_libc.o" \

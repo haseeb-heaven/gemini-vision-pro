@@ -82,10 +82,13 @@ filesystem-stress|filesystem|qemu|900|sh @ROOT@/tests/filesystem/run-qemu-fs-str
 drivers-console|drivers|qemu|150|sh @ROOT@/tests/drivers/run-qemu-drv-console.sh|PASS drivers-console|qemu;image;host-tools
 drivers-disk|drivers|qemu|150|sh @ROOT@/tests/drivers/run-qemu-drv-disk.sh|PASS drivers-disk|qemu;image;host-tools
 drivers-fb|drivers|qemu|180|sh @ROOT@/tests/drivers/run-qemu-drv-fb.sh|PASS drivers-fb|qemu;image;host-tools
+drivers-fb-missing|drivers|qemu|180|sh @ROOT@/tests/drivers/run-qemu-drv-fb-missing.sh|PASS drivers-fb-missing|qemu;image;host-tools
 drivers-kbd|drivers|qemu|180|sh @ROOT@/tests/drivers/run-qemu-drv-kbd.sh|PASS drivers-kbd|qemu;image;host-tools
 drivers-mouse|drivers|qemu|180|sh @ROOT@/tests/drivers/run-qemu-drv-mouse.sh|PASS drivers-mouse|qemu;image;host-tools
 drivers-pty|drivers|qemu|150|sh @ROOT@/tests/drivers/run-qemu-drv-pty.sh|PASS drivers-pty|qemu;image;host-tools
 drivers-rtc|drivers|qemu|150|sh @ROOT@/tests/drivers/run-qemu-drv-rtc.sh|PASS drivers-rtc|qemu;image;host-tools
+drivers-rtc-edge|drivers|qemu|240|sh @ROOT@/tests/drivers/run-qemu-drv-rtc-edge.sh|PASS drivers-rtc-edge|qemu;image;host-tools
+drivers-serial|drivers|qemu|180|sh @ROOT@/tests/drivers/run-qemu-drv-serial.sh|PASS drivers-serial|qemu;image;host-tools
 ude-snake|desktop|qemu|240|sh @ROOT@/tests/ude/run-qemu-snake-test.sh|PASS ude-snake|qemu;image;host-tools
 
 security-kernel-guard|security|qemu|150|sh @ROOT@/tests/kernel/run-qemu-security-tests.sh|PASS kernel-security-guard|qemu;image;host-tools;clang;ld.lld

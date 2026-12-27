@@ -349,11 +349,11 @@ for src in \$SRCS; do
 done
 
 if [ "\$SHARED" -eq 1 ]; then
-    \${LD_BIN} -m elf_i386 -shared \${LINKER_FLAGS} -o "\$OUT_FILE" \${OBJS} \${LIBS}
+    \${LD_BIN} -m elf_i386 -z norelro -shared \${LINKER_FLAGS} -o "\$OUT_FILE" \${OBJS} \${LIBS}
     exit 0
 fi
 
-\${LD_BIN} -m elf_i386 -T "\${SYSROOT}/usr/lib/linker.ld" -o "\$OUT_FILE" \\
+\${LD_BIN} -m elf_i386 -z norelro -T "\${SYSROOT}/usr/lib/linker.ld" -o "\$OUT_FILE" \\
     "\${SYSROOT}/usr/lib/crt0.o" \${OBJS} \${LIBS} \\
     "\${SYSROOT}/usr/lib/libdbus-1.a" "\${SYSROOT}/usr/lib/libc.a" "\${SYSROOT}/usr/lib/libdl.a" "\${SYSROOT}/usr/lib/libpthread.a"
 EOF

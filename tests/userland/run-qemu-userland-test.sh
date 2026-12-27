@@ -39,7 +39,7 @@ clang -target i386-unknown-none-elf -march=i386 -m32 -std=c11 -Os -ffreestanding
     -fno-builtin -fno-stack-protector -fno-pic -fno-pie -nostdinc -Wall -Wextra \
     -DREUNIX_V7_TARGET -I"${ROOT_DIR}/os/user/include" -I"${ROOT_DIR}/include" \
     -c "${ROOT_DIR}/tests/userland/test_libc.c" -o "${WORK_DIR}/test_libc.o"
-ld.lld -m elf_i386 -T "${ROOT_DIR}/os/user/linker.ld" -o "${WORK_DIR}/test_libc.elf" \
+ld.lld -m elf_i386 -z norelro -T "${ROOT_DIR}/os/user/linker.ld" -o "${WORK_DIR}/test_libc.elf" \
     "${OBJ_DIR}/v7_crt0.o" "${OBJ_DIR}/v7_syscalls.o" \
     "${OBJ_DIR}/v7_libc.o" "${WORK_DIR}/test_libc.o"
 "${ELF2AOUT}" --magic 0407 "${WORK_DIR}/test_libc.elf" "${WORK_DIR}/libc_test"

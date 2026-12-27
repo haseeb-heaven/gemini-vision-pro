@@ -299,7 +299,7 @@ jobs:
           if-no-files-found: error
 
   sysv-static:
-    name: System V track static and environment-blocked checks
+    name: System V track static checks (licensed-media E2E guarded off on hosted runners)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -320,8 +320,21 @@ jobs:
           The licensed AT&T/USL UnixWare 1.0 and SVR4.0 v2.1 media are
           redistribution-restricted and are not present on hosted GitHub
           runners. The `sysv-e2e-media` job runs the real QEMU end-to-end
-          suites only on a runner with `REUNIX_SYSV_MEDIA=1` and local licensed
-          media; see docs/TESTING.md.
+          suites only on a self-hosted runner with `REUNIX_SYSV_MEDIA=1`,
+          `REUNIX_SYSV_RUNNER` and local licensed media; it is skipped (not
+          failed) on hosted runners. See docs/TESTING.md.
+          EOF
+          cat >> "$GITHUB_STEP_SUMMARY" <<'EOF'
+          ### System V licensed-media suites
+
+          `sysv-unixware-media`, `sysv-svr4v21-media`, `sysv-e2e-att-tools`,
+          `sysv-e2e-kde` and `sysv-e2e-xfce` are reported as
+          `ENVIRONMENT_BLOCKED` on hosted runners and are never counted as
+          PASS. They need redistribution-restricted AT&T/USL UnixWare 1.0 /
+          SVR4.0 v2.1 media that hosted runners cannot download. The
+          `sysv-e2e-media` job is guarded by `REUNIX_SYSV_MEDIA` and
+          `REUNIX_SYSV_RUNNER` and is skipped unless a self-hosted runner
+          with those materials is configured.
           EOF
       - name: Upload System V static report
         if: always()
@@ -332,9 +345,9 @@ jobs:
           if-no-files-found: error
 
   sysv-e2e-media:
-    name: System V licensed-media desktop end-to-end (self-hosted media)
-    if: vars.REUNIX_SYSV_MEDIA == '1'
-    runs-on: ${{ vars.REUNIX_SYSV_RUNNER || 'ubuntu-latest' }}
+    name: System V licensed-media end-to-end (guarded self-hosted media; skipped on hosted runners)
+    if: vars.REUNIX_SYSV_MEDIA == '1' && vars.REUNIX_SYSV_RUNNER != ''
+    runs-on: ${{ vars.REUNIX_SYSV_RUNNER || 'self-hosted' }}
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
