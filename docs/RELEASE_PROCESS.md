@@ -1,9 +1,8 @@
 # ReUnix release process
 
-ReUnix releases are cut from `main` (the default branch and active
-integration line). The legacy `master` branch is retained for history; new
-work and release tags land on `main`. This document is the exact procedure for
-cutting a V7/x86 release.
+ReUnix releases are cut from `master` (the default branch and active
+integration line). New work and release tags land on `master`. This document is
+the exact procedure for cutting a V7/x86 release.
 
 ## 1. What "fully working" means (verify-all gate)
 
@@ -61,7 +60,7 @@ The two required inputs are
 ```sh
 git clone https://github.com/haseeb-heaven/reunix.git
 cd reunix
-git checkout main
+git checkout master
 export REUNIX_MATERIALS=/absolute/path/to/reunix-materials
 
 cmake -S . -B build
@@ -79,8 +78,8 @@ Then bump the version and changelog on a feature branch:
 
 1. Update `VERSION` (for example `0.0.5-alpha`).
 2. Update `CHANGELOG.md` with the release date and changes.
-3. Open a pull request into `main`; do not merge it yourself.
-4. After review and merge, run the release script on `main`.
+3. Open a pull request into `master`; do not merge it yourself.
+4. After review and merge, run the release script on `master`.
 
 ## 4. One-command release
 
@@ -153,12 +152,12 @@ the test image are `root` / `root`, `reunix` / `reunix`, `guest` / `guest`
 (see `tools/build-reunix-image.sh`); change them before any real use. After
 logging in as `root`, run `/usr/bin/ude` to start the UDE desktop.
 
-## 6. Release stability on `main`
+## 6. Release stability on `master`
 
-`main` is the single default branch and shares the `v<VERSION>` tag scheme.
-There is no separate `develop`/`master` promotion step: once a release tag is
-verified on `main`, the artifact attached to the tag is the released artifact.
-The legacy `master` branch is kept only for history and receives no new work.
+`master` is the single default branch and shares the `v<VERSION>` tag scheme.
+There is no separate `develop`/`main` promotion step: once a release tag is
+verified on `master`, the artifact attached to the tag is the released
+artifact.
 
 ## 7. System V track releases (UnixWare 1.0, KDE 1.1.2, Desktop 1.0 Preview)
 

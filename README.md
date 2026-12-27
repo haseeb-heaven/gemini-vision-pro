@@ -11,12 +11,12 @@
 
 <p align="center">
   <a href="https://github.com/haseeb-heaven/ReUnix/actions">
-    <img src="https://shieldcn.dev/github/ci/haseeb-heaven/ReUnix.svg?workflow=ci.yml&branch=main&variant=secondary" alt="CI status">
+    <img src="https://shieldcn.dev/github/ci/haseeb-heaven/ReUnix.svg?workflow=ci.yml&branch=master&variant=secondary" alt="CI status">
   </a>
   <a href="https://github.com/haseeb-heaven/ReUnix/stargazers">
     <img src="https://shieldcn.dev/github/stars/haseeb-heaven/ReUnix.svg?variant=secondary" alt="GitHub stars">
   </a>
-  <a href="https://github.com/haseeb-heaven/ReUnix/blob/main/LICENSE">
+  <a href="https://github.com/haseeb-heaven/ReUnix/blob/master/LICENSE">
     <img src="https://shieldcn.dev/github/license/haseeb-heaven/ReUnix.svg?variant=secondary" alt="MIT license">
   </a>
   <img src="https://shieldcn.dev/badge/language-C11-00599C.svg?variant=secondary" alt="C11">
