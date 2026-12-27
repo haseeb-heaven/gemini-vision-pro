@@ -599,3 +599,66 @@ For every changed historical file, record:
 - Classification: new test fixture; downstream behavior only.
 - Original and new behavior: exercises marco's theme parser without a parse error during the regression run. The glib shim aliases the upstream `metacity-theme-1.xml` name to the V7-safe `theme-1.xml` inside `g_file_get_contents`.
 - Tests and regression results: exercised by `tests/kernel/run-qemu-marco-test.sh`.
+
+## Hardware driver error-injection audit (issue #575, Agent C2)
+
+Historical files changed (os/kernel/dev/ is the C11-modernized V7/x86 driver
+tree; pristine V7 input under vendor/ is untouched):
+
+- `os/kernel/dev/sr.c` (8250 serial)
+  - Original behaviour: `srclose`, `srread`, `srwrite` and `srioctl`
+    indexed `sr[minor(dev)]` without checking the minor against `NSR` (2), so
+    an out-of-range minor could read/write past the tty array. `TIOCSETP`
+    copied an unvalidated signed `char` speed into `tp->t_ispeed` and
+    `srparam()` used it directly as `srstab[]` index, allowing out-of-bounds
+    reads (including negative indexes).
+  - New behaviour: minor >= NSR returns `ENXIO` from the entry points;
+    `TIOCSETP`/`TIOCSETN` validates both speed indexes against `srstab[]`
+    (0..15), returning `EINVAL` and restoring 9600 bps on an invalid value;
+    `srparam()` guards its table index.
+  - Reason: malformed device nodes or a user `stty` ioctl could corrupt kernel
+    memory or read arbitrary kernel words instead of returning an error.
+  - Tests: `tests/drivers/run-qemu-drv-serial.sh` (minor 2 -> ENXIO, speeds
+    127 and -1 -> EINVAL, valid speed roundtrip, absent COM2, 1024-byte write).
+- `os/kernel/dev/hd.c` (ATA PIO disk)
+  - Original behaviour: `hdstrategy()` checked `bp->b_blkno + nb > sz` in
+    unsigned arithmetic, which can wrap for large block offsets.
+  - New behaviour: negative block numbers are rejected, and the end check is
+    subtraction-based (`blkno > sz || nb > sz - blkno`) before any I/O.
+  - Reason: a wrapped request would pass the bounds check and issue a bogus
+    LBA read/write instead of returning `EIO`.
+  - Tests: `tests/drivers/run-qemu-drv-disk.sh` (write crossing `hd0a` end ->
+    EIO; unused partition slot -> EIO).
+- `os/kernel/dev/md.c` (memory disk)
+  - Original behaviour: same overflow-prone `bp->b_blkno + sz > mdsz` check.
+  - New behaviour: subtraction-based bounds check with negative block
+    rejection; failed writes leave the final block intact.
+  - Tests: `tests/drivers/run-qemu-drv-disk.sh` (crossing write EIO and
+    integrity check, final block, end read, max-offset read).
+- `os/kernel/sys/machdep.c` (`readrtc`)
+  - Original behaviour: after four double-read attempts without a stable
+    sample the torn registers were still decoded and stored as kernel time;
+    epochs above 32-bit signed `time_t` max were accepted and became negative.
+  - New behaviour: an unstable sample logs `REUNIX_RTC_INVALID (unstable)` and
+    leaves the clock unset; epochs above `0x7fffffff` log
+    `REUNIX_RTC_INVALID (range)`.
+  - Reason: torn CMOS reads and year-2038+ dates must not fabricate an invalid
+    system clock.
+  - Tests: `tests/drivers/run-qemu-drv-rtc-edge.sh` (epoch 0, y2k rollover,
+    y2038 max accepted, y2038+1s rejected as range).
+- `include/reunix/rtc_math.h` (ReUnix shared RTC decode)
+  - Original behaviour: century values outside 19..20 fell back to guessing
+    the century from the two-digit year, so a corrupted century register 0x21
+    decoded as year 2000.
+  - New behaviour: any century 1..99 is applied as `cent * 100 + year` and
+    then range-checked to 1970..2099.
+  - Tests: `tests/ude/test_rtc.c` (CTest `ude-rtc`), including 2099 ceiling,
+    invalid BCD and 12-hour boundaries.
+
+Additional ReUnix-only driver fixes (not historical sources):
+`os/kernel/reunix/dev_fb.c` open reference counting and 64-bit blit clipping
+with dimension limits; `os/kernel/reunix/dev_input.c` keyboard/mouse open
+reference counts; and `tests/drivers/common.sh` artifact image path resolution
+matching `tools/build-reunix-image.sh`. Tests: host CTest and
+`sh tests/drivers/run-driver-tests.sh` (10 QEMU driver tests, see
+`docs/evidence/drivers-issue-575/`).

@@ -66,7 +66,7 @@ static const struct reunix_fb_mode fb_modes[] = {
 #define REUNIX_FB_MODE_COUNT (sizeof(fb_modes) / sizeof(fb_modes[0]))
 
 static unsigned int fb_phys_addr = 0U;
-static int fb_is_open = 0;
+static int fb_open_count = 0;
 static int fb_tick_chan = 0;
 static volatile int fb_tick_waiting = 0;
 static reunix_u32 fb_boot_time = 0U;
@@ -187,15 +187,15 @@ int fbopen(dev_t dev, int flag)
         map_framebuffer_pages(fb_phys_addr);
     }
 
-    if (!fb_is_open) {
+    if (fb_open_count == 0) {
         if (fb_boot_time == 0U && time > 0) {
             fb_boot_time = (reunix_u32)time;
         }
         fb_program_mode(REUNIX_FB_DEFAULT_WIDTH, REUNIX_FB_DEFAULT_HEIGHT, REUNIX_FB_BPP);
-        fb_is_open = 1;
         printf("REUNIX_FB_OK %ux%ux%u phys=0x%x\n",
                fb_width, fb_height, REUNIX_FB_BPP, fb_phys_addr);
     }
+    fb_open_count++;
     return 0;
 }
 
@@ -204,9 +204,11 @@ int fbclose(dev_t dev, int flag)
     (void)dev;
     (void)flag;
 
-    if (fb_is_open) {
-        vbe_write_reg(VBE_DISPI_INDEX_ENABLE, VBE_DISPI_DISABLED);
-        fb_is_open = 0;
+    if (fb_open_count > 0) {
+        fb_open_count--;
+        if (fb_open_count == 0) {
+            vbe_write_reg(VBE_DISPI_INDEX_ENABLE, VBE_DISPI_DISABLED);
+        }
     }
     return 0;
 }
@@ -224,7 +226,7 @@ int fbwrite(dev_t dev)
     unsigned int count;
 
     (void)dev;
-    if (!fb_is_open) {
+    if (fb_open_count == 0) {
         u.u_error = ENXIO;
         return 0;
     }
@@ -245,7 +247,7 @@ int fbioctl(dev_t dev, int cmd, caddr_t addr, int flag)
     (void)dev;
     (void)flag;
 
-    if (!fb_is_open) {
+    if (fb_open_count == 0) {
         u.u_error = ENXIO;
         return 0;
     }
@@ -302,10 +304,10 @@ int fbioctl(dev_t dev, int cmd, caddr_t addr, int flag)
 
     if (cmd == REUNIX_FB_IOCTL_BLIT_RECT) {
         struct reunix_fb_blit blit;
-        int start_x;
-        int start_y;
-        int end_x;
-        int end_y;
+        long long start_x;
+        long long start_y;
+        long long end_x;
+        long long end_y;
         unsigned int copy_width;
         unsigned int row_bytes;
 
@@ -314,26 +316,28 @@ int fbioctl(dev_t dev, int cmd, caddr_t addr, int flag)
             return 0;
         }
         if (blit.pixels == NULL || blit.width == 0U || blit.height == 0U ||
-            blit.src_stride_pixels < blit.width) {
+            blit.src_stride_pixels < blit.width ||
+            blit.width > 65535U || blit.height > 65535U ||
+            blit.src_stride_pixels > 65535U) {
             u.u_error = EINVAL;
             return 0;
         }
 
-        start_x = blit.x;
-        start_y = blit.y;
-        end_x = blit.x + (int)blit.width;
-        end_y = blit.y + (int)blit.height;
+        start_x = (long long)blit.x;
+        start_y = (long long)blit.y;
+        end_x = start_x + (long long)blit.width;
+        end_y = start_y + (long long)blit.height;
         if (start_x < 0) {
             start_x = 0;
         }
         if (start_y < 0) {
             start_y = 0;
         }
-        if (end_x > (int)fb_width) {
-            end_x = (int)fb_width;
+        if (end_x > (long long)fb_width) {
+            end_x = (long long)fb_width;
         }
-        if (end_y > (int)fb_height) {
-            end_y = (int)fb_height;
+        if (end_y > (long long)fb_height) {
+            end_y = (long long)fb_height;
         }
         if (start_x >= end_x || start_y >= end_y) {
             return 0;
@@ -357,12 +361,12 @@ int fbioctl(dev_t dev, int cmd, caddr_t addr, int flag)
             return 0;
         }
 
-        for (int row = start_y; row < end_y; row++) {
-            unsigned int src_y = (unsigned int)(row - blit.y);
+        for (unsigned int row = (unsigned int)start_y; row < (unsigned int)end_y; row++) {
+            unsigned int src_y = row - (unsigned int)blit.y;
             unsigned int src_x = (unsigned int)(start_x - blit.x);
             const reunix_u32 *src_ptr = blit.pixels + src_y * blit.src_stride_pixels + src_x;
             reunix_u32 *dst_ptr = (reunix_u32 *)REUNIX_FB_VIRT_BASE +
-                                  (unsigned int)row * fb_width + (unsigned int)start_x;
+                                  row * fb_width + (unsigned int)start_x;
             if (copyin((caddr_t)src_ptr, (caddr_t)dst_ptr, (int)row_bytes) < 0) {
                 u.u_error = EFAULT;
                 return 0;

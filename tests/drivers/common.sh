@@ -9,6 +9,19 @@ drivers_has_qemu() {
     command -v qemu-system-i386 >/dev/null 2>&1
 }
 
+# drivers_image_path
+# Resolves the bootable image path with the same artifact naming rule as
+# tools/build-reunix-image.sh (e.g. VERSION 0.2.1-v10 -> reunix-v10-0.2.1-x86.img).
+drivers_image_path() {
+    version_str="$(tr -d '[:space:]' < "${ROOT_DIR}/VERSION")"
+    version_num="$(printf '%s' "${version_str}" | sed -n '1s/-[^-]*$//p')"
+    artifact_id="${version_num}"
+    case "${version_str}" in
+        *-v[0-9]*) artifact_id="${version_str##*-}-${version_num}" ;;
+    esac
+    printf '%s\n' "${ROOT_DIR}/build-x86/reunix-${artifact_id}-x86.img"
+}
+
 drivers_find_ld() {
     if command -v "${DRIVERS_LD}" >/dev/null 2>&1; then
         return 0
@@ -80,6 +93,15 @@ drivers_qmp() {
     sock="$1"
     cmd="$2"
     ( printf '{"execute":"qmp_capabilities"}\n%s\n' "${cmd}"; sleep 0.3 ) |
+        nc -U "${sock}" >/dev/null 2>&1 || true
+}
+
+# drivers_qmp_stream <unix-socket> <json-command-file>
+# Streams a batch of QMP commands on one connection (used for input storms).
+drivers_qmp_stream() {
+    sock="$1"
+    file="$2"
+    ( printf '{"execute":"qmp_capabilities"}\n'; cat "${file}"; sleep 1.0 ) |
         nc -U "${sock}" >/dev/null 2>&1 || true
 }
 

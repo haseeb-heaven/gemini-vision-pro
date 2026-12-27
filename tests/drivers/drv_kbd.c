@@ -72,6 +72,41 @@ int main(void)
         }
     }
 
+    /* Interrupt storm: the queue must stay bounded and the kernel must
+     * survive a burst of key events larger than the 128-entry ring. */
+    fd = v7_open("/dev/kbd", V7_O_RDONLY);
+    if (fd < 0) {
+        printf("FAIL reopen /dev/kbd errno=%d\n", v7_errno);
+        printf("REUNIX_DRV_KBD_FAIL\n");
+        return 1;
+    }
+    printf("KBD_STORM_READY\n");
+    {
+        int32_t hold = v7_time(0) + 4;
+        int storm_count = 0;
+        int32_t drain_deadline;
+
+        while (v7_time(0) < hold) {
+            /* wait while the host injects the burst */
+        }
+        drain_deadline = v7_time(0) + 1;
+        while (v7_time(0) < drain_deadline) {
+            struct reunix_kbd_event ev;
+            int n = v7_read(fd, &ev, sizeof(ev));
+            if (n == (int)sizeof(ev)) {
+                storm_count++;
+            }
+        }
+        printf("KBD_STORM count=%d\n", storm_count);
+        if (storm_count <= 0 || storm_count > 128) {
+            printf("FAIL kbd storm count %d out of bounds\n", storm_count);
+            v7_close(fd);
+            printf("REUNIX_DRV_KBD_FAIL\n");
+            return 1;
+        }
+    }
+    v7_close(fd);
+
     printf("REUNIX_DRV_KBD_OK\n");
     return 0;
 }

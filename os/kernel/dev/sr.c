@@ -14,6 +14,7 @@
 #include "../h/systm.h"
 
 #define NSR	2
+#define NSRSPEED 16		/* entries in srstab[] */
 #define SSPEED	13		/* 9600 bps */
 
 /* 8250 registers */
@@ -99,6 +100,8 @@ int srclose(dev_t dev, int flag)
 {
 	(void)flag;
 
+	if (minor(dev) >= NSR)
+		return 0;
 	ttyclose(&sr[minor(dev)]);
 	return 0;
 }
@@ -106,6 +109,10 @@ int srclose(dev_t dev, int flag)
 int srread(dev_t dev)
 {
 
+	if (minor(dev) >= NSR) {
+		u.u_error = ENXIO;
+		return 0;
+	}
 	ttread(&sr[minor(dev)]);
 	return 0;
 }
@@ -113,6 +120,10 @@ int srread(dev_t dev)
 int srwrite(dev_t dev)
 {
 
+	if (minor(dev) >= NSR) {
+		u.u_error = ENXIO;
+		return 0;
+	}
 	ttwrite(&sr[minor(dev)]);
 	return 0;
 }
@@ -143,10 +154,22 @@ int srioctl(dev_t dev, int cmd, caddr_t addr, int flag)
 	struct tty *tp;
 	(void)flag;
 
+	if (minor(dev) >= NSR) {
+		u.u_error = ENXIO;
+		return 0;
+	}
 	tp = &sr[minor(dev)];
 	if (ttioccomm(cmd, tp, addr, dev)) {
-		if (cmd == TIOCSETP || cmd == TIOCSETN)
-			srparam(tp);
+		if (cmd == TIOCSETP || cmd == TIOCSETN) {
+			if (tp->t_ispeed < 0 || tp->t_ispeed >= NSRSPEED ||
+			    tp->t_ospeed < 0 || tp->t_ospeed >= NSRSPEED) {
+				tp->t_ispeed = SSPEED;
+				tp->t_ospeed = SSPEED;
+				u.u_error = EINVAL;
+			} else {
+				srparam(tp);
+			}
+		}
 	} else
 		u.u_error = ENOTTY;
 	return 0;
@@ -189,6 +212,8 @@ static void srparam(struct tty *tp)
 {
 	int port, v, d, p;
 
+	if (tp->t_ispeed < 0 || tp->t_ispeed >= NSRSPEED)
+		return;
 	v = srstab[tp->t_ispeed];
 	if (v == 0)
 		return;

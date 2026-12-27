@@ -27,7 +27,7 @@ int main(void)
         return 1;
     }
     printf("MOUSE_READY\n");
-    deadline = v7_time(0) + 25;
+    deadline = v7_time(0) + 15;
     while (count < 16 && v7_time(0) < deadline) {
         struct reunix_mouse_event ev;
         int n = v7_read(fd, &ev, sizeof(ev));
@@ -35,12 +35,11 @@ int main(void)
             printf("MOUSE ev dx=%d dy=%d btn=%u wheel=%d\n",
                    ev.delta_x, ev.delta_y, ev.buttons, ev.wheel);
             events[count++] = ev;
-            if (count >= 6) {
+            if (count >= 4) {
                 break;
             }
         }
     }
-    v7_close(fd);
 
     for (i = 0; i < count; i++) {
         if (events[i].delta_x == 40 && events[i].delta_y == 20 && events[i].buttons == 0U) {
@@ -64,6 +63,37 @@ int main(void)
         printf("REUNIX_DRV_MOUSE_FAIL\n");
         return 1;
     }
+
+    /* Interrupt storm: inject 100 motion events while the guest is not
+     * reading; the 128-entry queue must stay bounded and the kernel alive. */
+    printf("MOUSE_STORM_READY\n");
+    {
+        int32_t hold = v7_time(0) + 2;
+        int storm_count = 0;
+        int storm_dx = 0;
+        int32_t drain_deadline;
+
+        while (v7_time(0) < hold) {
+            /* wait while the host injects the burst */
+        }
+        drain_deadline = v7_time(0) + 1;
+        while (v7_time(0) < drain_deadline) {
+            struct reunix_mouse_event ev;
+            int n = v7_read(fd, &ev, sizeof(ev));
+            if (n == (int)sizeof(ev)) {
+                storm_count++;
+                storm_dx += ev.delta_x;
+            }
+        }
+        printf("MOUSE_STORM count=%d sum_dx=%d\n", storm_count, storm_dx);
+        if (storm_count <= 0 || storm_count > 128 || storm_dx <= 0) {
+            printf("FAIL mouse storm count=%d sum_dx=%d\n", storm_count, storm_dx);
+            v7_close(fd);
+            printf("REUNIX_DRV_MOUSE_FAIL\n");
+            return 1;
+        }
+    }
+    v7_close(fd);
 
     printf("REUNIX_DRV_MOUSE_OK\n");
     return 0;

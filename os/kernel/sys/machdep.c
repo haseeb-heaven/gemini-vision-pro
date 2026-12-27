@@ -150,6 +150,7 @@ void readrtc(void)
 	unsigned char sc2, mn2, hr2, dm2, mt2, yr2, cent2;
 	unsigned int utc_epoch = 0U;
 	int guard;
+	int stable = 0;
 
 	reunix_rtc_valid = 0U;
 	if ((inrtc(0xd) & 0x80) == 0) {
@@ -183,12 +184,21 @@ void readrtc(void)
 
 		if (sc == sc2 && mn == mn2 && hr == hr2 && dm == dm2 &&
 		    mt == mt2 && yr == yr2 && cent == cent2) {
+			stable = 1;
 			break;
 		}
 	}
 
+	if (!stable) {
+		printf("REUNIX_RTC_INVALID (unstable)\n");
+		return;
+	}
 	if (!reunix_rtc_decode_registers(sc, mn, hr, dm, mt, yr, cent, stat_b, &utc_epoch)) {
 		printf("REUNIX_RTC_INVALID (registers)\n");
+		return;
+	}
+	if (utc_epoch > 0x7fffffffU) {
+		printf("REUNIX_RTC_INVALID (range)\n");
 		return;
 	}
 

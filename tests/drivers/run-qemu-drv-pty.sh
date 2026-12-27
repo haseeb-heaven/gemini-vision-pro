@@ -7,8 +7,7 @@ set -eu
 ROOT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)"
 . "${ROOT_DIR}/tests/drivers/common.sh"
 
-VERSION_NUM="$(sed -n '1s/-[^-]*$//p' "${ROOT_DIR}/VERSION" | tr -d '[:space:]')"
-IMAGE="${ROOT_DIR}/build-x86/reunix-${VERSION_NUM}-x86.img"
+IMAGE="$(drivers_image_path)"
 WORK="$(mktemp -d)"
 QPID=""
 LOG="${ROOT_DIR}/build-x86/drivers-drv-pty.log"

@@ -7,8 +7,7 @@ set -eu
 ROOT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)"
 . "${ROOT_DIR}/tests/drivers/common.sh"
 
-VERSION_NUM="$(sed -n '1s/-[^-]*$//p' "${ROOT_DIR}/VERSION" | tr -d '[:space:]')"
-IMAGE="${ROOT_DIR}/build-x86/reunix-${VERSION_NUM}-x86.img"
+IMAGE="$(drivers_image_path)"
 WORK="$(mktemp -d)"
 QPID=""
 LOG="${ROOT_DIR}/build-x86/drivers-drv-kbd.log"
@@ -55,7 +54,16 @@ sleep 1
 drivers_qmp "${WORK}/qmp.sock" '{"execute":"send-key","arguments":{"keys":[{"type":"qcode","data":"shift"},{"type":"qcode","data":"b"}]}}'
 sleep 1
 drivers_qmp "${WORK}/qmp.sock" '{"execute":"send-key","arguments":{"keys":[{"type":"qcode","data":"ctrl"},{"type":"qcode","data":"d"}]}}'
-drivers_wait_log "${WORK}/raw.log" "REUNIX_DRV_KBD_" 25 || true
+drivers_wait_log "${WORK}/raw.log" "KBD_STORM_READY" 20 || true
+i=0
+: > "${WORK}/storm.json"
+while [ "${i}" -lt 200 ]; do
+    printf '{"execute":"input-send-event","arguments":{"events":[{"type":"key","data":{"down":true,"key":{"type":"qcode","data":"a"}}}]}}\n' >> "${WORK}/storm.json"
+    printf '{"execute":"input-send-event","arguments":{"events":[{"type":"key","data":{"down":false,"key":{"type":"qcode","data":"a"}}}]}}\n' >> "${WORK}/storm.json"
+    i=$((i + 1))
+done
+drivers_qmp_stream "${WORK}/qmp.sock" "${WORK}/storm.json"
+drivers_wait_log "${WORK}/raw.log" "REUNIX_DRV_KBD_" 35 || true
 
 drivers_kill_pid "${QPID}"
 QPID=""

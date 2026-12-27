@@ -1,0 +1,19 @@
+PASS        console    serial_marker=1 vga_marker_leaked=0
+PASS drivers-console
+PASS        disk       PASS drivers-disk
+PASS        fb-missing PASS drivers-fb-missing
+PASS        fb         screendump_pixel=18 52 86 (expect 18 52 86)
+PASS drivers-fb
+PASS        kbd        PASS drivers-kbd
+PASS        mouse      PASS drivers-mouse
+PASS        pty        PASS drivers-pty
+PASS        rtc-edge   epoch: REUNIX_RTC_OK utc=0
+y2k-rollover: REUNIX_RTC_OK utc=946684791
+y2038-max: REUNIX_RTC_OK utc=2147483640
+y2038-over: REUNIX_RTC_INVALID (range)
+PASS drivers-rtc-edge
+PASS        rtc        PASS drivers-rtc
+PASS        serial     PASS drivers-serial
+== drivers summary ==
+PASS=10 FAIL=0 BLOCKED=0
+SUITE_EXIT=0

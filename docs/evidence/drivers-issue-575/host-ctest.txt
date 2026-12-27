@@ -1,0 +1,93 @@
+Test project /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSHK61Y2YBKKKAZKFYV8/reunix/build
+      Start  1: reunix-info-smoke
+ 1/44 Test  #1: reunix-info-smoke .................   Passed    0.01 sec
+      Start  2: reunix-accounts
+ 2/44 Test  #2: reunix-accounts ...................   Passed    0.12 sec
+      Start  3: v10-userland-commands
+ 3/44 Test  #3: v10-userland-commands .............   Passed    2.21 sec
+      Start  4: vendor-v7-sources
+ 4/44 Test  #4: vendor-v7-sources .................   Passed    1.31 sec
+      Start  5: tool-elf2aout
+ 5/44 Test  #5: tool-elf2aout .....................   Passed    0.29 sec
+      Start  6: tool-v7fs
+ 6/44 Test  #6: tool-v7fs .........................   Passed    0.60 sec
+      Start  7: umonitor-cpu
+ 7/44 Test  #7: umonitor-cpu ......................   Passed    0.01 sec
+      Start  8: umonitor-memory
+ 8/44 Test  #8: umonitor-memory ...................   Passed    0.02 sec
+      Start  9: umonitor-process
+ 9/44 Test  #9: umonitor-process ..................   Passed    0.01 sec
+      Start 10: umonitor-storage
+10/44 Test #10: umonitor-storage ..................   Passed    0.01 sec
+      Start 11: umonitor-network
+11/44 Test #11: umonitor-network ..................   Passed    0.01 sec
+      Start 12: umonitor-monitor
+12/44 Test #12: umonitor-monitor ..................   Passed    0.01 sec
+      Start 13: reunix-version
+13/44 Test #13: reunix-version ....................   Passed    0.01 sec
+      Start 14: ude-kde-style
+14/44 Test #14: ude-kde-style .....................   Passed    0.73 sec
+      Start 15: ude-lock-session
+15/44 Test #15: ude-lock-session ..................   Passed    1.47 sec
+      Start 16: ude-end-to-end
+16/44 Test #16: ude-end-to-end ....................   Passed    0.17 sec
+      Start 17: ude-framebuffer
+17/44 Test #17: ude-framebuffer ...................   Passed    0.01 sec
+      Start 18: ude-mem-discovery
+18/44 Test #18: ude-mem-discovery .................   Passed    0.00 sec
+      Start 19: ude-multitasking
+19/44 Test #19: ude-multitasking ..................   Passed    0.00 sec
+      Start 20: ude-plasma-desktop
+20/44 Test #20: ude-plasma-desktop ................   Passed    2.62 sec
+      Start 21: ude-window-manager
+21/44 Test #21: ude-window-manager ................   Passed    0.00 sec
+      Start 22: ude-input-queue
+22/44 Test #22: ude-input-queue ...................   Passed    0.00 sec
+      Start 23: ude-compositor
+23/44 Test #23: ude-compositor ....................   Passed    0.03 sec
+      Start 24: ude-customization
+24/44 Test #24: ude-customization .................   Passed    0.01 sec
+      Start 25: ude-desktop
+25/44 Test #25: ude-desktop .......................   Passed    2.17 sec
+      Start 26: ude-platform-file-manager
+26/44 Test #26: ude-platform-file-manager .........   Passed    0.01 sec
+      Start 27: ude-rtc
+27/44 Test #27: ude-rtc ...........................   Passed    0.01 sec
+      Start 28: ude-shell-features
+28/44 Test #28: ude-shell-features ................   Passed    2.43 sec
+      Start 29: ude-system-experience
+29/44 Test #29: ude-system-experience .............   Passed    0.16 sec
+      Start 30: ude-terminal
+30/44 Test #30: ude-terminal ......................   Passed    0.15 sec
+      Start 31: ude-utrash
+31/44 Test #31: ude-utrash ........................   Passed    0.02 sec
+      Start 32: ude-windows
+32/44 Test #32: ude-windows .......................   Passed    3.25 sec
+      Start 33: ude-snake
+33/44 Test #33: ude-snake .........................   Passed    0.01 sec
+      Start 34: ude-w6-apps
+34/44 Test #34: ude-w6-apps .......................   Passed    0.89 sec
+      Start 35: v10-curses
+35/44 Test #35: v10-curses ........................   Passed    0.02 sec
+      Start 36: svr4-elf
+36/44 Test #36: svr4-elf ..........................   Passed    0.01 sec
+      Start 37: svr4-vm
+37/44 Test #37: svr4-vm ...........................   Passed    0.01 sec
+      Start 38: svr4-ipc
+38/44 Test #38: svr4-ipc ..........................   Passed    0.01 sec
+      Start 39: desktop-registry
+39/44 Test #39: desktop-registry ..................   Passed    0.01 sec
+      Start 40: reunix-auth
+40/44 Test #40: reunix-auth .......................   Passed    1.36 sec
+      Start 41: reunix-pwhash
+41/44 Test #41: reunix-pwhash .....................   Passed    0.15 sec
+      Start 42: reunix-allocator-invariants
+42/44 Test #42: reunix-allocator-invariants .......   Passed    0.00 sec
+      Start 43: reunix-mem-discovery-invariants
+43/44 Test #43: reunix-mem-discovery-invariants ...   Passed    0.00 sec
+      Start 44: reunix-net-protocol-test
+44/44 Test #44: reunix-net-protocol-test ..........   Passed    0.01 sec
+
+100% tests passed out of 44
+
+Total Test time (real) =  20.46 sec
