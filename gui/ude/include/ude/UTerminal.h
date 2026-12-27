@@ -7,7 +7,9 @@
 
 #include "ude/ude_wm.h"
 
-#define UDE_TERMINAL_WINDOW_CAPACITY 4
+/* Terminal windows stay open after their shell exits, so allow enough
+ * instances for an interactive desktop session with repeated launches. */
+#define UDE_TERMINAL_WINDOW_CAPACITY 8
 
 void ude_terminal_window_reset(void);
 bool ude_terminal_window_open(ude_window_manager *manager, const char *working_directory);
