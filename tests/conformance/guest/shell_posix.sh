@@ -31,4 +31,10 @@ if /bin/sh -c 'false | true' >/dev/null 2>&1; then echo "CONF_RESULT shell.pipel
 rm -f /tmp/cf_umask; /bin/sh -c 'umask 077; echo x > /tmp/cf_umask' 2>/dev/null; perm=`ls -l /tmp/cf_umask | awk '{print $1}'`; if test "$perm" = "-rw-------"; then echo "CONF_RESULT shell.umask_builtin PASS"; else echo "CONF_RESULT shell.umask_builtin FAIL"; fi
 if /bin/sh -c 'test "$$" -gt 0 && test "$0" = "/bin/sh"' >/dev/null 2>&1; then echo "CONF_RESULT shell.special_params PASS"; else echo "CONF_RESULT shell.special_params FAIL"; fi
 rm -f /tmp/cf_nocl; if /bin/sh -c 'set -C; echo a > /tmp/cf_nocl' >/dev/null 2>&1 && ! /bin/sh -c 'set -C; echo b > /tmp/cf_nocl' >/dev/null 2>&1; then echo "CONF_RESULT shell.noclobber PASS"; else echo "CONF_RESULT shell.noclobber FAIL"; fi
+if /bin/sh -c 'f() { echo "$1:$2"; }; test "$(f a b)" = "a:b"' >/dev/null 2>&1; then echo "CONF_RESULT shell.function_arguments PASS"; else echo "CONF_RESULT shell.function_arguments FAIL"; fi
+if /bin/sh -c 'test "$(echo $(echo nested))" = nested' >/dev/null 2>&1; then echo "CONF_RESULT shell.nested_substitution PASS"; else echo "CONF_RESULT shell.nested_substitution FAIL"; fi
+if /bin/sh -c 'x=6; y=7; test $((x * y)) = 42' >/dev/null 2>&1; then echo "CONF_RESULT shell.arithmetic_variables PASS"; else echo "CONF_RESULT shell.arithmetic_variables FAIL"; fi
+if /bin/sh -c 'unset Z; v=${Z:=set}; test "$v" = set && test "$Z" = set' >/dev/null 2>&1; then echo "CONF_RESULT shell.parameter_assign_default PASS"; else echo "CONF_RESULT shell.parameter_assign_default FAIL"; fi
+if /bin/sh -c 'd=/tmp/cf_glob; rm -rf $d; mkdir $d; cd $d; touch a.c b.c c.h; set -- *.c; test "$#" = 2 && test "$1" = a.c && test "$2" = b.c' >/dev/null 2>&1; then echo "CONF_RESULT shell.glob_expansion PASS"; else echo "CONF_RESULT shell.glob_expansion FAIL"; fi
+if /bin/sh -c 'x=1; (x=2); test $x = 1' >/dev/null 2>&1; then echo "CONF_RESULT shell.subshell_isolation PASS"; else echo "CONF_RESULT shell.subshell_isolation FAIL"; fi
 echo "=== CONF_SHELL_POSIX_END ==="

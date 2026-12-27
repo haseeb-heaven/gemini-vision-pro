@@ -112,6 +112,13 @@ ${CC} ${CFLAGS} -c "$ROOT/os/user/x11_draw.c" -o "$OBJ/x11_draw.o"
 ${LD} -m elf_i386 -z norelro -T "$ROOT/os/user/linker.ld" -o "$OUT/Xorg" ${RUNTIME_OBJS} "$OBJ/cmd_xorg.o" "$OBJ/x11_server.o" "$OBJ/x11_wm.o" "$OBJ/x11_draw.o"
 ${CC} ${CFLAGS} -c "$ROOT/os/user/cmd_xwatch.c" -o "$OBJ/cmd_xwatch.o"
 ${LD} -m elf_i386 -z norelro -T "$ROOT/os/user/linker.ld" -o "$OUT/xwatch" ${RUNTIME_OBJS} "$OBJ/cmd_xwatch.o"
+
+# ReUnix POSIX shell installed as /bin/sh on the modern layer; the preserved
+# historical V7 Bourne shell remains available as /bin/v7sh.
+${CC} ${CFLAGS} -c "$ROOT/user/commands/posixsh.c" -o "$OBJ/cmd_posixsh.o"
+${LD} -m elf_i386 -z norelro -T "$ROOT/os/user/linker.ld" -o "$OUT/posixsh.elf" ${RUNTIME_OBJS} "$OBJ/cmd_posixsh.o"
+"$ELF2AOUT" --magic 0407 "$OUT/posixsh.elf" "$OUT/posixsh"
+
 ls -la "$OUT/clear" "$OUT/uname" "$OUT/compress" "$OUT/elfhello" "$OUT/mmaptest" "$OUT/socktest" "$OUT/polltest" "$OUT/ptytest" "$OUT/libutest.so" "$OUT/dltest" "$OUT/threadtest" "$OUT/dbus-daemon" "$OUT/dbustest" "$OUT/upkg" "$OUT/usvc" "$OUT/ld.so.1" "$OUT/dyntest" "$OUT/Xorg" "$OUT/xwatch" "$OUT/w5probe" "$OUT/devmgr" "$OUT/audioctl" "$OUT/ulimit" "$OUT/poweroff"
 
 # Build the POSIX/SVR4 sysroot and the networking userland tools.
