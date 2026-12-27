@@ -1,8 +1,9 @@
 # True Unix Conformance Scorecard
 
-Assessment date: 2026-12-25/26. Repository `haseeb-heaven/reunix`, branch
-`develop`, commit `0cba1c3`. The three scores below are **independent** and are
-not combined into a single percentage.
+Assessment date: 2026-12-27. Repository `haseeb-heaven/reunix`, branch
+`develop`, verified on `feature/conformance-shell-triage` at commit `c37d8e8b`
+(developed from `develop` `7c86e5f1`). The three scores below are
+**independent** and are not combined into a single percentage.
 
 ## A. Historical authenticity
 
@@ -35,36 +36,44 @@ Measured by `tests/conformance/` running C11 probes in the actual ReUnix guest
 
 | Metric | Value |
 | --- | ---: |
-| Total probes | 127 |
-| PASS | **85** |
-| FAIL | **18** |
-| UNSUPPORTED | **24** |
+| Total probes | 128 |
+| PASS | **117** |
+| FAIL | **11** |
+| UNSUPPORTED | **0** |
 | NOT_RUN | **0** (all declared probes produced a result or build classification) |
-| Pass rate (PASS / all probes) | 66.93% |
-| Pass rate (PASS / (PASS + FAIL), excluding UNSUPPORTED) | 82.52% |
+| Pass rate (PASS / all probes) | 91.41% |
+| Pass rate (PASS / (PASS + FAIL)) | 91.41% |
+
+All 11 FAIL results are `shell.*` probes against the preserved Research Unix V7
+`/bin/sh`. They are deliberate historical V7 shell behaviours (no `$(...)`,
+`$((...))`, `${var:-word}`, `${#var}`, `${var#pat}`, `${var%pat}`, functions,
+`set --`, `command -v`, `set -C`, or POSIX last-command pipeline status), not
+ReUnix-code defects. The per-probe classification is in
+`POSIX_CONFORMANCE_MATRIX.md` section 3.7.
 
 Per-category PASS / FAIL / UNSUPPORTED:
 
 | Category | PASS | FAIL | UNSUPPORTED |
 | --- | ---: | ---: | ---: |
-| process | 5 | 0 | 3 |
-| filesystem | 3 | 3 | 5 |
-| memory | 4 | 0 | 1 |
-| threads | 3 | 0 | 2 |
-| ipc | 3 | 1 | 2 |
-| networking | 3 | 0 | 1 |
-| terminal | 1 | 0 | 3 |
+| process | 8 | 0 | 0 |
+| filesystem | 11 | 0 | 0 |
+| memory | 5 | 0 | 0 |
+| threads | 6 | 0 | 0 |
+| ipc | 6 | 0 | 0 |
+| networking | 4 | 0 | 0 |
+| terminal | 4 | 0 | 0 |
 | shell | 17 | 11 | 0 |
-| utilities | 32 | 2 | 4 |
-| sus (selected areas) | 3 | 1 | 2 |
-| xsi | 0 | 0 | 1 |
+| utilities | 38 | 0 | 0 |
+| sus (selected areas) | 6 | 0 | 0 |
+| xsi | 1 | 0 | 0 |
 | historical | 10 | 0 | 0 |
 | applications | 1 | 0 | 0 |
 
 **Caveats:** this is a project-authored subset, not VSX-PCTS2016/VSC-PCTS2016;
-it does not cover every mandatory POSIX interface; UNSUPPORTED results are
-conformance gaps and are not treated as passes; the guest is a root single-user
-environment so permission enforcement and full networking were not exercised.
+it does not cover every mandatory POSIX interface or error semantics;
+UNSUPPORTED results are conformance gaps and are not treated as passes; the
+guest is a root single-user environment so permission enforcement and full
+networking were not exercised.
 
 ## C. SUS / UNIX readiness
 
@@ -73,16 +82,16 @@ POSIX.1-2017 constituent standards, see `CERTIFICATION_TARGET.md`):
 
 | Requirement area | Demonstrated? | Notes |
 | --- | --- | --- |
-| Internationalised System Calls and Libraries Extended V4 | **No** | Core subset only; missing mandatory interfaces and failing semantics found in 18 probes |
-| Commands and Utilities V5 | **No** | POSIX shell gaps (11 FAIL); utilities gaps (2 FAIL, 4 UNSUPPORTED) |
+| Internationalised System Calls and Libraries Extended V4 | **Not demonstrated** | Probed system-interface subsets all pass (process, filesystem, memory, threads, IPC, networking, terminal, sus, xsi), but this is a core subset only; many mandatory interfaces and semantics were not exercised and no authorized suite ran |
+| Commands and Utilities V5 | **Not demonstrated** | Utilities probes 38/38 PASS; the preserved V7 `/bin/sh` lacks POSIX shell syntax (11 FAIL, deliberate V7 behaviour) |
 | C Language V2 | **No** | No validated ISO C compiler test report on target; sysroot libc is partial |
-| Internationalised Terminal Interfaces V2 | **No** | No termios/job control/posix_openpt |
+| Internationalised Terminal Interfaces V2 | **Not demonstrated** | termios, `posix_openpt`, and job-control probes pass over the V7 PTY driver; no terminal database or full terminal-interface validation |
 | Optional RBAC | Not assessed | Not present |
 | Authorized test suite executed | **No** | No VSX-PCTS2016, VSC-PCTS2016, or Northwood run |
 | Certification status | **Not certified** | No TMLA, no Conformance Statement, no product registration |
 
 **Areas demonstrated conformant: 0 of 4 mandatory product-standard areas.**
-No SUS/UNIX conformance claim is made. Passing some POSIX tests is not UNIX
+No SUS/UNIX conformance claim is made. Passing project probes is not UNIX
 certification.
 
 ## Bottom line
@@ -90,5 +99,5 @@ certification.
 | Score | Status |
 | --- | --- |
 | A. Historical authenticity | Strong, verifiable V7 / V7x86 provenance; modern additions clearly separated |
-| B. POSIX conformance | 85/127 probes PASS (66.93%); 18 FAIL; 24 UNSUPPORTED — partial, not conformant |
+| B. POSIX conformance | 117/128 probes PASS (91.41%); 11 FAIL (all preserved V7 `/bin/sh`); 0 UNSUPPORTED — partial subset, not conformant |
 | C. SUS/UNIX readiness | Not conformant; not certified; 0 of 4 mandatory areas demonstrated |

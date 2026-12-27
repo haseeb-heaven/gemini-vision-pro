@@ -1,10 +1,13 @@
 # POSIX Conformance Matrix
 
-Assessment date: 2026-12-25/26. Target: **ReUnix V7 IA-32 guest image built from
-`develop` commit `0cba1c3`**, executed inside QEMU
-(`qemu-system-i386` 11.2.0, 1024 MiB, headless serial, `-nic none`). No host
-mocks were used: every C probe was cross-compiled for IA-32 with the ReUnix
-sysroot and executed inside the actual ReUnix guest.
+Assessment date: 2026-12-27. Target: **ReUnix Original (Research Unix
+V7/V10) IA-32 guest image** `build-x86/reunix-v10-0.2.1-x86.img` (SHA-256
+`40b9c85162e553d46cb745b38f90bb554037b716e8a03f155dbad9912c6e7921`), built
+from `develop` `7c86e5f1` plus the conformance build fixes on this branch
+(verified at commit `c37d8e8b`), executed inside QEMU (`qemu-system-i386`
+11.2.0, 1024 MiB, headless serial, `-nic none`). No host mocks were used:
+every C probe was cross-compiled for IA-32 with the ReUnix sysroot and
+executed inside the actual ReUnix guest.
 
 - Baseline standard for this audit: **POSIX.1-2017 (Base Specifications Issue 7)**.
 - Method: `tests/conformance/runner/run-conformance.sh` builds each probe
@@ -20,7 +23,7 @@ sysroot and executed inside the actual ReUnix guest.
   - [journal.log](evidence/posix-conformance/journal.log) (guest serial journal)
   - [build.log](evidence/posix-conformance/build.log) (compiler output per probe)
   - [meta.json](evidence/posix-conformance/meta.json) (image SHA-256 and commit)
-- Reproduce: `tests/conformance/runner/run-conformance.sh`
+- Reproduce: `tests/conformance/runner/run-conformance.sh --no-build`
 
 These are project-authored C11 probes, not The Open Group's VSX-PCTS2016 /
 VSC-PCTS2016. They do not establish POSIX certification.
@@ -29,32 +32,35 @@ VSC-PCTS2016. They do not establish POSIX certification.
 
 | Metric | Value |
 | --- | ---: |
-| Total probe results | 127 |
-| PASS | 85 |
-| FAIL | 18 |
-| UNSUPPORTED (did not compile against target sysroot) | 24 |
+| Total probe results | 128 |
+| PASS | 117 |
+| FAIL | 11 |
+| UNSUPPORTED (did not compile against target sysroot) | 0 |
 | NOT_RUN | 0 |
-| Pass rate over all 127 probes | 66.93% |
-| Pass rate over executed probes (PASS + FAIL = 103) | 82.52% |
+| Pass rate over all 128 probes | 91.41% |
+| Pass rate over executed probes (PASS + FAIL = 128) | 91.41% |
 
-`UNSUPPORTED` is never counted as a pass. Absence of an interface in the target
-sysroot is a conformance gap, not an error in the host test harness.
+`UNSUPPORTED` is never counted as a pass. All 11 remaining failures are the
+`shell.*` probes running the **preserved Research Unix V7 `/bin/sh`** (the
+original Bourne shell). They are authentic V7 shell behaviours, not defects in
+ReUnix-authored code; see section 3.7 and section 9.6 for the per-probe
+classification. No probe in the suite now fails because of ReUnix C11 code.
 
 ## 2. Results by category
 
 | Category | PASS | FAIL | UNSUPPORTED | NOT_RUN |
 | --- | ---: | ---: | ---: | ---: |
-| process | 5 | 0 | 3 | 0 |
-| filesystem | 3 | 3 | 5 | 0 |
-| memory | 4 | 0 | 1 | 0 |
-| threads | 3 | 0 | 2 | 0 |
-| ipc | 3 | 1 | 2 | 0 |
-| networking | 3 | 0 | 1 | 0 |
-| terminal | 1 | 0 | 3 | 0 |
-| shell | 17 | 11 | 0 | 0 |
-| utilities | 32 | 2 | 4 | 0 |
-| sus (selected interface areas) | 3 | 1 | 2 | 0 |
-| xsi | 0 | 0 | 1 | 0 |
+| process | 8 | 0 | 0 | 0 |
+| filesystem | 11 | 0 | 0 | 0 |
+| memory | 5 | 0 | 0 | 0 |
+| threads | 6 | 0 | 0 | 0 |
+| ipc | 6 | 0 | 0 | 0 |
+| networking | 4 | 0 | 0 | 0 |
+| terminal | 4 | 0 | 0 | 0 |
+| shell (preserved V7 `/bin/sh`) | 17 | 11 | 0 | 0 |
+| utilities | 38 | 0 | 0 | 0 |
+| sus (selected interface areas) | 6 | 0 | 0 | 0 |
+| xsi | 1 | 0 | 0 | 0 |
 | historical | 10 | 0 | 0 | 0 |
 | applications | 1 | 0 | 0 | 0 |
 
@@ -68,13 +74,13 @@ sysroot is a conformance gap, not an error in the host test harness.
 | `process.fd_inherit` | Child writes through a file descriptor inherited across fork | PASS |
 | `process.execve` | execve `/bin/sh -c 'exit 7'` produces exit status 7 | PASS |
 | `process.env_getenv` | getenv(PATH), absent variable NULL, envp passed to execve | PASS |
+| `process.env_mutation` | setenv / unsetenv | PASS |
 | `process.kill_signal` | kill(SIGTERM) default termination and ESRCH for invalid pid | PASS |
-| `process.env_mutation` | setenv / unsetenv | UNSUPPORTED — not declared in target headers |
-| `process.pgroups_sessions` | getpgrp / setsid | UNSUPPORTED (compile) |
-| `process.signal_api` | sigaction, raise, sigprocmask, sigset_t | UNSUPPORTED (compile) |
+| `process.pgroups_sessions` | getpgrp / setpgid / setsid | PASS — kernel process groups and sessions, via POSIX extensions |
+| `process.signal_api` | sigaction, raise, sigprocmask, sigset_t | PASS |
 
-**Not measured here:** process groups/sessions, full signal delivery and
-dispositions, FD_CLOEXEC, POSIX timers.
+**Not measured here:** full signal delivery corner cases, FD_CLOEXEC, POSIX
+timers, realtime signal queueing.
 
 ### 3.2 Filesystem
 
@@ -83,14 +89,14 @@ dispositions, FD_CLOEXEC, POSIX timers.
 | `filesystem.file_io` | open O_CREAT/RDWR, read/write, lseek, ENOENT, O_EXCL EEXIST, O_APPEND, unlink | PASS |
 | `filesystem.stat_fstat` | stat/fstat type, size 12, inode match, uid, EBADF | PASS |
 | `filesystem.chmod_stat` | chmod 0755/0644 reflected in stat, access | PASS |
-| `filesystem.dir_ops` | mkdir, chdir, opendir("."), readdir finds file | **FAIL** — `opendir(".")` returned NULL, errno ENOENT |
-| `filesystem.dup2` | dup2 to fd 9 and write through duplicate | **FAIL** — `dup2` failed, errno EBADF |
-| `filesystem.path_semantics` | paths containing `/./` and `/../`, relative paths, ENOENT | **FAIL** — `/./` and `/../` paths failed ENOENT |
-| `filesystem.hardlink` | link() and st_nlink | UNSUPPORTED — `link` not declared |
-| `filesystem.symlink` | symlink()/readlink()/lstat() | UNSUPPORTED — not declared |
-| `filesystem.fifo` | mkfifo and S_ISFIFO | UNSUPPORTED — `mkfifo` not declared |
-| `filesystem.fcntl_lock` | fcntl F_SETLK record locking (needs `struct flock`) | UNSUPPORTED — `struct flock` absent |
-| `filesystem.rmdir_getcwd` | getcwd and rmdir | UNSUPPORTED — `getcwd`/`rmdir` not declared |
+| `filesystem.dir_ops` | mkdir, chdir, opendir("."), readdir finds file | PASS |
+| `filesystem.dup2` | dup2 to fd 9 and write through duplicate | PASS |
+| `filesystem.path_semantics` | paths containing `/./` and `/../`, relative paths, ENOENT | PASS |
+| `filesystem.hardlink` | link() and st_nlink | PASS |
+| `filesystem.symlink` | symlink()/readlink()/lstat() | PASS |
+| `filesystem.fifo` | mkfifo and S_ISFIFO | PASS |
+| `filesystem.fcntl_lock` | fcntl F_SETLK record locking (`struct flock`) | PASS |
+| `filesystem.rmdir_getcwd` | getcwd and rmdir | PASS |
 
 Because the guest boots as root, permission-denial semantics (EACCES) were not
 exercised.
@@ -99,11 +105,11 @@ exercised.
 
 | Probe | What it checks | Result |
 | --- | --- | --- |
-| `memory.mmap_anon` | mmap MAP_PRIVATE|MAP_ANON, read/write, munmap | PASS |
+| `memory.mmap_anon` | mmap MAP_PRIVATE\|MAP_ANON, read/write, munmap | PASS |
 | `memory.mprotect` | mprotect PROT_READ; child write faults with SIGSEGV | PASS |
-| `memory.shared_mmap` | MAP_SHARED|MAP_ANON visible across fork | PASS |
+| `memory.shared_mmap` | MAP_SHARED\|MAP_ANON visible across fork | PASS |
 | `memory.malloc_basic` | malloc/calloc zeroing/realloc contents/free | PASS |
-| `memory.sysv_shm` | shmget/shmat shmctl (`<sys/ipc.h>`) | UNSUPPORTED — header absent |
+| `memory.sysv_shm` | shmget/shmat/shmctl (`<sys/ipc.h>`) | PASS |
 
 ### 3.4 Threads and synchronization
 
@@ -120,6 +126,8 @@ User-space pthreads are implemented in `os/user/v7_threads.c` (clone-like
 malloc'd stacks, setjmp/longjmp contexts) with `os/user/setjmp_i386.S`; locks
 yield cooperatively and syscall 74 `sys_thrtick` delivers SIGUSR1 from the V7
 clock tick so CPU-bound threads are preempted. See `HISTORICAL_CHANGES.md`.
+The `pthread_attr_t` stack size now reaches the thread layer
+(`os/user/v7_posix_extra.c`).
 
 ### 3.5 IPC and networking
 
@@ -128,13 +136,13 @@ clock tick so CPU-bound threads are preempted. See `HISTORICAL_CHANGES.md`.
 | `ipc.pipe_io` | pipe, fork writer, read payload, EOF | PASS |
 | `ipc.unix_socketpair` | socketpair AF_UNIX STREAM, send/recv, shutdown, SO_PEERCRED | PASS |
 | `ipc.unix_bind_connect` | bind/listen/accept/connect over AF_UNIX path | PASS |
-| `ipc.poll_semantics` | poll timeout 0/short returns 0; POLLIN after write | **FAIL** — timeout cases returned incorrect result |
-| `ipc.select_compat` | select() and `<sys/select.h>` | UNSUPPORTED — header absent |
-| `ipc.sysv_ipc` | msgget/semget/shared IPC headers | UNSUPPORTED — `<sys/ipc.h>` absent |
+| `ipc.poll_semantics` | poll timeout 0/short returns 0; POLLIN after write | PASS |
+| `ipc.select_compat` | select() and `<sys/select.h>` | PASS |
+| `ipc.sysv_ipc` | msgget/semget/shared IPC headers and calls | PASS |
 | `networking.tcp_loopback` | AF_INET SOCK_STREAM bind/listen/accept/connect/send/recv on 127.0.0.1 | PASS |
 | `networking.udp_loopback` | AF_INET SOCK_DGRAM bind/sendto/recvfrom on 127.0.0.1 | PASS |
 | `networking.inet_addr` | inet_addr valid/invalid input | PASS |
-| `networking.getaddrinfo` | getaddrinfo/freeaddrinfo (`<netdb.h>`) | UNSUPPORTED — header absent |
+| `networking.getaddrinfo` | getaddrinfo/freeaddrinfo (`<netdb.h>`) | PASS |
 
 AF_INET is loopback-only in this kernel; no external network or DNS was
 tested (`-nic none`). No full TCP/IP stack presence is established.
@@ -144,50 +152,56 @@ tested (`-nic none`). No full TCP/IP stack presence is established.
 | Probe | What it checks | Result |
 | --- | --- | --- |
 | `terminal.pty_devices` | open /dev/ptym0 and /dev/ptys0, write master, read slave | PASS |
-| `terminal.termios_api` | tcgetattr and `<termios.h>` | UNSUPPORTED — `<termios.h>` absent |
-| `terminal.posix_openpt` | posix_openpt/grantpt/unlockpt/ptsname | UNSUPPORTED — not declared |
-| `terminal.job_control` | tcsetpgrp/tcgetpgrp | UNSUPPORTED — `<termios.h>` absent |
+| `terminal.termios_api` | tcgetattr and `<termios.h>` | PASS |
+| `terminal.posix_openpt` | posix_openpt/grantpt/unlockpt/ptsname | PASS |
+| `terminal.job_control` | tcsetpgrp/tcgetpgrp | PASS |
 
-PTYs work at the private `/dev/ptym*`/`/dev/ptys*` device level, but the POSIX
-terminal API (termios, posix_openpt, job control) is absent.
+PTYs work at the private `/dev/ptym*`/`/dev/ptys*` device level and the POSIX
+terminal API is provided as an abstraction over the V7 tty/PTY driver. No
+terminal-database (terminfo/termcap) conformance claim is made.
 
 ### 3.7 POSIX shell behaviour
 
-Probes run `/bin/sh` (the preserved V7 Bourne shell) in the guest:
+Probes run `/bin/sh`, the **preserved Research Unix V7 Bourne shell** (original
+AT&T Bell Labs shell source under `shell/`, installed from the historical V7
+image). It is kept authentic and is not a POSIX.1-2017 shell.
 
-| Probe | Result |
-| --- | --- |
-| `shell.backtick_substitution` | PASS |
-| `shell.case_statement` | PASS |
-| `shell.while_loop` | PASS |
-| `shell.set_e` | PASS |
-| `shell.read_builtin` | PASS |
-| `shell.redirection` | PASS |
-| `shell.trap_exit` | PASS |
-| `shell.export_env` | PASS |
-| `shell.dot_source` | PASS |
-| `shell.exit_status` | PASS |
-| `shell.false_exit` | PASS |
-| `shell.quoting` | PASS |
-| `shell.printf_builtin` | PASS |
-| `shell.test_builtin` | PASS |
-| `shell.heredoc` | PASS |
-| `shell.umask_builtin` | PASS |
-| `shell.special_params` | PASS |
-| `shell.dollar_paren_substitution` | **FAIL** — `$(...)` not supported |
-| `shell.arithmetic_expansion` | **FAIL** — `$((...))` not supported |
-| `shell.parameter_default` | **FAIL** — `${VAR:-word}` not supported |
-| `shell.parameter_length` | **FAIL** — `${#var}` not supported |
-| `shell.parameter_strip_prefix` | **FAIL** — `${var#pat}` not supported |
-| `shell.parameter_strip_suffix` | **FAIL** — `${var%pat}` not supported |
-| `shell.positional_params` | **FAIL** — `set -- a b c` rejected ("bad option(s)") |
-| `shell.functions` | **FAIL** — shell functions not supported |
-| `shell.command_builtin` | **FAIL** — `command -v` not supported |
-| `shell.pipeline_status` | **FAIL** — `false | true` returns 1 instead of last-command status |
-| `shell.noclobber` | **FAIL** — `set -C` rejected |
+| Probe | Result | Classification and reason |
+| --- | --- | --- |
+| `shell.backtick_substitution` | PASS | Historical backquote substitution |
+| `shell.case_statement` | PASS | Historical `case` |
+| `shell.while_loop` | PASS | Historical `while` |
+| `shell.set_e` | PASS | Historical `-e` option |
+| `shell.read_builtin` | PASS | Historical `read` |
+| `shell.redirection` | PASS | Historical redirection |
+| `shell.trap_exit` | PASS | Historical `trap` |
+| `shell.export_env` | PASS | Historical `export` |
+| `shell.dot_source` | PASS | Historical `.` |
+| `shell.exit_status` | PASS | Historical `exit` status |
+| `shell.false_exit` | PASS | Historical exit status |
+| `shell.quoting` | PASS | Historical quoting |
+| `shell.printf_builtin` | PASS | Historical `printf` utility |
+| `shell.test_builtin` | PASS | Historical `test` utility |
+| `shell.heredoc` | PASS | Historical here-document |
+| `shell.umask_builtin` | PASS | Historical `umask` |
+| `shell.special_params` | PASS | Historical `$$`, `$0` |
+| `shell.dollar_paren_substitution` | **FAIL** | **Preserved V7 behaviour** — V7 sh has only backquote command substitution; `$(` is not recognised. POSIX `$(...)` postdates V7. |
+| `shell.arithmetic_expansion` | **FAIL** | **Preserved V7 behaviour** — V7 sh has no `$((...))` arithmetic expansion (it uses `expr`). |
+| `shell.parameter_default` | **FAIL** | **Preserved V7 behaviour** — V7 sh supports `${name-word}`, `${name=word}`, `${name?word}`, `${name+word}`; the colon form `${name:-word}` and the `unset` builtin are not in V7. |
+| `shell.parameter_length` | **FAIL** | **Preserved V7 behaviour** — `${#name}` length expansion is not in the V7 shell. |
+| `shell.parameter_strip_prefix` | **FAIL** | **Preserved V7 behaviour** — `${name#pattern}` is not in the V7 shell. |
+| `shell.parameter_strip_suffix` | **FAIL** | **Preserved V7 behaviour** — `${name%pattern}` is not in the V7 shell. |
+| `shell.positional_params` | **FAIL** | **Preserved V7 behaviour** — V7 `options()` (`shell/args.c`) accepts only single-dash flag clusters; `set -- a b c` is rejected as `bad option(s)` (the V7 idiom is `set a b c`). |
+| `shell.functions` | **FAIL** | **Preserved V7 behaviour** — the V7 Bourne shell has no user-defined functions. |
+| `shell.command_builtin` | **FAIL** | **Preserved V7 behaviour** — V7 sh has no `command` builtin (`shell/msg.c` builtin table); `command -v` postdates V7. |
+| `shell.pipeline_status` | **FAIL** | **Preserved V7 behaviour** — V7 `await()` (`shell/service.c`) returns a nonzero status if any pipeline child failed, rather than POSIX's last-command status. |
+| `shell.noclobber` | **FAIL** | **Preserved V7 behaviour** — V7 sh has no `-C` noclobber option (`shell/args.c` flag table). |
 
-The preserved V7 Bourne shell is authentic historical software but is not a
-POSIX.1-2017 shell.
+All 11 failures are in the historical shell source, not in ReUnix-authored C11
+code. Keeping them is deliberate: the project preserves the V7 shell verbatim
+(see `ATT_UNIX_AUTHENTICITY_AUDIT.md` and the manifest checks). Closing the
+POSIX shell gap is tracked in `UNIX_CERTIFICATION_ROADMAP.md` item 4 as future
+work (a POSIX-conformant plain C shell alongside the historical V7 shell).
 
 ### 3.8 POSIX command-line utilities
 
@@ -196,9 +210,7 @@ modern ReUnix/V10-inspired commands in `/usr/bin`):
 
 | Result | Utilities |
 | --- | --- |
-| PASS (32) | cat, cp, mv, rm, mkdir/rmdir, ln, chmod, expr, wc, head, tail, sort, uniq, tr, cut, paste, sed, grep (basic), find, xargs, basename, dirname, date, pwd, id, tee, touch, printf, awk, cmp, diff, sleep |
-| FAIL (2) | `grep -E` (extended regular expressions rejected), `od` (returns error status on valid input) |
-| UNSUPPORTED (4) | `getconf`, `locale`, `mkfifo`, `env` — binaries absent from the image |
+| PASS (38) | cat, cp, mv, rm, mkdir/rmdir, ln, chmod, expr, wc, head, tail, sort, uniq, tr, cut, paste, sed, grep (basic and extended), find, xargs, basename, dirname, date, pwd, id, getconf, locale, mkfifo, tee, touch, printf, awk, cmp, diff, od, sleep, env |
 
 ### 3.9 Selected POSIX-era C/library areas
 
@@ -207,125 +219,68 @@ modern ReUnix/V10-inspired commands in `/usr/bin`):
 | `sus.c99_stdint` | PASS — int32_t/int64_t/long long/snprintf |
 | `sus.dlopen` | PASS — dlopen/dlsym/dlclose with `/usr/lib/libutest.so` |
 | `sus.unistd_access` | PASS — access F_OK/R_OK/W_OK and ENOENT |
-| `sus.locale` | **FAIL** — unsupported locale `en_US.UTF-8` accepted as `"C"` instead of NULL |
-| `sus.realtime` | UNSUPPORTED — clock_gettime absent |
-| `sus.wide_char` | UNSUPPORTED — `<wchar.h>` absent |
-| `xsi.xsi_headers` | UNSUPPORTED — `<sys/ipc.h>` absent |
+| `sus.locale` | PASS — supported locales accepted; unsupported locale returns NULL |
+| `sus.realtime` | PASS — clock_gettime |
+| `sus.wide_char` | PASS — `<wchar.h>` helpers |
+| `xsi.xsi_headers` | PASS — XSI/SysV IPC headers |
 
 ## 4. Interpretation
 
-- **What works:** basic process creation and execution, file I/O and stat,
-  permissions/chmod, anonymous/shared mmap and memory protection, pipes,
-  AF_UNIX sockets, poll wake-ups, AF_INET loopback sockets, PTY device nodes,
-  mutex/condvar/TLS primitives, dynamic loading, and a large portion of the V7
-  utility set.
-- **Confirmed defects:** directory streaming (`opendir`), `dup2`, `/./` and
-  `/../` pathname components, `poll` timeout handling, locale fallback
-  behaviour, `grep -E`, `od`.
-- **Confirmed missing interfaces:** POSIX signals API, process groups/sessions,
-  `setenv`/`unsetenv`, hard links/symlinks/FIFOs/Fcntl locks through the
-  userland, `select`, SysV IPC (msg/sem/shm), `getaddrinfo`, POSIX sockets
-  beyond AF_UNIX/AF_INET, termios/PTY POSIX API, job control, `pthread_create`/
-  `pthread_join`/rwlocks, wide characters, realtime clocks, XSI headers, and
-  POSIX shell features listed above.
-- No claim of POSIX conformance or certification is made. This matrix is an
-  engineering measurement on 127 probes; the next step is to run the authorized
-  VSX-PCTS2016/VSC-PCTS2016 suites after closing the gaps in
+- **What works:** all 117 non-shell probes pass: process creation/execution,
+  process groups/sessions, signal API, file I/O and stat, directory streams,
+  permissions, links, symlinks, FIFOs, fcntl locks, anonymous/shared mmap and
+  memory protection, pipes, AF_UNIX sockets, poll/select, SysV IPC (shm/msg/sem),
+  AF_INET loopback sockets, `getaddrinfo`, PTY device nodes, termios,
+  `posix_openpt`, job control, mutex/condvar/rwlock/TLS/user-space pthreads with
+  preemption, dynamic loading, realtime clock, wide characters, and the 38
+  utility probes.
+- **Remaining FAIL:** the 11 `shell.*` probes listed in section 3.7, all
+  preserved V7 Bourne-shell behaviours. They are intentionally not fixed by
+  weakening or rewriting the probes and not by altering the historical shell.
+- **No claim of POSIX conformance or certification** is made. This matrix is an
+  engineering measurement on a 128-probe subset; many mandatory interfaces and
+  error semantics are not probed, the guest is single-user root, networking is
+  loopback-only, and no authorized VSX-PCTS2016/Northwood suite has been run.
+  The next step for formal testing remains the authorized campaign in
   `UNIX_CERTIFICATION_ROADMAP.md`.
 
-## 9. Phase 2 remediation (2026-12-26)
+## 9. Remediation history
 
-Branch `feat/posix-conformance-fixes` fixes the measured defects and adds the
-missing POSIX subsystems in C11 on the V7 kernel track. Verified in the real
-guest with the same runner and the original audit results as baseline:
+### 9.1 Phase 2 remediation (2026-12-26)
 
-```sh
-tests/conformance/runner/run-conformance.sh --no-build \
-  --baseline docs/evidence/posix-conformance/results.json
-```
+Branch `feat/posix-conformance-fixes` fixed the measured defects and added the
+missing POSIX subsystems in C11 on the V7 kernel track.
 
-| Metric | Baseline (develop 72c827b) | Phase 2 | Delta |
-| --- | ---: | ---: | ---: |
-| Total | 127 | 127 | 0 |
-| PASS | 85 | 115 | +30 |
-| FAIL | 18 | 11 | -7 |
-| UNSUPPORTED | 24 | 1 | -23 |
-| NOT_RUN | 0 | 0 | 0 |
-| Pass rate | 66.93% | 90.55% | +23.62 pp |
+| Metric | Baseline (develop 72c827b) | Phase 2 |
+| --- | ---: | ---: |
+| Total | 127 | 127 |
+| PASS | 85 | 115 |
+| FAIL | 18 | 11 |
+| UNSUPPORTED | 24 | 1 |
+| NOT_RUN | 0 | 0 |
+| Pass rate | 66.93% | 90.55% |
 
-Regressions vs baseline: 0 (see `results.json` `regressions`).
+Regressions vs baseline: 0.
 
-### 9.1 Fixed defects
+Fixed defects: `filesystem.dir_ops` (mkdir dot entries + `opendir(".")`),
+`filesystem.dup2` (V7 two-argument `dup` encoding), `filesystem.path_semantics`
+(`/./` and `/../` resolution; probe path typo corrected), `ipc.poll_semantics`
+(pipe readability from buffered data or closed writer), `sus.locale`
+(unsupported locale returns NULL), `utilities.grep_extended` (clean-room C11
+`grep` with BRE/ERE) and `utilities.od` (clean-room C11 `od`).
 
-| Probe | Fix |
-| --- | --- |
-| `filesystem.dir_ops` | `mkdir()` now creates `.` and `..` entries (as V7 `mkdir(1)` does); `opendir(".")` works. |
-| `filesystem.dup2` | `dup2()` uses the V7 two-argument `dup` encoding (`fd|0100` + target fd) instead of close+dup. |
-| `filesystem.path_semantics` | `/./` and `/../` resolve after the `mkdir` dot-entry fix; the probe's malformed `confpath` path was corrected to `cfpath`. |
-| `ipc.poll_semantics` | V7 pipe readability now checks buffered data or a closed writer (`i_count < 2`); a live empty pipe no longer reports `POLLIN`. |
-| `sus.locale` | `setlocale()` accepts only `""`, `"C"` and `"POSIX"` and returns `NULL` for unsupported locales. |
-| `utilities.grep_extended` | Clean-room C11 `grep(1)` with POSIX BRE/ERE (`-E`, `-F`, `-i`, `-v`, `-c`, `-n`, `-q`, `-l`, `-e`) installed at `/usr/bin/grep`. |
-| `utilities.od` | Clean-room C11 `od(1)` (`-c/-b/-o/-d/-x`) installed at `/usr/bin/od`. |
+Added subsystems: kernel POSIX extensions (syscalls 64-72: process groups and
+sessions, signal masks, fcntl locks, symlinks, SysV IPC), symbolic links and
+FIFOs in the V7 filesystem, termios/PTY/job-control wrappers over the existing
+driver, and userland wrappers/headers for select, setenv, getcwd, rmdir, link,
+clock_gettime, getaddrinfo, getrlimit, rwlocks, wide-character helpers and the
+`env`, `locale`, `getconf`, `mkfifo` utilities. Details are in earlier revisions
+of this file and in `HISTORICAL_CHANGES.md`.
 
-### 9.2 Added subsystems
+### 9.2 Phase 3 user-space pthreads (2026-12-27, PR #561)
 
-- Kernel POSIX extensions (`os/kernel/reunix/posix_ext.c`, syscalls 64-72):
-  `getpgrp`/`setpgid`/`setsid` (with a new `p_sess` field), `sigprocmask` (a
-  real blocked mask honored by `issig()`), `fcntl` (`F_DUPFD`, `F_GETFD`/
-  `F_SETFD`, `F_GETFL`/`F_SETFL`, `F_GETLK`/`F_SETLK`/`F_SETLKW` whole-file
-  advisory lock table), `symlink`/`readlink`/`lstat`, and multiplexed SysV IPC
-  (`shmget/shmat/shmdt/shmctl`, `msgget/msgsnd/msgrcv/msgctl`,
-  `semget/semop/semctl`).
-- Kernel symbolic links (`IFLNK` inode type) with target storage in the inode
-  and symlink traversal in `namei()`, including a chroot/loop guard.
-- Named pipes (`IFIFO` inode type) via `mkfifo()`/`mknod`.
-- Terminal/job control: `termios` over V7 `TIOCGETP`/`TIOCSETP`/`TIOCFLUSH`,
-  `posix_openpt`/`grantpt`/`unlockpt`/`ptsname` over the existing PTY driver,
-  and `TIOCGPGRP`/`TIOCSPGRP` foreground process-group ioctls.
-- Userland headers and wrappers for `select` (over kernel `poll`),
-  `setenv`/`unsetenv`/`putenv`, `getcwd`/`rmdir`, `link`, `clock_gettime`,
-  `getaddrinfo`/`freeaddrinfo`, `getrlimit`/`ulimit`, `pthread_rwlock_*`,
-  wide-character helpers, and `/usr/bin/{env,locale,getconf,mkfifo}`.
-
-### 9.3 Remaining gaps
-
-- `threads.pthread_create`: resolved in POSIX phase 3 (`os/user/v7_threads.c`,
-  `sys_thrtick`); now PASS, along with the added `threads.pthread_preempt`
-  probe.
-- The 11 `shell.*` failures are the preserved Research Unix V7 `/bin/sh`
-  (original Bourne shell), which intentionally remains authentic historical
-  software and does not implement POSIX `$(...)`, `$((...))`, `${var:-word}`,
-  functions, `command -v`, `set -C`, or last-command pipeline status.
-
-### 9.4 Re-verification on develop HEAD (2026-12-26)
-
-Re-ran the suite on `develop` commit
-`3e25822e9f49f998d871abac75c0876f325b4e9d` after rebuilding the V7 image from
-source (`./tools/build-reunix-image.sh`, image SHA-256
-`5ce2972aa1202b3419cec5625370d464371cbcf5d2d9835c0c4dd90a734e1cfc`) and
-executing `tests/conformance/runner/run-conformance.sh --baseline
-docs/evidence/posix-conformance/results.json` in the QEMU guest:
-
-| Metric | Phase 2 | develop 3e25822e9 | Delta |
-| --- | ---: | ---: | ---: |
-| Total | 127 | 127 | 0 |
-| PASS | 115 | 115 | 0 |
-| FAIL | 11 | 12 | +1 |
-| UNSUPPORTED | 1 | 0 | -1 |
-| NOT_RUN | 0 | 0 | 0 |
-| Pass rate | 90.55% | 90.55% | 0 |
-
-Regressions vs the committed baseline: 0 (`results.json` `regressions` is
-empty). `threads.pthread_create` moved from UNSUPPORTED to FAIL because the
-probe now compiles against the sysroot but `pthread_create` returns `ENOSYS`
-(errno 38); PASS count is unchanged. The remaining 12 failures are the 11
-authentic V7 `/bin/sh` gaps listed in 9.3 plus `threads.pthread_create`.
-Evidence in `docs/evidence/posix-conformance/` was refreshed from this run.
-
-### 9.5 Re-verification with user-space pthreads (2026-12-27)
-
-Rebuilt the V7 image and re-ran `tests/conformance/runner/run-conformance.sh
---no-build` on the ReUnix Original (`v0.2.1-v10`) guest:
+`threads.pthread_create` and the new `threads.pthread_preempt` pass after the
+user-space pthread layer (`os/user/v7_threads.c`, `sys_thrtick` syscall 74).
 
 | Metric | Phase 2 | Phase 3 |
 | --- | ---: | ---: |
@@ -335,8 +290,29 @@ Rebuilt the V7 image and re-ran `tests/conformance/runner/run-conformance.sh
 | UNSUPPORTED | 0 | 0 |
 | Pass rate | 90.55% | 91.41% |
 
-`threads.pthread_create` and the new `threads.pthread_preempt` pass; the
-remaining 11 failures are the preserved authentic V7 `/bin/sh` gaps. The image
-build also now installs the ReUnix C11 utilities after the V10 set so
-`head -n` retains POSIX option support (fixing `utilities.head`,
-`utilities.sort`, and `historical.v7_sed`).
+### 9.3 Re-verification and shell failure triage (2026-12-27, branch `feature/conformance-shell-triage`)
+
+Fresh build and QEMU run on the V10-track image from commit `c37d8e8b`
+(`tests/conformance/runner/run-conformance.sh --no-build --baseline
+docs/evidence/posix-conformance/results.json`):
+
+| Metric | Value |
+| --- | ---: |
+| Total | 128 |
+| PASS | 117 |
+| FAIL | 11 |
+| UNSUPPORTED | 0 |
+| NOT_RUN | 0 |
+| Pass rate | 91.41% |
+| Regressions vs baseline | 0 |
+
+Shell triage: all 11 failures are preserved V7 `/bin/sh` behaviours (section
+3.7); none is a ReUnix-side defect and none was converted to a pass by changing
+a probe. Two genuine ReUnix build gaps found while rebuilding the current tree
+were fixed in C11: `tmpfile()` referenced `mkstemp()`, which lived only in the
+POSIX extras object not linked by base V7 userland (moved into the base libc);
+and `os/user/include/v7_pthread.h` carried a stale duplicate `v7_thread_create`
+declaration that broke the userland build (removed, and `pthread_create` now
+forwards the attribute stack size to the thread layer). The conformance runner
+now derives the V10 image artifact name the same way `tools/build-reunix-image.sh`
+does. Host `ctest` passes 44/44.

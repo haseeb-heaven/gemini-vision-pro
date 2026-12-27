@@ -1,7 +1,8 @@
 # Single UNIX Specification Conformance Matrix
 
-Assessment date: 2026-12-25/26. Target: ReUnix V7 IA-32 guest built from
-`develop` commit `0cba1c3` (same run as `POSIX_CONFORMANCE_MATRIX.md`).
+Assessment date: 2026-12-27. Target: ReUnix Original (Research Unix V7/V10)
+IA-32 guest built from `develop` `7c86e5f1` plus conformance fixes (verified at
+commit `c37d8e8b`; same run as `POSIX_CONFORMANCE_MATRIX.md`).
 
 **Applicable baseline:** Single UNIX Specification Version 4 / POSIX.1-2017,
 Base Specifications Issue 7 — the only specification currently backing a
@@ -15,35 +16,36 @@ sysroot or not present in the image), **NOT TESTED** (not exercised by this
 run; never counted as passing). A function name existing is not treated as
 conformance.
 
-**Verdict: ReUnix is not SUS conformant and is not UNIX certified.** A large
-share of mandatory SUSv4 interfaces and shell utilities is absent or has
-semantic defects.
+**Verdict: ReUnix is not SUS conformant and is not UNIX certified.** The
+project-authored 128-probe suite now passes 117 and fails 11; all 11 failures
+are the preserved Research Unix V7 `/bin/sh` lacking POSIX shell syntax. The
+suite is still a subset of SUSv4 and no authorized test campaign has run.
 
 ## 1. Mandatory requirement areas (UNIX V7 product standard)
 
 | Area | SUSv4 requirement (summary) | Evidence from the ReUnix run | Status |
 | --- | --- | --- | --- |
-| Internationalised System Calls and Libraries Extended V4 (VSX4/VSX5) | Full POSIX.1-2017 system interface set incl. signals, job control, terminal control, SysV IPC, realtime, threads option as applicable | 127-probe subset: 85 PASS / 18 FAIL / 24 UNSUPPORTED; only a subset of mandatory base interfaces exists. Missing `<termios.h>`, `<sys/ipc.h>`, `<sys/select.h>`, `<netdb.h>`, `<wchar.h>`; no sigaction, pthread_create, setenv, symlink, fcntl locks, getaddrinfo, realtime clocks | **Not conformant** |
-| Commands and Utilities V5 (VSC5) | POSIX shell and mandated utilities, options and exit codes | Shell probes: 17 PASS / 11 FAIL; utilities: 32 PASS / 2 FAIL / 4 UNSUPPORTED; `$(...)`, arithmetic expansion, `${var:-…}`, `${#var}`, `#`/`%` expansions, functions, `command -v`, noclobber, pipeline status fail; `grep -E` and `od` fail; `getconf`, `locale`, `mkfifo`, `env` absent | **Not conformant** |
+| Internationalised System Calls and Libraries Extended V4 (VSX4/VSX5) | Full POSIX.1-2017 system interface set incl. signals, job control, terminal control, SysV IPC, realtime, threads option as applicable | 128-probe subset: 117 PASS / 11 FAIL / 0 UNSUPPORTED. Every probed system-interface area passes (process signals and groups, filesystem incl. links/FIFOs/locks, memory, SysV IPC, sockets, select/poll, termios/PTY/job control, pthreads, realtime clock, wide characters, XSI headers). Only a subset of mandatory interfaces and semantics was probed; the 11 FAIL are confined to the preserved V7 `/bin/sh` | **Not demonstrated** (no authorized test campaign) |
+| Commands and Utilities V5 (VSC5) | POSIX shell and mandated utilities, options and exit codes | Shell probes: 17 PASS / 11 FAIL (all preserved V7 `/bin/sh` syntax: `$(...)`, `$((...))`, `${var:-…}`, `${#var}`, `#`/`%` expansions, functions, `set --`, `command -v`, `set -C`, pipeline status); utilities: 38 PASS / 0 FAIL / 0 UNSUPPORTED (incl. `grep -E`, `od`, `getconf`, `locale`, `mkfifo`, `env`) | **Not conformant** (POSIX shell gap) |
 | C Language V2 | Validated ISO C compiler and C library behaviour on the target | Target build uses clang for cross-compilation; the guest image has original V7 `/bin/cc` (K&R C) and no validated ISO C compiler/test report; libc is a minimal freestanding subset (C99 stdint/snprintf probes pass, but no full headers) | **Not demonstrated** |
-| Internationalised Terminal Interfaces V2 | termios, PTY management, job control, terminal databases | Private `/dev/ptym*`/`/dev/ptys*` device nodes work (PASS), but `tcgetattr`, `posix_openpt`, `tcsetpgrp`, `<termios.h>` are absent (UNSUPPORTED) | **Not conformant** |
+| Internationalised Terminal Interfaces V2 | termios, PTY management, job control, terminal databases | PTY device nodes, `termios`, `posix_openpt`, and `tcsetpgrp`/`tcgetpgrp` probes all PASS over the V7 tty/PTY driver; no terminal database (terminfo/termcap) validation | **Not demonstrated** |
 
 ## 2. Additional / conditional areas
 
 | SUS area | ReUnix measured state |
 | --- | --- |
-| XSI extensions | No XSI test passed. `<sys/ipc.h>`, `<ulimit.h>`, `<sys/resource.h>` absent; `xsi_headers` probe UNSUPPORTED; utilities such as `getconf` absent |
-| Required C interfaces and headers | Limited header set in `os/user/sysroot/include`: `unistd.h`, `fcntl.h`, `signal.h`, `sys/stat.h`, `sys/mman.h`, `sys/socket.h`, `poll.h`, `pthread.h` (partial), `dirent.h`, `time.h`, `locale.h`, `limits.h`. Missing SUS-required headers include `termios.h`, `sys/select.h`, `sys/ipc.h`, `sys/msg.h`, `sys/sem.h`, `sys/shm.h`, `netdb.h`, `wchar.h`, `inttypes.h`, `sys/resource.h`, `ulimit.h`, `sys/mman.h` extensions, many others |
-| System interfaces | Present: fork/exec/wait, file I/O, stat/fstat, chmod, mmap/munmap/mprotect, pipes, AF_UNIX sockets, AF_INET loopback sockets, poll (with defects), access, dup/dup2 (dup2 fails), getenv; mutex/cond/TLS. Missing/failing: signals API, process groups/sessions, dup2 semantics, opendir/readdir, path `/./`/`/../`, poll timeouts, setenv/unsetenv, link/symlink, mkfifo, fcntl, select, SysV IPC, getaddrinfo, termios/job control, pthread_create/join/rwlock, clock_gettime, wide-character interfaces, locale fallback |
-| Shell and utilities | See section 1; POSIX shell conformance not achieved. Original V7 utilities perform basic operations (32/36 present and functional in the probe set), but POSIX options/behaviour and many standalone utilities are missing |
-| Networking interfaces | Loopback AF_INET TCP and UDP probes PASS; AF_UNIX socket/bind/accept/socketpair PASS. `getaddrinfo` absent; no external networking or full protocol stack demonstrated in this image run (`-nic none`) |
-| Terminal interfaces | PTY devices exist; POSIX terminal interfaces absent (termios, posix_openpt, job control) |
-| Thread interfaces | Only pthread_mutex/cond/TLS primitives exist (PASS); no `pthread_t`, `pthread_create`, `pthread_join`, rwlocks. Existing "thread test" in the project uses `fork` + shared mmap, not threads |
-| Realtime interfaces | ASYNCHRONOUS/timers/clock_gettime absent (probe UNSUPPORTED); not present |
+| XSI extensions | `xsi_headers` PASS (`<sys/ipc.h>` etc.); `getconf` utility PASS. Not a full XSI audit |
+| Required C interfaces and headers | Probed POSIX headers are present in `os/user/sysroot/include` and all 128 probes compile: `unistd.h`, `fcntl.h`, `signal.h`, `termios.h`, `sys/stat.h`, `sys/mman.h`, `sys/socket.h`, `sys/select.h`, `sys/ipc.h`, `sys/msg.h`, `sys/sem.h`, `sys/shm.h`, `netdb.h`, `wchar.h`, `poll.h`, `pthread.h`, `dirent.h`, `time.h`, `locale.h`, `limits.h`, `sys/resource.h`, `ulimit.h`. The full SUS-required header/constant set has not been validated |
+| System interfaces | Probed interfaces all PASS: fork/exec/wait, env mutation, process groups/sessions, sigaction/raise/sigprocmask, file I/O, stat/fstat, chmod, opendir/readdir, dup2, `/./` and `/../` paths, link/symlink/readlink/lstat, mkfifo, fcntl locks, getcwd/rmdir, mmap/munmap/mprotect, malloc, shm/msg/sem IPC, pipes, AF_UNIX sockets, AF_INET loopback sockets, poll and select, getaddrinfo, termios, posix_openpt, job control, pthread_create/join/mutex/cond/rwlock/TLS/preemption, clock_gettime, wide-character helpers, dlopen |
+| Shell and utilities | Utilities 38/38 PASS. POSIX shell conformance not achieved: the preserved V7 `/bin/sh` fails 11 syntax/semantics probes (deliberate authentic V7 behaviour; see `POSIX_CONFORMANCE_MATRIX.md` section 3.7) |
+| Networking interfaces | Loopback AF_INET TCP and UDP, AF_UNIX socket/bind/accept/socketpair, and `getaddrinfo` PASS. No external networking or full TCP/IP protocol stack in this image run (`-nic none`) |
+| Terminal interfaces | PTY devices and POSIX terminal interfaces (termios, posix_openpt, job control) PASS; terminal database not tested |
+| Thread interfaces | User-space pthread_t/pthread_create/pthread_join, mutex, condvar, rwlock, TLS, and timer-tick preemption PASS on the V7 kernel |
+| Realtime interfaces | `clock_gettime` PASS; POSIX timers and realtime signal extensions not tested |
 | Dynamic linking and loading | `dlopen`/`dlsym`/`dlclose` work in the guest (PASS); a single local shared object test, not full SUS dynamic-linking semantics |
-| Internationalisation and localisation | `setlocale("C")` works; unsupported locale is wrongly accepted (FAIL); `nl_langinfo` returns a fixed string; wide-character and iconv interfaces absent |
-| Required headers and constants | Partial; missing multiple mandatory headers listed above; no `_POSIX_VERSION` via `getconf` (utility absent) |
-| Required application behaviour | Not established: error semantics, EINTR, fork/exec corner cases, signal masks, FD flags, etc. are only partially probed |
+| Internationalisation and localisation | `setlocale` accepts `C`/`POSIX` and rejects unsupported locales (PASS); wide-character helpers PASS; real locale databases and broad iconv coverage not demonstrated |
+| Required headers and constants | Probed headers present; `getconf` works; full mandatory header/constant set not audited |
+| Required application behaviour | Not established: only the 128-probe subset was exercised (error semantics, EINTR, FD flags, signal edge cases, etc. remain only partially probed) |
 
 ## 3. Status summary
 
@@ -51,7 +53,7 @@ semantic defects.
 | --- | --- |
 | Tested with an authorized SUS test suite? | No |
 | Mandatory areas demonstrated conformant? | 0 of 4 product-standard areas |
-| Partial capabilities present? | Basic process/file/memory/IPC/loopback-socket subset, dynamic loading, some utilities |
+| Partial capabilities present? | Process/file/memory/IPC/socket/terminal/thread subset, dynamic loading, realtime clock, wide-character helpers, 38 utilities; POSIX shell syntax absent from the preserved V7 shell |
 | Certified? | **No** — not certified UNIX, not certified POSIX |
 
 The detailed requirement-by-requirement gap plan is in

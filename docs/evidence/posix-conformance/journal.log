@@ -1,0 +1,463 @@
+Thompson-Ritchie Kernel -- ReUnix
+mem = 1042536 KiB (detected=1048060 KiB, usable=1042536 KiB, reserved=5524 KiB)
+REUNIX_RTC_OK utc=1798344986
+REUNIX_ROOTFS_OK
+REUNIX_INIT_OK
+===CONF_GUEST_BEGIN===
+CONF_BEGIN applications.conf_wc
+ok   create input file
+ok   word count is 5
+ok   rename
+RESULT PASS
+CONF_END applications.conf_wc 0
+CONF_BEGIN filesystem.chmod_stat
+ok   create 0600 file
+ok   chmod 0755
+ok   stat after chmod
+ok   mode is 0755
+ok   chmod 0644
+ok   mode is 0644
+ok   access R_OK|W_OK
+RESULT PASS
+CONF_END filesystem.chmod_stat 0
+CONF_BEGIN filesystem.dir_ops
+ok   chdir into directory
+ok   opendir .
+ok   closedir
+ok   readdir saw a.txt
+ok   chdir back to /
+ok   stat directory S_ISDIR
+RESULT PASS
+CONF_END filesystem.dir_ops 0
+CONF_BEGIN filesystem.dup2
+ok   open file
+ok   dup2 to fd 9
+ok   write via duplicated fd
+ok   read back via pathname
+RESULT PASS
+CONF_END filesystem.dup2 0
+CONF_BEGIN filesystem.fcntl_lock
+ok   open file
+ok   fcntl F_SETLK write lock
+RESULT PASS
+CONF_END filesystem.fcntl_lock 0
+CONF_BEGIN filesystem.fifo
+ok   mkfifo
+ok   S_ISFIFO on stat
+RESULT PASS
+CONF_END filesystem.fifo 0
+CONF_BEGIN filesystem.file_io
+ok   open O_CREAT
+ok   write 5 bytes
+ok   lseek start
+ok   read back data
+ok   lseek end
+ok   open missing -> ENOENT
+ok   O_CREAT|O_EXCL existing -> EEXIST
+ok   open O_APPEND
+ok   O_APPEND appends at end
+ok   unlink file
+ok   stat after unlink -> ENOENT
+RESULT PASS
+CONF_END filesystem.file_io 0
+CONF_BEGIN filesystem.hardlink
+ok   link creates hard link
+ok   stat original
+ok   stat link
+ok   link shares inode
+ok   nlink is 2
+RESULT PASS
+CONF_END filesystem.hardlink 0
+CONF_BEGIN filesystem.path_semantics
+ok   path with /./ resolves
+ok   path with /../ resolves
+ok   chdir relative setup
+ok   relative path resolves
+ok   missing relative path -> ENOENT
+RESULT PASS
+CONF_END filesystem.path_semantics 0
+CONF_BEGIN filesystem.rmdir_getcwd
+ok   chdir into empty dir
+ok   getcwd returns absolute path
+ok   chdir back to /
+ok   rmdir empty directory
+ok   rmdir removed directory
+RESULT PASS
+CONF_END filesystem.rmdir_getcwd 0
+CONF_BEGIN filesystem.stat_fstat
+ok   open temp file
+ok   fstat
+ok   S_ISREG on fstat
+ok   fstat size 12
+ok   fstat nlink 1
+ok   stat
+ok   S_ISREG on stat
+ok   stat size 12
+ok   stat/fstat inode match
+ok   stat uid matches getuid
+ok   stat missing -> ENOENT
+ok   fstat bad fd -> EBADF
+RESULT PASS
+CONF_END filesystem.stat_fstat 0
+CONF_BEGIN filesystem.symlink
+ok   symlink
+ok   readlink returns target length
+ok   readlink target matches
+ok   lstat
+RESULT PASS
+CONF_END filesystem.symlink 0
+CONF_BEGIN ipc.pipe_io
+ok   pipe
+ok   read pipe payload
+ok   pipe payload matches
+ok   pipe EOF after writer close
+ok   writer exited 0
+RESULT PASS
+CONF_END ipc.pipe_io 0
+CONF_BEGIN ipc.poll_semantics
+ok   pipe
+ok   poll zero timeout with no data -> 0
+ok   poll reports POLLIN after write
+ok   poll timeout with no data -> 0
+RESULT PASS
+CONF_END ipc.poll_semantics 0
+CONF_BEGIN ipc.select_compat
+ok   select
+RESULT PASS
+CONF_END ipc.select_compat 0
+CONF_BEGIN ipc.sysv_ipc
+ok   msgget
+ok   semget
+RESULT PASS
+CONF_END ipc.sysv_ipc 0
+CONF_BEGIN ipc.unix_bind_connect
+ok   socket AF_UNIX
+ok   bind AF_UNIX
+ok   listen AF_UNIX
+ok   accept AF_UNIX
+ok   server received data
+ok   client exited 0
+RESULT PASS
+CONF_END ipc.unix_bind_connect 0
+CONF_BEGIN ipc.unix_socketpair
+ok   socketpair AF_UNIX
+ok   write socketpair
+ok   read socketpair
+ok   send
+ok   recv
+ok   SO_PEERCRED
+ok   SO_PEERCRED pid matches
+ok   shutdown
+RESULT PASS
+CONF_END ipc.unix_socketpair 0
+CONF_BEGIN memory.malloc_basic
+ok   malloc
+ok   calloc
+ok   calloc zero-initialised
+ok   realloc
+ok   realloc preserves contents
+RESULT PASS
+CONF_END memory.malloc_basic 0
+CONF_BEGIN memory.mmap_anon
+ok   mmap anonymous page
+ok   mmap page stores data
+ok   munmap page
+ok   munmap invalid range fails
+RESULT PASS
+CONF_END memory.mmap_anon 0
+CONF_BEGIN memory.mprotect
+ok   mmap page
+ok   mprotect PROT_READ
+** SIGNAL 11 **
+ok   write to PROT_READ page raises SIGSEGV
+RESULT PASS
+CONF_END memory.mprotect 0
+CONF_BEGIN memory.shared_mmap
+ok   mmap MAP_SHARED|MAP_ANON
+ok   child exit
+ok   MAP_SHARED write visible in parent
+RESULT PASS
+CONF_END memory.shared_mmap 0
+CONF_BEGIN memory.sysv_shm
+ok   shmget
+RESULT PASS
+CONF_END memory.sysv_shm 0
+CONF_BEGIN networking.getaddrinfo
+ok   getaddrinfo
+RESULT PASS
+CONF_END networking.getaddrinfo 0
+CONF_BEGIN networking.inet_addr
+ok   inet_addr 127.0.0.1
+ok   inet_addr rejects invalid
+RESULT PASS
+CONF_END networking.inet_addr 0
+CONF_BEGIN networking.tcp_loopback
+ok   AF_INET SOCK_STREAM socket
+ok   bind loopback
+ok   listen
+ok   accept loopback
+ok   received over TCP loopback
+ok   client exited 0
+RESULT PASS
+CONF_END networking.tcp_loopback 0
+CONF_BEGIN networking.udp_loopback
+ok   AF_INET SOCK_DGRAM socket
+ok   bind UDP loopback
+ok   sendto loopback
+ok   recvfrom loopback
+RESULT PASS
+CONF_END networking.udp_loopback 0
+CONF_BEGIN process.env_getenv
+ok   getenv finds PATH
+ok   getenv absent returns NULL
+ok   execve passes envp to child
+RESULT PASS
+CONF_END process.env_getenv 0
+CONF_BEGIN process.env_mutation
+ok   setenv
+ok   getenv sees setenv
+ok   unsetenv
+RESULT PASS
+CONF_END process.env_mutation 0
+CONF_BEGIN process.execve
+ok   fork before execve
+ok   execve /bin/sh -c 'exit 7' -> status 7
+RESULT PASS
+CONF_END process.execve 0
+CONF_BEGIN process.fd_inherit
+ok   open temp file
+ok   child wrote inherited fd
+ok   parent reads child data
+RESULT PASS
+CONF_END process.fd_inherit 0
+CONF_BEGIN process.fork_wait
+ok   fork returns pid
+ok   child pid positive
+ok   getpid differs from child
+ok   fork returns pid
+ok   waitpid reaps child
+ok   WIFEXITED true
+ok   exit status 42
+ok   second waitpid returns ECHILD
+ok   wait returns child status 7
+RESULT PASS
+CONF_END process.fork_wait 0
+CONF_BEGIN process.kill_signal
+ok   fork child
+ok   waitpid reaps signaled child
+ok   child terminated by signal
+ok   signal is SIGTERM
+ok   kill invalid pid -> ESRCH
+RESULT PASS
+CONF_END process.kill_signal 0
+CONF_BEGIN process.pgroups_sessions
+ok   getpgrp
+ok   setsid
+RESULT PASS
+CONF_END process.pgroups_sessions 0
+CONF_BEGIN process.signal_api
+ok   sigaction
+ok   raise invokes handler
+ok   sigprocmask
+RESULT PASS
+CONF_END process.signal_api 0
+CONF_BEGIN sus.c99_stdint
+ok   int32_t is 32-bit
+ok   int64_t is 64-bit
+ok   IA-32 pointers 32-bit
+ok   long long arithmetic
+ok   uint32_t max
+ok   snprintf long long
+RESULT PASS
+CONF_END sus.c99_stdint 0
+CONF_BEGIN sus.dlopen
+ok   dlopen /usr/lib/libutest.so
+ok   dlsym utest_add
+ok   dlsym symbol executes correctly
+ok   dlclose
+RESULT PASS
+CONF_END sus.dlopen 0
+CONF_BEGIN sus.locale
+ok   setlocale(LC_ALL, C)
+ok   unsupported locale returns NULL
+ok   nl_langinfo(CODESET)
+RESULT PASS
+CONF_END sus.locale 0
+CONF_BEGIN sus.realtime
+ok   clock_gettime
+ok   clock_gettime epoch
+RESULT PASS
+CONF_END sus.realtime 0
+CONF_BEGIN sus.unistd_access
+ok   access F_OK
+ok   access R_OK|W_OK
+ok   access missing -> ENOENT
+RESULT PASS
+CONF_END sus.unistd_access 0
+CONF_BEGIN sus.wide_char
+ok   wcscpy
+ok   wcslen
+ok   iswalpha
+RESULT PASS
+CONF_END sus.wide_char 0
+CONF_BEGIN terminal.job_control
+ok   tcsetpgrp
+ok   tcgetpgrp
+RESULT PASS
+CONF_END terminal.job_control 0
+CONF_BEGIN terminal.posix_openpt
+ok   posix_openpt
+ok   grantpt
+ok   unlockpt
+ok   ptsname
+RESULT PASS
+CONF_END terminal.posix_openpt 0
+CONF_BEGIN terminal.pty_devices
+ok   open /dev/ptym0 master
+ok   open /dev/ptys0 slave
+ok   write to pty master
+ok   read from pty slave
+RESULT PASS
+CONF_END terminal.pty_devices 0
+CONF_BEGIN terminal.termios_api
+ok   tcgetattr stdin
+RESULT PASS
+CONF_END terminal.termios_api 0
+CONF_BEGIN threads.condvar
+ok   mmap shared mutex/cond
+ok   condvar wake-up observed
+ok   child exit 0
+RESULT PASS
+CONF_END threads.condvar 0
+CONF_BEGIN threads.mutex
+ok   lock initializer mutex
+ok   unlock initializer mutex
+ok   pthread_mutex_init
+ok   lock init mutex
+ok   unlock init mutex
+ok   pthread_mutex_destroy
+RESULT PASS
+CONF_END threads.mutex 0
+CONF_BEGIN threads.pthread_create
+ok   pthread_create
+ok   pthread_join
+ok   thread return value
+RESULT PASS
+CONF_END threads.pthread_create 0
+CONF_BEGIN threads.pthread_preempt
+ok   pthread_key_create
+ok   spawn spun thread
+ok   spawn worker 1
+ok   spawn worker 2
+ok   join spun thread
+ok   join worker 1
+ok   join worker 2
+ok   mutex-protected counter
+ok   per-thread TLS values
+RESULT PASS
+CONF_END threads.pthread_preempt 0
+CONF_BEGIN threads.rwlock
+ok   pthread_rwlock_init
+ok   pthread_rwlock_rdlock
+ok   pthread_rwlock_unlock
+ok   pthread_rwlock_wrlock
+ok   pthread_rwlock_unlock wr
+RESULT PASS
+CONF_END threads.rwlock 0
+CONF_BEGIN threads.tls
+ok   pthread_key_create
+ok   pthread_setspecific
+ok   pthread_getspecific value 1
+ok   pthread_setspecific overwrite
+ok   pthread_getspecific value 2
+RESULT PASS
+CONF_END threads.tls 0
+CONF_BEGIN xsi.xsi_headers
+ok   getrlimit
+ok   ulimit
+RESULT PASS
+CONF_END xsi.xsi_headers 0
+=== CONF_SHELL_POSIX ===
+CONF_RESULT shell.backtick_substitution PASS
+CONF_RESULT shell.dollar_paren_substitution FAIL
+CONF_RESULT shell.arithmetic_expansion FAIL
+CONF_RESULT shell.parameter_default FAIL
+CONF_RESULT shell.parameter_length FAIL
+CONF_RESULT shell.parameter_strip_prefix FAIL
+CONF_RESULT shell.parameter_strip_suffix FAIL
+CONF_RESULT shell.positional_params FAIL
+CONF_RESULT shell.functions FAIL
+CONF_RESULT shell.case_statement PASS
+CONF_RESULT shell.while_loop PASS
+CONF_RESULT shell.set_e PASS
+CONF_RESULT shell.read_builtin PASS
+CONF_RESULT shell.redirection PASS
+CONF_RESULT shell.trap_exit PASS
+CONF_RESULT shell.export_env PASS
+CONF_RESULT shell.command_builtin FAIL
+CONF_RESULT shell.dot_source PASS
+CONF_RESULT shell.exit_status PASS
+CONF_RESULT shell.false_exit PASS
+CONF_RESULT shell.quoting PASS
+CONF_RESULT shell.printf_builtin PASS
+CONF_RESULT shell.test_builtin PASS
+CONF_RESULT shell.heredoc PASS
+CONF_RESULT shell.pipeline_status FAIL
+CONF_RESULT shell.umask_builtin PASS
+CONF_RESULT shell.special_params PASS
+CONF_RESULT shell.noclobber FAIL
+=== CONF_SHELL_POSIX_END ===
+=== CONF_UTILITIES ===
+CONF_RESULT utilities.cat PASS
+CONF_RESULT utilities.cp PASS
+CONF_RESULT utilities.mv PASS
+CONF_RESULT utilities.rm PASS
+CONF_RESULT utilities.mkdir_rmdir PASS
+CONF_RESULT utilities.ln PASS
+CONF_RESULT utilities.chmod PASS
+CONF_RESULT utilities.expr PASS
+CONF_RESULT utilities.wc PASS
+CONF_RESULT utilities.head PASS
+CONF_RESULT utilities.tail PASS
+CONF_RESULT utilities.sort PASS
+CONF_RESULT utilities.uniq PASS
+CONF_RESULT utilities.tr PASS
+CONF_RESULT utilities.cut PASS
+CONF_RESULT utilities.paste PASS
+CONF_RESULT utilities.sed PASS
+CONF_RESULT utilities.grep_basic PASS
+CONF_RESULT utilities.grep_extended PASS
+CONF_RESULT utilities.find PASS
+CONF_RESULT utilities.xargs PASS
+CONF_RESULT utilities.basename PASS
+CONF_RESULT utilities.dirname PASS
+CONF_RESULT utilities.date PASS
+CONF_RESULT utilities.pwd PASS
+CONF_RESULT utilities.id PASS
+CONF_RESULT utilities.getconf PASS
+CONF_RESULT utilities.locale PASS
+CONF_RESULT utilities.mkfifo PASS
+CONF_RESULT utilities.tee PASS
+CONF_RESULT utilities.touch PASS
+CONF_RESULT utilities.printf PASS
+CONF_RESULT utilities.awk PASS
+CONF_RESULT utilities.cmp PASS
+CONF_RESULT utilities.diff PASS
+CONF_RESULT utilities.od PASS
+CONF_RESULT utilities.sleep PASS
+CONF_RESULT utilities.env PASS
+=== CONF_UTILITIES_END ===
+=== CONF_HISTORICAL ===
+CONF_RESULT historical.v7_sh PASS
+CONF_RESULT historical.v7_ed PASS
+CONF_RESULT historical.v7_sort PASS
+CONF_RESULT historical.v7_grep PASS
+CONF_RESULT historical.v7_sed PASS
+CONF_RESULT historical.v7_awk PASS
+CONF_RESULT historical.v7_cc PASS
+CONF_RESULT historical.v7_make PASS
+CONF_RESULT historical.v7_ar PASS
+CONF_RESULT historical.v7_csh PASS
+=== CONF_HISTORICAL_END ===
+===CONF_GUEST_END===
+qemu-system-i386: terminating on signal 15 from pid 77504 (<unknown process>)
