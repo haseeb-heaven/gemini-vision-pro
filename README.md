@@ -42,9 +42,9 @@ ReUnix Original boots the ReUnix IA-32 kernel straight into the native C11 Unix 
 
 ![Real KDE 1.1.2 session on AT&T UnixWare 1.0](docs/screenshots/sysv-kde112-session.png)
 
-AT&T UnixWare 1.0 (SVR4.2-derived; `UNIX_SV uxw 4.2 1 i386 386/AT`) running real KDE 1.1.2 — `kwm`, `kpanel`, `kfm`, `krootwm`, `kvt`, `kedit`, `kcalc`, and `kfind` — on QEMU, with HYBRID C11/Xlib apps such as the ReUnix Editor driving original System V tools like `/usr/bin/ed`, every launcher entry labelled ORIGINAL, MODERN, or HYBRID.
+AT&T UnixWare 1.0 (SVR4.2-derived; `UNIX_SV uxw 4.2 1 i386 386/AT`) running real KDE 1.1.2 — `kwm`, `kpanel`, `kfm`, `krootwm`, `kvt`, `kedit`, `kcalc`, and `kfind` — on QEMU, with HYBRID C11/Xlib apps such as the ReUnix Editor driving original System V tools like `/usr/bin/ed`, every launcher entry labelled ORIGINAL, MODERN, or HYBRID, plus the ORIGINAL Lock Screen (`xlock`) and Log Out (`xdm` login) desktop entries.
 
-**Download — release `v0.1.0-kde112`:** [reunix-sysv-kde112.img](https://github.com/haseeb-heaven/ReUnix/releases/download/v0.1.0-kde112/reunix-sysv-kde112.img) · [reunix-sysv-kde112.iso](https://github.com/haseeb-heaven/ReUnix/releases/download/v0.1.0-kde112/reunix-sysv-kde112.iso) · [release notes](https://github.com/haseeb-heaven/ReUnix/releases/tag/v0.1.0-kde112)
+**Download — release `v0.1.1-kde112`:** [reunix-sysv-kde112.img](https://github.com/haseeb-heaven/ReUnix/releases/download/v0.1.1-kde112/reunix-sysv-kde112.img) · [reunix-sysv-kde112.iso](https://github.com/haseeb-heaven/ReUnix/releases/download/v0.1.1-kde112/reunix-sysv-kde112.iso) · [SHA256SUMS](https://github.com/haseeb-heaven/ReUnix/releases/download/v0.1.1-kde112/SHA256SUMS) · [release notes](https://github.com/haseeb-heaven/ReUnix/releases/tag/v0.1.1-kde112)
 
 ### 3. AT&T System V (UnixWare 1.0) + ReUnix Desktop 1.0 Preview
 

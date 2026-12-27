@@ -2,15 +2,15 @@
 
 Copy-paste one-liners to download and boot each live ReUnix release image. Every
 command below was tested on macOS arm64 (2026-12-26): the System V launcher
-boots the UnixWare 1.0 desktop image. The `v0.2.1-v10` and
-`v0.1.2-sysv-desktop` asset URLs were re-verified HTTP 200 on 2026-12-27. Run
+boots the UnixWare 1.0 desktop image. The `v0.2.1-v10`, `v0.1.2-sysv-desktop` and `v0.1.1-kde112` asset URLs
+were re-verified HTTP 200 on 2026-12-27. Run
 the System V commands from the repository root.
 
 | Release | Asset | `qemu-img info` format | QEMU needed |
 |---|---|---|---|
 | `v0.2.1-v10` (ReUnix Original) | `reunix-v10-0.2.1-x86.img` | `raw` | stock `qemu-system-i386` |
 | `v0.1.2-sysv-desktop` (ReUnix Desktop 1.0 Preview) | `reunix-sysv-desktop-1.0.img` | `qcow2` (486 MiB virtual) | Tenox LEMU QEMU fork |
-| `v0.1.0-kde112` | `reunix-sysv-kde112.img` | `qcow2` (486 MiB virtual) | Tenox LEMU QEMU fork |
+| `v0.1.1-kde112` | `reunix-sysv-kde112.img` | `qcow2` (486 MiB virtual) | Tenox LEMU QEMU fork |
 | `v0.1.0-sysv-uw` (UnixWare 1.0 base) | `reunix-sysv-unixware10-base.img` | `qcow2` (486 MiB virtual) | Tenox LEMU QEMU fork |
 
 Each `.iso` on these releases is an ISO-9660 **archive carrier** (same `.img`
@@ -63,10 +63,10 @@ ReUnix Desktop 1.0 Preview (`v0.1.2-sysv-desktop`):
 curl -L -o ~/.capy/work/sysv/unixware10/unixware10x86-lemu/unixware10.qcow2 https://github.com/haseeb-heaven/ReUnix/releases/download/v0.1.2-sysv-desktop/reunix-sysv-desktop-1.0.img
 ```
 
-KDE 1.1.2 (`v0.1.0-kde112`):
+KDE 1.1.2 (`v0.1.1-kde112`):
 
 ```sh
-curl -L -o ~/.capy/work/sysv/unixware10/unixware10x86-lemu/unixware10.qcow2 https://github.com/haseeb-heaven/ReUnix/releases/download/v0.1.0-kde112/reunix-sysv-kde112.img
+curl -L -o ~/.capy/work/sysv/unixware10/unixware10x86-lemu/unixware10.qcow2 https://github.com/haseeb-heaven/ReUnix/releases/download/v0.1.1-kde112/reunix-sysv-kde112.img
 ```
 
 UnixWare 1.0 base (`v0.1.0-sysv-uw`):
@@ -106,9 +106,10 @@ telnet 127.0.0.1 25333   # user/user, then su - with root/root
   Monitor, Image Viewer, Archive Manager, Disk Usage, Settings, Package
   Manager, Menu Editor, Screenshot, Document Viewer), 4 workspaces, Alt+Tab
   cycling and a visible pointer cursor.
-- **KDE 1.1.2** (`v0.1.0-kde112`) boots straight into the KDE 1.1.2 session
-  (`kwm`, `kpanel`, `kfm`, `krootwm`, `kvt`) with the ORIGINAL / MODERN /
-  HYBRID launchers.
+- **KDE 1.1.2** (`v0.1.1-kde112`) boots straight into the KDE 1.1.2 session
+  (`kwm`, `kpanel`, `kfm`, `krootwm`, `kvt`, `kedit`, `kcalc`) with the
+  ORIGINAL / MODERN / HYBRID launchers and the ORIGINAL Lock Screen (`xlock`)
+  and Log Out (`xdm` login) entries.
 - **UnixWare 1.0 base** (`v0.1.0-sysv-uw`) boots to the stock Univel graphical
   login (`root` / `root` or `user` / `user`); over telnet answer `n` to
   "Display Desktop", then `su -` with `root` / `root`.
