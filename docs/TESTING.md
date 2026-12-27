@@ -133,9 +133,9 @@ branches may remain uncovered on one host.
 
 > **Not current (issue #578, 2026-12-27).** This matrix records one complete
 > `verify-all.sh` run at commit `e161830` on 2026-12-25 and is kept as evidence.
-> Since then the manifest has grown to **55 suites** and the host CTest suite to
-> **45 tests** (re-run at `0affae33` on 2026-12-27: `100% tests passed out of
-> 45`). The complete matrix has not been re-run on `0affae33`; current
+> Since then the manifest has grown to **71 suites** and the host CTest suite to
+> **49 tests** (re-run at `2ad831e4` on 2026-12-28: `100% tests passed out of
+> 49`). The complete matrix has not been re-run on `2ad831e4`; current
 > per-capability status is in [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md)
 > and [CAPABILITY_EVIDENCE.md](CAPABILITY_EVIDENCE.md).
 
