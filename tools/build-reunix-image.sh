@@ -42,12 +42,10 @@ cmake --build "${ROOT_DIR}/build" --parallel
 mkdir -p "${OUT_DIR}"
 cp "${BASE_IMG}" "${OUT_IMG}"
 
-# Preserve the untouched historical Research Unix V7 Bourne shell under
-# /bin/v7sh before installing the ReUnix POSIX shell as /bin/sh.
-"${V7FS_TOOL}" cat "${OUT_IMG}" a /bin/sh > "${OUT_DIR}/v7sh"
-"${V7FS_TOOL}" put "${OUT_IMG}" a "${OUT_DIR}/v7sh" /bin/v7sh 0755
-"${V7FS_TOOL}" put "${OUT_IMG}" a "${OUT_DIR}/posixsh" /bin/sh 0755
+# Keep the untouched historical Research Unix V7 Bourne shell as /bin/sh.
+# Install the ReUnix POSIX shell as separate commands.
 "${V7FS_TOOL}" put "${OUT_IMG}" a "${OUT_DIR}/posixsh" /bin/posixsh 0755
+"${V7FS_TOOL}" put "${OUT_IMG}" e "${OUT_DIR}/posixsh" /bin/posix-sh 0755
 
 # Install C11-modernized ReUnix AT&T True Unix kernel and auto-booting /boot loader.
 "${V7FS_TOOL}" put "${OUT_IMG}" a "${OUT_DIR}/unix" /unix 0755
