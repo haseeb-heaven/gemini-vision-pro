@@ -39,18 +39,18 @@ while [ "$#" -gt 0 ]; do
     shift
 done
 
-mkdir -p "${REPORT_DIR}"
-REPORT_DIR="$(CDPATH= cd -- "${REPORT_DIR}" && pwd)"
-LOG_DIR="${REPORT_DIR}/logs"
-rm -rf "${LOG_DIR}"
-mkdir -p "${LOG_DIR}"
-
 SHA="$(git -C "${ROOT}" rev-parse HEAD 2>/dev/null || echo unknown)"
 BRANCH="$(git -C "${ROOT}" rev-parse --abbrev-ref HEAD 2>/dev/null || echo unknown)"
 if [ -n "$(git -C "${ROOT}" status --porcelain 2>/dev/null)" ] && [ "${ALLOW_DIRTY}" -eq 0 ]; then
     echo "FAIL clean-clone: working tree is dirty; commit changes first (or pass --allow-dirty)" >&2
     exit 1
 fi
+
+mkdir -p "${REPORT_DIR}"
+REPORT_DIR="$(CDPATH= cd -- "${REPORT_DIR}" && pwd)"
+LOG_DIR="${REPORT_DIR}/logs"
+rm -rf "${LOG_DIR}"
+mkdir -p "${LOG_DIR}"
 
 export LC_ALL=C
 export TZ=UTC
