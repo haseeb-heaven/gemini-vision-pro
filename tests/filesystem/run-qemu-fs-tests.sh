@@ -164,7 +164,7 @@ CMD_SEQ=0
 shell_cmd() {
     CMD_SEQ=$((CMD_SEQ + 1))
     marker="__REUNIX_FS_DONE_${CMD_SEQ}__"
-    send_line "$1; echo ${marker}"
+    send_line "$1; echo __REUNIX_FS_DONE_''${CMD_SEQ}__"
     ticks=0
     while ! tr -d '\000\015' < "$Q_RAW" | grep -Fq -- "${marker}"; do
         if ! kill -0 "$Q_PID" 2>/dev/null; then

@@ -93,7 +93,7 @@ drivers_qmp() {
     sock="$1"
     cmd="$2"
     ( printf '{"execute":"qmp_capabilities"}\n%s\n' "${cmd}"; sleep 0.3 ) |
-        timeout 2 nc -U "${sock}" >/dev/null 2>&1 || true
+        timeout 0.4 nc -U "${sock}" >/dev/null 2>&1 || true
 }
 
 # drivers_qmp_stream <unix-socket> <json-command-file>
