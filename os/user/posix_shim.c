@@ -149,6 +149,43 @@ int setgid(gid_t gid)
     return sync_err(v7_setgid((int)gid));
 }
 
+int setgroups(size_t size, const gid_t *list)
+{
+    int gids[16];
+    size_t i;
+
+    if (size > 16) {
+        errno = EINVAL;
+        return -1;
+    }
+    for (i = 0; i < size; i++) {
+        gids[i] = (int)list[i];
+    }
+    return sync_err(v7_setgroups((int)size, gids));
+}
+
+int getgroups(int size, gid_t list[])
+{
+    int gids[16];
+    int count = v7_getgroups(size == 0 ? 0 : (size < 16 ? size : 16), gids);
+    int i;
+
+    if (count < 0) {
+        return sync_err(-1);
+    }
+    if (size == 0) {
+        return count;
+    }
+    if (size < count) {
+        errno = EINVAL;
+        return -1;
+    }
+    for (i = 0; i < count; i++) {
+        list[i] = (gid_t)gids[i];
+    }
+    return count;
+}
+
 int pipe(int pipefd[2])
 {
     return sync_err(v7_pipe(pipefd));

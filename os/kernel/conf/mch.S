@@ -768,6 +768,7 @@ copyin:
 .globl	copyout
 copyout:
 	mov	0x8(%esp),%edx
+	mov	0xc(%esp),%ecx
 	call	cposu
 	mov	0xc(%esp),%ebx
 	test	%ecx,%ecx

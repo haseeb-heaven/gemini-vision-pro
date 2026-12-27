@@ -877,6 +877,69 @@ int reunix_list_accounts(struct reunix_account *out, int max_accounts)
     return count;
 }
 
+int reunix_group_membership(const char *name, int *gids, int max_gids)
+{
+    char path[AUTH_LINE_CAPACITY];
+    char database[AUTH_DB_CAPACITY];
+    const char *cursor;
+    int count = 0;
+
+    if (name == NULL || name[0] == '\0' || gids == NULL || max_gids <= 0) {
+        return 0;
+    }
+    snprintf(path, sizeof(path), "%s/group", etc_dir());
+    if (read_file(path, database, sizeof(database)) < 0) {
+        return 0;
+    }
+    cursor = database;
+    while (*cursor != '\0' && count < max_gids) {
+        size_t length = line_length(cursor);
+        char line[AUTH_LINE_CAPACITY];
+        char *fields[8];
+        int field_count;
+        int gid;
+
+        copy_field(cursor, length, line, sizeof(line));
+        if (line[0] != '#' && line[0] != '\0') {
+            field_count = split_fields(line, fields, 8);
+            if (field_count >= 4 && parse_int_field(fields[2], &gid) &&
+                gid >= 0) {
+                const char *member = fields[3];
+                size_t name_length = strlen(name);
+                while (*member != '\0') {
+                    const char *comma = strchr(member, ',');
+                    size_t member_length = comma != NULL
+                                               ? (size_t)(comma - member)
+                                               : strlen(member);
+                    if (member_length == name_length &&
+                        strncmp(member, name, name_length) == 0) {
+                        int duplicate = 0;
+                        for (int index = 0; index < count; index++) {
+                            if (gids[index] == gid) {
+                                duplicate = 1;
+                                break;
+                            }
+                        }
+                        if (!duplicate) {
+                            gids[count++] = gid;
+                        }
+                        break;
+                    }
+                    if (comma == NULL) {
+                        break;
+                    }
+                    member = comma + 1;
+                }
+            }
+        }
+        cursor += length;
+        if (*cursor == '\n') {
+            cursor++;
+        }
+    }
+    return count;
+}
+
 int reunix_add_account(const char *name, int uid, int gid, const char *home,
                        const char *shell)
 {

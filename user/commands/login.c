@@ -12,6 +12,7 @@
 #define platform_ioctl(fd, req, arg) v7_ioctl((fd), (req), (arg))
 #define platform_setgid(gid) v7_setgid(gid)
 #define platform_setuid(uid) v7_setuid(uid)
+#define platform_setgroups(count, list) v7_setgroups((count), (list))
 #define platform_getuid() v7_getuid()
 #define platform_getgid() v7_getgid()
 #define platform_getpid() v7_getpid()
@@ -21,12 +22,14 @@
 #define platform_exit(status) v7_exit(status)
 #else
 #include <fcntl.h>
+#include <grp.h>
 #include <unistd.h>
 #define platform_write(fd, buf, len) ((int)write((fd), (buf), (len)))
 #define platform_read(fd, buf, len) ((int)read((fd), (buf), (len)))
 #define platform_ioctl(fd, req, arg) ioctl((fd), (req), (arg))
 #define platform_setgid(gid) setgid((gid_t)(gid))
 #define platform_setuid(uid) setuid((uid_t)(uid))
+#define platform_setgroups(count, list) setgroups((size_t)(count), (const gid_t *)(list))
 #define platform_getuid() ((int)getuid())
 #define platform_getgid() ((int)getgid())
 #define platform_getpid() ((int)getpid())
@@ -39,6 +42,7 @@
 #include <v7_auth.h>
 
 #define LOGIN_MAX_ATTEMPTS 3
+#define LOGIN_GROUP_MAX 16
 #define LOGIN_NAME_MAX 32
 #define LOGIN_PASSWORD_MAX 64
 
@@ -132,9 +136,13 @@ static void start_session(const char *username, const struct reunix_account *acc
     char *environment[7];
     char *arguments[3];
     const char *shell = account->shell[0] != '\0' ? account->shell : "/bin/sh";
+    int supplementary[LOGIN_GROUP_MAX];
+    int group_count;
     int have_home;
 
-    if (platform_setgid(account->gid) != 0 ||
+    group_count = reunix_group_membership(username, supplementary, LOGIN_GROUP_MAX);
+    if (platform_setgroups(group_count, supplementary) != 0 ||
+        platform_setgid(account->gid) != 0 ||
         platform_setuid(account->uid) != 0 ||
         platform_getuid() != account->uid ||
         platform_getgid() != account->gid) {

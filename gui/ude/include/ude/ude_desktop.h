@@ -168,6 +168,7 @@ void ude_desktop_init(ude_desktop *desktop, ude_framebuffer *framebuffer,
                       const char *working_directory);
 void ude_desktop_set_accounts(ude_desktop *desktop, const ude_user_account *accounts, int count);
 void ude_desktop_begin_login(ude_desktop *desktop, bool setup_mode);
+void ude_desktop_start_session(ude_desktop *desktop, const char *username);
 void ude_desktop_set_theme(ude_desktop *desktop, const ude_theme *theme);
 void ude_desktop_set_wallpaper(ude_desktop *desktop, int index);
 const char *ude_desktop_wallpaper_name(int index);

@@ -98,6 +98,9 @@ add_executable(reunix-pwhash
     src/reunix_pwhash.c
     os/user/v7_auth.c
 )
+add_executable(reunix-integrity
+    src/reunix_integrity.c
+)
 target_include_directories(reunix-pwhash PRIVATE os/user/libauth)
 target_compile_options(reunix-pwhash PRIVATE -Wall -Wextra -Wpedantic -Werror)
 target_link_libraries(reunix-pwhash PRIVATE reunix_crypt)

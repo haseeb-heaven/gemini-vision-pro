@@ -106,6 +106,11 @@ struct	user
 		unsigned short flags;
 		unsigned int   paddr;
 	} u_mmaps[U_MAX_MMAPS];
+	/* ReUnix supplementary group membership. Appended after the historical
+	 * fields so fixed offsets used by mch.S (UTAB) keep their layout. */
+#define	REUNIX_NGROUPS	16
+	short	u_ngroups;
+	short	u_groups[REUNIX_NGROUPS];
 	int	u_stack[1];
 					/* kernel stack per user
 					 * extends from u + USIZE*64
