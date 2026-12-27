@@ -2,10 +2,10 @@
 
 Assessment date: 2026-12-27. Target: **ReUnix Original (Research Unix
 V7/V10) IA-32 guest image** `build-x86/reunix-v10-0.2.2-x86.img` (SHA-256
-`73bdd7cf4e9892a903aff4f9cdf50cdd3fef64fd5400dd15f698664741231de0`), built
+`febeec01410e9c941d55eb3333fa31ea4d32890cb7a4be8fc39e86fddaaf9904`), built
 from `develop` `5864532a` with the issue #576/#577 integration branch
 (kernel reliability #587, POSIX realtime/locale #579, POSIX shell #581;
-verified at commit `1785d8f3`), executed inside QEMU (`qemu-system-i386`
+verified at commit `dc804da5`), executed inside QEMU (`qemu-system-i386`
 11.2.0, 1024 MiB, headless serial, `-nic none`). No host mocks were used:
 every C probe was cross-compiled for IA-32 with the ReUnix sysroot and
 executed inside the actual ReUnix guest.
@@ -386,8 +386,8 @@ The kernel realtime syscall (`sys_rtcall`, slot 75) and userland realtime/locale
 support from #579 were merged with the kernel reliability (#587) and POSIX shell
 (#581) work. Fresh build and QEMU conformance run on the combined tree
 (`build-x86/reunix-v10-0.2.2-x86.img`, SHA-256
-`73bdd7cf4e9892a903aff4f9cdf50cdd3fef64fd5400dd15f698664741231de0`, tested
-commit `1785d8f3`) gave 137 probes: 137 PASS, 0 FAIL, 0 UNSUPPORTED, 0 NOT_RUN
+`febeec01410e9c941d55eb3333fa31ea4d32890cb7a4be8fc39e86fddaaf9904`, tested
+commit `dc804da5`) gave 137 probes: 137 PASS, 0 FAIL, 0 UNSUPPORTED, 0 NOT_RUN
 (100.00%). Added probes (all PASS): `sus.rt_timers`, `sus.locale_data`,
 `sus.iconv_test`. The 11 previously failing shell probes originally recorded for
 #579 all pass on the combined tree through the ReUnix POSIX shell
