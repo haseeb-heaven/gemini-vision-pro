@@ -33,7 +33,7 @@ for cmd in clear uname; do
     "$ELF2AOUT" --magic 0407 "$OUT/${cmd}.elf" "$OUT/${cmd}"
 done
 
-for cmd in cut paste head tail fold expand unexpand fmt xargs dirname printenv strings seq printf id groups vmstat renice ps mk hoc cpio; do
+for cmd in cut paste head tail fold expand unexpand fmt xargs dirname printenv strings seq printf id groups vmstat renice ps mk hoc cpio rmdir; do
     ${CC} ${CFLAGS} -c "$ROOT/user/commands/${cmd}.c" -o "$OBJ/cmd_${cmd}.o"
     ${LD} -m elf_i386 -T "$ROOT/os/user/linker.ld" -o "$OUT/${cmd}.elf" ${RUNTIME_OBJS} "$OBJ/cmd_${cmd}.o"
     "$ELF2AOUT" --magic 0407 "$OUT/${cmd}.elf" "$OUT/${cmd}"
