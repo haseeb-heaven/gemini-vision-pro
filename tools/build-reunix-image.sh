@@ -48,7 +48,7 @@ rm -f "${OUT_DIR}/boot"
 cp "${BOOT_SRC}" "${OUT_DIR}/boot"
 chmod 644 "${OUT_DIR}/boot"
 # Replace getchar()'s int 0x16 wait at 0x31 with mov $0x000a,%ax; ret for hands-free boot.
-printf '\xb8\x0a\x00\xc3' | dd of="${OUT_DIR}/boot" bs=1 seek=49 conv=notrunc 2>/dev/null
+printf '\270\012\000\303' | dd of="${OUT_DIR}/boot" bs=1 seek=49 conv=notrunc 2>/dev/null
 "${V7FS_TOOL}" put "${OUT_IMG}" a "${OUT_DIR}/boot" /boot 0444
 
 # Create character device nodes for framebuffer, mouse, and keyboard.
