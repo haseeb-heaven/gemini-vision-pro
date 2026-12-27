@@ -1,7 +1,7 @@
 # Issue #574 security evidence (ReUnix V7 IA-32 guest)
 
 Image tested: `build-x86/reunix-v10-0.2.1-x86.img` (sha256
-`52b8bb168c4c06b7163c2dea6e9afc85e489a6d1ff7ece1237b844d8010cc44b`).
+`51fff3e0fa6ef40b38beadfa68d93be2898ebcd0297f775c20eb0ad71ec9aea0`).
 All runs used QEMU `-M pc -m 1024 -rtc base=utc` on the real V7 guest.
 
 | Command | Result |
