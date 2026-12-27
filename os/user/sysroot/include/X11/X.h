@@ -159,6 +159,13 @@ typedef uint16_t Rotation;
 #define CWDontPropagate    (1L << 12)
 #define CWColormap         (1L << 13)
 #define CWCursor           (1L << 14)
+#define CWX                (1L << 15)
+#define CWY                (1L << 16)
+#define CWWidth            (1L << 17)
+#define CWHeight           (1L << 18)
+#define CWBorderWidth      (1L << 19)
+#define CWSibling          (1L << 20)
+#define CWStackMode        (1L << 21)
 
 #define GCFunction          (1L << 0)
 #define GCPlaneMask         (1L << 1)
@@ -214,6 +221,12 @@ typedef uint16_t Rotation;
 #define YSorted 1
 #define YXSorted 2
 #define YXBanded 3
+#define NotifyNormal 0
+#define NotifyAncestor 1
+#define NotifyVirtual 2
+#define NotifyInferior 3
+#define NotifyNonlinear 4
+#define NotifyNonlinearVirtual 5
 #define Above 0
 #define Below 1
 #define TopIf 2
@@ -243,3 +256,9 @@ typedef struct {
 #define JoinMiter 0
 #define JoinRound 1
 #define JoinBevel 2
+
+#define GenericEvent 35
+
+#define NotifyPointer 6
+#define NotifyPointerRoot 7
+#define NotifyDetailNone 8

@@ -16,7 +16,22 @@
 #define ShapeInvert    4
 
 #define ShapeNotify 0
+#define ShapeNotifyMask (1L << 0)
 
+typedef struct {
+    int type;
+    unsigned long serial;
+    Bool send_event;
+    Display *display;
+    Window window;
+    int kind;
+    int x, y;
+    unsigned int width, height;
+    Time time;
+    Bool shaped;
+} XShapeEvent;
+
+void XShapeSelectInput(Display *display, Window window, unsigned long mask);
 Bool XShapeQueryExtension(Display *display, int *event_base, int *error_base);
 Status XShapeQueryVersion(Display *display, int *major_version, int *minor_version);
 void XShapeCombineRectangles(Display *display, Window dest, int dest_kind,

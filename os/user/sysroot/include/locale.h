@@ -2,6 +2,10 @@
 #ifndef _TRUEUNIX_LOCALE_H
 #define _TRUEUNIX_LOCALE_H
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 #define LC_ALL      0
 #define LC_COLLATE  1
 #define LC_CTYPE    2
@@ -39,4 +43,8 @@ struct lconv {
     char int_n_sign_posn;
 };
 struct lconv *localeconv(void);
+
+#ifdef __cplusplus
+}
+#endif
 #endif

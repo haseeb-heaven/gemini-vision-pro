@@ -3,6 +3,7 @@
 #define _TRUEUNIX_X11_EXTENSIONS_XDAMAGE_H
 #include <X11/Xlib.h>
 typedef XID Damage;
+#define XDamageNumberEvents 2
 #define XDamageReportRawRectangles 0
 #define XDamageReportDeltaRectangles 1
 #define XDamageReportBoundingBox 2

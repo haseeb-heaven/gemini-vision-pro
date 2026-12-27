@@ -30,7 +30,7 @@
 #define UDE_DESKTOP_MAX_USERS 4
 #define UDE_DESKTOP_ICON_LABEL_CAPACITY 32
 #define UDE_DESKTOP_TOP_PANEL_HEIGHT 28
-#define UDE_DESKTOP_TASKBAR_HEIGHT 36
+#define UDE_DESKTOP_TASKBAR_HEIGHT 34
 
 typedef struct ude_user_account {
     char username[32];
@@ -179,5 +179,14 @@ bool ude_desktop_execute_action(ude_desktop *desktop, ude_desktop_action action)
 bool ude_desktop_request_screenshot(ude_desktop *desktop);
 const char *ude_desktop_screenshot_status(const ude_desktop *desktop);
 bool ude_desktop_process_screenshot(ude_desktop *desktop);
+
+/* Panel indicator indices for ude_desktop_indicator_rect(). */
+#define UDE_DESKTOP_INDICATOR_SEARCH 0
+#define UDE_DESKTOP_INDICATOR_QUICK_SETTINGS 1
+#define UDE_DESKTOP_INDICATOR_CLIPBOARD 2
+#define UDE_DESKTOP_INDICATOR_COUNT 3
+
+/* Screen rectangle of a top panel status indicator (search, quick settings, clipboard). */
+ude_rect ude_desktop_indicator_rect(const ude_desktop *desktop, int index);
 
 #endif

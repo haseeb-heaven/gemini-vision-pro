@@ -249,12 +249,6 @@ static void test_task_switcher_and_tray(void)
     ude_window *active_before;
     ude_window *active_after;
     ude_event event;
-    char status_text[80];
-    int status_width;
-    int bell_x;
-    int bell_y;
-    int clipboard_x;
-
     UDE_CHECK(ude_fb_create(&framebuffer, 1024, 768, UDE_PIXEL_FORMAT_RGB888));
     ude_desktop_init(&desktop, &framebuffer, ".");
 
@@ -290,20 +284,22 @@ static void test_task_switcher_and_tray(void)
         UDE_CHECK_EQUAL_INT(UDE_DESKTOP_ACTION_SWITCHER_PREVIOUS, matched);
     }
 
-    /* Panel tray: notification and clipboard buttons toggle their panels. */
-    snprintf(status_text, sizeof(status_text), "root  %s", desktop.clock_text);
-    status_width = ude_font_text_width(status_text, 1);
-    bell_x = framebuffer.width - status_width - 22 - 32 + 13;
-    bell_y = 4 + (UDE_DESKTOP_TOP_PANEL_HEIGHT - 8) / 2;
-    clipboard_x = bell_x - 30;
-    plasma_click(&desktop, bell_x, bell_y);
+    /* Panel indicators and actions toggle their panels. */
+    UDE_CHECK(ude_desktop_execute_action(&desktop, UDE_DESKTOP_ACTION_OPEN_NOTIFICATIONS));
     UDE_CHECK(desktop.notification_center_open);
-    plasma_click(&desktop, bell_x, bell_y);
+    UDE_CHECK(ude_desktop_execute_action(&desktop, UDE_DESKTOP_ACTION_OPEN_NOTIFICATIONS));
     UDE_CHECK(!desktop.notification_center_open);
-    plasma_click(&desktop, clipboard_x, bell_y);
-    UDE_CHECK(desktop.clipboard_open);
-    plasma_click(&desktop, clipboard_x, bell_y);
-    UDE_CHECK(!desktop.clipboard_open);
+    {
+        ude_rect indicator =
+            ude_desktop_indicator_rect(&desktop, UDE_DESKTOP_INDICATOR_CLIPBOARD);
+        int ix = indicator.x + indicator.width / 2;
+        int iy = indicator.y + indicator.height / 2;
+
+        plasma_click(&desktop, ix, iy);
+        UDE_CHECK(desktop.clipboard_open);
+        plasma_click(&desktop, ix, iy);
+        UDE_CHECK(!desktop.clipboard_open);
+    }
 
     /* Escape closes the start menu. */
     plasma_click(&desktop, 26, framebuffer.height - UDE_DESKTOP_TASKBAR_HEIGHT + 14);

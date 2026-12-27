@@ -1,6 +1,6 @@
 # ReUnix — Preserving and modernizing the Bell Labs / AT&T Unix legacy
 
-A pure-C, strictly AT&T / Bell Labs Unix project (not Linux, not BSD, not illumos) with a modern native desktop on IA-32.
+A True Unix from **AT&T** which has original roots from **Bell labs** and was actaully developed by legends **Dennis Ritchie** and **Ken Thompson**,
 
 ## What is ReUnix
 
@@ -55,9 +55,9 @@ cmake -S . -B build && cmake --build build && ctest --test-dir build --output-on
 make run-x86   # boot the IA-32 disk image in QEMU; make x86-iso builds the El Torito ISO
 ```
 
-## Thanks and historical attribution
+## Historical attribution
 
-Thank you to Dennis M. Ritchie, Ken Thompson, and everyone at Bell Labs for the Unix work this project preserves, and to the AT&T System V developers who carried it forward. Attribution belongs to the source and work it describes: ReUnix UDE and other new desktop components are new project work, not components of the historical systems.
+Thanks to **Dennis M. Ritchie** and  **Ken Thompson** , and everyone at Bell Labs for the Unix work this project preserves, and to the AT&T System V developers who carried it forward. Attribution belongs to the source and work it describes: ReUnix UDE and other new desktop components are new project work, not components of the historical systems.
 
 ## License
 

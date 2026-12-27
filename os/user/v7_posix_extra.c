@@ -29,6 +29,11 @@ void abort(void)
     _exit(134);
 }
 
+double atof(const char *text)
+{
+    return strtod(text, NULL);
+}
+
 long atol(const char *text)
 {
     return strtol(text, NULL, 10);
@@ -1933,4 +1938,42 @@ int sscanf(const char *str, const char *format, ...) /* NOSONAR: POSIX variadic 
     result = vsscanf(str, format, ap);
     va_end(ap);
     return result;
+}
+
+void errx(int eval, const char *format, ...)
+{
+    va_list ap;
+    va_start(ap, format);
+    vfprintf(stderr, format, ap);
+    va_end(ap);
+    fputc('\n', stderr);
+    exit(eval);
+}
+
+void warnx(const char *format, ...)
+{
+    va_list ap;
+    va_start(ap, format);
+    vfprintf(stderr, format, ap);
+    va_end(ap);
+    fputc('\n', stderr);
+}
+
+void err(int eval, const char *format, ...)
+{
+    va_list ap;
+    va_start(ap, format);
+    vfprintf(stderr, format, ap);
+    va_end(ap);
+    fprintf(stderr, ": error\n");
+    exit(eval);
+}
+
+void warn(const char *format, ...)
+{
+    va_list ap;
+    va_start(ap, format);
+    vfprintf(stderr, format, ap);
+    va_end(ap);
+    fprintf(stderr, ": warning\n");
 }
