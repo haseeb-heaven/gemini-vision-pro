@@ -22,7 +22,12 @@
 #include <netinet/in.h>
 #include <mntent.h>
 #include <arpa/nameser.h>
+#include <arpa/inet.h>
+#include <sys/socket.h>
+#include <poll.h>
+#include <netdb.h>
 #include "v7_sys.h"
+#include "reunix_dns_wire.h"
 
 void abort(void)
 {
@@ -1320,21 +1325,78 @@ struct servent *getservbyport(int port, const char *proto)
     return NULL;
 }
 
-struct hostent *gethostbyname(const char *name)
+static int dns_parse_ip(const char *text, unsigned char out[4])
 {
-    (void)name;
-    return NULL;
+    int i;
+
+    if (text == NULL)
+        return -1;
+    for (i = 0; i < 4; i++) {
+        int value = 0;
+        int digits = 0;
+
+        while (*text >= '0' && *text <= '9') {
+            value = value * 10 + (*text - '0');
+            if (value > 255)
+                return -1;
+            digits = 1;
+            text++;
+        }
+        if (!digits)
+            return -1;
+        out[i] = (unsigned char)value;
+        if (i < 3) {
+            if (*text != '.')
+                return -1;
+            text++;
+        }
+    }
+    return (*text == '\0' || *text == ' ' || *text == '\t' ||
+        *text == '\n' || *text == '\r') ? 0 : -1;
 }
 
-int setsockopt(int sockfd, int level, int optname, const void *optval, socklen_t optlen)
+static struct hostent dns_hostent;
+static char dns_host_name[256];
+static unsigned char dns_host_addr[4];
+static char *dns_host_addr_list[2];
+static char *dns_host_aliases[1];
+
+struct hostent *gethostbyname(const char *name)
 {
-    (void)sockfd;
-    (void)level;
-    (void)optname;
-    (void)optval;
-    (void)optlen;
-    errno = ENOSYS;
-    return -1;
+    unsigned char addr[4];
+
+    if (name == NULL || *name == '\0') {
+        h_errno = HOST_NOT_FOUND;
+        return NULL;
+    }
+    if (strcmp(name, "localhost") == 0) {
+        addr[0] = 127;
+        addr[1] = 0;
+        addr[2] = 0;
+        addr[3] = 1;
+    } else if (dns_parse_ip(name, addr) != 0) {
+        unsigned int be = 0;
+        int r = reunix_dns_resolve(name, &be);
+
+        if (r != 0) {
+            h_errno = r == -2 ? TRY_AGAIN : HOST_NOT_FOUND;
+            return NULL;
+        }
+        memcpy(addr, &be, 4);
+    }
+    strncpy(dns_host_name, name, sizeof(dns_host_name) - 1);
+    dns_host_name[sizeof(dns_host_name) - 1] = '\0';
+    memcpy(dns_host_addr, addr, 4);
+    dns_host_addr_list[0] = (char *)dns_host_addr;
+    dns_host_addr_list[1] = NULL;
+    dns_host_aliases[0] = NULL;
+    dns_hostent.h_name = dns_host_name;
+    dns_hostent.h_aliases = dns_host_aliases;
+    dns_hostent.h_addrtype = AF_INET;
+    dns_hostent.h_length = 4;
+    dns_hostent.h_addr_list = dns_host_addr_list;
+    h_errno = 0;
+    return &dns_hostent;
 }
 
 int getsockname(int sockfd, struct sockaddr *addr, socklen_t *addrlen)
@@ -1394,14 +1456,64 @@ int dn_comp(const char *src, unsigned char *dst, int dstsiz, unsigned char **dnp
 
 int dn_expand(const unsigned char *msg, const unsigned char *eomorig, const unsigned char *comp_dn, char *exp_dn, int length)
 {
-    (void)msg; (void)eomorig; (void)comp_dn; (void)exp_dn; (void)length;
-    return -1;
+    const unsigned char *p = comp_dn;
+    const unsigned char *eom = eomorig != NULL ? eomorig : msg + REUNIX_DNS_MAX_MSG;
+    int out = 0;
+    int jumped = 0;
+    int guard = 0;
+    int consumed = -1;
+
+    if (msg == NULL || comp_dn == NULL || exp_dn == NULL || length <= 0)
+        return -1;
+    while (p >= msg && p < eom) {
+        unsigned char c = *p;
+
+        if (c == 0) {
+            if (!jumped)
+                consumed = (int)(p - comp_dn) + 1;
+            break;
+        }
+        if ((c & 0xc0) == 0xc0) {
+            int offset;
+
+            if (p + 1 >= eom)
+                return -1;
+            offset = ((c & 0x3f) << 8) | p[1];
+            if (!jumped)
+                consumed = (int)(p - comp_dn) + 2;
+            p = msg + offset;
+            jumped = 1;
+            if (++guard > 32)
+                return -1;
+            continue;
+        }
+        if ((c & 0xc0) != 0 || c > 63)
+            return -1;
+        p++;
+        if (p + c > eom)
+            return -1;
+        if (out != 0) {
+            if (out + 1 >= length)
+                return -1;
+            exp_dn[out++] = '.';
+        }
+        if (out + c >= length)
+            return -1;
+        memcpy(exp_dn + out, p, c);
+        out += c;
+        p += c;
+    }
+    if (consumed < 0 || out >= length)
+        return -1;
+    exp_dn[out] = '\0';
+    return consumed;
 }
 
 int ns_name_uncompress(const unsigned char *msg, const unsigned char *eom, const unsigned char *src, char *dst, size_t dstsiz)
 {
-    (void)msg; (void)eom; (void)src; (void)dst; (void)dstsiz;
-    return -1;
+    if (dstsiz > (size_t)0x7fffffff)
+        dstsiz = (size_t)0x7fffffff;
+    return dn_expand(msg, eom, src, dst, (int)dstsiz);
 }
 
 int ns_name_compress(const char *src, unsigned char *dst, size_t dstsiz, const unsigned char **dnptrs, const unsigned char **lastdnptr)
@@ -1517,14 +1629,29 @@ int openat(int fd, const char *pathname, int flags, ...)
 int getnameinfo(const struct sockaddr *addr, socklen_t addrlen, char *host, socklen_t hostlen,
                 char *service, socklen_t servicelen, int flags)
 {
-    (void)addr;
-    (void)addrlen;
-    (void)flags;
-    if (host != NULL && hostlen > 0)
-        host[0] = '\0';
-    if (service != NULL && servicelen > 0)
-        service[0] = '\0';
-    return -2;
+    const struct sockaddr_in *sin;
+    unsigned int a;
+    unsigned int p;
+
+    if (addr == NULL || addrlen < (socklen_t)sizeof(struct sockaddr_in) ||
+        addr->sa_family != AF_INET)
+        return EAI_FAMILY;
+    sin = (const struct sockaddr_in *)addr;
+    a = ntohl(sin->sin_addr.s_addr);
+    p = ntohs(sin->sin_port);
+    if (host != NULL && hostlen > 0) {
+        if ((flags & NI_NAMEREQD) != 0 && (flags & NI_NUMERICHOST) == 0)
+            return EAI_NONAME;
+        snprintf(host, hostlen, "%u.%u.%u.%u", (a >> 24) & 0xffU,
+            (a >> 16) & 0xffU, (a >> 8) & 0xffU, a & 0xffU);
+    }
+    if (service != NULL && servicelen > 0) {
+        if (p == 0)
+            service[0] = '\0';
+        else
+            snprintf(service, servicelen, "%u", p);
+    }
+    return 0;
 }
 
 int chown(const char *path, uid_t owner, gid_t group)
@@ -1544,8 +1671,6 @@ int fchown(int fd, uid_t owner, gid_t group)
     (void)group;
     return 0;
 }
-
-int h_errno;
 
 /* NOSONAR: C library rand() is required by Fontconfig/GLib; not security-sensitive. */
 static unsigned int reunix_rand_state = 1U;

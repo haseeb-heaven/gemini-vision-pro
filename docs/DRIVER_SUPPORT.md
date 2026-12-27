@@ -52,6 +52,7 @@ captured serial log.
 | `dev_input.c` | `/dev/mouse` | char 9 (minor 0) | PS/2 auxiliary port on 8042 (`0x60`/`0x64`), IRQ12, IntelliMouse 4-byte packet negotiation (200/100/80 sample-rate knock) | default `pc` PS/2 mouse |
 | `dev_input.c` | `/dev/kbd` | char 10 (minor 0) | Raw scancode events pushed by the console keyboard handler (`os/kernel/dev/sc.c:scrint`, IRQ1) while `/dev/kbd` is open; `REUNIX_KBD_MOD_{SHIFT,CTRL,ALT}` | default `pc` PS/2 keyboard |
 | `pty.c` | `/dev/ptym0..3`, `/dev/ptys0..3` | char 11 (minor 0..3 master, 4..7 slave) | Software pseudo-terminals, 1 KiB queues each direction, `TIOCGWINSZ`/`TIOCSWINSZ`, `poll()` readiness | none needed |
+| `net_ne2k.c` | network interface `ne0` (netconf socketcall) | — | NE2000 ISA Ethernet (I/O `0x300`, IRQ 9), polled PIO remote-DMA, QEMU PROM MAC; stack in `net_core.c`, `net_inet.c`, `net_tcp.c` | `-device ne2k_isa,netdev=n0,iobase=0x300,irq=9` |
 
 ### Historical V7/x86 drivers (`os/kernel/dev/`, C11-modernized)
 
@@ -97,9 +98,10 @@ captured serial log.
 `kernel/dev/` holds the original V7/x86 driver sources for reference:
 `bio.c`, `cd.c`, `dsort.c`, `fd.c`, `hd.c`, `md.c`, `mem.c`, `mklib`,
 `mx1.c`, `mx2.c`, `partab.c`, `pk0.c`..`pk3.c`, `sc.c`, `sr.c`, `sys.c`,
-`tty.c`. Per ADR-004 they are not edited. The `mx*` (multiplexer) and `pk*`
-(packet/TCP-IP) drivers were **not** carried into the ReUnix kernel and are
-not built; there is no network driver.
+`tty.c`. Per ADR-004 they are not edited. The historical `mx*` (multiplexer)
+and `pk*` (packet/TCP-IP) drivers were **not** carried into the ReUnix kernel
+and are not built; ReUnix networking instead uses the ReUnix-authored NE2000
+driver and IPv4 stack in `os/kernel/reunix/net_*.c` (see `docs/NETWORKING.md`).
 
 ## Validated behaviour and evidence
 
@@ -151,6 +153,8 @@ issue #575.
 | Console | `tests/drivers/run-qemu-drv-console.sh` (`drv_console.c`) | Marker written to `/dev/console` is found in the VGA text buffer at physical `0xb8000` (read through `/dev/mem`) and is **absent** from the serial log; marker written to `/dev/sr0` **is** in the serial log (`serial_marker=1 vga_marker_leaked=0`). |
 | PTY | `tests/drivers/run-qemu-drv-pty.sh` (`drv_pty.c`) and `tests/kernel/run-qemu-pty-test.sh` | `TIOCSWINSZ`/`TIOCGWINSZ` 40x120 roundtrip; out-of-range pointers → EFAULT; unknown ioctl → ENOTTY (25); master↔slave data flow both directions; slave read returns 0 after master close; master write with no slave open returns `-1 errno=5` (EIO, see fix below); existing `/bin/sh`-over-PTY test still passes (`PASS kernel-pty`). |
 | Serial diagnostics | every QEMU run (`tools/test-boot.sh`, driver tests) | Kernel `printf` mirror lands on COM1: boot banner, memory line and `REUNIX_RTC_OK` appear in the `-serial` capture. `/dev/sr0` write reaches the same stream. |
+| Error injection / boundaries | `tests/drivers/run-qemu-drv-boundary.sh` (`drv_boundary.c`) | `REUNIX_DRV_BOUNDARY_OK`: `read`/`write`/`ioctl`/`lseek` on fd 999 → `EBADF`; `/dev/fb0` unknown ioctl rejected, bad-pointer `GET_INFO`/`GET_TIME_INFO`/`BLIT_RECT` → `EFAULT`; `/dev/rmd0` zero-length read = 0, far read/write → `EIO`; `/dev/hd0` read-only write rejected, invalid ioctl rejected; `/dev/kbd` and `/dev/mouse` zero-length reads = 0 and invalid ioctls rejected; `/dev/console` invalid ioctl rejected. |
+| Networking | `tests/networking/run-qemu-net-*.sh` | NE2000 driver and stack evidence (ARP/IPv4/ICMP/UDP/TCP/DNS/DHCP), pcap captures under `docs/evidence/networking/`; see `docs/NETWORKING.md`. |
 
 ### RTC timezone note
 
@@ -251,13 +255,13 @@ Not present in the kernel at all (confirmed by inspection of
 `os/kernel/dev/`, `os/kernel/reunix/`, `os/kernel/conf/c.c` and the build in
 `tools/build-kernel.sh`):
 
-- **Network interface card / Ethernet driver** — none. `cdevsw`/`bdevsw` have
-  no network entry; the only networking is the loopback-only `AF_INET`/`AF_UNIX`
-  socket layer in `os/kernel/sys/sys_socket.c`. The historical `pk0..pk3`
-  packet drivers in `kernel/dev/` are not built.
-- USB, AHCI/SATA, NVMe, SD/MMC, audio, wireless, RTC alarm, DMA controller
-  drivers, ACPI, SMP/APIC, PCI bus enumeration beyond the Bochs VGA scan in
-  `dev_fb.c`.
+- **Network interface cards other than NE2000 ISA** — e1000, RTL8139,
+  PCnet/AMD79C970, virtio-net, wireless and any PCI NIC are unsupported. The
+  ISA NE2000 driver (`net_ne2k.c`) is the only network driver; the historical
+  `pk0..pk3` packet drivers in `kernel/dev/` are not built.
+- USB, AHCI/SATA, NVMe, SD/MMC, audio beyond the PC speaker, wireless, RTC
+  alarm, programmable DMA controller, ACPI suspend, SMP/APIC, PCI bus
+  enumeration beyond the Bochs VGA scan in `dev_fb.c`.
 - Multiplexer (`mx1`/`mx2`) and packet (`pk*`) drivers present in the
   read-only historical tree only.
 - No PS/2 keyboard LED feedback test, no break/parity/E0 extended-scancode

@@ -28,7 +28,7 @@ mkdir -p "$OBJ" "$OUT/v10-bin"
 
 CFLAGS="-target i386-unknown-none-elf -march=i386 -m32 -std=gnu89 -Os -ffreestanding -fno-builtin -fno-stack-protector -fno-pic -fno-pie -nostdinc -Wno-implicit-function-declaration -Wno-implicit-int -Wno-int-conversion -Wno-incompatible-function-pointer-types -Wno-return-mismatch -Wno-deprecated-non-prototype -Wno-parentheses -DREUNIX_V7_TARGET -I$ROOT/os/user/include -I$ROOT/os/user/compat -I$ROOT/vendor/research-unix-v10/v10/include-v10"
 
-RUNTIME_OBJS="$OBJ/runtime_crt0.o $OBJ/runtime_syscalls.o $OBJ/runtime_libc.o $OUT/sysroot-obj/posix_shim.o $OBJ/runtime_v10_shim.o $OUT/sysroot-obj/v7_dl.o $OUT/sysroot-obj/v7_pthread.o $OUT/sysroot-obj/v7_threads.o $OUT/sysroot-obj/setjmp_i386.o"
+RUNTIME_OBJS="$OBJ/runtime_crt0.o $OBJ/runtime_syscalls.o $OBJ/runtime_libc.o $OUT/sysroot-obj/posix_shim.o $OUT/sysroot-obj/v7_posix_extra.o $OBJ/runtime_v10_shim.o $OUT/sysroot-obj/v7_dl.o $OUT/sysroot-obj/v7_pthread.o $OUT/sysroot-obj/v7_threads.o $OUT/sysroot-obj/setjmp_i386.o"
 if [ ! -f "$OBJ/runtime_crt0.o" ] || [ ! -f "$OBJ/runtime_syscalls.o" ] || [ ! -f "$OBJ/runtime_libc.o" ]; then
     ${CC} -target i386-unknown-none-elf -m32 -c "$ROOT/os/user/v7_crt0.S" -o "$OBJ/runtime_crt0.o"
     ${CC} -target i386-unknown-none-elf -m32 -c "$ROOT/os/user/v7_syscalls.S" -o "$OBJ/runtime_syscalls.o"

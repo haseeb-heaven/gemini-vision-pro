@@ -316,6 +316,241 @@ static void test_malformed(void)
 	CHECK(A.stats.ip_drop > 0, "bad IPv4 version dropped");
 }
 
+static void test_malformed_extended(void)
+{
+	net_u8 frame[128];
+	net_u8 junk[64];
+	net_u32 drops;
+
+	memset(junk, 0, sizeof(junk));
+	net_put16(junk + 12, NET_ETH_ARP);
+	CHECK(net_stack_input(&A, junk, 20, sim_now) == 0,
+	    "short ARP frame accepted for parsing and ignored");
+
+	/* IPv4 header with too-small IHL. */
+	memset(frame, 0, sizeof(frame));
+	memcpy(frame, mac_a, 6);
+	memcpy(frame + 6, mac_b, 6);
+	net_put16(frame + 12, NET_ETH_IPV4);
+	frame[14] = 0x44;
+	net_put16(frame + 16, 40);
+	net_stack_input(&A, frame, 14 + 40, sim_now);
+	drops = A.stats.ip_drop;
+	net_stack_input(&A, frame, 14 + 40, sim_now);
+	CHECK(A.stats.ip_drop > drops, "IPv4 IHL below 20 dropped");
+
+	/* IPv4 header checksum corruption. */
+	memset(frame, 0, sizeof(frame));
+	memcpy(frame, mac_a, 6);
+	memcpy(frame + 6, mac_b, 6);
+	net_put16(frame + 12, NET_ETH_IPV4);
+	frame[14] = 0x45;
+	net_put16(frame + 16, 20);
+	frame[22] = 64;
+	frame[23] = NET_IPPROTO_UDP;
+	memcpy(frame + 26, ip_b, 4);
+	memcpy(frame + 30, ip_a, 4);
+	net_put16(frame + 24, 0xdead);
+	drops = A.stats.ip_drop;
+	net_stack_input(&A, frame, 14 + 20, sim_now);
+	CHECK(A.stats.ip_drop > drops, "bad IPv4 header checksum dropped");
+
+	/* Fragmented datagrams are dropped without reassembly. */
+	{
+		int pos = 14;
+		net_u8 *ip = frame + pos;
+		int total = 20 + 8;
+
+		memset(frame, 0, sizeof(frame));
+		memcpy(frame, mac_a, 6);
+		memcpy(frame + 6, mac_b, 6);
+		net_put16(frame + 12, NET_ETH_IPV4);
+		ip[0] = 0x45;
+		net_put16(ip + 2, (net_u16)total);
+		net_put16(ip + 6, 0x2000);
+		ip[8] = 64;
+		ip[9] = NET_IPPROTO_UDP;
+		memcpy(ip + 12, ip_b, 4);
+		memcpy(ip + 16, ip_a, 4);
+		net_put16(ip + 10, net_csum(ip, 20));
+		net_put16(ip + 20, 4000);
+		net_put16(ip + 22, 5000);
+		net_put16(ip + 24, 8);
+		net_put16(ip + 26, 0);
+		drops = A.stats.ip_drop;
+		net_stack_input(&A, frame, 14 + total, sim_now);
+		CHECK(A.stats.ip_drop > drops, "fragmented IPv4 datagram dropped");
+	}
+
+	/* Truncated UDP length field. */
+	{
+		int total = 20 + 8;
+		net_u8 *ip = frame + 14;
+
+		memset(frame, 0, sizeof(frame));
+		memcpy(frame, mac_a, 6);
+		memcpy(frame + 6, mac_b, 6);
+		net_put16(frame + 12, NET_ETH_IPV4);
+		ip[0] = 0x45;
+		net_put16(ip + 2, (net_u16)total);
+		ip[8] = 64;
+		ip[9] = NET_IPPROTO_UDP;
+		memcpy(ip + 12, ip_b, 4);
+		memcpy(ip + 16, ip_a, 4);
+		net_put16(ip + 10, net_csum(ip, 20));
+		net_put16(ip + 20, 4000);
+		net_put16(ip + 22, 5000);
+		net_put16(ip + 24, 4);
+		net_put16(ip + 26, 0);
+		CHECK(net_stack_input(&A, frame, 14 + total, sim_now) == 0,
+		    "truncated UDP length handled without crash");
+	}
+
+	/* TCP segment with an invalid data offset. */
+	{
+		int total = 20 + 20;
+		net_u8 *ip = frame + 14;
+		net_u8 *tcp = ip + 20;
+
+		memset(frame, 0, sizeof(frame));
+		memcpy(frame, mac_a, 6);
+		memcpy(frame + 6, mac_b, 6);
+		net_put16(frame + 12, NET_ETH_IPV4);
+		ip[0] = 0x45;
+		net_put16(ip + 2, (net_u16)total);
+		ip[8] = 64;
+		ip[9] = NET_IPPROTO_TCP;
+		memcpy(ip + 12, ip_b, 4);
+		memcpy(ip + 16, ip_a, 4);
+		net_put16(ip + 10, net_csum(ip, 20));
+		net_put16(tcp, 4000);
+		net_put16(tcp + 2, 5000);
+		net_put16(tcp + 12, 0x4000);
+		tcp[12] = 0x40;
+		CHECK(net_stack_input(&A, frame, 14 + total, sim_now) == 0,
+		    "TCP segment with invalid offset handled without crash");
+	}
+
+	/* Interface with no sender drops transmit attempts. */
+	{
+		net_u8 bcast[4] = { 255, 255, 255, 255 };
+		struct net_stack local;
+
+		net_stack_init(&local, mac_a);
+		net_set_addr(&local, ip_a, mask24, zero4);
+		CHECK(net_send_ip(&local, bcast, NET_IPPROTO_UDP,
+		    (const net_u8 *)"x", 1, sim_now) < 0,
+		    "broadcast send fails while interface down");
+		net_if_set(&local, wire_a_to_b, 0, mac_a);
+		CHECK(net_send_ip(&local, bcast, NET_IPPROTO_UDP,
+		    (const net_u8 *)"x", 1, sim_now) >= 0,
+		    "broadcast send works after interface up");
+	}
+}
+
+static void test_resources(void)
+{
+	struct net_stack R;
+	net_u8 nh[4];
+	net_u8 bcast[4] = { 255, 255, 255, 255 };
+	int i;
+	int n;
+	int count;
+	static const net_u8 mask16[4] = { 255, 255, 0, 0 };
+	static const net_u8 gw[4] = { 10, 0, 0, 254 };
+	net_u8 frame[128];
+
+	net_stack_init(&R, mac_a);
+	net_if_set(&R, wire_a_to_b, 0, mac_a);
+	net_set_addr(&R, ip_a, mask24, gw);
+
+	n = 0;
+	for (i = 0; i < 64; i++) {
+		if (net_udp_alloc(&R) < 0)
+			break;
+		n++;
+	}
+	CHECK(n == NET_UDP_PCBS, "UDP pcb pool bounded");
+	net_udp_free(&R, 0);
+	CHECK(net_udp_alloc(&R) >= 0, "UDP pcb reusable after free");
+
+	n = 0;
+	for (i = 0; i < 64; i++) {
+		if (net_tcp_alloc(&R) < 0)
+			break;
+		n++;
+	}
+	CHECK(n == NET_TCP_PCBS, "TCP pcb pool bounded");
+	net_tcp_free(&R, 0);
+
+	n = 0;
+	for (i = 0; i < 64; i++) {
+		if (net_raw_alloc(&R, NET_IPPROTO_ICMP) < 0)
+			break;
+		n++;
+	}
+	CHECK(n == NET_RAW_PCBS, "raw pcb pool bounded");
+	net_raw_free(&R, 0);
+
+	net_route_clear(&R);
+	for (i = 0; i < NET_ROUTES; i++) {
+		net_u8 d[4];
+
+		d[0] = 172;
+		d[1] = (net_u8)(16 + i);
+		d[2] = 0;
+		d[3] = 0;
+		CHECK(net_route_add(&R, d, mask16, gw) == 0, "route table fill");
+	}
+	{
+		net_u8 d[4] = { 172, 99, 0, 0 };
+		net_u8 known[4] = { 172, 16, 5, 5 };
+
+		CHECK(net_route_add(&R, d, mask16, gw) == -1,
+		    "route table rejects overflow entry");
+		CHECK(net_route_lookup(&R, known, nh) == 1 &&
+		    memcmp(nh, gw, 4) == 0, "route lookup still works at capacity");
+	}
+
+	CHECK(net_send_ip(&R, bcast, NET_IPPROTO_UDP,
+	    (const net_u8 *)"x", 1, sim_now) >= 0, "broadcast send path");
+
+	{
+		int ub = net_udp_alloc(&B);
+		int sport = 0;
+		net_u8 src[4];
+		net_u8 buf[16];
+
+		CHECK(ub >= 0 && net_udp_bind(&B, ub, 6001) == 6001,
+		    "UDP queue test socket");
+		for (i = 0; i < NET_UDP_QLEN + 2; i++) {
+			build_udp_frame(frame, ip_a, ip_b, 5000, 6001,
+			    (const net_u8 *)"q", 1, 0);
+			net_stack_input(&B, frame, 14 + 20 + 8 + 1, sim_now);
+		}
+		count = 0;
+		while (net_udp_recv(&B, ub, src, (net_u16 *)&sport, buf,
+		    (int)sizeof(buf)) >= 0)
+			count++;
+		CHECK(count == NET_UDP_QLEN, "UDP receive queue depth bounded");
+		net_udp_free(&B, ub);
+	}
+}
+
+static void test_tcp_refused(void)
+{
+	int ca = net_tcp_alloc(&A);
+
+	CHECK(ca >= 0, "TCP refused pcb allocated");
+	if (ca < 0)
+		return;
+	CHECK(net_tcp_connect(&A, ca, ip_b, 9999, sim_now) == 0,
+	    "TCP SYN to closed port sent");
+	CHECK(net_tcp_state(&A, ca) == NET_TCP_CLOSED,
+	    "TCP RST returns client to CLOSED");
+	net_tcp_free(&A, ca);
+}
+
 int main(void)
 {
 	net_u8 gw[4] = { 10, 0, 0, 254 };
@@ -334,6 +569,9 @@ int main(void)
 	test_udp();
 	test_tcp();
 	test_malformed();
+	test_malformed_extended();
+	test_resources();
+	test_tcp_refused();
 
 	if (failures) {
 		printf("REUNIX_NET_TESTS_FAILED failures=%d checks=%d\n", failures, checks);

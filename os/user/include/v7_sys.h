@@ -142,6 +142,7 @@ int v7_mprotect(uint32_t addr, uint32_t len, int32_t prot);
 #define V7_SOCKOP_SHUTDOWN    7
 #define V7_SOCKOP_SEND        8
 #define V7_SOCKOP_RECV        9
+#define V7_SOCKOP_NONBLOCK    17
 #define V7_SOCKOP_SENDTO      10
 #define V7_SOCKOP_RECVFROM    11
 #define V7_SOCKOP_GETPEERCRED 12
@@ -209,6 +210,8 @@ struct v7_sock_req {
 };
 
 int v7_socketcall(const struct v7_sock_req *req);
+int reunix_dns_query(const char *name, int qtype, unsigned char *answer, int answer_length);
+int reunix_dns_resolve(const char *name, unsigned int *addr_be);
 int v7_getmsg(int fd, void *ctl, void *data, int *flags);
 int v7_putmsg(int fd, const void *ctl, const void *data, int flags);
 

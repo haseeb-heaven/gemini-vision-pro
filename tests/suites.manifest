@@ -57,6 +57,11 @@ networking-af-inet|networking|qemu|180|sh @ROOT@/tests/kernel/run-qemu-inet-test
 networking-af-unix|networking|qemu|150|sh @ROOT@/tests/kernel/run-qemu-socket-test.sh|PASS kernel-af-unix|qemu;image;host-tools
 networking-ne2000|networking|qemu|240|sh @ROOT@/tests/networking/run-qemu-net-nic-test.sh|PASS kernel-net-nic|qemu;image;host-tools;clang;ld.lld
 networking-inbound|networking|qemu|240|sh @ROOT@/tests/networking/run-qemu-net-inbound-test.sh|PASS kernel-net-inbound|qemu;image;host-tools;clang;ld.lld
+networking-dns|networking|qemu|150|sh @ROOT@/tests/networking/run-qemu-net-dns-test.sh|PASS kernel-net-dns|qemu;image;host-tools;clang;ld.lld
+networking-dhcp|networking|qemu|150|sh @ROOT@/tests/networking/run-qemu-net-dhcp-test.sh|PASS kernel-net-dhcp|qemu;image;host-tools;clang;ld.lld
+networking-sockapi|networking|qemu|180|sh @ROOT@/tests/networking/run-qemu-net-sockapi-test.sh|PASS kernel-net-sockapi|qemu;image;host-tools;clang;ld.lld
+networking-config-link|networking|qemu|180|sh @ROOT@/tests/networking/run-qemu-net-config-link-test.sh|PASS kernel-net-config-link|qemu;image;host-tools;clang;ld.lld
+drivers-boundary|drivers|qemu|180|sh @ROOT@/tests/drivers/run-qemu-drv-boundary.sh|PASS drivers-boundary|qemu;image;host-tools
 
 memory-matrix|memory|qemu|900|sh @ROOT@/tests/memory/run-qemu-memory-matrix.sh|PASS memory-matrix|qemu;image;host-tools
 
