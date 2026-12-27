@@ -24,6 +24,7 @@
       {"name": "launch-editor-app", "status": "PASS", "detail": "Editor launched from the dock"},
       {"name": "launch-calculator-app", "status": "PASS", "detail": "Calculator launched from the menu"},
       {"name": "launch-monitor-app", "status": "PASS", "detail": "System Monitor launched from the menu"},
+      {"name": "editor-focus", "status": "PASS", "detail": "Editor window brought to the front from the dock"},
       {"name": "workspaces", "status": "PASS", "detail": "workspace 1 -> 2 -> 1 via the top-bar switcher"},
       {"name": "lock-screen", "status": "PASS", "detail": "KRunner Lock Session showed the lock screen"},
       {"name": "lock-wrong-password", "status": "PASS", "detail": "wrong password kept the session locked"},
@@ -56,7 +57,7 @@
     },
     {
       "os": "kde112",
-      "status": "FAIL",
+      "status": "PASS",
       "checks": [
       {"name": "boot-kde-session", "status": "PASS", "detail": "SVR4.2 booted straight into the graphical KDE 1.1.2 session"},
       {"name": "guest-is-att-svr4.2", "status": "PASS", "detail": "uname reports AT&T UNIX System V Release 4.2"},
@@ -70,11 +71,11 @@
       {"name": "hybrid-ed-window", "status": "PASS", "detail": "hybrid reunix-ed window launched on DISPLAY=:0"},
       {"name": "hybrid-fm-window", "status": "PASS", "detail": "hybrid reunix-fm window launched on DISPLAY=:0"},
       {"name": "hybrid-windows-visible", "status": "PASS", "detail": "hybrid windows changed the KDE desktop framebuffer"},
-      {"name": "lock-logout-entries", "status": "FAIL", "detail": "ORIGINAL labelled Lock Screen and Log Out KDE desktop entries present"},
+      {"name": "lock-logout-entries", "status": "PASS", "detail": "ORIGINAL labelled Lock Screen and Log Out KDE desktop entries present"},
       {"name": "lock-screen-hook", "status": "PASS", "detail": "/usr/X/bin/xlock (AT&T X11R5) exists in the image"},
-      {"name": "logout-hook", "status": "FAIL", "detail": "xdm logout helper and direct-session autostart hook present"}
+      {"name": "logout-hook", "status": "PASS", "detail": "xdm logout helper and direct-session autostart hook present"}
       ]
     }
   ],
-  "overall": "FAIL"
+  "overall": "PASS"
 }

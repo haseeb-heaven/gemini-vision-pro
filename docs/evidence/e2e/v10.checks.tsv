@@ -12,6 +12,7 @@ PASS	launch-files-app	Files launched from the dock
 PASS	launch-editor-app	Editor launched from the dock
 PASS	launch-calculator-app	Calculator launched from the menu
 PASS	launch-monitor-app	System Monitor launched from the menu
+PASS	editor-focus	Editor window brought to the front from the dock
 PASS	workspaces	workspace 1 -> 2 -> 1 via the top-bar switcher
 PASS	lock-screen	KRunner Lock Session showed the lock screen
 PASS	lock-wrong-password	wrong password kept the session locked
