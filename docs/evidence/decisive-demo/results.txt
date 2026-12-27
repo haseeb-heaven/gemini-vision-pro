@@ -1,0 +1,52 @@
+PASS clean.boot boot_to_ready_ms=1494 markers=RTC,ROOTFS,INIT,FB image_sha256=c183b75714006fad68eb77ec2e3dbe265f29b8ddad81432bc360aa05642d037f
+PASS fs.mkdir path=/tmp/demo
+PASS fs.mkdir_tree path=/tmp/demo/a/b
+PASS fs.write bytes_gt_0
+PASS fs.copy_readback cmp_equal
+PASS fs.delete removed
+PASS proc.start_bg pid=47
+PASS proc.exit_status exit_code=42
+PASS proc.setpgid pgrp=57
+PASS proc.signal_kill signal=15
+PASS perm.setuid_chmod path=/setuid_probe mode=4755
+PASS soak.completed duration_s=600 samples=10
+PASS fs.stat_size path=/tmp/demo/a/b/hello.txt size=51 expected=51
+PASS fs.stat_mode path=/tmp/demo/a/b/hello.txt mode=640 expected=640
+PASS fs.checksum guest_HASH size=4096 fnv=893128677 host_expected_size=4096 fnv=893128677
+PASS fs.df filesystems=hd0a,hd0e
+PASS fs.mount hd0e on /usr
+PASS proc.kill_bg shell background job kill: DEMO_KILL_RC pid=47 rc=0
+PASS net.ifconfig ne0 NE2000 ISA (QEMU ne2k_isa iobase=0x300 irq=9) inet=10.0.2.15/24 gw=10.0.2.2
+PASS net.ifconfig_set 10.0.2.15 255.255.255.0 10.0.2.2
+PASS net.ping ICMP echo to 10.0.2.2 answered
+PASS net.tcp_guest_to_host guest tcpclient -> host 10.0.2.2:24620 PING/PONG
+PASS net.udp_guest_to_host guest udpclient -> host 10.0.2.2:24621 PING/PONG
+PASS net.tcp_host_to_guest host -> 127.0.0.1:24622 hostfwd -> guest tcpserver PING/PONG
+PASS compile.probe_cc in-guest /bin/cc compiled /v7_probe.c
+PASS compile.app_cc in-guest /bin/cc compiled /demo_app.c to /tmp/demo_app
+PASS run.app_output DEMO_APP result=871683 exit=0
+PASS run.app_exit_code demo_app fail-mode returned 7
+UNSUPPORTED compile.c11_mode on-image /bin/cc is the V7 pre-ANSI C compiler; no C11 compiler (gcc/clang) in image
+PASS perm.own_write as reunix rc=0
+PASS perm.chmod_own as reunix rc=0
+PASS perm.read_root_only_file as reunix denied rc=1
+PASS perm.read_shadow as reunix denied rc=1
+PASS perm.read_root_dir as reunix denied rc=1
+PASS perm.write_root_only_file as reunix denied rc=1
+PASS perm.chmod_root_file as reunix denied rc=1
+PASS perm.chown_root_file as reunix denied rc=1
+PASS perm.setuid_probe as reunix rc=0
+PASS perm.setuid_effective setuid binary as uid 1000 read root-only /etc/shadow: UID uid=1000 gid=1000 shadow_read=1
+PASS perm.root_identity UID uid=0 gid=0 shadow_read=1
+PASS perm.shadow_mode path=/etc/shadow mode=600 uid=0
+PASS perm.root_dir_mode path=/root mode=700 uid=0
+PASS perm.user_dir_owner path=/home/reunix mode=700 uid=1000
+PASS perm.root_only_file path=/tmp/root_only.txt mode=600 uid=0
+PASS perm.setuid_binary path=/setuid_probe mode=4755 uid=0
+PASS perm.passwd_setuid path=/bin/passwd mode=4755 uid=0
+PASS soak.completed samples=10 duration_s=600
+PASS soak.no_crash no panic/trap in serial or QEMU logs; VM alive_at_end=1
+PASS soak.memory_trend free_kib=125708->125708 delta_used=0 min_free=125708
+PASS soak.process_trend processes=7->7
+PASS soak.desktop_app ude observed in ps samples=10/10
+PASS soak.compile_loop in-guest cc compiles=20 failures=0
