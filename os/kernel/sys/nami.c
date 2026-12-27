@@ -5,6 +5,7 @@
 #include "../h/systm.h"
 #include "../h/inode.h"
 #include "../h/mount.h"
+#include "../h/filsys.h"
 #include "../h/dir.h"
 #include "../h/user.h"
 #include "../h/buf.h"
@@ -43,6 +44,23 @@ static int namei_getc(int (*func)(void))
 		return 0;
 	}
 	return (*func)();
+}
+
+/*
+ * ReUnix: a directory entry must name an inode inside the filesystem i-list.
+ * A corrupt directory entry with a wild inode number must never reach iget(),
+ * which would otherwise read (and on update rewrite) an arbitrary data block.
+ */
+static int namei_ino_valid(dev_t dev, ino_t ino)
+{
+	struct filsys *fp;
+
+	if (ino < ROOTINO)
+		return 0;
+	fp = getfs(dev);
+	if (fp == NULL)
+		return 0;
+	return (daddr_t)itod(ino) < fp->s_isize;
 }
 
 static struct inode *namei_core(int (*func)(void), int flag)
@@ -210,6 +228,15 @@ eloop:
 		if(eo == 0)
 			eo = u.u_offset;
 		goto eloop;
+	}
+	if (!namei_ino_valid(dp->i_dev, u.u_dent.d_ino)) {
+		for(i=0; i<DIRSIZ; i++)
+			if(u.u_dbuf[i] != u.u_dent.d_name[i])
+				goto eloop;
+		if(bp != NULL)
+			brelse(bp);
+		u.u_error = ENOENT;
+		goto out;
 	}
 	for(i=0; i<DIRSIZ; i++)
 		if(u.u_dbuf[i] != u.u_dent.d_name[i])
