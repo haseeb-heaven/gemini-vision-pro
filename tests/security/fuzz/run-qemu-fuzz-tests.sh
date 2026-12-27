@@ -68,7 +68,7 @@ CFLAGS="-target i386-unknown-none-elf -march=i386 -m32 -std=c11 -Os -ffreestandi
 clang ${CFLAGS} -c "${FUZZ_DIR}/fuzz_guest.c" -o "${WORK_DIR}/fuzz_guest.o"
 clang -target i386-unknown-none-elf -m32 -c "${FUZZ_DIR}/syscall_raw.S" \
     -o "${WORK_DIR}/syscall_raw.o"
-ld.lld -m elf_i386 -T "${ROOT_DIR}/os/user/linker.ld" \
+ld.lld -m elf_i386 -z norelro -T "${ROOT_DIR}/os/user/linker.ld" \
     -o "${WORK_DIR}/fuzz_guest.elf" \
     "${OBJ_DIR}/v7_crt0.o" "${OBJ_DIR}/v7_syscalls.o" \
     "${OBJ_DIR}/v7_libc.o" "${WORK_DIR}/fuzz_guest.o" \

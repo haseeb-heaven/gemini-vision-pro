@@ -106,6 +106,6 @@ for src in ${C_SRCS}; do
     OBJS="${OBJS} ${obj}"
 done
 
-${LD} -m elf_i386 -T "${ROOT_DIR}/os/user/linker.ld" -o "${OUT_DIR}/ude.elf" ${OBJS}
+${LD} -m elf_i386 -z norelro -T "${ROOT_DIR}/os/user/linker.ld" -o "${OUT_DIR}/ude.elf" ${OBJS}
 "${ELF2AOUT}" --magic 0407 "${OUT_DIR}/ude.elf" "${OUT_DIR}/ude"
 ls -la "${OUT_DIR}/ude"

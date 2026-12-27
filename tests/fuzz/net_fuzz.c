@@ -322,7 +322,7 @@ static void check_stack(const struct net_stack *st)
         if (p->rx_len > NET_TCP_RCVWND || p->rx_len > NET_TCP_RXBUF ||
             p->rx_head >= NET_TCP_RXBUF || p->rx_tail >= NET_TCP_RXBUF ||
             p->snd_len > NET_TCP_SNDBUF || p->accept_count > 4 ||
-            p->accept_count < 0 || p->rx_len < 0 || p->snd_len < 0) {
+            p->accept_count < 0) {
             fprintf(stderr, "net_fuzz: tcp pcb invariant broken at %d\n", i);
             abort();
         }

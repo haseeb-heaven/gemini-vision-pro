@@ -66,7 +66,7 @@ for src in $SRCS; do
 done
 
 if [ "$SHARED" = 1 ]; then
-    exec $LD -m elf_i386 -shared -L"$OVERLAY/usr/lib" -L"$SYSROOT/usr/lib" -o "$OUT" $OBJS $LIBS
+    exec $LD -m elf_i386 -z norelro -shared -L"$OVERLAY/usr/lib" -L"$SYSROOT/usr/lib" -o "$OUT" $OBJS $LIBS
 fi
 
 # The SVR4.2 sysroot keeps .bss inside the RW PT_LOAD (SVR4.2 rejects a zero-filesz segment).
@@ -74,6 +74,6 @@ LDEXTRA=""
 [ -f "$SYSROOT/usr/lib/s4_syscalls.o" ] && LDEXTRA="-z norelro"
 [ -n "${REUNIX_LD_GC:-}" ] && LDEXTRA="$LDEXTRA --gc-sections --icf=all"
 
-exec $LD -m elf_i386 $LDEXTRA -L"$OVERLAY/usr/lib" -L"$SYSROOT/usr/lib" -T "$SYSROOT/usr/lib/linker.ld" -o "$OUT" \
+exec $LD -m elf_i386 -z norelro $LDEXTRA -L"$OVERLAY/usr/lib" -L"$SYSROOT/usr/lib" -T "$SYSROOT/usr/lib/linker.ld" -o "$OUT" \
     "$SYSROOT/usr/lib/crt0.o" $OBJS $LIBS \
     "$SYSROOT/usr/lib/libc.a" "$SYSROOT/usr/lib/libdl.a" "$SYSROOT/usr/lib/libpthread.a"

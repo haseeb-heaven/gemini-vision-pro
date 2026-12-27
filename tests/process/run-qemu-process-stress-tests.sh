@@ -69,7 +69,7 @@ link_bin() {
         -DREUNIX_V7_TARGET -I"${ROOT_DIR}/tests/process" -I"${ROOT_DIR}/os/user/include" \
         -I"${ROOT_DIR}/include" \
         -c "${link_src}" -o "${BIN_DIR}/${link_name}.o"
-    ld.lld -m elf_i386 -T "${ROOT_DIR}/os/user/linker.ld" -o "${BIN_DIR}/${link_name}.elf" \
+    ld.lld -m elf_i386 -z norelro -T "${ROOT_DIR}/os/user/linker.ld" -o "${BIN_DIR}/${link_name}.elf" \
         "${OBJ_DIR}/v7_crt0.o" "${OBJ_DIR}/v7_syscalls.o" "${OBJ_DIR}/v7_libc.o" \
         "${BIN_DIR}/process_test_sys.o" "${BIN_DIR}/${link_name}.o"
     "${ELF2AOUT}" --magic 0407 "${BIN_DIR}/${link_name}.elf" "${BIN_DIR}/${link_name}"

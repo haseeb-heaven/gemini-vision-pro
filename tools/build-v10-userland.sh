@@ -54,7 +54,7 @@ for cmd in $V10_CMDS; do
         exit 1
     fi
     ${CC} ${CFLAGS} -c "$src" -o "$OBJ/${cmd}.o"
-    ${LD} -m elf_i386 --allow-multiple-definition -T "$ROOT/os/user/linker.ld" -o "$OBJ/${cmd}.elf" ${RUNTIME_OBJS} "$OBJ/${cmd}.o"
+    ${LD} -m elf_i386 -z norelro --allow-multiple-definition -T "$ROOT/os/user/linker.ld" -o "$OBJ/${cmd}.elf" ${RUNTIME_OBJS} "$OBJ/${cmd}.o"
     "$ELF2AOUT" --magic 0407 "$OBJ/${cmd}.elf" "$OUT/v10-bin/${cmd}"
     BUILT=$((BUILT + 1))
 done

@@ -47,7 +47,7 @@ drivers_build_guest() {
         -I"${ROOT_DIR}/os/user/compat" \
         -I"${ROOT_DIR}/include" \
         -c "${src}" -o "${obj}"
-    "${DRIVERS_LD}" -m elf_i386 -T "${ROOT_DIR}/os/user/linker.ld" \
+    "${DRIVERS_LD}" -m elf_i386 -z norelro -T "${ROOT_DIR}/os/user/linker.ld" \
         -o "${elf}" \
         "${ROOT_DIR}/build-x86/user-obj/v7_crt0.o" \
         "${ROOT_DIR}/build-x86/user-obj/v7_syscalls.o" \
@@ -93,7 +93,7 @@ drivers_qmp() {
     sock="$1"
     cmd="$2"
     ( printf '{"execute":"qmp_capabilities"}\n%s\n' "${cmd}"; sleep 0.3 ) |
-        nc -U "${sock}" >/dev/null 2>&1 || true
+        timeout 0.4 nc -U "${sock}" >/dev/null 2>&1 || true
 }
 
 # drivers_qmp_stream <unix-socket> <json-command-file>
@@ -102,7 +102,7 @@ drivers_qmp_stream() {
     sock="$1"
     file="$2"
     ( printf '{"execute":"qmp_capabilities"}\n'; cat "${file}"; sleep 1.0 ) |
-        nc -U "${sock}" >/dev/null 2>&1 || true
+        timeout 2 nc -U "${sock}" >/dev/null 2>&1 || true
 }
 
 # drivers_kill_pid <pid>

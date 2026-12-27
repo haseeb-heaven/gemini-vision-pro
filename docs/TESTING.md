@@ -133,7 +133,7 @@ branches may remain uncovered on one host.
 
 > **Not current (issue #578, 2026-12-27).** This matrix records one complete
 > `verify-all.sh` run at commit `e161830` on 2026-12-25 and is kept as evidence.
-> Since then the manifest has grown to **71 suites** and the host CTest suite to
+> Since then the manifest has grown to **74 suites** and the host CTest suite to
 > **49 tests** (re-run at `2ad831e4` on 2026-12-28: `100% tests passed out of
 > 49`). The complete matrix has not been re-run on `2ad831e4`; current
 > per-capability status is in [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md)
@@ -345,7 +345,7 @@ Separate jobs and uploaded artifacts make failures diagnosable:
 | `qemu-network-drivers-security` | `networking`, `drivers`, `security`, `auth` facets | `ci-qemu-network-drivers-security-reports` |
 | `qemu-desktop` | `desktop` facet (`kernel-x11-fb`, `kernel-x11-w2`, `kernel-w6-ude`, `ude-snake`) | `ci-qemu-desktop-reports` |
 | `sysv-static` | System V tooling syntax/evidence checks; media-dependent suites explicitly reported `ENVIRONMENT_BLOCKED` | `ci-sysv-static-reports` |
-| `sysv-e2e-media` | Real UnixWare licensed-media end-to-end suites, only when `REUNIX_SYSV_MEDIA=1` and a runner with local media is configured | `ci-sysv-e2e-reports` |
+| `sysv-e2e-media` | Real UnixWare licensed-media end-to-end suites, only when `REUNIX_SYSV_MEDIA=1` and a self-hosted runner (`REUNIX_SYSV_RUNNER`) with local media is configured; skipped on hosted runners | `ci-sysv-e2e-reports` |
 
 `tools/verify-ci-suites.sh` wraps the manifest runner and fails closed unless
 every selected required suite is `PASS`. `SKIP`, `UNSUPPORTED`, `BLOCKED` and

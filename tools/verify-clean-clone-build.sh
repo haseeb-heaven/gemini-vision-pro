@@ -152,8 +152,8 @@ collect_hashes() {
             step_fail "missing artifact ${rel} in ${tag}"
         fi
     done
-    img="$(find "${dir}/build-x86" -maxdepth 1 -name 'reunix-*-x86.img' | head -1)"
-    iso="$(find "${dir}/build-x86" -maxdepth 1 -name 'reunix-*-x86.iso' | head -1)"
+    img="$(find "${dir}/build-x86" -maxdepth 1 -type f -name 'reunix-*-x86.img' | head -1)"
+    iso="$(find "${dir}/build-x86" -maxdepth 1 -type f -name 'reunix-*-x86.iso' | head -1)"
     if [ -n "${img}" ] && [ -f "${img}" ]; then
         printf '%s  %s\n' "$(hash_of "${img}")" "${img##*/}" >> "${out}"
     else
@@ -179,7 +179,7 @@ if ! build_clone a "${A}" "${HOST_TESTS}"; then
 fi
 
 collect_hashes a "${A}" "${REPORT_DIR}/hashes-a.txt"
-IMAGE_A="$(find "${A}/build-x86" -maxdepth 1 -name 'reunix-*-x86.img' | head -1)"
+IMAGE_A="$(find "${A}/build-x86" -maxdepth 1 -type f -name 'reunix-*-x86.img' | head -1)"
 IMAGE_SIZE_A=""
 if [ -n "${IMAGE_A}" ] && [ -f "${IMAGE_A}" ]; then
     IMAGE_SIZE_A="$(wc -c < "${IMAGE_A}" | tr -d '[:space:]')"
@@ -188,7 +188,7 @@ fi
 BOOT_RESULT="NOT_RUN"
 if [ "${BOOT_TEST}" -eq 1 ]; then
     if command -v qemu-system-i386 >/dev/null 2>&1; then
-        img_a="$(find "${A}/build-x86" -maxdepth 1 -name 'reunix-*-x86.img' | head -1)"
+        img_a="$(find "${A}/build-x86" -maxdepth 1 -type f -name 'reunix-*-x86.img' | head -1)"
         REUNIX_MATERIALS="${REUNIX_MATERIALS}" sh "${A}/tools/test-boot.sh" --no-build --image "${img_a}" \
             --log "${LOG_DIR}/boot-clone-a.log" > "${LOG_DIR}/boot-clone-a.out" 2>&1
         boot_rc=$?
@@ -199,7 +199,7 @@ if [ "${BOOT_TEST}" -eq 1 ]; then
             step_fail "QEMU boot test of clean-clone image failed"
             tail -20 "${LOG_DIR}/boot-clone-a.out" >&2
         fi
-        iso_a="$(find "${A}/build-x86" -maxdepth 1 -name 'reunix-*-x86.iso' | head -1)"
+        iso_a="$(find "${A}/build-x86" -maxdepth 1 -type f -name 'reunix-*-x86.iso' | head -1)"
         if [ -n "${iso_a}" ] && command -v xorriso >/dev/null 2>&1; then
             iso_log="${LOG_DIR}/iso-boot-clone-a.log"
             iso_img="${WORK}/iso-extracted.img"

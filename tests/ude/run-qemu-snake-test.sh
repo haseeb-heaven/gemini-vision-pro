@@ -63,7 +63,7 @@ exec 3>"${WORK}/serial.in"
 qmp() {
     command="$1"
     ( printf '{"execute":"qmp_capabilities"}\n%s\n' "${command}"; sleep 0.3 ) |
-        nc -U "${WORK}/qmp.sock" >/dev/null 2>&1 || true
+        timeout 0.4 nc -U "${WORK}/qmp.sock" >/dev/null 2>&1 || true
 }
 
 log_contains() {
@@ -142,10 +142,16 @@ screendump "snake-start"
 #    with Space before the snake reaches the wall, then capture the mid-run
 #    screenshot.
 send_key right
-sleep 0.8
+i=0
+while [ "${i}" -lt 200 ]; do
+    if log_contains "REUNIX_SNAKE_APP_EAT score=1" || log_contains "REUNIX_SNAKE_APP_GAMEOVER"; then
+        break
+    fi
+    sleep 0.05
+    i=$((i + 1))
+done
 send_key spc
 wait_for "REUNIX_SNAKE_APP_PAUSE state=Paused" 5 || true
-wait_for "REUNIX_SNAKE_APP_EAT score=1" 3 || true
 screendump "snake-mid"
 
 # 5. Queue an upward turn while paused, then click the Pause button with
