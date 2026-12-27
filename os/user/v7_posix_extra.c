@@ -29,6 +29,11 @@ void abort(void)
     _exit(134);
 }
 
+double atof(const char *text)
+{
+    return strtod(text, NULL);
+}
+
 long atol(const char *text)
 {
     return strtol(text, NULL, 10);
@@ -782,8 +787,8 @@ int pthread_attr_setdetachstate(pthread_attr_t *attr, int state)
 
 int pthread_create(pthread_t *thread, const pthread_attr_t *attr, void *(*start)(void *), void *arg)
 {
-    (void)attr;
-    return v7_thread_create(thread, start, arg);
+    unsigned int stacksize = (attr != NULL) ? attr->stacksize : 0U;
+    return v7_thread_create(thread, start, arg, stacksize);
 }
 
 int pthread_join(pthread_t thread, void **result)
@@ -1966,4 +1971,42 @@ int sscanf(const char *str, const char *format, ...) /* NOSONAR: POSIX variadic 
     result = vsscanf(str, format, ap);
     va_end(ap);
     return result;
+}
+
+void errx(int eval, const char *format, ...)
+{
+    va_list ap;
+    va_start(ap, format);
+    vfprintf(stderr, format, ap);
+    va_end(ap);
+    fputc('\n', stderr);
+    exit(eval);
+}
+
+void warnx(const char *format, ...)
+{
+    va_list ap;
+    va_start(ap, format);
+    vfprintf(stderr, format, ap);
+    va_end(ap);
+    fputc('\n', stderr);
+}
+
+void err(int eval, const char *format, ...)
+{
+    va_list ap;
+    va_start(ap, format);
+    vfprintf(stderr, format, ap);
+    va_end(ap);
+    fprintf(stderr, ": error\n");
+    exit(eval);
+}
+
+void warn(const char *format, ...)
+{
+    va_list ap;
+    va_start(ap, format);
+    vfprintf(stderr, format, ap);
+    va_end(ap);
+    fprintf(stderr, ": warning\n");
 }
