@@ -1,6 +1,6 @@
 Thompson-Ritchie Kernel -- ReUnix
 mem = 1042536 KiB (detected=1048060 KiB, usable=1042536 KiB, reserved=5524 KiB)
-REUNIX_RTC_OK utc=1798344986
+REUNIX_RTC_OK utc=1798398187
 REUNIX_ROOTFS_OK
 REUNIX_INIT_OK
 ===CONF_GUEST_BEGIN===
@@ -379,14 +379,14 @@ RESULT PASS
 CONF_END xsi.xsi_headers 0
 === CONF_SHELL_POSIX ===
 CONF_RESULT shell.backtick_substitution PASS
-CONF_RESULT shell.dollar_paren_substitution FAIL
-CONF_RESULT shell.arithmetic_expansion FAIL
-CONF_RESULT shell.parameter_default FAIL
-CONF_RESULT shell.parameter_length FAIL
-CONF_RESULT shell.parameter_strip_prefix FAIL
-CONF_RESULT shell.parameter_strip_suffix FAIL
-CONF_RESULT shell.positional_params FAIL
-CONF_RESULT shell.functions FAIL
+CONF_RESULT shell.dollar_paren_substitution PASS
+CONF_RESULT shell.arithmetic_expansion PASS
+CONF_RESULT shell.parameter_default PASS
+CONF_RESULT shell.parameter_length PASS
+CONF_RESULT shell.parameter_strip_prefix PASS
+CONF_RESULT shell.parameter_strip_suffix PASS
+CONF_RESULT shell.positional_params PASS
+CONF_RESULT shell.functions PASS
 CONF_RESULT shell.case_statement PASS
 CONF_RESULT shell.while_loop PASS
 CONF_RESULT shell.set_e PASS
@@ -394,7 +394,7 @@ CONF_RESULT shell.read_builtin PASS
 CONF_RESULT shell.redirection PASS
 CONF_RESULT shell.trap_exit PASS
 CONF_RESULT shell.export_env PASS
-CONF_RESULT shell.command_builtin FAIL
+CONF_RESULT shell.command_builtin PASS
 CONF_RESULT shell.dot_source PASS
 CONF_RESULT shell.exit_status PASS
 CONF_RESULT shell.false_exit PASS
@@ -402,10 +402,16 @@ CONF_RESULT shell.quoting PASS
 CONF_RESULT shell.printf_builtin PASS
 CONF_RESULT shell.test_builtin PASS
 CONF_RESULT shell.heredoc PASS
-CONF_RESULT shell.pipeline_status FAIL
+CONF_RESULT shell.pipeline_status PASS
 CONF_RESULT shell.umask_builtin PASS
 CONF_RESULT shell.special_params PASS
-CONF_RESULT shell.noclobber FAIL
+CONF_RESULT shell.noclobber PASS
+CONF_RESULT shell.function_arguments PASS
+CONF_RESULT shell.nested_substitution PASS
+CONF_RESULT shell.arithmetic_variables PASS
+CONF_RESULT shell.parameter_assign_default PASS
+CONF_RESULT shell.glob_expansion PASS
+CONF_RESULT shell.subshell_isolation PASS
 === CONF_SHELL_POSIX_END ===
 === CONF_UTILITIES ===
 CONF_RESULT utilities.cat PASS
@@ -460,4 +466,4 @@ CONF_RESULT historical.v7_ar PASS
 CONF_RESULT historical.v7_csh PASS
 === CONF_HISTORICAL_END ===
 ===CONF_GUEST_END===
-qemu-system-i386: terminating on signal 15 from pid 77504 (<unknown process>)
+qemu-system-i386: terminating on signal 15 from pid 15714 (<unknown process>)

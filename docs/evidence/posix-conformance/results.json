@@ -1,20 +1,20 @@
 {
-  "generated_at": "2026-12-27T04:16:56Z",
+  "generated_at": "2026-12-27T19:03:25Z",
   "meta": {
-    "commit": "c37d8e8bf3d2fc11928c86dc70b6c7eeffcaeb41",
+    "commit": "ee8846b76f8c310c4fea94d8ca370265d046c5ab",
     "image": "build-x86/reunix-v10-0.2.1-x86.img",
-    "image_sha256": "40b9c85162e553d46cb745b38f90bb554037b716e8a03f155dbad9912c6e7921",
+    "image_sha256": "3ed0dab5542f48da357c408a2a0a4a1b9e7b0d7c0c6cde4d6a695265d1e5e796",
     "qemu": "QEMU emulator version 11.2.0",
     "target": "ReUnix IA-32 V7 guest (QEMU pc, 1024 MiB, headless serial)",
     "suite": "tests/conformance (reunix-conformance-1)"
   },
   "summary": {
-    "total": 128,
-    "pass": 117,
-    "fail": 11,
+    "total": 134,
+    "pass": 134,
+    "fail": 0,
     "unsupported": 0,
     "not_run": 0,
-    "pass_rate_percent": 91.41
+    "pass_rate_percent": 100.0
   },
   "categories": {
     "applications": {
@@ -78,8 +78,8 @@
       "NOT_RUN": 0
     },
     "shell": {
-      "PASS": 17,
-      "FAIL": 11,
+      "PASS": 34,
+      "FAIL": 0,
       "UNSUPPORTED": 0,
       "NOT_RUN": 0
     },
@@ -419,49 +419,49 @@
     {
       "id": "shell.dollar_paren_substitution",
       "category": "shell",
-      "status": "FAIL",
+      "status": "PASS",
       "detail": ""
     },
     {
       "id": "shell.arithmetic_expansion",
       "category": "shell",
-      "status": "FAIL",
+      "status": "PASS",
       "detail": ""
     },
     {
       "id": "shell.parameter_default",
       "category": "shell",
-      "status": "FAIL",
+      "status": "PASS",
       "detail": ""
     },
     {
       "id": "shell.parameter_length",
       "category": "shell",
-      "status": "FAIL",
+      "status": "PASS",
       "detail": ""
     },
     {
       "id": "shell.parameter_strip_prefix",
       "category": "shell",
-      "status": "FAIL",
+      "status": "PASS",
       "detail": ""
     },
     {
       "id": "shell.parameter_strip_suffix",
       "category": "shell",
-      "status": "FAIL",
+      "status": "PASS",
       "detail": ""
     },
     {
       "id": "shell.positional_params",
       "category": "shell",
-      "status": "FAIL",
+      "status": "PASS",
       "detail": ""
     },
     {
       "id": "shell.functions",
       "category": "shell",
-      "status": "FAIL",
+      "status": "PASS",
       "detail": ""
     },
     {
@@ -509,7 +509,7 @@
     {
       "id": "shell.command_builtin",
       "category": "shell",
-      "status": "FAIL",
+      "status": "PASS",
       "detail": ""
     },
     {
@@ -557,7 +557,7 @@
     {
       "id": "shell.pipeline_status",
       "category": "shell",
-      "status": "FAIL",
+      "status": "PASS",
       "detail": ""
     },
     {
@@ -575,7 +575,43 @@
     {
       "id": "shell.noclobber",
       "category": "shell",
-      "status": "FAIL",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "shell.function_arguments",
+      "category": "shell",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "shell.nested_substitution",
+      "category": "shell",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "shell.arithmetic_variables",
+      "category": "shell",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "shell.parameter_assign_default",
+      "category": "shell",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "shell.glob_expansion",
+      "category": "shell",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "shell.subshell_isolation",
+      "category": "shell",
+      "status": "PASS",
       "detail": ""
     },
     {
