@@ -25,10 +25,10 @@ tests/conformance/
 │   ├── xsi/               XSI headers/interfaces
 │   ├── historical/        (reserved; historical checks live in guest/historical.sh)
 │   └── applications/      application-level C11 probe
-├── guest/                 shell probes executed by the modern /bin/sh
-│   ├── shell_posix.sh     ReUnix POSIX shell (plain C11)
+├── guest/                 shell probes executed by the preserved V7 /bin/sh
+│   ├── shell_posix.sh     ReUnix POSIX shell probes (/usr/bin/posix-sh)
 │   ├── utilities.sh
-│   └── historical.sh      includes the preserved /bin/v7sh V7 Bourne shell
+│   └── historical.sh      historical V7 /bin/sh and V7 tools
 ├── runner/
 │   ├── run-conformance.sh host driver: build, inject, boot, parse, report
 │   └── report.py          results.json / results.md / results.html generator
@@ -117,11 +117,12 @@ guest.
 
 For shell probes, append checks to `guest/utilities.sh` or
 `guest/shell_posix.sh` that print
-`CONF_RESULT <category>.<name> PASS|FAIL|UNSUPPORTED`. The modern ReUnix POSIX
-shell is `/bin/sh`; the preserved Research Unix V7 Bourne shell is installed as
-`/bin/v7sh` and tested by `historical.v7_sh`. Keep the outer guest scripts
-compatible with the historical V7 shell parser too (for example use backticks
-in the shared utilities probes), so the guest driver remains portable.
+`CONF_RESULT <category>.<name> PASS|FAIL|UNSUPPORTED`. The historical Research
+Unix V7 Bourne shell stays `/bin/sh`; the ReUnix POSIX shell is installed as
+`/usr/bin/posix-sh` (and `/bin/posixsh`). `guest/shell_posix.sh` invokes that
+designated POSIX shell explicitly, while `historical.v7_sh` runs `/bin/sh`.
+Keep the outer guest scripts compatible with the historical V7 shell parser
+(for example use backticks in the shared utilities probes).
 
 ## CI integration
 

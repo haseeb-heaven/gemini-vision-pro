@@ -40,11 +40,13 @@ VSC-PCTS2016. They do not establish POSIX certification.
 | Pass rate over all 134 probes | 100.00% |
 | Pass rate over executed probes (PASS + FAIL = 134) | 100.00% |
 
-`UNSUPPORTED` is never counted as a pass. All 134 probes pass. `/bin/sh` is the
-ReUnix plain-C11 POSIX shell (`user/commands/posixsh.c`) for the modern layer;
-the pristine historical Research Unix V7 Bourne shell is preserved unchanged
-under `/bin/v7sh` and remains covered by `historical.v7_sh`. The historical
-V7 shell source under `shell/` and `vendor/` was not modified.
+`UNSUPPORTED` is never counted as a pass. All 134 probes pass. The designated
+POSIX shell is the ReUnix plain-C11 shell at `/usr/bin/posix-sh` (also
+`/bin/posixsh`); every `shell.*` probe invokes that shell explicitly. The
+historical Research Unix V7 Bourne shell remains `/bin/sh`, is used by the
+guest driver for the utility/historical scripts, and is tested directly by
+`historical.v7_sh` (which runs `/bin/sh`). The historical V7 shell source under
+`shell/` and `vendor/` was not modified.
 
 ## 2. Results by category
 
@@ -57,7 +59,7 @@ V7 shell source under `shell/` and `vendor/` was not modified.
 | ipc | 6 | 0 | 0 | 0 |
 | networking | 4 | 0 | 0 | 0 |
 | terminal | 4 | 0 | 0 | 0 |
-| shell (ReUnix POSIX shell `/bin/sh`) | 34 | 0 | 0 | 0 |
+| shell (ReUnix POSIX shell `/usr/bin/posix-sh`) | 34 | 0 | 0 | 0 |
 | utilities | 38 | 0 | 0 | 0 |
 | sus (selected interface areas) | 6 | 0 | 0 | 0 |
 | xsi | 1 | 0 | 0 | 0 |
@@ -162,12 +164,14 @@ terminal-database (terminfo/termcap) conformance claim is made.
 
 ### 3.7 POSIX shell behaviour
 
-Probes run `/bin/sh`, the **ReUnix plain-C11 POSIX shell**
-(`user/commands/posixsh.c`, linked against the V7 userland runtime). It is
-installed as `/bin/sh` for the modern layer. The pristine historical Research
-Unix V7 Bourne shell is preserved unchanged as `/bin/v7sh` and is exercised by
+Probes run the **ReUnix plain-C11 POSIX shell**
+(`user/commands/posixsh.c`, linked against the V7 userland runtime), installed
+as separate commands `/usr/bin/posix-sh` and `/bin/posixsh`. The historical
+Research Unix V7 Bourne shell remains `/bin/sh` and is exercised directly by
 `historical.v7_sh`; the historical source trees under `shell/` and `vendor/`
-remain byte-identical.
+remain byte-identical. The guest-side driver (`tests/conformance/guest/*.sh`)
+is executed by `/bin/sh`, while every `shell.*` probe below invokes the
+designated POSIX shell path explicitly.
 
 Implemented in plain C11, 32-bit x86: single/double quoting and backslash
 escaping, parameter expansion (`${var}`, `${var:-word}`/`:=`/`:?`/`:+`,
@@ -182,47 +186,51 @@ returning the last command's status, `&&`/`||`, `!`, `if`/`elif`/`else`,
 `false`, `kill`, `local`, `printf`, `pwd`, `read`, `return`, `set`, `shift`,
 `test`/`[`, `trap`, `true`, `type`, `umask`, `unset`, `wait`.
 
-| Probe | Result | Feature exercised |
-| --- | --- | --- |
-| `shell.backtick_substitution` | PASS | Backquote command substitution |
-| `shell.dollar_paren_substitution` | PASS | `$(...)` command substitution |
-| `shell.nested_substitution` | PASS | Nested `$(echo $(...))` |
-| `shell.arithmetic_expansion` | PASS | `$((2 + 3))` |
-| `shell.arithmetic_variables` | PASS | Arithmetic variable evaluation |
-| `shell.parameter_default` | PASS | `${U:-def}` |
-| `shell.parameter_length` | PASS | `${#v}` |
-| `shell.parameter_strip_prefix` | PASS | `${v#prefix-}` |
-| `shell.parameter_strip_suffix` | PASS | `${v%-suffix}` |
-| `shell.parameter_assign_default` | PASS | `${Z:=set}` assignment |
-| `shell.positional_params` | PASS | `set -- a b c` |
-| `shell.functions` | PASS | Function definition, `return` status |
-| `shell.function_arguments` | PASS | Positional arguments inside functions |
-| `shell.case_statement` | PASS | `case` pattern matching |
-| `shell.while_loop` | PASS | `while` loop |
-| `shell.set_e` | PASS | `set -e` errexit |
-| `shell.read_builtin` | PASS | `read` builtin from stdin |
-| `shell.redirection` | PASS | `>`, `2>&1`, `>>` ordering |
-| `shell.trap_exit` | PASS | `trap ... 0` exit trap |
-| `shell.export_env` | PASS | `export` and child environment |
-| `shell.command_builtin` | PASS | `command -v` |
-| `shell.dot_source` | PASS | `. file` sourcing |
-| `shell.exit_status` | PASS | `exit 13` status |
-| `shell.false_exit` | PASS | `false` status 1 |
-| `shell.quoting` | PASS | Single/double quote literal handling |
-| `shell.printf_builtin` | PASS | `printf` formatting |
-| `shell.test_builtin` | PASS | `test` string/integer/file tests |
-| `shell.heredoc` | PASS | Here-document redirection |
-| `shell.pipeline_status` | PASS | Pipeline returns final command status |
-| `shell.umask_builtin` | PASS | `umask` builtin and file mode |
-| `shell.special_params` | PASS | `$$` and `$0` |
-| `shell.noclobber` | PASS | `set -C` fails on existing file |
-| `shell.glob_expansion` | PASS | `*.c` pathname expansion |
-| `shell.subshell_isolation` | PASS | Subshell variable isolation |
+| Probe | Shell under test | Result | Feature exercised |
+| --- | --- | --- | --- |
+| `shell.backtick_substitution` | `/usr/bin/posix-sh` | PASS | Backquote command substitution |
+| `shell.dollar_paren_substitution` | `/usr/bin/posix-sh` | PASS | `$(...)` command substitution |
+| `shell.nested_substitution` | `/usr/bin/posix-sh` | PASS | Nested `$(echo $(...))` |
+| `shell.arithmetic_expansion` | `/usr/bin/posix-sh` | PASS | `$((2 + 3))` |
+| `shell.arithmetic_variables` | `/usr/bin/posix-sh` | PASS | Arithmetic variable evaluation |
+| `shell.parameter_default` | `/usr/bin/posix-sh` | PASS | `${U:-def}` |
+| `shell.parameter_length` | `/usr/bin/posix-sh` | PASS | `${#v}` |
+| `shell.parameter_strip_prefix` | `/usr/bin/posix-sh` | PASS | `${v#prefix-}` |
+| `shell.parameter_strip_suffix` | `/usr/bin/posix-sh` | PASS | `${v%-suffix}` |
+| `shell.parameter_assign_default` | `/usr/bin/posix-sh` | PASS | `${Z:=set}` assignment |
+| `shell.positional_params` | `/usr/bin/posix-sh` | PASS | `set -- a b c` |
+| `shell.functions` | `/usr/bin/posix-sh` | PASS | Function definition, `return` status |
+| `shell.function_arguments` | `/usr/bin/posix-sh` | PASS | Positional arguments inside functions |
+| `shell.case_statement` | `/usr/bin/posix-sh` | PASS | `case` pattern matching |
+| `shell.while_loop` | `/usr/bin/posix-sh` | PASS | `while` loop |
+| `shell.set_e` | `/usr/bin/posix-sh` | PASS | `set -e` errexit |
+| `shell.read_builtin` | `/usr/bin/posix-sh` | PASS | `read` builtin from stdin |
+| `shell.redirection` | `/usr/bin/posix-sh` | PASS | `>`, `2>&1`, `>>` ordering |
+| `shell.trap_exit` | `/usr/bin/posix-sh` | PASS | `trap ... 0` exit trap |
+| `shell.export_env` | `/usr/bin/posix-sh` | PASS | `export` and child environment |
+| `shell.command_builtin` | `/usr/bin/posix-sh` | PASS | `command -v` |
+| `shell.dot_source` | `/usr/bin/posix-sh` | PASS | `. file` sourcing |
+| `shell.exit_status` | `/usr/bin/posix-sh` | PASS | `exit 13` status |
+| `shell.false_exit` | `/usr/bin/posix-sh` | PASS | `false` status 1 |
+| `shell.quoting` | `/usr/bin/posix-sh` | PASS | Single/double quote literal handling |
+| `shell.printf_builtin` | `/usr/bin/posix-sh` | PASS | `printf` formatting |
+| `shell.test_builtin` | `/usr/bin/posix-sh` | PASS | `test` string/integer/file tests |
+| `shell.heredoc` | `/usr/bin/posix-sh` | PASS | Here-document redirection |
+| `shell.pipeline_status` | `/usr/bin/posix-sh` | PASS | Pipeline returns final command status |
+| `shell.umask_builtin` | `/usr/bin/posix-sh` | PASS | `umask` builtin and file mode |
+| `shell.special_params` | `/usr/bin/posix-sh` | PASS | `$$` and `$0` |
+| `shell.noclobber` | `/usr/bin/posix-sh` | PASS | `set -C` fails on existing file |
+| `shell.glob_expansion` | `/usr/bin/posix-sh` | PASS | `*.c` pathname expansion |
+| `shell.subshell_isolation` | `/usr/bin/posix-sh` | PASS | Subshell variable isolation |
 
-Historical shell authenticity: `historical.v7_sh` runs `/bin/v7sh -c 'echo
-v7sh'`, proving the untouched V7 Bourne shell is still installed alongside the
-modern shell; the historical `ed`, `sort`, `grep`, `sed`, `awk`, `cc`, `make`,
-`ar` and `csh` probes all pass as well.
+Historical shell authenticity: `historical.v7_sh` runs `/bin/sh -c 'echo
+v7sh'`, proving the untouched V7 Bourne shell remains the default `/bin/sh`
+alongside the modern `/usr/bin/posix-sh`; the historical `ed`, `sort`, `grep`,
+`sed`, `awk`, `cc`, `make`, `ar` and `csh` probes all pass as well.
+
+| Probe | Shell under test | Result | Feature exercised |
+| --- | --- | --- | --- |
+| `historical.v7_sh` | `/bin/sh` (preserved V7 Bourne shell) | PASS | Historical shell execution |
 
 ### 3.8 POSIX command-line utilities
 
@@ -256,10 +264,11 @@ modern ReUnix/V10-inspired commands in `/usr/bin`):
   pthreads with preemption, dynamic loading, realtime clock, wide characters,
   the 38 utility probes, the 34 POSIX shell probes and the 10 historical
   probes.
-- **Historical V7 shell preserved:** the original V7 Bourne shell binary is
-  untouched from the base image and installed as `/bin/v7sh`; historical
-  source trees were not edited. The modern `/bin/sh` is ReUnix-authored plain
-  C11 code (`user/commands/posixsh.c`) built with the same V7 runtime.
+- **Historical V7 shell preserved:** the original V7 Bourne shell remains
+  `/bin/sh` untouched from the base image; historical source trees were not
+  edited. The modern POSIX shell is ReUnix-authored plain C11 code
+  (`user/commands/posixsh.c`) built with the same V7 runtime and installed as
+  `/usr/bin/posix-sh` and `/bin/posixsh`.
 - **Remaining FAIL:** none in this suite.
 - **No claim of POSIX conformance or certification** is made. This matrix is an
   engineering measurement on a 134-probe subset; many mandatory interfaces and
@@ -344,13 +353,15 @@ does. Host `ctest` passes 44/44.
 ### 9.4 POSIX shell gap closure (2026-12-27, issue #576)
 
 A clean-room plain-C11 POSIX shell (`user/commands/posixsh.c`) is now built
-into the modern layer and installed as `/bin/sh`; the base image's original
-Research Unix V7 Bourne shell is extracted verbatim and installed as
-`/bin/v7sh`. `tools/build-reunix-image.sh` preserves both; the historical
-source under `shell/` and `vendor/` was not modified. Six regression probes
-were added to `tests/conformance/guest/shell_posix.sh` (nested substitution,
-function arguments, arithmetic variables, parameter assignment, glob
-expansion, subshell isolation) and `historical.v7_sh` now runs `/bin/v7sh`.
+into the modern layer and installed as separate commands `/usr/bin/posix-sh`
+and `/bin/posixsh`. The base image's original Research Unix V7 Bourne shell
+remains `/bin/sh`; `tools/build-reunix-image.sh` installs the new shell
+alongside it without replacing it, and the historical source under `shell/`
+and `vendor/` was not modified. Six regression probes were added to
+`tests/conformance/guest/shell_posix.sh` (nested substitution, function
+arguments, arithmetic variables, parameter assignment, glob expansion,
+subshell isolation); all `shell.*` probes invoke `/usr/bin/posix-sh`, while
+`historical.v7_sh` runs `/bin/sh`.
 
 | Metric | Phase 3 | POSIX shell closure |
 | --- | ---: | ---: |
@@ -363,4 +374,5 @@ expansion, subshell isolation) and `historical.v7_sh` now runs `/bin/v7sh`.
 
 Image SHA-256: `3ed0dab5542f48da357c408a2a0a4a1b9e7b0d7c0c6cde4d6a695265d1e5e796`.
 The 11 previously failing shell probes now pass on the ReUnix POSIX shell
-without touching the historical V7 shell sources.
+`/usr/bin/posix-sh` without touching the historical V7 `/bin/sh` or its
+sources.

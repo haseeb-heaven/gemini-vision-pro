@@ -727,6 +727,7 @@ matching `tools/build-reunix-image.sh`. Tests: host CTest and
   boot, mmap, security and process suites remain green.
 
 ## ReUnix POSIX shell installed as `/bin/sh` (issue #576)
+## ReUnix POSIX shell installed as `/usr/bin/posix-sh` (issue #576)
 
 - Upstream source: none changed. The preserved Research Unix V7 Bourne shell
   source under `shell/` and the pristine import under `vendor/` remain
@@ -736,10 +737,9 @@ matching `tools/build-reunix-image.sh`. Tests: host CTest and
   wrapper for the `umask` builtin), `tools/build-v7-userland.sh`,
   `tools/build-reunix-image.sh`, `tests/conformance/guest/shell_posix.sh`,
   `tests/conformance/guest/historical.sh`, `docs/POSIX_CONFORMANCE_MATRIX.md`.
-- Change: the modern layer now builds the ReUnix POSIX shell and installs it
-  as `/bin/sh` and `/bin/posixsh`. During image assembly the untouched original
-  V7 `/bin/sh` binary is extracted from the baseline image and installed as
-  `/bin/v7sh`, so the historical AT&T shell remains available and authentic.
+- Change: the modern layer builds the ReUnix POSIX shell and installs it as
+  separate commands `/usr/bin/posix-sh` and `/bin/posixsh`. The historical
+  Research Unix V7 Bourne shell remains untouched as `/bin/sh`.
 - Classification: additive modern-layer userland and image wiring; no
   historical V7/USL source file was modified.
 - Reason: POSIX.1-2017 shell syntax and semantics (`$(...)`, `$((...))`,
@@ -747,11 +747,12 @@ matching `tools/build-reunix-image.sh`. Tests: host CTest and
   last-command status and `set -C`) are not present in the historical V7
   Bourne shell. Implementing them in ReUnix C11 code closes the gap without
   altering the historical source.
-- Original and new behaviour: `/bin/sh` now implements POSIX shell behaviour on
-  the ReUnix Original V7/V10 userland; `/bin/v7sh` retains the original V7
-  Bourne shell behaviour. Historical `ed`, `sort`, `grep`, `sed`, `awk`, `cc`,
-  `make`, `ar` and `csh` probes and the 38 utility probes still pass.
+- Original and new behaviour: `/usr/bin/posix-sh` implements POSIX shell
+  behaviour on the ReUnix Original V7/V10 userland; `/bin/sh` retains the
+  original V7 Bourne shell behaviour. Historical `ed`, `sort`, `grep`, `sed`,
+  `awk`, `cc`, `make`, `ar` and `csh` probes and the 38 utility probes still
+  pass.
 - Tests: `tests/conformance/runner/run-conformance.sh --no-build` on the
-  rebuilt image (`3ed0dab5542f48da357c408a2a0a4a1b9e7b0d7c0c6cde4d6a695265d1e5e796`)
-  reports 134/134 PASS (0 FAIL, 0 UNSUPPORTED, 0 NOT_RUN); previously
-  117 PASS / 11 FAIL. `historical.v7_sh` runs `/bin/v7sh`.
+  rebuilt image reports 134/134 PASS (0 FAIL, 0 UNSUPPORTED, 0 NOT_RUN);
+  previously 117 PASS / 11 FAIL. `historical.v7_sh` runs `/bin/sh`; the
+  `shell.*` probes run `/usr/bin/posix-sh`.
