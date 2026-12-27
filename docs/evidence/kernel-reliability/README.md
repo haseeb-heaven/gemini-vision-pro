@@ -9,6 +9,9 @@ kernel, memory, filesystem and process model.
 
 - Repository: `haseeb-heaven/ReUnix`, base branch `develop`, base commit
   `0affae33f649714ff8e06803c3d10d8203b3d3ec`.
+- Tested code commit: `c6fa39c4` (kernel, `v7fs_tool` and test changes);
+  follow-up commits add only evidence logs and this report.
+- Pull request: haseeb-heaven/ReUnix#587.
 - Image used: `build-x86/reunix-v10-0.2.1-x86.img`,
   SHA-256 `8fd5ec65fbffa5ccee50b15d618bef7e37c45e951ff3d3fb8bdd5fa6d3eade60`.
 - Kernel `/unix` in the image and `build-x86/unix`:
