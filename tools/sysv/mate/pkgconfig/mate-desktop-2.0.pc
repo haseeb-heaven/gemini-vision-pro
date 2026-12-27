@@ -1,0 +1,11 @@
+prefix=/usr
+libdir=${prefix}/lib
+includedir=${prefix}/include
+exec_prefix=${prefix}
+
+Name: mate-desktop-2.0
+Description: Utility library for loading .desktop files
+Version: 1.28.3
+Requires: x11, gtk+-3.0 >= 3.22.0, gdk-pixbuf-2.0, gobject-2.0, glib-2.0 >= 2.50.0, gio-2.0 >= 2.26.0, iso-codes, dconf >= 0.13.4
+Libs: -L${libdir} -lmate-desktop-2
+Cflags: -I${includedir}/mate-desktop-2.0

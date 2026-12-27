@@ -1,0 +1,692 @@
+[1/19] Compiling C object libmate-desktop/libmate-desktop-2.a.p/mate-dconf.c.o
+In file included from ../mate-desktop-1.28.3/libmate-desktop/mate-dconf.c:34:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/dconf.h:5:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib.h:34:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gasyncqueue.h:34:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gthread.h:36:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gutils.h:439:
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/stdlib.h:11:9: warning: 'alloca' macro redefined [-Wmacro-redefined]
+   11 | #define alloca(size) __builtin_alloca(size)
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/galloca.h:42:10: note: previous definition is here
+   42 | # define alloca(size)   __builtin_alloca (size)
+      |          ^
+In file included from ../mate-desktop-1.28.3/libmate-desktop/mate-dconf.c:34:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/dconf.h:5:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib.h:88:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gtestutils.h:32:
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+2 warnings generated.
+[2/19] Compiling C object libmate-desktop/libmate-desktop-2.a.p/display-name.c.o
+In file included from ../mate-desktop-1.28.3/libmate-desktop/display-name.c:26:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gi18n-lib.h:23:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib.h:34:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gasyncqueue.h:34:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gthread.h:36:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gutils.h:439:
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/stdlib.h:11:9: warning: 'alloca' macro redefined [-Wmacro-redefined]
+   11 | #define alloca(size) __builtin_alloca(size)
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/galloca.h:42:10: note: previous definition is here
+   42 | # define alloca(size)   __builtin_alloca (size)
+      |          ^
+In file included from ../mate-desktop-1.28.3/libmate-desktop/display-name.c:26:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gi18n-lib.h:23:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib.h:88:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gtestutils.h:32:
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+In file included from ../mate-desktop-1.28.3/libmate-desktop/display-name.c:28:
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/math.h:12:9: warning: 'G_PI' macro redefined [-Wmacro-redefined]
+   12 | #define G_PI 3.14159265358979323846
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gtypes.h:197:9: note: previous definition is here
+  197 | #define G_PI    3.1415926535897932384626433832795028841971693993751
+      |         ^
+3 warnings generated.
+[3/19] Compiling C object libmate-desktop/libmate-desktop-2.a.p/mate-gsettings.c.o
+In file included from ../mate-desktop-1.28.3/libmate-desktop/mate-gsettings.c:26:
+In file included from ../mate-desktop-1.28.3/libmate-desktop/mate-gsettings.h:29:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib.h:34:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gasyncqueue.h:34:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gthread.h:36:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gutils.h:439:
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/stdlib.h:11:9: warning: 'alloca' macro redefined [-Wmacro-redefined]
+   11 | #define alloca(size) __builtin_alloca(size)
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/galloca.h:42:10: note: previous definition is here
+   42 | # define alloca(size)   __builtin_alloca (size)
+      |          ^
+In file included from ../mate-desktop-1.28.3/libmate-desktop/mate-gsettings.c:26:
+In file included from ../mate-desktop-1.28.3/libmate-desktop/mate-gsettings.h:29:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib.h:88:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gtestutils.h:32:
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+2 warnings generated.
+[4/19] Compiling C object libmate-desktop/libmate-desktop-2.a.p/mate-desktop-thumbnail.c.o
+In file included from ../mate-desktop-1.28.3/libmate-desktop/mate-desktop-thumbnail.c:28:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib.h:34:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gasyncqueue.h:34:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gthread.h:36:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gutils.h:439:
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/stdlib.h:11:9: warning: 'alloca' macro redefined [-Wmacro-redefined]
+   11 | #define alloca(size) __builtin_alloca(size)
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/galloca.h:42:10: note: previous definition is here
+   42 | # define alloca(size)   __builtin_alloca (size)
+      |          ^
+In file included from ../mate-desktop-1.28.3/libmate-desktop/mate-desktop-thumbnail.c:28:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib.h:88:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gtestutils.h:32:
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+../mate-desktop-1.28.3/libmate-desktop/mate-desktop-thumbnail.c:502:16: warning: implicit truncation from 'int' to a one-bit wide bit-field changes value from 1 to -1 [-Wsingle-bit-bitfield-constant-conversion]
+  502 |   priv->loaded = TRUE;
+      |                ^ ~~~~
+3 warnings generated.
+[5/19] Compiling C object libmate-desktop/libmate-desktop-2.a.p/mate-languages.c.o
+In file included from ../mate-desktop-1.28.3/libmate-desktop/mate-languages.c:29:
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+../mate-desktop-1.28.3/libmate-desktop/mate-languages.c:1001:34: warning: expression result unused [-Wunused-value]
+ 1001 |         bindtextdomain (variant, ISO_CODES_LOCALESDIR);
+      |         ~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~
+../mate-desktop-1.28.3/libmate-desktop/mate-languages.c:48:30: note: expanded from macro 'ISO_CODES_LOCALESDIR'
+   48 | #define ISO_CODES_LOCALESDIR ISO_CODES_PREFIX "/share/locale"
+      |                              ^
+<command line>:7:26: note: expanded from macro 'ISO_CODES_PREFIX'
+    7 | #define ISO_CODES_PREFIX "/usr/share/iso-codes"
+      |                          ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/libintl.h:10:38: note: expanded from macro 'bindtextdomain'
+   10 | #define bindtextdomain(Domain, Dir) (Dir)
+      |                                      ^~~
+../mate-desktop-1.28.3/libmate-desktop/mate-languages.c:1002:43: warning: expression result unused [-Wunused-value]
+ 1002 |         bind_textdomain_codeset (variant, "UTF-8");
+      |                                           ^~~~~~~
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/libintl.h:11:51: note: expanded from macro 'bind_textdomain_codeset'
+   11 | #define bind_textdomain_codeset(Domain, Codeset) (Codeset)
+      |                                                   ^~~~~~~
+../mate-desktop-1.28.3/libmate-desktop/mate-languages.c:1054:37: warning: expression result unused [-Wunused-value]
+ 1054 |         bindtextdomain ("iso_3166", ISO_CODES_LOCALESDIR);
+      |         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~
+../mate-desktop-1.28.3/libmate-desktop/mate-languages.c:48:30: note: expanded from macro 'ISO_CODES_LOCALESDIR'
+   48 | #define ISO_CODES_LOCALESDIR ISO_CODES_PREFIX "/share/locale"
+      |                              ^
+<command line>:7:26: note: expanded from macro 'ISO_CODES_PREFIX'
+    7 | #define ISO_CODES_PREFIX "/usr/share/iso-codes"
+      |                          ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/libintl.h:10:38: note: expanded from macro 'bindtextdomain'
+   10 | #define bindtextdomain(Domain, Dir) (Dir)
+      |                                      ^~~
+../mate-desktop-1.28.3/libmate-desktop/mate-languages.c:1055:46: warning: expression result unused [-Wunused-value]
+ 1055 |         bind_textdomain_codeset ("iso_3166", "UTF-8");
+      |                                              ^~~~~~~
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/libintl.h:11:51: note: expanded from macro 'bind_textdomain_codeset'
+   11 | #define bind_textdomain_codeset(Domain, Codeset) (Codeset)
+      |                                                   ^~~~~~~
+5 warnings generated.
+[6/19] Compiling C object libmate-desktop/libmate-desktop-2.a.p/mate-desktop-utils.c.o
+In file included from ../mate-desktop-1.28.3/libmate-desktop/mate-desktop-utils.c:28:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib.h:34:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gasyncqueue.h:34:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gthread.h:36:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gutils.h:439:
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/stdlib.h:11:9: warning: 'alloca' macro redefined [-Wmacro-redefined]
+   11 | #define alloca(size) __builtin_alloca(size)
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/galloca.h:42:10: note: previous definition is here
+   42 | # define alloca(size)   __builtin_alloca (size)
+      |          ^
+In file included from ../mate-desktop-1.28.3/libmate-desktop/mate-desktop-utils.c:28:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib.h:88:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gtestutils.h:32:
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+../mate-desktop-1.28.3/libmate-desktop/mate-desktop-utils.c:224:36: warning: expression result unused [-Wunused-value]
+  224 |                 bindtextdomain (GETTEXT_PACKAGE, MATELOCALEDIR);
+      |                                                  ^~~~~~~~~~~~~
+<command line>:5:23: note: expanded from macro 'MATELOCALEDIR'
+    5 | #define MATELOCALEDIR "/opt/homebrew/share/locale"
+      |                       ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/libintl.h:10:38: note: expanded from macro 'bindtextdomain'
+   10 | #define bindtextdomain(Domain, Dir) (Dir)
+      |                                      ^~~
+3 warnings generated.
+[7/19] Compiling C object libmate-desktop/libmate-desktop-2.a.p/mate-bg-crossfade.c.o
+In file included from ../mate-desktop-1.28.3/libmate-desktop/mate-bg-crossfade.c:26:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/gio/gio.h:28:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/gio/giotypes.h:30:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/gio/gioenums.h:30:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib-object.h:24:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/gobject/gbinding.h:30:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib.h:32:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/galloca.h:34:
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gtypes.h:197:9: warning: 'G_PI' macro redefined [-Wmacro-redefined]
+  197 | #define G_PI    3.1415926535897932384626433832795028841971693993751
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/math.h:12:9: note: previous definition is here
+   12 | #define G_PI 3.14159265358979323846
+      |         ^
+In file included from ../mate-desktop-1.28.3/libmate-desktop/mate-bg-crossfade.c:26:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/gio/gio.h:28:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/gio/giotypes.h:30:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/gio/gioenums.h:30:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib-object.h:24:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/gobject/gbinding.h:30:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib.h:34:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gasyncqueue.h:34:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gthread.h:36:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gutils.h:439:
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/stdlib.h:11:9: warning: 'alloca' macro redefined [-Wmacro-redefined]
+   11 | #define alloca(size) __builtin_alloca(size)
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/galloca.h:42:10: note: previous definition is here
+   42 | # define alloca(size)   __builtin_alloca (size)
+      |          ^
+In file included from ../mate-desktop-1.28.3/libmate-desktop/mate-bg-crossfade.c:26:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/gio/gio.h:28:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/gio/giotypes.h:30:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/gio/gioenums.h:30:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib-object.h:24:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/gobject/gbinding.h:30:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib.h:88:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gtestutils.h:32:
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+In file included from ../mate-desktop-1.28.3/libmate-desktop/mate-bg-crossfade.c:29:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/gtk-3.0/gdk/gdkx.h:31:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/gtk-3.0/gdk/x11/gdkx.h:30:
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/X11/Xlib.h:936:9: warning: 'DefaultDepth' macro redefined [-Wmacro-redefined]
+  936 | #define DefaultDepth(dpy, scr) XDefaultDepth(dpy, scr)
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/X11/Xlib.h:700:9: note: previous definition is here
+  700 | #define DefaultDepth(dpy, scr) 24
+      |         ^
+../mate-desktop-1.28.3/libmate-desktop/mate-bg-crossfade.c:69:1: warning: variable 'mate_bg_crossfade_parent_class' set but not used [-Wunused-but-set-global]
+   69 | G_DEFINE_TYPE_WITH_PRIVATE (MateBGCrossfade, mate_bg_crossfade, G_TYPE_OBJECT)
+      | ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/gobject/gtype.h:1729:61: note: expanded from macro 'G_DEFINE_TYPE_WITH_PRIVATE'
+ 1729 | #define G_DEFINE_TYPE_WITH_PRIVATE(TN, t_n, T_P)            G_DEFINE_TYPE_EXTENDED (TN, t_n, T_P, 0, G_ADD_PRIVATE (TN))
+      |                                                             ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/gobject/gtype.h:1906:60: note: expanded from macro 'G_DEFINE_TYPE_EXTENDED'
+ 1906 | #define G_DEFINE_TYPE_EXTENDED(TN, t_n, T_P, _f_, _C_)      _G_DEFINE_TYPE_EXTENDED_BEGIN (TN, t_n, T_P, _f_) {_C_;} _G_DEFINE_TYPE_EXTENDED_END()
+      |                                                             ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/gobject/gtype.h:2186:3: note: expanded from macro '_G_DEFINE_TYPE_EXTENDED_BEGIN'
+ 2186 |   _G_DEFINE_TYPE_EXTENDED_BEGIN_PRE(TypeName, type_name, TYPE_PARENT) \
+      |   ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/gobject/gtype.h:2135:17: note: expanded from macro '_G_DEFINE_TYPE_EXTENDED_BEGIN_PRE'
+ 2135 | static gpointer type_name##_parent_class = NULL; \
+      |                 ^
+<scratch space>:95:1: note: expanded from here
+   95 | mate_bg_crossfade_parent_class
+      | ^
+5 warnings generated.
+[8/19] Compiling C object libmate-desktop/libmate-desktop-2.a.p/mate-image-menu-item.c.o
+In file included from ../mate-desktop-1.28.3/libmate-desktop/mate-image-menu-item.c:19:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib.h:34:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gasyncqueue.h:34:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gthread.h:36:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gutils.h:439:
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/stdlib.h:11:9: warning: 'alloca' macro redefined [-Wmacro-redefined]
+   11 | #define alloca(size) __builtin_alloca(size)
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/galloca.h:42:10: note: previous definition is here
+   42 | # define alloca(size)   __builtin_alloca (size)
+      |          ^
+In file included from ../mate-desktop-1.28.3/libmate-desktop/mate-image-menu-item.c:19:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib.h:88:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gtestutils.h:32:
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+2 warnings generated.
+[9/19] Compiling C object libmate-desktop/libmate-desktop-2.a.p/mate-rr-output-info.c.o
+In file included from ../mate-desktop-1.28.3/libmate-desktop/mate-rr-output-info.c:28:
+In file included from ../mate-desktop-1.28.3/libmate-desktop/mate-rr-config.h:33:
+In file included from ../mate-desktop-1.28.3/libmate-desktop/mate-rr.h:31:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib.h:34:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gasyncqueue.h:34:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gthread.h:36:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gutils.h:439:
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/stdlib.h:11:9: warning: 'alloca' macro redefined [-Wmacro-redefined]
+   11 | #define alloca(size) __builtin_alloca(size)
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/galloca.h:42:10: note: previous definition is here
+   42 | # define alloca(size)   __builtin_alloca (size)
+      |          ^
+In file included from ../mate-desktop-1.28.3/libmate-desktop/mate-rr-output-info.c:28:
+In file included from ../mate-desktop-1.28.3/libmate-desktop/mate-rr-config.h:33:
+In file included from ../mate-desktop-1.28.3/libmate-desktop/mate-rr.h:31:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib.h:88:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gtestutils.h:32:
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+In file included from ../mate-desktop-1.28.3/libmate-desktop/mate-rr-output-info.c:31:
+In file included from ../mate-desktop-1.28.3/libmate-desktop/mate-rr-private.h:4:
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/X11/Xlib.h:936:9: warning: 'DefaultDepth' macro redefined [-Wmacro-redefined]
+  936 | #define DefaultDepth(dpy, scr) XDefaultDepth(dpy, scr)
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/X11/Xlib.h:700:9: note: previous definition is here
+  700 | #define DefaultDepth(dpy, scr) 24
+      |         ^
+3 warnings generated.
+[10/19] Compiling C object libmate-desktop/libmate-desktop-2.a.p/mate-rr.c.o
+In file included from ../mate-desktop-1.28.3/libmate-desktop/mate-rr.c:28:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gi18n-lib.h:23:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib.h:34:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gasyncqueue.h:34:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gthread.h:36:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gutils.h:439:
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/stdlib.h:11:9: warning: 'alloca' macro redefined [-Wmacro-redefined]
+   11 | #define alloca(size) __builtin_alloca(size)
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/galloca.h:42:10: note: previous definition is here
+   42 | # define alloca(size)   __builtin_alloca (size)
+      |          ^
+In file included from ../mate-desktop-1.28.3/libmate-desktop/mate-rr.c:28:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gi18n-lib.h:23:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib.h:88:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gtestutils.h:32:
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+In file included from ../mate-desktop-1.28.3/libmate-desktop/mate-rr.c:30:
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/X11/Xlib.h:936:9: warning: 'DefaultDepth' macro redefined [-Wmacro-redefined]
+  936 | #define DefaultDepth(dpy, scr) XDefaultDepth(dpy, scr)
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/X11/Xlib.h:700:9: note: previous definition is here
+  700 | #define DefaultDepth(dpy, scr) 24
+      |         ^
+../mate-desktop-1.28.3/libmate-desktop/mate-rr.c:664:9: warning: unused variable 'event_base' [-Wunused-variable]
+  664 |     int event_base;
+      |         ^~~~~~~~~~
+../mate-desktop-1.28.3/libmate-desktop/mate-rr.c:665:9: warning: unused variable 'ignore' [-Wunused-variable]
+  665 |     int ignore;
+      |         ^~~~~~
+../mate-desktop-1.28.3/libmate-desktop/mate-rr.c:905:26: warning: variable 'priv' set but not used [-Wunused-but-set-variable]
+  905 |     MateRRScreenPrivate *priv;
+      |                          ^
+../mate-desktop-1.28.3/libmate-desktop/mate-rr.c:1880:1: warning: unused function 'crtc_new' [-Wunused-function]
+ 1880 | crtc_new (ScreenInfo *info, RROutput id)
+      | ^~~~~~~~
+../mate-desktop-1.28.3/libmate-desktop/mate-rr.c:1122:1: warning: unused function 'output_new' [-Wunused-function]
+ 1122 | output_new (ScreenInfo *info, RROutput id)
+      | ^~~~~~~~~~
+../mate-desktop-1.28.3/libmate-desktop/mate-rr.c:2004:1: warning: unused function 'mode_new' [-Wunused-function]
+ 2004 | mode_new (ScreenInfo *info, RRMode id)
+      | ^~~~~~~~
+../mate-desktop-1.28.3/libmate-desktop/mate-rr.c:192:1: warning: unused function 'mate_rr_output_by_id' [-Wunused-function]
+  192 | mate_rr_output_by_id (ScreenInfo *info, RROutput id)
+      | ^~~~~~~~~~~~~~~~~~~~
+../mate-desktop-1.28.3/libmate-desktop/mate-rr.c:208:1: warning: unused function 'crtc_by_id' [-Wunused-function]
+  208 | crtc_by_id (ScreenInfo *info, RRCrtc id)
+      | ^~~~~~~~~~
+../mate-desktop-1.28.3/libmate-desktop/mate-rr.c:225:1: warning: unused function 'mode_by_id' [-Wunused-function]
+  225 | mode_by_id (ScreenInfo *info, RRMode id)
+      | ^~~~~~~~~~
+../mate-desktop-1.28.3/libmate-desktop/mate-rr.c:311:1: warning: unused function 'gather_clone_modes' [-Wunused-function]
+  311 | gather_clone_modes (ScreenInfo *info)
+      | ^~~~~~~~~~~~~~~~~~
+../mate-desktop-1.28.3/libmate-desktop/mate-rr.c:1175:1: warning: unused function 'read_edid_data' [-Wunused-function]
+ 1175 | read_edid_data (MateRROutput *output, int *len)
+      | ^~~~~~~~~~~~~~
+../mate-desktop-1.28.3/libmate-desktop/mate-rr.c:1203:1: warning: unused function 'get_connector_type_string' [-Wunused-function]
+ 1203 | get_connector_type_string (MateRROutput *output)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~
+../mate-desktop-1.28.3/libmate-desktop/mate-rr.c:1669:1: warning: unused function 'mate_rr_rotation_from_xrotation' [-Wunused-function]
+ 1669 | mate_rr_rotation_from_xrotation (Rotation r)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+../mate-desktop-1.28.3/libmate-desktop/mate-rr.c:1684:1: warning: unused function 'xrotation_from_rotation' [-Wunused-function]
+ 1684 | xrotation_from_rotation (MateRRRotation r)
+      | ^~~~~~~~~~~~~~~~~~~~~~~
+17 warnings generated.
+[11/19] Compiling C object libmate-desktop/libmate-desktop-2.a.p/mate-rr-config.c.o
+In file included from ../mate-desktop-1.28.3/libmate-desktop/mate-rr-config.c:30:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gi18n-lib.h:23:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib.h:34:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gasyncqueue.h:34:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gthread.h:36:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gutils.h:439:
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/stdlib.h:11:9: warning: 'alloca' macro redefined [-Wmacro-redefined]
+   11 | #define alloca(size) __builtin_alloca(size)
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/galloca.h:42:10: note: previous definition is here
+   42 | # define alloca(size)   __builtin_alloca (size)
+      |          ^
+In file included from ../mate-desktop-1.28.3/libmate-desktop/mate-rr-config.c:30:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gi18n-lib.h:23:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib.h:88:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gtestutils.h:32:
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+In file included from ../mate-desktop-1.28.3/libmate-desktop/mate-rr-config.c:36:
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/X11/Xlib.h:936:9: warning: 'DefaultDepth' macro redefined [-Wmacro-redefined]
+  936 | #define DefaultDepth(dpy, scr) XDefaultDepth(dpy, scr)
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/X11/Xlib.h:700:9: note: previous definition is here
+  700 | #define DefaultDepth(dpy, scr) 24
+      |         ^
+3 warnings generated.
+[12/19] Compiling C object libmate-desktop/libmate-desktop-2.a.p/edid-parse.c.o
+In file included from ../mate-desktop-1.28.3/libmate-desktop/edid-parse.c:29:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib.h:32:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/galloca.h:34:
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gtypes.h:197:9: warning: 'G_PI' macro redefined [-Wmacro-redefined]
+  197 | #define G_PI    3.1415926535897932384626433832795028841971693993751
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/math.h:12:9: note: previous definition is here
+   12 | #define G_PI 3.14159265358979323846
+      |         ^
+In file included from ../mate-desktop-1.28.3/libmate-desktop/edid-parse.c:29:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib.h:88:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gtestutils.h:32:
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+2 warnings generated.
+[13/19] Compiling C object libmate-desktop/libmate-desktop-2.a.p/mate-rr-labeler.c.o
+In file included from ../mate-desktop-1.28.3/libmate-desktop/mate-rr-labeler.c:31:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gi18n-lib.h:23:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib.h:34:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gasyncqueue.h:34:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gthread.h:36:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gutils.h:439:
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/stdlib.h:11:9: warning: 'alloca' macro redefined [-Wmacro-redefined]
+   11 | #define alloca(size) __builtin_alloca(size)
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/galloca.h:42:10: note: previous definition is here
+   42 | # define alloca(size)   __builtin_alloca (size)
+      |          ^
+In file included from ../mate-desktop-1.28.3/libmate-desktop/mate-rr-labeler.c:31:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gi18n-lib.h:23:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib.h:88:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gtestutils.h:32:
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+In file included from ../mate-desktop-1.28.3/libmate-desktop/mate-rr-labeler.c:34:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/X11/Xproto.h:6:
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/X11/Xlib.h:936:9: warning: 'DefaultDepth' macro redefined [-Wmacro-redefined]
+  936 | #define DefaultDepth(dpy, scr) XDefaultDepth(dpy, scr)
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/X11/Xlib.h:700:9: note: previous definition is here
+  700 | #define DefaultDepth(dpy, scr) 24
+      |         ^
+3 warnings generated.
+[14/19] Compiling C object libmate-desktop/libmate-desktop-2.a.p/mate-bg.c.o
+In file included from ../mate-desktop-1.28.3/libmate-desktop/mate-bg.c:38:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gstdio.h:24:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gprintf.h:23:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib.h:32:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/galloca.h:34:
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gtypes.h:197:9: warning: 'G_PI' macro redefined [-Wmacro-redefined]
+  197 | #define G_PI    3.1415926535897932384626433832795028841971693993751
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/math.h:12:9: note: previous definition is here
+   12 | #define G_PI 3.14159265358979323846
+      |         ^
+In file included from ../mate-desktop-1.28.3/libmate-desktop/mate-bg.c:38:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gstdio.h:24:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gprintf.h:23:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib.h:88:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gtestutils.h:32:
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+In file included from ../mate-desktop-1.28.3/libmate-desktop/mate-bg.c:41:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/gtk-3.0/gdk/gdkx.h:31:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/gtk-3.0/gdk/x11/gdkx.h:30:
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/X11/Xlib.h:936:9: warning: 'DefaultDepth' macro redefined [-Wmacro-redefined]
+  936 | #define DefaultDepth(dpy, scr) XDefaultDepth(dpy, scr)
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/X11/Xlib.h:700:9: note: previous definition is here
+  700 | #define DefaultDepth(dpy, scr) 24
+      |         ^
+../mate-desktop-1.28.3/libmate-desktop/mate-bg.c:1732:6: warning: variable 'i' set but not used [-Wunused-but-set-variable]
+ 1732 |         int i;
+      |             ^
+4 warnings generated.
+[15/19] Compiling C object libmate-desktop/libmate-desktop-2.a.p/mate-desktop-item.c.o
+In file included from ../mate-desktop-1.28.3/libmate-desktop/mate-desktop-item.c:35:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib.h:34:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gasyncqueue.h:34:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gthread.h:36:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gutils.h:439:
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/stdlib.h:11:9: warning: 'alloca' macro redefined [-Wmacro-redefined]
+   11 | #define alloca(size) __builtin_alloca(size)
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/galloca.h:42:10: note: previous definition is here
+   42 | # define alloca(size)   __builtin_alloca (size)
+      |          ^
+In file included from ../mate-desktop-1.28.3/libmate-desktop/mate-desktop-item.c:35:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib.h:88:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gtestutils.h:32:
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+../mate-desktop-1.28.3/libmate-desktop/mate-desktop-item.c:2009:11: warning: variable 'ret' is used uninitialized whenever 'do' loop exits because its condition is false [-Wsometimes-uninitialized]
+ 2009 |         } while (added_status == ADDED_SINGLE &&
+      |                  ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 2010 |                  arg_ptr != NULL &&
+      |                  ~~~~~~~~~~~~~~~~~~
+ 2011 |                  ! launch_only_one);
+      |                  ~~~~~~~~~~~~~~~~~
+../mate-desktop-1.28.3/libmate-desktop/mate-desktop-item.c:2037:9: note: uninitialized use occurs here
+ 2037 |         return ret;
+      |                ^~~
+../mate-desktop-1.28.3/libmate-desktop/mate-desktop-item.c:2009:11: note: remove the condition if it is always true
+ 2009 |         } while (added_status == ADDED_SINGLE &&
+      |                  ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      |                  1
+ 2010 |                  arg_ptr != NULL &&
+      |                  ~~~~~~~~~~~~~~~~~~
+ 2011 |                  ! launch_only_one);
+      |                  ~~~~~~~~~~~~~~~~~
+../mate-desktop-1.28.3/libmate-desktop/mate-desktop-item.c:1920:7: warning: variable 'ret' is used uninitialized whenever 'if' condition is true [-Wsometimes-uninitialized]
+ 1920 |                 if (launched > 0 && added_status == ADDED_NONE) {
+      |                     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+../mate-desktop-1.28.3/libmate-desktop/mate-desktop-item.c:2037:9: note: uninitialized use occurs here
+ 2037 |         return ret;
+      |                ^~~
+../mate-desktop-1.28.3/libmate-desktop/mate-desktop-item.c:1920:3: note: remove the 'if' if its condition is always false
+ 1920 |                 if (launched > 0 && added_status == ADDED_NONE) {
+      |                 ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 1921 |                         g_free (new_exec);
+      |                         ~~~~~~~~~~~~~~~~~~
+ 1922 |                         break;
+      |                         ~~~~~~
+ 1923 |                 }
+      |                 ~
+../mate-desktop-1.28.3/libmate-desktop/mate-desktop-item.c:1763:12: note: initialize the variable 'ret' to silence this warning
+ 1763 |         int i, ret;
+      |                   ^
+      |                    = 0
+4 warnings generated.
+[16/19] Compiling C object libmate-desktop/libmate-desktop-2.a.p/mate-hsv.c.o
+In file included from ../mate-desktop-1.28.3/libmate-desktop/mate-hsv.c:37:
+In file included from ../mate-desktop-1.28.3/libmate-desktop/mate-hsv.h:36:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/gtk-3.0/gtk/gtk.h:30:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/gtk-3.0/gdk/gdk.h:30:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/gtk-3.0/gdk/gdkconfig.h:8:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib.h:34:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gasyncqueue.h:34:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gthread.h:36:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gutils.h:439:
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/stdlib.h:11:9: warning: 'alloca' macro redefined [-Wmacro-redefined]
+   11 | #define alloca(size) __builtin_alloca(size)
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/galloca.h:42:10: note: previous definition is here
+   42 | # define alloca(size)   __builtin_alloca (size)
+      |          ^
+In file included from ../mate-desktop-1.28.3/libmate-desktop/mate-hsv.c:37:
+In file included from ../mate-desktop-1.28.3/libmate-desktop/mate-hsv.h:36:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/gtk-3.0/gtk/gtk.h:30:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/gtk-3.0/gdk/gdk.h:30:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/gtk-3.0/gdk/gdkconfig.h:8:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib.h:88:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gtestutils.h:32:
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+In file included from ../mate-desktop-1.28.3/libmate-desktop/mate-hsv.c:39:
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/math.h:12:9: warning: 'G_PI' macro redefined [-Wmacro-redefined]
+   12 | #define G_PI 3.14159265358979323846
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gtypes.h:197:9: note: previous definition is here
+  197 | #define G_PI    3.1415926535897932384626433832795028841971693993751
+      |         ^
+3 warnings generated.
+[17/19] Compiling C object libmate-desktop/libmate-desktop-2.a.p/mate-colorseldialog.c.o
+In file included from ../mate-desktop-1.28.3/libmate-desktop/mate-colorseldialog.c:27:
+In file included from ../mate-desktop-1.28.3/libmate-desktop/private.h:28:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib.h:34:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gasyncqueue.h:34:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gthread.h:36:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gutils.h:439:
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/stdlib.h:11:9: warning: 'alloca' macro redefined [-Wmacro-redefined]
+   11 | #define alloca(size) __builtin_alloca(size)
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/galloca.h:42:10: note: previous definition is here
+   42 | # define alloca(size)   __builtin_alloca (size)
+      |          ^
+In file included from ../mate-desktop-1.28.3/libmate-desktop/mate-colorseldialog.c:27:
+In file included from ../mate-desktop-1.28.3/libmate-desktop/private.h:28:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib.h:88:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gtestutils.h:32:
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+../mate-desktop-1.28.3/libmate-desktop/mate-colorseldialog.c:52:1: warning: variable 'mate_color_selection_dialog_parent_class' set but not used [-Wunused-but-set-global]
+   52 | G_DEFINE_TYPE_WITH_CODE (MateColorSelectionDialog, mate_color_selection_dialog,
+      | ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/gobject/gtype.h:1703:56: note: expanded from macro 'G_DEFINE_TYPE_WITH_CODE'
+ 1703 | #define G_DEFINE_TYPE_WITH_CODE(TN, t_n, T_P, _C_)          _G_DEFINE_TYPE_EXTENDED_BEGIN (TN, t_n, T_P, 0) {_C_;} _G_DEFINE_TYPE_EXTENDED_END()
+      |                                                             ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/gobject/gtype.h:2186:3: note: expanded from macro '_G_DEFINE_TYPE_EXTENDED_BEGIN'
+ 2186 |   _G_DEFINE_TYPE_EXTENDED_BEGIN_PRE(TypeName, type_name, TYPE_PARENT) \
+      |   ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/gobject/gtype.h:2135:17: note: expanded from macro '_G_DEFINE_TYPE_EXTENDED_BEGIN_PRE'
+ 2135 | static gpointer type_name##_parent_class = NULL; \
+      |                 ^
+<scratch space>:3:1: note: expanded from here
+    3 | mate_color_selection_dialog_parent_class
+      | ^
+3 warnings generated.
+[18/19] Compiling C object libmate-desktop/libmate-desktop-2.a.p/mate-colorsel.c.o
+In file included from ../mate-desktop-1.28.3/libmate-desktop/mate-colorsel.c:29:
+In file included from ../mate-desktop-1.28.3/libmate-desktop/private.h:28:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib.h:34:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gasyncqueue.h:34:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gthread.h:36:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gutils.h:439:
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/stdlib.h:11:9: warning: 'alloca' macro redefined [-Wmacro-redefined]
+   11 | #define alloca(size) __builtin_alloca(size)
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/galloca.h:42:10: note: previous definition is here
+   42 | # define alloca(size)   __builtin_alloca (size)
+      |          ^
+In file included from ../mate-desktop-1.28.3/libmate-desktop/mate-colorsel.c:29:
+In file included from ../mate-desktop-1.28.3/libmate-desktop/private.h:28:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib.h:88:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gtestutils.h:32:
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/errno.h:45:9: warning: 'EDEADLK' macro redefined [-Wmacro-redefined]
+   45 | #define EDEADLK 45
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/errno.h:22:9: note: previous definition is here
+   22 | #define EDEADLK 35
+      |         ^
+In file included from ../mate-desktop-1.28.3/libmate-desktop/mate-colorsel.c:30:
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/math.h:12:9: warning: 'G_PI' macro redefined [-Wmacro-redefined]
+   12 | #define G_PI 3.14159265358979323846
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gtypes.h:197:9: note: previous definition is here
+  197 | #define G_PI    3.1415926535897932384626433832795028841971693993751
+      |         ^
+In file included from ../mate-desktop-1.28.3/libmate-desktop/mate-colorsel.c:33:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/gtk-3.0/gdk/gdkx.h:31:
+In file included from /Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/gtk-3.0/gdk/x11/gdkx.h:30:
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/X11/Xlib.h:936:9: warning: 'DefaultDepth' macro redefined [-Wmacro-redefined]
+  936 | #define DefaultDepth(dpy, scr) XDefaultDepth(dpy, scr)
+      |         ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/sysroot-s4/usr/include/X11/Xlib.h:700:9: note: previous definition is here
+  700 | #define DefaultDepth(dpy, scr) 24
+      |         ^
+../mate-desktop-1.28.3/libmate-desktop/mate-colorsel.c:444:3: warning: 'gtk_container_set_focus_chain' is deprecated [-Wdeprecated-declarations]
+  444 |   gtk_container_set_focus_chain (GTK_CONTAINER (grid), focus_chain);
+      |   ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/gtk-3.0/gtk/gtkcontainer.h:176:1: note: 'gtk_container_set_focus_chain' has been explicitly marked deprecated here
+  176 | GDK_DEPRECATED_IN_3_24
+      | ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/gtk-3.0/gdk/gdkversionmacros.h:426:47: note: expanded from macro 'GDK_DEPRECATED_IN_3_24'
+  426 | # define GDK_DEPRECATED_IN_3_24               GDK_DEPRECATED
+      |                                               ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/gtk-3.0/gdk/gdkversionmacros.h:48:24: note: expanded from macro 'GDK_DEPRECATED'
+   48 | #define GDK_DEPRECATED G_DEPRECATED _GDK_EXTERN
+      |                        ^
+/Users/haseeb-mir/.capy/worktrees/jam_01MAWAXSYH5M4Z1YNF8YP7QJ08/reunix/build-x86/mate-s4/usr/include/glib-2.0/glib/gmacros.h:1201:37: note: expanded from macro 'G_DEPRECATED'
+ 1201 | #define G_DEPRECATED __attribute__((__deprecated__))
+      |                                     ^
+5 warnings generated.
+[19/19] Linking static target libmate-desktop/libmate-desktop-2.a

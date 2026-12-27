@@ -35,3 +35,18 @@ The current IA-32 AT&T Unix image builds, passes CTest, and boots in QEMU to a U
 2. **Phase 2 — Display & IPC Stack:** Port X.Org X11 server (`Xorg` + VBE/framebuffer driver), `libX11`, `libXext`, `libXrandr`, `D-Bus`, and `dconf` against AT&T SVR4 interfaces.
 3. **Phase 3 — GTK 3 Stack:** Port `zlib`, `libffi`, `GLib`/`GObject`/`GIO`, `freetype`, `fontconfig`, `cairo`, `pango`, `harfbuzz`, `gdk-pixbuf`, and `GTK 3`.
 4. **Phase 4 — MATE Desktop Build & Hybrid Integration:** Build upstream `mate-desktop` components natively for AT&T SVR4, apply ReUnix branding (`UFiles`, `UEditor`, `UTerminal`, `UMonitor`, etc.), and validate end-to-end in QEMU.
+
+## Current MATE bring-up status on AT&T SVR4.2 (issue #573)
+
+See [SVR4_MATE_PORT.md](SVR4_MATE_PORT.md) for the pinned upstream source
+manifest, isolated patch series, build script and guest evidence.
+
+- Upstream `mate-desktop` 1.28.3 builds as a 32-bit static archive against the
+  ReUnix GTK 3 chain and **runs in the UnixWare 1.0 QEMU guest**
+  (`REUNIX_MATE_DESKTOP_OK`, `W3_S4_RC=0`).
+- Upstream `mate-menus` 1.28.1 builds as a static archive.
+- `marco` configures but compiling it is blocked on Xlib and libc functions
+  that ReUnix does not provide yet; the remaining components each block on a
+  missing upstream dependency (`dbus-glib-1`, `libxklavier`, `ice`/`sm`,
+  `libmarco-private`, `gail-3.0`, `gtksourceview-4`/`libpeas`, `vte-2.91`).
+  No component beyond `mate-desktop` is claimed functional on the guest.

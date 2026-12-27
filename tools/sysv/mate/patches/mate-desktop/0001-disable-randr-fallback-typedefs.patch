@@ -1,0 +1,15 @@
+--- a/libmate-desktop/mate-rr.c
++++ b/libmate-desktop/mate-rr.c
+@@ -48,10 +48,8 @@
+ 
+ #ifndef HAVE_RANDR
+ /* This is to avoid a ton of ifdefs wherever we use a type from libXrandr */
+-typedef int RROutput;
+-typedef int RRCrtc;
+-typedef int RRMode;
+-typedef int Rotation;
++/* ReUnix port: ReUnix X11/X.h already provides RROutput, RRCrtc, RRMode and
++ * Rotation as XID/int types, so the upstream int fallback typedefs collide. */
+ #define RR_Rotate_0		1
+ #define RR_Rotate_90		2
+ #define RR_Rotate_180		4

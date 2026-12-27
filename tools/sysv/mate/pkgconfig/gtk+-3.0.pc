@@ -1,0 +1,10 @@
+prefix=/usr
+libdir=${prefix}/lib
+includedir=${prefix}/include
+
+Name: GTK+
+Description: True Unix GTK+ 3 toolkit over X11/Cairo/Pango/GLib
+Version: 3.24.0-reunix
+Requires: atk gdk-3.0 gio-2.0 pangocairo cairo pango glib-2.0 x11 gdk-pixbuf-2.0 libepoxy
+Libs: -L${libdir} -lgtk-3
+Cflags: -I${includedir}/gtk-3.0

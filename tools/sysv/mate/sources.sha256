@@ -1,0 +1,13 @@
+# ReUnix upstream MATE source manifest (issue #573).
+# Pinned upstream release tarballs from https://github.com/mate-desktop.
+# Format: sha256  file  url
+f02917fb222e7fa6a771c4714e9129758f37104970fd64af976ec3af895d254d  mate-desktop-1.28.3.tar.xz  https://github.com/mate-desktop/mate-desktop/releases/download/v1.28.3/mate-desktop-1.28.3.tar.xz
+d6a61d3bfbf58176fb52049f115d4e3a0d108fe5f1ef87438fafd86384e603d1  mate-menus-1.28.1.tar.xz  https://github.com/mate-desktop/mate-menus/releases/download/v1.28.1/mate-menus-1.28.1.tar.xz
+2d20820ae9855feb6abc0650300e0c666127bdf0b8380416530703df7f1834ca  marco-1.28.2.tar.xz  https://github.com/mate-desktop/marco/releases/download/v1.28.2/marco-1.28.2.tar.xz
+fdb051d7a12226a0913223ac0025a4672a2111aa6307f9cbb33e31ed0ec76d15  mate-panel-1.28.8.tar.xz  https://github.com/mate-desktop/mate-panel/releases/download/v1.28.8/mate-panel-1.28.8.tar.xz
+22eeef743fa0d665f144419857bcac04a6b3bc26da2e7b6e7326253597e0d255  mate-session-manager-1.28.2.tar.xz  https://github.com/mate-desktop/mate-session-manager/releases/download/v1.28.2/mate-session-manager-1.28.2.tar.xz
+4ed7cdadaaa4c99efffc0282b8411703bb76e072c41c4b57989f8c5b40611a3a  mate-settings-daemon-1.28.0.tar.xz  https://github.com/mate-desktop/mate-settings-daemon/releases/download/v1.28.0/mate-settings-daemon-1.28.0.tar.xz
+6ca6205e6f89502c76bd73c2355a8ef9e3f60e478895820b94be6dde739cc798  mate-control-center-1.28.2.tar.xz  https://github.com/mate-desktop/mate-control-center/releases/download/v1.28.2/mate-control-center-1.28.2.tar.xz
+e82d6eb22a07bd87d9abe801276ca48ac926bc02ea5005bfd65eb022764f9b2e  caja-1.28.1.tar.xz  https://github.com/mate-desktop/caja/releases/download/v1.28.1/caja-1.28.1.tar.xz
+27137ff1bb1c53a90d2308b8a6b203e5d07f13a644a0d950f3ead7bb9cf1e241  pluma-1.28.1.tar.xz  https://github.com/mate-desktop/pluma/releases/download/v1.28.1/pluma-1.28.1.tar.xz
+9c7d4f884fc21342814a186020e04aa1a5d436e9a13ea128d132e232d04b07e4  mate-terminal-1.28.3.tar.xz  https://github.com/mate-desktop/mate-terminal/releases/download/v1.28.3/mate-terminal-1.28.3.tar.xz

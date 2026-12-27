@@ -30,3 +30,11 @@ From direct inspection of `configure.ac` and `meson.build` in the cloned MATE re
 - **`caja`**: `gtk+-3.0`, `glib-2.0`, `gmodule-2.0`, `ice`, `sm`.
 
 None of these components are claimed bootable yet; they define the exact dependency stack required over AT&T SVR4 before MATE binaries can link and launch on ReUnix.
+
+## 4. Pinned build status (2026-12-27, issue #573)
+
+Pinned release tarballs and SHA-256 checksums now live in
+`tools/sysv/mate/sources.sha256`, built by `tools/sysv/mate/build-mate.sh`.
+`mate-desktop` 1.28.3 was verified running in the SVR4.2 guest; `mate-menus`
+1.28.1 builds; `marco` compile blockers and the missing dependency for every
+other component are itemized in [SVR4_MATE_PORT.md](SVR4_MATE_PORT.md).
