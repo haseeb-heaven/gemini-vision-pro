@@ -1,0 +1,14 @@
+Pre-fix evidence captured before the NULL-inode fixes (2026-12-27):
+Command: guest QEMU probe calling v7_fstat() on an AF_UNIX socketpair fd
+Serial output:
+PROBE START
+probe fstat socketpair rc=0 fd=3,4
+panic: no fs
+panic: pid=5 comm=prog
+panic: halted
+
+Post-fix serial output for fstat/lseek/ioctl/fcntl on socketpair:
+probe fstat rc=-1 errno=9
+probe lseek rc=-1 errno=29
+probe ioctl rc=-1 errno=25
+probe fcntl rc=-1 errno=9

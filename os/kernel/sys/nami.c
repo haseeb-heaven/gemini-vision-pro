@@ -73,6 +73,12 @@ static struct inode *namei_core(int (*func)(void), int flag)
 	}
 	if (c != '\0')
 		trailing = 0;
+	/* ReUnix: an empty pathname never resolves; only "/" means the root (#574). */
+	if (c == '\0' && !trailing) {
+		u.u_error = ENOENT;
+		iput(dp);
+		return NULL;
+	}
 	if(c == '\0' && flag != 0)
 		u.u_error = ENOENT;
 

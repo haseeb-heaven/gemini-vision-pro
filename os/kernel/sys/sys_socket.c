@@ -515,6 +515,11 @@ static void op_socketpair(const struct k_sock_req *req)
 		return;
 	}
 	if (copyout((caddr_t)fds, (caddr_t)req->out_fds, sizeof(fds))) {
+		/* ReUnix: release both sockets when the caller's array is invalid (#574). */
+		u.u_ofile[fds[0]] = NULL;
+		u.u_ofile[fds[1]] = NULL;
+		sock_close(s0);
+		sock_close(s1);
 		u.u_error = EFAULT;
 		return;
 	}
@@ -830,6 +835,11 @@ void sys_socketcall(void)
 	case K_SOCKOP_NETCONF: {
 		struct k_netconf c;
 
+		/* ReUnix: changing the network configuration is privileged (#574). */
+		if (req.a0 != 0 && u.u_uid != 0) {
+			u.u_error = EPERM;
+			break;
+		}
 		if (req.buf == NULL || req.a1 < (int)sizeof(c)) {
 			u.u_error = EINVAL;
 			break;
@@ -891,6 +901,11 @@ void sys_socketcall(void)
 			break;
 		}
 		if (req.a0 == 1) {
+			/* ReUnix: adding routes is privileged (#574). */
+			if (u.u_uid != 0) {
+				u.u_error = EPERM;
+				break;
+			}
 			if (copyin((caddr_t)req.buf, (caddr_t)&ent,
 			    sizeof(ent))) {
 				u.u_error = EFAULT;

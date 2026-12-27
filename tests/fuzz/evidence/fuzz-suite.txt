@@ -1,0 +1,130 @@
+== host fuzzers ==
+PASS fuzz-net-stack: NET FUZZ PASS iterations=60000 tx_frames=25799 max_frame=553 tcp_sends=4 accepted=0 udp_rx=369
+PASS fuzz-svr4-elf: SVR4 ELF FUZZ PASS iterations=200000 parsed=3816 rejected=196184
+PASS fuzz-svr4-ipc: SVR4 IPC FUZZ PASS iterations=200000 ops=200000 sent=2779 got=1308
+
+== guest suite (excerpt) ==
+PASS fuzz-net-stack: NET FUZZ PASS iterations=60000 tx_frames=25799 max_frame=553 tcp_sends=4 accepted=0 udp_rx=369
+PASS fuzz-svr4-elf: SVR4 ELF FUZZ PASS iterations=200000 parsed=3816 rejected=196184
+PASS fuzz-svr4-ipc: SVR4 IPC FUZZ PASS iterations=200000 ops=200000 sent=2779 got=1308
+PASS link bad target
+PASS symlink bad target
+PASS readlink bad buf
+PASS fstat bad pointer
+PASS read bad buffer
+PASS write bad buffer
+PASS write huge count to /dev/null survives
+PASS read bad fd
+PASS read huge fd
+PASS lseek bad fd
+PASS ioctl bad pointer survives
+PASS ioctl unknown cmd survives
+PASS dup bad fd
+PASS mmap zero len
+PASS mmap bad prot
+PASS mmap huge len
+PASS mmap unaligned fixed
+PASS mmap fixed over data
+PASS mmap bad fd
+PASS mmap negative offset
+PASS munmap unaligned
+PASS munmap zero len
+PASS mprotect bad prot
+PASS poll null fds
+PASS poll bad fds pointer
+PASS poll too many fds
+PASS poll huge nfds
+PASS poll invalid fd reports POLLNVAL
+PASS close bad fd
+PASS futex null
+PASS futex misaligned
+PASS futex unmapped
+PASS futex wake
+PASS futex bad op
+PASS w5sys null req
+PASS w5sys bad pointer
+PASS w5sys unknown op
+PASS w5sys bad buf
+PASS w5sys rlimit hostile values
+PASS sysphys returns EINVAL
+PASS syslock root
+PASS fcntl bad fd
+PASS fcntl unknown cmd
+PASS fcntl lock bad pointer
+PASS socketcall null req
+PASS socketcall bad req pointer
+PASS socketcall unknown op
+PASS socketcall bad family/type
+PASS socketcall send negative len
+PASS socketcall bind bad fd
+PASS socketcall netconf null buf
+PASS socketcall netarp negative count
+PASS socketcall netarp huge count
+PASS socketcall netroute short buf
+PASS fstat on socket
+PASS lseek on socket
+PASS ioctl on socket
+PASS fcntl lock on socket
+PASS fcntl getlk on socket
+PASS socket send bad buffer
+PASS socket send huge length survives
+PASS socket recvfrom on stream
+PASS socket getpeercred
+PASS socketpair slot table intact after copyout failures
+PASS net address parsing hostile strings
+PASS ipccall null req
+PASS ipccall bad pointer
+PASS ipccall unknown op
+PASS shmget negative size
+PASS shmget huge size
+PASS msgsnd huge len
+PASS msgsnd negative len
+PASS msgsnd zero type
+PASS msgsnd valid
+PASS msgrcv negative msgsz survives
+PASS msgctl rmid
+PASS semop bad id
+PASS unprivileged netconf/netroute rejected
+PASS mkdir /tmp/fuzzdir
+PASS open empty path
+PASS open trailing slash on file
+PASS creat at trailing slash
+PASS open long component
+PASS chdir to file
+PASS open very long path
+PASS stat very long path
+PASS creat name with whitespace
+PASS creat 14-char name in cwd
+PASS 15-char component truncates to V7 14-char name
+PASS symlink loop_a
+PASS symlink loop_b
+PASS open symlink loop
+PASS 12-deep symlink chain rejected with ELOOP
+PASS readlink long target truncates
+PASS chroot blocks ../ escape
+PASS 60 random directory create/unlink names
+PASS lstat bad pointer
+PASS readlink on regular
+PASS readlink zero size
+PASS exec empty file
+PASS exec 3-byte file
+PASS exec bad magic
+PASS exec a.out huge sizes
+PASS exec a.out huge text
+PASS exec a.out bad magic
+PASS exec ELF phnum=0
+PASS exec ELF phnum=17
+PASS exec ELF bad phentsize
+PASS exec ELF phoff past EOF
+PASS exec ELF filesz>memsz
+PASS exec ELF entry outside segment
+PASS exec ELF vaddr overflow
+PASS exec ELF huge memsz
+PASS exec ELF interp non-ELF
+PASS exec ELF interp missing
+PASS exec ELF load offset past EOF
+PASS exec ELF mapped at 0 survives
+PASS process table healthy after exec fuzz
+PASS random syscall fuzz survived 2500 calls
+FUZZ GUEST PASSED
+PASS kernel-fuzz-guest

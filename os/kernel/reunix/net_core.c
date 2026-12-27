@@ -296,7 +296,7 @@ static void arp_input(struct net_stack *st, const net_u8 *pkt, int len)
 static void arp_request(struct net_stack *st, const net_u8 *ip)
 {
 	static const net_u8 bcast[6] = { 0xff, 0xff, 0xff, 0xff, 0xff, 0xff };
-	net_u8 zero[4] = { 0, 0, 0, 0 };
+	net_u8 zero[6] = { 0, 0, 0, 0, 0, 0 };
 
 	arp_send(st, 1, bcast, zero, ip);
 }

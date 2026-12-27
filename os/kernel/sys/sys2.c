@@ -223,7 +223,7 @@ void seek(void)
 	fp = getf(uap->fdes);
 	if(fp == NULL)
 		return;
-	if(fp->f_flag&(FPIPE|FMP)) {
+	if(fp->f_flag&(FPIPE|FMP|FSOCK)) {
 		u.u_error = ESPIPE;
 		return;
 	}
