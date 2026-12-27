@@ -121,7 +121,7 @@ reunix_rtc_decode_registers(unsigned char reg_sec, unsigned char reg_min, unsign
         }
     }
 
-    if (cent >= 19 && cent <= 20) {
+    if (cent >= 1 && cent <= 99) {
         year += cent * 100;
     } else {
         year += (year >= 70) ? 1900 : 2000;

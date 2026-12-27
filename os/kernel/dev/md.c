@@ -23,7 +23,8 @@ int mdstrategy(register struct buf *bp)
 	unsigned sz, x;
 
 	sz = (bp->b_bcount + BMASK) >> BSHIFT;
-	if (bp->b_blkno + sz > (unsigned)mdsz) {
+	if (bp->b_blkno < 0 || (unsigned)bp->b_blkno > (unsigned)mdsz ||
+	    sz > (unsigned)mdsz - (unsigned)bp->b_blkno) {
 		bp->b_flags |= B_ERROR;
 		iodone(bp);
 		return 0;

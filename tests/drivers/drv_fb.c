@@ -34,6 +34,7 @@ int main(void)
     uint32_t pixel = 0x00112233U;
     int fd;
     int rc;
+    int n;
     int i;
     int32_t before;
     int32_t after;
@@ -192,6 +193,120 @@ int main(void)
     after = v7_time(0);
     printf("WAIT_TICK6 6 ticks elapsed=%d s\n", (int)(after - before));
     check((after - before) >= 0 && (after - before) <= 1, "6-tick WAIT_TICK returns within 1 s");
+
+    /* Boundary and error-injection coverage. */
+    {
+        struct reunix_fb_mode_list modes;
+        struct reunix_fb_mode bad_mode;
+        int32_t fb_bytes;
+        uint32_t tail = 0x00abcdefU;
+
+        memset(&modes, 0, sizeof(modes));
+        v7_errno = 0;
+        rc = v7_ioctl(fd, REUNIX_FB_IOCTL_GET_MODES, &modes);
+        printf("FB_MODES rc=%d count=%u\n", rc, modes.count);
+        check(rc == 0 && modes.count >= 1U && modes.count <= REUNIX_FB_MODE_MAX,
+              "GET_MODES returns a bounded mode list");
+
+        v7_errno = 0;
+        rc = v7_ioctl(fd, REUNIX_FB_IOCTL_GET_MODES, (void *)0x3ffffff0UL);
+        printf("FB_MODES_BADPTR rc=%d errno=%d\n", rc, v7_errno);
+        check(rc < 0 && v7_errno == V7_EFAULT, "GET_MODES rejects bad user pointer");
+
+        bad_mode.width = 999U;
+        bad_mode.height = 999U;
+        bad_mode.bpp = 32U;
+        v7_errno = 0;
+        rc = v7_ioctl(fd, REUNIX_FB_IOCTL_SET_MODE, &bad_mode);
+        printf("FB_SET_MODE_BAD rc=%d errno=%d\n", rc, v7_errno);
+        check(rc < 0 && v7_errno == V7_EINVAL, "SET_MODE rejects unsupported mode");
+
+        {
+            int fd2 = v7_open("/dev/fb0", V7_O_RDWR);
+            check(fd2 >= 0, "second open of /dev/fb0 succeeds");
+            if (fd2 >= 0) {
+                v7_close(fd2);
+            }
+            memset(&info, 0, sizeof(info));
+            v7_errno = 0;
+            rc = v7_ioctl(fd, REUNIX_FB_IOCTL_GET_INFO, &info);
+            printf("FB_DUP_CLOSE rc=%d errno=%d width=%u\n", rc, v7_errno, info.width);
+            check(rc == 0 && info.width == 1280U,
+                  "closing a duplicate fd keeps the framebuffer open");
+        }
+
+        blit.pixels = pixels;
+        blit.x = 0;
+        blit.y = 0;
+        blit.height = 4U;
+        blit.src_stride_pixels = 64U;
+        blit.width = 0xffffffffU;
+        v7_errno = 0;
+        rc = v7_ioctl(fd, REUNIX_FB_IOCTL_BLIT_RECT, &blit);
+        printf("BLIT_WIDTH_MAX rc=%d errno=%d\n", rc, v7_errno);
+        check(rc < 0 && v7_errno == V7_EINVAL, "BLIT_RECT rejects 0xffffffff width");
+
+        blit.width = 70000U;
+        v7_errno = 0;
+        rc = v7_ioctl(fd, REUNIX_FB_IOCTL_BLIT_RECT, &blit);
+        printf("BLIT_WIDTH_BIG rc=%d errno=%d\n", rc, v7_errno);
+        check(rc < 0 && v7_errno == V7_EINVAL, "BLIT_RECT rejects width over 65535");
+
+        blit.width = 4U;
+        blit.height = 70000U;
+        v7_errno = 0;
+        rc = v7_ioctl(fd, REUNIX_FB_IOCTL_BLIT_RECT, &blit);
+        printf("BLIT_HEIGHT_BIG rc=%d errno=%d\n", rc, v7_errno);
+        check(rc < 0 && v7_errno == V7_EINVAL, "BLIT_RECT rejects height over 65535");
+
+        blit.pixels = pixels;
+        blit.x = 100;
+        blit.y = 100;
+        blit.width = 4U;
+        blit.height = 4U;
+        blit.src_stride_pixels = 3U;
+        v7_errno = 0;
+        rc = v7_ioctl(fd, REUNIX_FB_IOCTL_BLIT_RECT, &blit);
+        printf("BLIT_STRIDE_SHORT rc=%d errno=%d\n", rc, v7_errno);
+        check(rc < 0 && v7_errno == V7_EINVAL, "BLIT_RECT rejects short stride");
+
+        blit.src_stride_pixels = 4U;
+        blit.x = 1278;
+        blit.y = 718;
+        blit.width = 4U;
+        blit.height = 4U;
+        rc = v7_ioctl(fd, REUNIX_FB_IOCTL_BLIT_RECT, &blit);
+        printf("BLIT_EDGE rc=%d\n", rc);
+        check(rc == 0, "BLIT_RECT at bottom-right edge clips without faulting");
+
+        blit.x = 0x7fffffff;
+        blit.y = 0x7fffffff;
+        rc = v7_ioctl(fd, REUNIX_FB_IOCTL_BLIT_RECT, &blit);
+        printf("BLIT_FAR_RIGHT rc=%d\n", rc);
+        check(rc == 0, "BLIT_RECT with INT32_MAX origin clips to nothing");
+
+        blit.x = (int)0x80000000U;
+        blit.y = (int)0x80000000U;
+        rc = v7_ioctl(fd, REUNIX_FB_IOCTL_BLIT_RECT, &blit);
+        printf("BLIT_FAR_LEFT rc=%d\n", rc);
+        check(rc == 0, "BLIT_RECT with INT32_MIN origin clips to nothing");
+
+        fb_bytes = (int32_t)(info.width * info.height * 4U);
+        v7_lseek(fd, fb_bytes - 2, 0);
+        n = (int)v7_write(fd, &tail, sizeof(tail));
+        printf("FBWRITE_PARTIAL n=%d\n", n);
+        check(n == 2, "write at framebuffer end returns clipped count");
+
+        v7_lseek(fd, fb_bytes, 0);
+        n = (int)v7_write(fd, &tail, sizeof(tail));
+        printf("FBWRITE_PAST_END n=%d\n", n);
+        check(n == 0, "write at framebuffer end writes nothing");
+
+        v7_errno = 0;
+        rc = v7_ioctl(fd, 0x5fff, &info);
+        printf("FB_BAD_IOCTL rc=%d errno=%d\n", rc, v7_errno);
+        check(rc < 0 && v7_errno == 25, "unknown fb ioctl returns ENOTTY");
+    }
 
     v7_close(fd);
 

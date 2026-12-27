@@ -47,4 +47,38 @@ void ude_test_rtc(void)
                                            0x02U, &epoch));
     UDE_CHECK(!reunix_rtc_decode_registers(0x00U, 0x00U, 0x10U, 0x32U, 0x01U, 0x26U, 0x20U,
                                            0x02U, &epoch));
+
+    /* 6. Boundary vectors: epoch 0 and the 2099 calendar ceiling. */
+    UDE_CHECK(reunix_rtc_decode_registers(0x00U, 0x00U, 0x00U, 0x01U, 0x01U, 0x70U, 0x19U,
+                                          0x02U, &epoch));
+    UDE_CHECK_EQUAL_INT(0, (int)epoch);
+    UDE_CHECK(reunix_rtc_decode_registers(0x59U, 0x59U, 0x23U, 0x31U, 0x12U, 0x99U, 0x20U,
+                                          0x02U, &epoch));
+    UDE_CHECK(epoch == 4102444799U);
+    UDE_CHECK(!reunix_rtc_decode_registers(0x00U, 0x00U, 0x00U, 0x01U, 0x01U, 0x00U, 0x21U,
+                                           0x02U, &epoch));
+
+    /* 7. Calendar validation boundaries. */
+    UDE_CHECK(!reunix_rtc_validate_and_to_epoch(2026, 4, 31, 0, 0, 0, &epoch));
+    UDE_CHECK(!reunix_rtc_validate_and_to_epoch(2026, 13, 1, 0, 0, 0, &epoch));
+    UDE_CHECK(!reunix_rtc_validate_and_to_epoch(2026, 1, 1, 24, 0, 0, &epoch));
+    UDE_CHECK(!reunix_rtc_validate_and_to_epoch(2026, 1, 1, 0, 60, 0, &epoch));
+    UDE_CHECK(!reunix_rtc_validate_and_to_epoch(2026, 1, 1, 0, 0, 60, &epoch));
+    UDE_CHECK(!reunix_rtc_validate_and_to_epoch(1900, 1, 1, 0, 0, 0, &epoch));
+    UDE_CHECK(reunix_rtc_validate_and_to_epoch(2000, 2, 29, 0, 0, 0, &epoch));
+    UDE_CHECK(!reunix_rtc_validate_and_to_epoch(2100, 2, 29, 0, 0, 0, &epoch));
+
+    /* 8. Binary-mode invalid values and 12-hour clock boundaries. */
+    UDE_CHECK(!reunix_rtc_decode_registers(0U, 0U, 24U, 1U, 1U, 26U, 20U, 0x06U, &epoch));
+    UDE_CHECK(!reunix_rtc_decode_registers(0U, 60U, 0U, 1U, 1U, 26U, 20U, 0x06U, &epoch));
+    UDE_CHECK(!reunix_rtc_decode_registers(0U, 0U, 0U, 1U, 1U, 26U, 20U, 0x02U, &epoch));
+    UDE_CHECK(reunix_rtc_decode_registers(0x30U, 0x45U, 0x12U, 0x05U, 0x06U, 0x26U, 0x20U,
+                                          0x00U, &epoch));
+    reunix_epoch_to_calendar(epoch, 0, &cal);
+    UDE_CHECK_EQUAL_INT(0, cal.hour);
+    UDE_CHECK_EQUAL_INT(45, cal.minute);
+    UDE_CHECK(reunix_rtc_decode_registers(0x30U, 0x45U, 0x80U | 0x12U, 0x05U, 0x06U, 0x26U, 0x20U,
+                                          0x00U, &epoch));
+    reunix_epoch_to_calendar(epoch, 0, &cal);
+    UDE_CHECK_EQUAL_INT(12, cal.hour);
 }

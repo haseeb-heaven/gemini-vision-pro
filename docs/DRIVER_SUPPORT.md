@@ -129,17 +129,25 @@ REUNIX_RTC_OK utc=1798166213
 
 ```sh
 sh tests/drivers/run-driver-tests.sh
-# PASS console / disk / fb / kbd / mouse / pty / rtc (PASS=7 FAIL=0 BLOCKED=0)
+# PASS console / disk / fb / fb-missing / kbd / mouse / pty / rtc / rtc-edge / serial
+# (PASS=10 FAIL=0 BLOCKED=0)
 ```
+
+The runner's raw serial logs are kept under
+`docs/evidence/drivers-issue-575/` together with the host CTest summary for
+issue #575.
 
 | Device | Test | Result and raw evidence |
 |---|---|---|
 | Framebuffer `/dev/fb0` | `tests/drivers/run-qemu-drv-fb.sh` (`drv_fb.c`) | `FBINFO rc=0 width=1280 height=720 pitch=5120 bpp=32 phys=0xfd000000`; blit 64x64 and clip at negative origin return 0; bad user pointer `0x3ffffff0` → `errno=14` (EFAULT) on both `GET_INFO` and `BLIT_RECT`; `BLIT_RECT` with width 0 → `errno=22` (EINVAL); `write()` of 4 bytes returns 4; `GET_MEM_INFO` reports 4096-byte pages; `GET_TIME_INFO rtc_valid=1`; `GET_CPU_STAT hz=60`; `WAIT_TICK 180 ticks elapsed=3 s`; second-process open/close keeps the fb usable. **Pixel format**: u32 `0x00123456` blitted at (10,10) reads back from a QMP `screendump` PPM as `18 52 86` (RGB `0x12,0x34,0x56`), i.e. 32-bit `0x00RRGGBB` little-endian. |
-| Keyboard `/dev/kbd` | `tests/drivers/run-qemu-drv-kbd.sh` (`drv_kbd.c`) | QMP `send-key`: `a` → `sc=30 ascii=97 pressed=1 mods=0`, release `sc=30 ascii=0 pressed=0 mods=0`; `shift+b` → `sc=48 ascii=66 pressed=1 mods=1`, release `sc=48 ascii=0 pressed=0 mods=1`; `ctrl+d` → `sc=32 ascii=4 pressed=1 mods=2`, release `sc=32 ascii=0 pressed=0 mods=2`; `REUNIX_DRV_KBD_OK`. |
-| Mouse `/dev/mouse` | `tests/drivers/run-qemu-drv-mouse.sh` (`drv_mouse.c`) | QMP `input-send-event`: rel (x=40,y=20) → `dx=40 dy=20 btn=0 wheel=0`; `wheel-up` → `dx=0 dy=0 btn=0 wheel=-1`; left button down → `btn=1`; up → `btn=0`; `REUNIX_DRV_MOUSE_OK`. |
+| Keyboard `/dev/kbd` | `tests/drivers/run-qemu-drv-kbd.sh` (`drv_kbd.c`) | QMP `send-key`: `a` → `sc=30 ascii=97 pressed=1 mods=0`, release `sc=30 ascii=0 pressed=0 mods=0`; `shift+b` → `sc=48 ascii=66 pressed=1 mods=1`, release `sc=48 ascii=0 pressed=0 mods=1`; `ctrl+d` → `sc=32 ascii=4 pressed=1 mods=2`, release `sc=32 ascii=0 pressed=0 mods=2`; **interrupt storm**: 400 raw QMP key events while not reading → `KBD_STORM count=127` (ring bounded at 127 entries, no crash); `REUNIX_DRV_KBD_OK`. |
+| Mouse `/dev/mouse` | `tests/drivers/run-qemu-drv-mouse.sh` (`drv_mouse.c`) | QMP `input-send-event`: rel (x=40,y=20) → `dx=40 dy=20 btn=0 wheel=0`; `wheel-up` → `dx=0 dy=0 btn=0 wheel=-1`; left button down → `btn=1`; up → `btn=0`; **interrupt storm**: 100 motion events while not reading → `MOUSE_STORM count=8 sum_dx=71` (queue stays bounded, motion preserved, no crash); `REUNIX_DRV_MOUSE_OK`. |
 | RTC | `tests/drivers/run-qemu-drv-rtc.sh` | Boot with `-rtc base=2024-02-29T12:34:56` produces `REUNIX_RTC_OK utc=1709210096` in the serial log (leap-day BCD decode, century register, UTC epoch). |
+| RTC boundaries | `tests/drivers/run-qemu-drv-rtc-edge.sh` | `-rtc base=1970-01-01T00:00:00` → `REUNIX_RTC_OK utc=0`; 1999-12-31 rollover → `utc=946684790` (in range); 2038-01-19T03:14:00 → `utc=2147483640` (≤ INT32_MAX); 2038-01-19T03:14:10 → `REUNIX_RTC_INVALID (range)` instead of wrapping `time` negative. |
+| Serial `/dev/sr0` | `tests/drivers/run-qemu-drv-serial.sh` (`drv_serial.c`) | Default speed 13; invalid ioctl → ENOTTY; `TIOCSETP` speed 127 and -1 → EINVAL with speed unchanged; valid speed 14 roundtrip; 1024-byte write succeeds; zero write returns 0; serial minor 2 → ENXIO; absent COM2 (minor 1) open/write/close does not hang (`n=9`). |
+| Framebuffer missing | `tests/drivers/run-qemu-drv-fb-missing.sh` (`drv_fb_missing.c`) | Boot with `-vga none`: `/dev/fb0` open fails with `errno=6` (ENXIO), kernel does not fault, `REUNIX_DRV_FB_MISSING_OK`. |
 | Timer / PIT | `drv_fb.c` (`WAIT_TICK`, `GET_CPU_STAT`) | 180 one-tick waits span 3 s at `HZ=60`; `GET_CPU_STAT hz=60`. |
-| Disk | `tests/drivers/run-qemu-drv-disk.sh` (`drv_disk.c`) | `/dev/rmd0`: 512-byte write/read roundtrip matches; read at block 4096 → `n=-1 errno=5` (EIO). `/dev/hd0`: reads 512 bytes (first byte `fc`). `/dev/rhd0a`: reads 512 bytes; read at block 10000 → `n=-1 errno=5` (EIO). |
+| Disk | `tests/drivers/run-qemu-drv-disk.sh` (`drv_disk.c`) | `/dev/rmd0`: 512-byte write/read roundtrip matches; 100-byte truncated read returns 100 matching bytes; 100-byte partial write roundtrip; final-block write succeeds; 1024-byte write crossing the end → EIO and leaves the final block intact; read at end / at offset `0x7fffffff` → EIO. `/dev/hd0`: reads 512 bytes (first byte `fc`). `/dev/rhd0a`: reads 512 bytes; read at block 10000 → EIO; write crossing block 10000 → EIO; unused partition slot 5 → every read returns EIO. |
 | Console | `tests/drivers/run-qemu-drv-console.sh` (`drv_console.c`) | Marker written to `/dev/console` is found in the VGA text buffer at physical `0xb8000` (read through `/dev/mem`) and is **absent** from the serial log; marker written to `/dev/sr0` **is** in the serial log (`serial_marker=1 vga_marker_leaked=0`). |
 | PTY | `tests/drivers/run-qemu-drv-pty.sh` (`drv_pty.c`) and `tests/kernel/run-qemu-pty-test.sh` | `TIOCSWINSZ`/`TIOCGWINSZ` 40x120 roundtrip; out-of-range pointers → EFAULT; unknown ioctl → ENOTTY (25); master↔slave data flow both directions; slave read returns 0 after master close; master write with no slave open returns `-1 errno=5` (EIO, see fix below); existing `/bin/sh`-over-PTY test still passes (`PASS kernel-pty`). |
 | Serial diagnostics | every QEMU run (`tools/test-boot.sh`, driver tests) | Kernel `printf` mirror lands on COM1: boot banner, memory line and `REUNIX_RTC_OK` appear in the `-serial` capture. `/dev/sr0` write reaches the same stream. |
@@ -190,6 +198,53 @@ diagnostics are visible on both because `prf.c` mirrors them to COM1.
   first write when the peer is closed. Covered by the `master_no_slave` case
   in `drv_pty.c`; `tests/kernel/run-qemu-pty-test.sh` still passes.
 
+### Hardware driver error-injection and boundary audit (issue #575)
+
+Real defects found and fixed in this audit (all plain C, 32-bit x86 target):
+
+- **Framebuffer open lifetime** (`os/kernel/reunix/dev_fb.c`): a single
+  `fb_is_open` flag meant closing any duplicate fd disabled VBE for every
+  opener. Replaced with `fb_open_count`; VBE is disabled only when the last
+  opener closes. Regression: `FB_DUP_CLOSE`.
+- **Framebuffer blit overflow** (`dev_fb.c`): `blit.x + (int)blit.width`
+  overflowed signed 32-bit for large `width`/`height` and accepted dimensions
+  above the mode range. Clipping now uses 64-bit intermediate values and
+  rejects width/height/stride above 65535 with `EINVAL`. Regression:
+  `BLIT_WIDTH_MAX`, `BLIT_WIDTH_BIG`, `BLIT_HEIGHT_BIG`, `BLIT_EDGE`,
+  `BLIT_FAR_RIGHT`, `BLIT_FAR_LEFT`, `FBWRITE_PARTIAL`, `FBWRITE_PAST_END`.
+- **PS/2 open lifetime** (`os/kernel/reunix/dev_input.c`): opening a second
+  keyboard/mouse fd reset queues and closing any fd deactivated the device.
+  Both now keep an open count; state resets only on the first open/last close.
+- **Keyboard/mouse queue storms**: verified the 128-entry rings bound memory
+  and drop/fold rather than corrupt memory (`KBD_STORM count=127`,
+  `MOUSE_STORM count=8 sum_dx=71`).
+- **Serial minor and speed validation** (`os/kernel/dev/sr.c`): `srclose`,
+  `srread`, `srwrite` and `srioctl` indexed `sr[minor(dev)]` without checking
+  `minor >= NSR`; `srparam` indexed `srstab[tp->t_ispeed]` with an unvalidated
+  signed `char` from `TIOCSETP`, allowing out-of-bounds reads. Added bounds
+  checks (`ENXIO`) and speed-index validation (`EINVAL`, reset to 9600 bps).
+  Regression: `run-qemu-drv-serial.sh` (bad minor 2, speed 127/-1).
+- **Block-device bounds overflow** (`os/kernel/dev/hd.c`,
+  `os/kernel/dev/md.c`): `b_blkno + nb > size` could wrap for large block
+  offsets. Replaced with subtraction-based checks and negative-block
+  rejection (`EIO`). Regression: `MD_READ_FAR`, `MD_WRITE_CROSS`,
+  `HDA_WRITE_CROSS`.
+- **RTC torn-read acceptance** (`os/kernel/sys/machdep.c`): if the CMOS
+  double-read never stabilised after four attempts the previous code still
+  decoded the torn registers. It now logs `REUNIX_RTC_INVALID (unstable)` and
+  leaves the clock unset. An epoch above `INT32_MAX` is rejected with
+  `REUNIX_RTC_INVALID (range)` so 32-bit `time_t` cannot wrap negative.
+  Regression: `run-qemu-drv-rtc-edge.sh`.
+- **RTC century decode** (`include/reunix/rtc_math.h`): century register
+  values outside 19..20 fell back to guessing the century from the 2-digit
+  year, so a corrupted century 21 decoded as year 2000. Any century 1..99 is
+  now applied and then range-checked against 1970..2099. Regression:
+  `tests/ude/test_rtc.c` (`ude-rtc`).
+- **Driver harness image path** (`tests/drivers/common.sh`): the scripts
+  computed `reunix-0.2.1-x86.img` while the build script produces
+  `reunix-v10-0.2.1-x86.img`. Added `drivers_image_path()` using the same
+  artifact naming rule.
+
 ## Unsupported / unverified
 
 Not present in the kernel at all (confirmed by inspection of
@@ -206,14 +261,15 @@ Not present in the kernel at all (confirmed by inspection of
 - Multiplexer (`mx1`/`mx2`) and packet (`pk*`) drivers present in the
   read-only historical tree only.
 - No PS/2 keyboard LED feedback test, no break/parity/E0 extended-scancode
-  test, no serial baud-rate change test, no RTC alarm/periodic interrupt.
+  test, no RTC alarm/periodic interrupt, no hardware flow control (RTS/CTS).
 
 Present but **not exercised** by any test in this workstream (do not treat as
 supported):
 
 - Floppy disk `fd.c` (floppy controller IRQ6) and ATAPI CD-ROM `cd.c`
   (IRQ15).
-- Second serial port `sr1` (COM2 at `0x2f8`) and serial hardware flow control.
+- A physical UART on COM2 (`0x2f8`): the driver opens/writes/closes cleanly
+  when no device answers, but no real COM2 device is tested.
 - Console audible beep (PIT channel 2 + 8255 port `0x61`) and VGA scroll /
   visual output beyond the text-buffer marker check.
 - `/dev/kmem`.

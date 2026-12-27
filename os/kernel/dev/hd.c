@@ -134,7 +134,8 @@ int hdstrategy(register struct buf *bp)
 			sz = pseudo[pd].size;
 	}
 	nb = (bp->b_bcount + BMASK) >> BSHIFT;
-	if (nb > 0377 || bp->b_blkno + nb > sz) {
+	if (bp->b_blkno < 0 || nb > 0377 || (unsigned)bp->b_blkno > sz ||
+	    nb > sz - (unsigned)bp->b_blkno) {
 		bp->b_flags |= B_ERROR;
 		iodone(bp);
 		return 0;

@@ -28,11 +28,13 @@ static unsigned int mouse_packet_index = 0U;
 static unsigned int mouse_packet_size = 3U;
 static unsigned char mouse_device_id = 0U;
 static int mouse_initialized = 0;
+static int mouse_open_count = 0;
 
 static struct reunix_kbd_event kbd_queue[INPUT_QUEUE_CAPACITY];
 static unsigned int kbd_head = 0U;
 static unsigned int kbd_tail = 0U;
 static int kbd_active = 0;
+static int kbd_open_count = 0;
 
 static void ps2_wait_write(void)
 {
@@ -190,13 +192,16 @@ int mouseopen(dev_t dev, int flag)
     }
 
     saved_ipl = spl7();
-    mouse_head = 0U;
-    mouse_tail = 0U;
-    mouse_packet_index = 0U;
-    if (!mouse_initialized) {
-        ps2_mouse_init();
-        mouse_initialized = 1;
+    if (mouse_open_count == 0) {
+        mouse_head = 0U;
+        mouse_tail = 0U;
+        mouse_packet_index = 0U;
+        if (!mouse_initialized) {
+            ps2_mouse_init();
+            mouse_initialized = 1;
+        }
     }
+    mouse_open_count++;
     splx(saved_ipl);
     return 0;
 }
@@ -205,6 +210,9 @@ int mouseclose(dev_t dev, int flag)
 {
     (void)dev;
     (void)flag;
+    if (mouse_open_count > 0) {
+        mouse_open_count--;
+    }
     return 0;
 }
 
@@ -293,9 +301,12 @@ int kbdopen(dev_t dev, int flag)
     }
 
     saved_ipl = spl5();
-    kbd_head = 0U;
-    kbd_tail = 0U;
-    kbd_active = 1;
+    if (kbd_open_count == 0) {
+        kbd_head = 0U;
+        kbd_tail = 0U;
+        kbd_active = 1;
+    }
+    kbd_open_count++;
     splx(saved_ipl);
     return 0;
 }
@@ -307,9 +318,14 @@ int kbdclose(dev_t dev, int flag)
     (void)dev;
     (void)flag;
     saved_ipl = spl5();
-    kbd_active = 0;
-    kbd_head = 0U;
-    kbd_tail = 0U;
+    if (kbd_open_count > 0) {
+        kbd_open_count--;
+    }
+    if (kbd_open_count == 0) {
+        kbd_active = 0;
+        kbd_head = 0U;
+        kbd_tail = 0U;
+    }
     splx(saved_ipl);
     return 0;
 }
