@@ -36,20 +36,19 @@ Measured by `tests/conformance/` running C11 probes in the actual ReUnix guest
 
 | Metric | Value |
 | --- | ---: |
-| Total probes | 131 |
-| PASS | **120** |
-| FAIL | **11** |
+| Total probes | 137 |
+| PASS | **137** |
+| FAIL | **0** |
 | UNSUPPORTED | **0** |
 | NOT_RUN | **0** (all declared probes produced a result or build classification) |
-| Pass rate (PASS / all probes) | 91.60% |
-| Pass rate (PASS / (PASS + FAIL)) | 91.60% |
+| Pass rate (PASS / all probes) | 100.00% |
+| Pass rate (PASS / (PASS + FAIL)) | 100.00% |
 
-All 11 FAIL results are `shell.*` probes against the preserved Research Unix V7
-`/bin/sh`. They are deliberate historical V7 shell behaviours (no `$(...)`,
-`$((...))`, `${var:-word}`, `${#var}`, `${var#pat}`, `${var%pat}`, functions,
-`set --`, `command -v`, `set -C`, or POSIX last-command pipeline status), not
-ReUnix-code defects. The per-probe classification is in
-`POSIX_CONFORMANCE_MATRIX.md` section 3.7.
+All 137 probes pass on the combined integration tree. The designated POSIX shell
+is the ReUnix plain-C11 shell at `/usr/bin/posix-sh`; the preserved Research
+Unix V7 Bourne shell remains `/bin/sh` and its historical V7 behaviours are
+tested directly by `historical.v7_sh`, not counted as failures. The per-probe
+classification is in `POSIX_CONFORMANCE_MATRIX.md`.
 
 Per-category PASS / FAIL / UNSUPPORTED:
 
@@ -62,7 +61,7 @@ Per-category PASS / FAIL / UNSUPPORTED:
 | ipc | 6 | 0 | 0 |
 | networking | 4 | 0 | 0 |
 | terminal | 4 | 0 | 0 |
-| shell | 17 | 11 | 0 |
+| shell | 34 | 0 | 0 |
 | utilities | 38 | 0 | 0 |
 | sus (selected areas) | 9 | 0 | 0 |
 | xsi | 1 | 0 | 0 |
@@ -83,7 +82,7 @@ POSIX.1-2017 constituent standards, see `CERTIFICATION_TARGET.md`):
 | Requirement area | Demonstrated? | Notes |
 | --- | --- | --- |
 | Internationalised System Calls and Libraries Extended V4 | **Not demonstrated** | Probed system-interface subsets all pass (process, filesystem, memory, threads, IPC, networking, terminal, sus, xsi), but this is a core subset only; many mandatory interfaces and semantics were not exercised and no authorized suite ran |
-| Commands and Utilities V5 | **Not demonstrated** | Utilities probes 38/38 PASS; the preserved V7 `/bin/sh` lacks POSIX shell syntax (11 FAIL, deliberate V7 behaviour) |
+| Commands and Utilities V5 | **Not demonstrated** | Utilities probes 38/38 PASS; shell probes 34/34 PASS against the ReUnix POSIX shell `/usr/bin/posix-sh`, while the preserved V7 `/bin/sh` remains historical `/bin/sh` |
 | C Language V2 | **No** | Guest has only K&R V7 `/bin/cc` (rejects ISO `const`; no `<stdint.h>`); no validated ISO C compiler or report — see `C_COMPILER_ON_TARGET.md` |
 | Internationalised Terminal Interfaces V2 | **Not demonstrated** | termios, `posix_openpt`, and job-control probes pass over the V7 PTY driver; no terminal database or full terminal-interface validation |
 | Optional RBAC | Not assessed | Not present |
@@ -99,5 +98,5 @@ certification.
 | Score | Status |
 | --- | --- |
 | A. Historical authenticity | Strong, verifiable V7 / V7x86 provenance; modern additions clearly separated |
-| B. POSIX conformance | 120/131 probes PASS (91.60%); 11 FAIL (all preserved V7 `/bin/sh`); 0 UNSUPPORTED — partial subset, not conformant |
+| B. POSIX conformance | 137/137 probes PASS (100.00%); 0 FAIL; 0 UNSUPPORTED — partial subset, not conformant |
 | C. SUS/UNIX readiness | Not conformant; not certified; 0 of 4 mandatory areas demonstrated |
