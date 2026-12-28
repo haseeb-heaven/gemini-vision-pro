@@ -6,6 +6,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+#include <errno.h>
 #include "reunix/v7_devices.h"
 
 struct expected_key {
@@ -22,6 +23,8 @@ static struct expected_key expect_table[] = {
     { 0x30U, 0U,  0U, 1U },          /* shift+b up */
     { 0x20U, 0x04U, 1U, 2U },        /* ctrl+d down (EOT) */
     { 0x20U, 0U,  0U, 2U },          /* ctrl+d up */
+    { 0x48U, 0U,  1U, 0U },          /* E0 up-arrow down */
+    { 0x48U, 0U,  0U, 0U },          /* E0 up-arrow up */
 };
 
 int main(void)
@@ -71,6 +74,48 @@ int main(void)
             return 1;
         }
     }
+
+    /* Keyboard LEDs: set/get roundtrip, range check, unknown ioctl. */
+    fd = v7_open("/dev/kbd", V7_O_RDONLY);
+    if (fd < 0) {
+        printf("FAIL reopen /dev/kbd for leds errno=%d\n", v7_errno);
+        printf("REUNIX_DRV_KBD_FAIL\n");
+        return 1;
+    }
+    {
+        int set = 3;
+        int got = 0;
+        int bad = 8;
+
+        if (v7_ioctl(fd, REUNIX_KBD_IOCTL_SET_LEDS, &set) != 0) {
+            printf("FAIL kbd set leds rc errno=%d\n", v7_errno);
+            v7_close(fd);
+            printf("REUNIX_DRV_KBD_FAIL\n");
+            return 1;
+        }
+        if (v7_ioctl(fd, REUNIX_KBD_IOCTL_GET_LEDS, &got) != 0 ||
+            got != 3) {
+            printf("FAIL kbd get leds got=%d errno=%d\n", got, v7_errno);
+            v7_close(fd);
+            printf("REUNIX_DRV_KBD_FAIL\n");
+            return 1;
+        }
+        if (v7_ioctl(fd, REUNIX_KBD_IOCTL_SET_LEDS, &bad) == 0 ||
+            v7_errno != EINVAL) {
+            printf("FAIL kbd bad leds accepted errno=%d\n", v7_errno);
+            v7_close(fd);
+            printf("REUNIX_DRV_KBD_FAIL\n");
+            return 1;
+        }
+        if (v7_ioctl(fd, 0x7fff, &got) == 0 || v7_errno != 25) {
+            printf("FAIL kbd unknown ioctl errno=%d\n", v7_errno);
+            v7_close(fd);
+            printf("REUNIX_DRV_KBD_FAIL\n");
+            return 1;
+        }
+        printf("KBD_LEDS ok\n");
+    }
+    v7_close(fd);
 
     /* Interrupt storm: the queue must stay bounded and the kernel must
      * survive a burst of key events larger than the 128-entry ring. */

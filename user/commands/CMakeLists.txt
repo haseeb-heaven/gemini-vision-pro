@@ -35,6 +35,9 @@ foreach(cmd IN LISTS REUNIX_V10_SINGLE_COMMANDS)
     target_compile_options(cmd_${cmd} PRIVATE -Wall -Wextra -Wpedantic -Werror)
 endforeach()
 
+# POSIX utilities that are also built for the IA-32 guest image by
+# tools/build-v7-userland.sh; building them on the host keeps their behaviour
+# under CTest without needing a QEMU boot.
 set(REUNIX_POSIX_SINGLE_COMMANDS
     env
     locale

@@ -35,6 +35,7 @@ struct kinet {
 	int shut_rd;
 	int shut_wr;
 	int nonblock;
+	int sndtimeo_ms;
 	int connecting;
 	unsigned char lip[4];
 	unsigned short lport;
@@ -155,6 +156,7 @@ int net_inet_create(int type, int proto)
 		k->proto = proto;
 		k->net_idx = idx;
 		k->state = ST_BOUND;
+		k->sndtimeo_ms = -1;
 		return i;
 	}
 	return -1;
@@ -197,7 +199,7 @@ int net_inet_bind(int id, const char *path)
 	} else if (k->type == 1) {
 		if (net_tcp_bind(st, k->net_idx, ip, port) < 0)
 			return -1;
-		k->lport = port;
+		k->lport = (unsigned short)net_tcp_local_port(st, k->net_idx);
 	}
 	k->state = ST_BOUND;
 	return 0;
@@ -222,6 +224,16 @@ int net_inet_set_nonblock(int id, int on)
 	if (!k)
 		return -1;
 	k->nonblock = on ? 1 : 0;
+	return 0;
+}
+
+int net_inet_set_sndtimeo(int id, int ms)
+{
+	struct kinet *k = get_net(id);
+
+	if (!k)
+		return -1;
+	k->sndtimeo_ms = ms;
 	return 0;
 }
 
@@ -329,6 +341,7 @@ int net_inet_accept(int id)
 	nk->proto = k->proto;
 	nk->net_idx = child;
 	nk->state = ST_OPEN;
+	nk->sndtimeo_ms = -1;
 	net_memcpy(nk->lip, k->lip, 4);
 	nk->lport = k->lport;
 	net_memcpy(nk->rip, st->tcp[child].rip, 4);
@@ -343,10 +356,12 @@ int net_inet_send(int id, caddr_t ubuf, int len)
 	unsigned char buf[512];
 	int done = 0;
 	int iter = 0;
+	unsigned int start = 0;
 
 	if (!k)
 		return -1;
 	if (k->type == 1) {
+		start = net_kernel_now_ms();
 		while (done < len) {
 			int n = len - done;
 			int r;
@@ -364,6 +379,12 @@ int net_inet_send(int id, caddr_t ubuf, int len)
 			}
 			if (net_tcp_state(st, k->net_idx) == NET_TCP_CLOSED) {
 				u.u_error = EPIPE;
+				return done ? done : -1;
+			}
+			if (k->sndtimeo_ms >= 0 &&
+			    net_kernel_now_ms() - start >=
+			    (unsigned int)k->sndtimeo_ms) {
+				u.u_error = 11; /* EAGAIN */
 				return done ? done : -1;
 			}
 			if (++iter > 600) {
@@ -599,6 +620,51 @@ int net_inet_recvfrom(int id, caddr_t ubuf, int len, char *from,
 			subyte((caddr_t)(from + i), 0);
 	}
 	return n;
+}
+
+int net_inet_getname(int id, char *out, int outlen, int peer)
+{
+	struct kinet *k = get_net(id);
+	struct net_stack *st = net_kernel_stack();
+	unsigned char ip[4];
+	unsigned short port = 0;
+	char tmp[72];
+	int i;
+
+	if (!k || !out || outlen < 8)
+		return -1;
+	if (!peer) {
+		net_memcpy(ip, k->lip, 4);
+		port = k->lport;
+		if (k->type == 1) {
+			int p = net_tcp_local_port(st, k->net_idx);
+
+			if (p > 0)
+				port = (unsigned short)p;
+		}
+		if (ip[0] == 0 && ip[1] == 0 && ip[2] == 0 && ip[3] == 0)
+			net_memcpy(ip, st->ip, 4);
+	} else {
+		if (k->type == 1) {
+			struct net_tcp_pcb *p = &st->tcp[k->net_idx];
+
+			if (p->state == NET_TCP_CLOSED ||
+			    p->state == NET_TCP_LISTEN || p->rport == 0)
+				return -1;
+			net_memcpy(ip, p->rip, 4);
+			port = p->rport;
+		} else {
+			if (k->rport == 0)
+				return -1;
+			net_memcpy(ip, k->rip, 4);
+			port = k->rport;
+		}
+	}
+	make_netpath(tmp, ip, port);
+	for (i = 0; i < outlen - 1 && tmp[i]; i++)
+		out[i] = tmp[i];
+	out[i] = '\0';
+	return 0;
 }
 
 int net_inet_shutdown(int id, int how)

@@ -152,3 +152,133 @@ the graphical session log is at `build-x86/ude-session-security-qemu.log`.
 key compiled into the kernel plus the read-only distribution media that holds
 the manifest; a party able to rebuild or replace the kernel already controls the
 machine.
+
+## Campaign 2026-12-28 — security and authentication residuals
+
+The remaining #54/#574 gaps were revisited. The table below records every
+fix, the test evidence, and the items deliberately left open with a written
+justification (no critical or high issue is left unrecorded).
+
+### 1. Boot integrity — caller-visible measurement and trust root
+
+- The kernel now prints `REUNIX_INTEGRITY_DIGEST <64 hex>` after a successful
+  manifest verification. The digest is the SHA-256 over the signed manifest
+  lines (the same bytes covered by the HMAC signature).
+- The host signer (`build/reunix-integrity`) emits the identical line on
+  stderr; `tools/build-reunix-image.sh` stores it beside the image in
+  `build-x86/integrity-digest.txt`, so a caller can compare the boot log
+  against the published digest even if the manifest or binaries were replaced.
+  The QEMU acceptance test now fails unless the clean boot prints the exact
+  published digest and the tampered images fail closed.
+- Manifest coverage: `/unix`, `/boot`, `/bin/login`, `/bin/passwd`, `/bin/getty`,
+  `/bin/logout` (`files=6`). These are the files on the root filesystem that
+  run before or as part of authentication.
+
+**Justification of the trust root for this target.** This is a 32-bit x86
+Research Unix V7 target with no TPM, no secure boot and no hardware root of
+trust. The kernel binary that runs the verifier is loaded from the distribution
+media; anyone who can replace the kernel controls the machine. Therefore the
+only honest software root is the booted kernel plus the boot media, and the
+HMAC key compiled into the kernel is a tamper-detection key, not a secret from
+someone who can rewrite the image. What the scheme does provide, and what the
+new digest makes externally checkable, is detection of post-build tampering of
+the kernel, boot loader and setuid/login binaries relative to the kernel, plus
+a caller-verifiable boot measurement that ties the running image to a specific
+release digest. A future hardware-anchored or asymmetric-signature scheme
+(e.g. a release key held outside the image) would be the next step; it is not
+possible to make the current image forge-proof against an attacker who can
+write both the kernel and the manifest without an out-of-band secret.
+
+### 2. Password rotation and login lockout parity
+
+`/etc/shadow` now carries the standard aging fields plus two ReUnix lockout
+fields (`fail_count`, `lock_until`); older 2-field entries remain valid and
+default to no aging/no lockout.
+
+| Area | Implementation | Evidence |
+|---|---|---|
+| Lockout | After 5 consecutive failed logins for an existing account, `login(1)` records `lock_until = now + 300s` in the shadow entry; further attempts print `login: account locked, try again in N seconds` and are refused; successful login clears the state; the lock expires automatically after the window; unknown user names never create shadow entries | Host `reunix-auth` (`lockout` cases); guest `auth_parity` in `run-qemu-issue574-acceptance.sh` |
+| Password aging | Shadow `last_change`/`min`/`max` days: `login(1)` forces a new password (prompt + retype + update) when `max` is reached; non-root `passwd(1)` refuses changes inside `min` days | Host + guest `auth_parity` |
+| Rotation tools | `passwd -u name` (unlock attempts), `passwd -e name` (expire), `passwd -m days` / `-M days name` (root only); a password change records the change day and resets failures | Host tests; QEMU auth acceptance (unchanged password-change flow still PASS) |
+| Defaults | New entries keep `min=0 max=99999` (no expiry); image accounts keep their documented bring-up passwords | Existing `run-qemu-auth-acceptance.sh` flow |
+
+### 3. Privileged syscall audit (syscalls 0–77)
+
+All entries in `os/kernel/sys/sysent.c` were reviewed; privileged operations
+require `suser()` unless noted, and user pointers go through
+`copyin`/`copyout`/`fubyte` (64 MiB user-window bounds).
+
+| Syscalls | Privilege / validation | Status |
+|---|---|---|
+| `mknod`, `mount`, `umount`, `stime`, `acct`, `sysphys`, `syslock`, `chroot` | `suser()` required | Verified non-root `EPERM` (QEMU `issue574` + `security-acceptance`) |
+| `setuid`, `setgid` | caller real id or root; new range check rejects negative or > 32767 values so 16-bit kernel credentials cannot wrap | Fixed this sweep; tested |
+| `setgroups`, `getgroups` | `setgroups` root-only; range check now rejects gids > 32767 (previously truncated into the 16-bit supplementary array) | Fixed this sweep; tested |
+| `chmod`, `chown`, `utime` | owner or root (`chown` root only); protected inodes refused | Existing tests |
+| `link`, `unlink` | owner/root link rule, protected inodes, sticky dirs, `.`/`..` and root protection | Existing tests |
+| `kill`, `setprio` | matching uid or root, PID 0/1/`SSYS`/zombie refused | Existing tests |
+| `ptrace` | only a stopped direct child (`p_ppid` check); tracing suppresses setuid/setgid on exec (`STRC`) | Reviewed, no privilege escalation found |
+| `profil` | **fixed**: profile buffer base/size must lie inside the 64 MiB user window when scaling is enabled; `addupc` writes directly in kernel mode so an unchecked base could increment kernel memory | Fixed this sweep; guest test rejects kernel base and accepts a valid user buffer |
+| `mmap`, `munmap`, `mprotect` | page-count cap, alignment, prot mask, overlap checks; page-table bounds | Existing fuzz tests |
+| `futex` | non-null aligned user address mapped in the current process (`physaddr` != 0); ops validated | Reviewed |
+| `ioctl` | char-device dispatch; per-driver validation (table below) | Reviewed + new ioctl tests |
+| `socketcall` | fd/size/family checks; AF_UNIX owner permission checks; fuzzed | Existing fuzz suite |
+| `ipccall` | owner/mode permission checks for msg/sem/shm; bounds on sizes; fuzzed | Existing tests |
+| `w5sys` | read-only device inventory; power requires `suser()`; rlimits are per-process; `GETPROCS` counts only the caller's uid | Reviewed |
+| `rtcall` | `clock_settime` requires root (and rejects non-REALTIME clocks); timers are owned by the creating pid (`rt_find`) | Reviewed + non-root `EPERM` test |
+| `symlink`, `readlink`, `lstat` | symlink target/length bounded (512), depth capped at 8 (`ELOOP`), absolute targets resolve from the process root; `..` is clamped at the chroot root. Added tests prove symlinks cannot escape a chroot and that in-jail absolute symlinks resolve | Fixed/verified this sweep |
+| `execve`, `fork`, `read`, `write`, `open`, `stat`, ... | existing permission, pointer and ELF-bound checks; fuzz suite | Existing tests |
+
+### 4. Device ioctl audit
+
+| Device | Node mode | Handlers and checks | Result |
+|---|---|---|---|
+| `/dev/fb0` (8) | `0600` root | `GET_INFO`, `GET_MODES`, `GET_MEM_INFO`, `GET_TIME_INFO`, `WAIT_TICK`, `GET_CPU_STAT`, `GET_PROCS`, `GET_MOUNTS` use `copyout`; `SET_MODE` requires `suser()`; `BLIT_RECT` validates dimensions, stride and pointer before clipped copy; unknown -> `ENOTTY` | Root-only node; bad-pointer ioctls return `EFAULT`, zero-dimension blit `EINVAL` (QEMU) |
+| `/dev/mouse` (9), `/dev/kbd` (10) | `0600` root | open checks minor; reads bounded by queue capacity; no ioctl handler | Root-only node |
+| `/dev/console` (0), `/dev/sr0` (3) | console/standalone tty | `ttioccomm`: GET/SET params via `copyin`/`copyout`, line discipline index bounds, posted baud index bounds; unknown -> `ENOTTY` | Reviewed |
+| `/dev/ptym*`, `/dev/ptys*` (11) | `0666` | index/minor validated; `TIOCGWINSZ`/`TIOCSWINSZ` use `copyin`/`copyout`; unknown -> `ENOTTY` | Bad pointer `EFAULT`, unknown `ENOTTY` (QEMU) |
+| `/dev/pcaudio` (12) | `0666` | frequency range validated before programming the PIT; state copyout | Reviewed |
+| `/dev/lp` (13) | `0666` | status copyout; unknown -> `EINVAL` | Reviewed |
+| `/dev/mem`, `/dev/kmem` (1) | any | `suser()` in the driver regardless of node mode; offsets validated by `mmvaloff` | Existing QEMU tests |
+| raw block `/dev/hd*` | any | `openi()` requires `suser()` for `IFBLK`/`IFMPB` | Existing QEMU tests |
+
+### 5. Deeper adversarial coverage added
+
+- `tests/security/sec_issue574.c`: non-root privileged syscall matrix (`chroot`,
+  `mount`, `umount`, `stime`, `mknod`, `sysphys`, `syslock`, `clock_settime`,
+  `w5sys` power off/reset), symlink-mediated attack on a protected inode
+  (`link`/`chmod`/`chown` via a symlink to `/etc/passwd`), chroot escape via
+  absolute and relative symlinks, `profil` kernel-address rejection, credential
+  range checks, and pty/framebuffer ioctl argument validation.
+- `tests/auth/auth_parity.c`: guest-side lockout and aging parity suite on the
+  real `/etc/shadow`.
+- `tests/auth/test_auth.c`: host-side lockout expiry, failure reset, aging
+  minimum/maximum, expiry and unknown-account non-creation cases.
+
+### 6. Open items with justification
+
+| Area | Severity | Status / reason |
+|---|---|---|
+| Global symlink path buffer in `namei.c` (`symlink_pathbuf`, `symlink_ptr`) | Medium | The kernel is non-preemptive except while sleeping in `bread()`; two processes resolving symlinks concurrently could interleave the shared 512-byte buffer. Fix requires moving the buffer into the per-process `u` area (struct layout is referenced by fixed assembly offsets), so it is recorded here rather than risking an ABI break in this sweep. |
+| Historical V7 filesystem TOCTOU (`namei` -> operation not locked) | Low/Medium | Inherent to the V7 ABI (no rename syscall); documented in the security architecture. |
+| Kernel memory-safety tooling | Medium | No sanitizer exists for the freestanding 32-bit kernel; validation relies on `copyin`/`copyout` bounds, the syscall fuzz suite and the new range checks. |
+| Boot media / kernel replacement | High if attacker has disk write | Trusted by design; see trust-root justification in section 1. |
+| Resource exhaustion (fork bombs, disk filling, CPU hogs) | Low | Out of scope for this workstream; rlimits exist for nofile/nproc/fsize. |
+| Historical setuid helper audit | Medium | `/bin/passwd` is the C11 ReUnix binary; historical `/bin/su`, `/bin/mkdir`/`rmdir` remain unaudited legacy binaries. |
+| `ptrace` of same-uid children | Low | The stopped-child restriction and setuid suppression keep the debugger within its own privilege domain (historical V7 semantics). |
+| `login` lockout is per-account (local DoS via failed attempts) | Low | Bounded to 300 seconds and clearable by root with `passwd -u`; chosen to stop online guessing on the single console. |
+
+### 7. Verification for this sweep
+
+```sh
+cmake -S . -B build && cmake --build build
+ctest --test-dir build --output-on-failure                  # 49/49 PASS
+tools/verify-provenance.sh                                  # OK
+tests/security/run-qemu-integrity.sh                        # clean digest + tamper + forged signature PASS
+tests/security/run-qemu-issue574-acceptance.sh              # guest security suite + auth parity PASS
+tests/auth/run-qemu-auth-acceptance.sh                      # login/passwd/logout/reboot PASS
+```
+
+The earlier statements that "V7 has no symlink ABI" are superseded: ReUnix
+provides POSIX `symlink`/`readlink`/`lstat` as extension syscalls 69/71/72, and
+their resolution, chroot clamping and loop limits are now covered by the guest
+suite.

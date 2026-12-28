@@ -640,7 +640,102 @@ int reunix_get_shadow_hash(const char *name, char *out, size_t capacity)
     return 0;
 }
 
-int reunix_set_shadow_hash(const char *name, const char *hash)
+struct shadow_entry {
+    char hash[AUTH_LINE_CAPACITY];
+    int last_change;
+    int min_days;
+    int max_days;
+    int warn_days;
+    int fail_count;
+    int lock_until;
+};
+
+static int parse_optional_int(const char *text, int *value)
+{
+    long result = 0;
+
+    if (text == NULL || text[0] == '\0') {
+        return 0;
+    }
+    if (text[0] < '0' || text[0] > '9') {
+        return 0;
+    }
+    for (; *text != '\0'; text++) {
+        if (*text < '0' || *text > '9') {
+            return 0;
+        }
+        result = result * 10 + (*text - '0');
+        if (result > 2147483647L) {
+            return 0;
+        }
+    }
+    *value = (int)result;
+    return 1;
+}
+
+static void shadow_entry_defaults(struct shadow_entry *entry)
+{
+    memset(entry, 0, sizeof(*entry));
+    entry->max_days = REUNIX_AUTH_MAX_DAYS;
+    entry->warn_days = 7;
+}
+
+static int shadow_entry_read(const char *name, struct shadow_entry *entry)
+{
+    char path[AUTH_LINE_CAPACITY];
+    char database[AUTH_DB_CAPACITY];
+    const char *cursor;
+
+    shadow_entry_defaults(entry);
+    if (name == NULL || name[0] == '\0') {
+        return 0;
+    }
+    snprintf(path, sizeof(path), "%s/shadow", etc_dir());
+    if (read_file(path, database, sizeof(database)) < 0) {
+        return 0;
+    }
+    cursor = database;
+    while (*cursor != '\0') {
+        size_t length = line_length(cursor);
+        char line[AUTH_LINE_CAPACITY];
+
+        copy_field(cursor, length, line, sizeof(line));
+        if (line[0] != '#' && line[0] != '\0') {
+            char *fields[10];
+            int count = split_fields(line, fields, 10);
+            if (count >= 2 && strcmp(fields[0], name) == 0) {
+                int value;
+                snprintf(entry->hash, sizeof(entry->hash), "%s", fields[1]);
+                if (count > 2 && parse_optional_int(fields[2], &value)) {
+                    entry->last_change = value;
+                }
+                if (count > 3 && parse_optional_int(fields[3], &value)) {
+                    entry->min_days = value;
+                }
+                if (count > 4 && parse_optional_int(fields[4], &value)) {
+                    entry->max_days = value;
+                }
+                if (count > 5 && parse_optional_int(fields[5], &value)) {
+                    entry->warn_days = value;
+                }
+                if (count > 6 && parse_optional_int(fields[6], &value)) {
+                    entry->fail_count = value;
+                }
+                if (count > 7 && parse_optional_int(fields[7], &value)) {
+                    entry->lock_until = value;
+                }
+                return 1;
+            }
+        }
+        cursor += length;
+        if (*cursor == '\n') {
+            cursor++;
+        }
+    }
+    return 0;
+}
+
+static int shadow_entry_write(const char *name, const struct shadow_entry *entry)
 {
     char path[AUTH_LINE_CAPACITY];
     char database[AUTH_DB_CAPACITY];
@@ -650,7 +745,7 @@ int reunix_set_shadow_hash(const char *name, const char *hash)
     int found = 0;
     int written;
 
-    if (name == NULL || name[0] == '\0' || hash == NULL) {
+    if (name == NULL || name[0] == '\0') {
         return -1;
     }
     snprintf(path, sizeof(path), "%s/shadow", etc_dir());
@@ -669,12 +764,13 @@ int reunix_set_shadow_hash(const char *name, const char *hash)
             if (colon != NULL &&
                 (size_t)(colon - line) == strlen(name) &&
                 strncmp(line, name, strlen(name)) == 0) {
-                const char *rest = colon + 1;
-                const char *rest_colon = strchr(rest, ':');
-                const char *after = rest_colon != NULL ? rest_colon : "";
                 written = snprintf(updated + out_length,
                                    sizeof(updated) - out_length,
-                                   "%s:%s%s\n", name, hash, after);
+                                   "%s:%s:%d:%d:%d:%d:%d:%d:\n", name,
+                                   entry->hash, entry->last_change,
+                                   entry->min_days, entry->max_days,
+                                   entry->warn_days, entry->fail_count,
+                                   entry->lock_until);
                 if (written < 0 ||
                     (size_t)written >= sizeof(updated) - out_length) {
                     return -1;
@@ -698,7 +794,10 @@ int reunix_set_shadow_hash(const char *name, const char *hash)
     }
     if (!found) {
         written = snprintf(updated + out_length, sizeof(updated) - out_length,
-                           "%s:%s:0:0:99999:7:::\n", name, hash);
+                           "%s:%s:%d:%d:%d:%d:%d:%d:\n", name, entry->hash,
+                           entry->last_change, entry->min_days,
+                           entry->max_days, entry->warn_days,
+                           entry->fail_count, entry->lock_until);
         if (written < 0 || (size_t)written >= sizeof(updated) - out_length) {
             return -1;
         }
@@ -712,6 +811,178 @@ int reunix_set_shadow_hash(const char *name, const char *hash)
     (void)v7_chmod(path, 0600);
 #endif
     return 0;
+}
+
+static int auth_now_seconds(void)
+{
+#if REUNIX_FREESTANDING
+    return (int)v7_time(NULL);
+#else
+    return (int)time(NULL);
+#endif
+}
+
+int reunix_set_shadow_hash(const char *name, const char *hash)
+{
+    struct shadow_entry entry;
+
+    if (name == NULL || name[0] == '\0' || hash == NULL) {
+        return -1;
+    }
+    (void)shadow_entry_read(name, &entry);
+    snprintf(entry.hash, sizeof(entry.hash), "%s", hash);
+    entry.last_change = auth_now_seconds() / 86400;
+    entry.fail_count = 0;
+    entry.lock_until = 0;
+    return shadow_entry_write(name, &entry);
+}
+
+int reunix_shadow_status(const char *name, struct reunix_shadow_status *out)
+{
+    struct shadow_entry entry;
+
+    if (out == NULL || !shadow_entry_read(name, &entry)) {
+        return 0;
+    }
+    out->last_change = entry.last_change;
+    out->min_days = entry.min_days;
+    out->max_days = entry.max_days;
+    out->warn_days = entry.warn_days;
+    out->fail_count = entry.fail_count;
+    out->lock_until = entry.lock_until;
+    return 1;
+}
+
+int reunix_shadow_set_aging(const char *name, int min_days, int max_days)
+{
+    struct shadow_entry entry;
+
+    if (min_days < 0 || max_days < 0 ||
+        min_days > REUNIX_AUTH_MAX_DAYS || max_days > REUNIX_AUTH_MAX_DAYS) {
+        return -1;
+    }
+    if (max_days != 0 && min_days > max_days) {
+        return -1;
+    }
+    if (!shadow_entry_read(name, &entry)) {
+        return -1;
+    }
+    entry.min_days = min_days;
+    entry.max_days = max_days;
+    return shadow_entry_write(name, &entry);
+}
+
+int reunix_shadow_expire(const char *name)
+{
+    struct shadow_entry entry;
+
+    if (!shadow_entry_read(name, &entry)) {
+        return -1;
+    }
+    entry.last_change = 0;
+    if (entry.max_days <= 0) {
+        entry.max_days = 1;
+    }
+    return shadow_entry_write(name, &entry);
+}
+
+int reunix_password_expired(const char *name, int now)
+{
+    struct shadow_entry entry;
+    int days;
+
+    if (!shadow_entry_read(name, &entry)) {
+        return 0;
+    }
+    if (entry.max_days <= 0) {
+        return 0;
+    }
+    days = now > 0 ? now / 86400 : 0;
+    if (entry.last_change < 0) {
+        return 1;
+    }
+    if (days < entry.last_change) {
+        return 0;
+    }
+    return (days - entry.last_change) >= entry.max_days;
+}
+
+int reunix_password_change_allowed(const char *name, int now)
+{
+    struct shadow_entry entry;
+    int days;
+
+    if (!shadow_entry_read(name, &entry)) {
+        return 1;
+    }
+    if (entry.min_days <= 0) {
+        return 1;
+    }
+    days = now > 0 ? now / 86400 : 0;
+    if (days - entry.last_change < entry.min_days) {
+        return 0;
+    }
+    return 1;
+}
+
+int reunix_login_is_locked(const char *name, int now, int *retry_after)
+{
+    struct shadow_entry entry;
+
+    if (!shadow_entry_read(name, &entry)) {
+        return 0;
+    }
+    if (entry.lock_until > now) {
+        if (retry_after != NULL) {
+            *retry_after = entry.lock_until - now;
+        }
+        return 1;
+    }
+    return 0;
+}
+
+int reunix_login_record_failure(const char *name, int now, int *locked)
+{
+    struct shadow_entry entry;
+
+    if (!shadow_entry_read(name, &entry)) {
+        return 0;
+    }
+    if (entry.lock_until != 0 && now >= entry.lock_until) {
+        entry.fail_count = 0;
+        entry.lock_until = 0;
+    }
+    if (entry.lock_until <= now) {
+        entry.fail_count++;
+        if (entry.fail_count >= REUNIX_AUTH_MAX_FAILS) {
+            entry.lock_until = now + REUNIX_AUTH_LOCK_SECONDS;
+        }
+    }
+    if (shadow_entry_write(name, &entry) != 0) {
+        if (locked != NULL) {
+            *locked = 0;
+        }
+        return 0;
+    }
+    if (locked != NULL) {
+        *locked = entry.lock_until > now;
+    }
+    return 1;
+}
+
+int reunix_login_clear_failures(const char *name)
+{
+    struct shadow_entry entry;
+
+    if (!shadow_entry_read(name, &entry)) {
+        return 0;
+    }
+    if (entry.fail_count == 0 && entry.lock_until == 0) {
+        return 0;
+    }
+    entry.fail_count = 0;
+    entry.lock_until = 0;
+    return shadow_entry_write(name, &entry) == 0 ? 1 : 0;
 }
 
 int reunix_remove_shadow_entry(const char *name)

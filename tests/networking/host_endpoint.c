@@ -190,6 +190,35 @@ static int serve_tcp_halfclose(int port)
     return 0;
 }
 
+static int serve_tcp_stall(int port)
+{
+    int sfd, cfd;
+    struct sockaddr_in sa;
+    int one = 1;
+
+    sfd = socket(AF_INET, SOCK_STREAM, 0);
+    memset(&sa, 0, sizeof(sa));
+    sa.sin_family = AF_INET;
+    sa.sin_port = htons((unsigned short)port);
+    sa.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    setsockopt(sfd, SOL_SOCKET, SO_REUSEADDR, &one, sizeof(one));
+    if (bind(sfd, (struct sockaddr *)&sa, sizeof(sa)) < 0 ||
+        listen(sfd, 1) < 0) {
+        perror("tcp stall bind/listen");
+        return 1;
+    }
+    printf("HOST_TCP_STALL_READY %d\n", port);
+    fflush(stdout);
+    cfd = accept(sfd, NULL, NULL);
+    if (cfd < 0)
+        return 1;
+    sleep(6);
+    close(cfd);
+    close(sfd);
+    printf("HOST_TCP_STALL_OK\n");
+    return 0;
+}
+
 static int client_tcp(int port)
 {
     int fd, n;
@@ -237,5 +266,7 @@ int main(int argc, char **argv)
         return serve_tcp_echo(atoi(argv[2]));
     if (strcmp(argv[1], "tcp-halfclose-server") == 0)
         return serve_tcp_halfclose(atoi(argv[2]));
+    if (strcmp(argv[1], "tcp-stall-server") == 0)
+        return serve_tcp_stall(atoi(argv[2]));
     return 1;
 }

@@ -139,6 +139,9 @@ add_test(NAME v10-userland-commands
 add_test(NAME posix-options
     COMMAND /bin/sh "${CMAKE_SOURCE_DIR}/tests/apps/test_posix_options.sh"
             "user/commands")
+add_test(NAME apps-userland-integration
+    COMMAND /bin/sh "${CMAKE_SOURCE_DIR}/tests/apps/test_userland_apps.sh"
+            "${CMAKE_BINARY_DIR}/user/commands")
 add_test(NAME docs-evidence-consistency
     COMMAND /bin/sh "${CMAKE_SOURCE_DIR}/tests/tools/test_doc_evidence.sh")
 

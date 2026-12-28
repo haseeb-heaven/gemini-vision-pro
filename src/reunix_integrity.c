@@ -256,6 +256,20 @@ int main(int argc, char **argv)
         used += line_pos + (size_t)written;
     }
     hmac_sha256((const unsigned char *)manifest, used, mac);
+    {
+        struct sha256 ctx;
+        unsigned char digest[32];
+        size_t k;
+
+        sha_init(&ctx);
+        sha_update(&ctx, (const unsigned char *)manifest, used);
+        sha_final(&ctx, digest);
+        fputs("REUNIX_INTEGRITY_DIGEST ", stderr);
+        for (k = 0; k < 32; k++) {
+            fprintf(stderr, "%02x", digest[k]);
+        }
+        fputc('\n', stderr);
+    }
     fwrite(manifest, 1, used, stdout);
     fputs("sig ", stdout);
     print_hex(mac, 32);

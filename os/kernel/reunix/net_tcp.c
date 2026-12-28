@@ -36,7 +36,7 @@ static int tcp_send_raw(struct net_stack *st, const net_u8 *dst_ip,
     net_u16 sport, net_u16 dport, net_u32 seq, net_u32 ack, net_u8 flags,
     net_u16 window, const net_u8 *data, int len, net_u32 now_ms)
 {
-	net_u8 seg[20 + NET_MTU];
+	net_u8 seg[20 + NET_TCP_MSS];
 	int hlen = 20;
 	net_u16 csum;
 

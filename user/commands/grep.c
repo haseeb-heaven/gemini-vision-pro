@@ -15,7 +15,9 @@ enum node_type {
     N_ALT,
     N_STAR,
     N_PLUS,
-    N_OPT
+    N_OPT,
+    N_REPEAT,
+    N_EMPTY
 };
 
 struct node {
@@ -23,6 +25,8 @@ struct node {
     char ch;
     unsigned char set[32];
     int neg;
+    int min_rep;
+    int max_rep;
     struct node *a;
     struct node *b;
 };
@@ -180,11 +184,95 @@ static void match_node(struct node *n, const char *s, int len, int pos,
         add_pos(out, cnt, pos);
         match_node(n->a, s, len, pos, out, cnt, icase);
         break;
+    case N_REPEAT: {
+        int cur[1024];
+        int curc = 0;
+        int next[1024];
+        int nextc;
+        int i, iter;
+        int limit = n->max_rep < 0 ? len + 1 : n->max_rep;
+        if (n->max_rep >= 0 && n->max_rep < n->min_rep) {
+            break;
+        }
+        add_pos(cur, &curc, pos);
+        if (n->min_rep == 0) {
+            add_pos(out, cnt, pos);
+        }
+        for (iter = 1; iter <= limit && curc > 0; iter++) {
+            nextc = 0;
+            for (i = 0; i < curc; i++) {
+                match_node(n->a, s, len, cur[i], next, &nextc, icase);
+            }
+            if (nextc == 0) {
+                break;
+            }
+            curc = 0;
+            for (i = 0; i < nextc; i++) {
+                add_pos(cur, &curc, next[i]);
+            }
+            if (iter >= n->min_rep) {
+                for (i = 0; i < curc; i++) {
+                    add_pos(out, cnt, cur[i]);
+                }
+            }
+        }
+        break;
+    }
+    case N_EMPTY:
+        add_pos(out, cnt, pos);
+        break;
     }
 }
 
 static struct node *parse_alt(const char **pp, int ere);
 static int icase_global = 0;
+
+static void class_add_char(struct node *n, unsigned char c)
+{
+    set_add(n->set, c);
+    if (icase_global) {
+        set_add(n->set, (unsigned char)lower(c));
+        if (c >= 'a' && c <= 'z') {
+            set_add(n->set, (unsigned char)(c - 'a' + 'A'));
+        }
+    }
+}
+
+static int class_char_matches(const char *name, size_t len, int c)
+{
+    int digit = c >= '0' && c <= '9';
+    int upper = c >= 'A' && c <= 'Z';
+    int lowerc = c >= 'a' && c <= 'z';
+    int alpha = upper || lowerc;
+
+    if (len == 5 && strncmp(name, "alpha", 5) == 0) return alpha;
+    if (len == 5 && strncmp(name, "digit", 5) == 0) return digit;
+    if (len == 5 && strncmp(name, "alnum", 5) == 0) return alpha || digit;
+    if (len == 5 && strncmp(name, "upper", 5) == 0) return upper;
+    if (len == 5 && strncmp(name, "lower", 5) == 0) return lowerc;
+    if (len == 5 && strncmp(name, "space", 5) == 0)
+        return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f' || c == '\v';
+    if (len == 5 && strncmp(name, "blank", 5) == 0) return c == ' ' || c == '\t';
+    if (len == 5 && strncmp(name, "cntrl", 5) == 0) return c < 0x20 || c == 0x7f;
+    if (len == 5 && strncmp(name, "graph", 5) == 0) return c > 0x20 && c < 0x7f;
+    if (len == 5 && strncmp(name, "print", 5) == 0) return c >= 0x20 && c < 0x7f;
+    if (len == 5 && strncmp(name, "punct", 5) == 0)
+        return c > 0x20 && c < 0x7f && !alpha && !digit;
+    if (len == 6 && strncmp(name, "xdigit", 6) == 0)
+        return digit || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
+    return 0;
+}
+
+static void class_add_named(struct node *n, const char *name, size_t len)
+{
+    int c;
+
+    for (c = 0; c < 128; c++) {
+        if (class_char_matches(name, len, c)) {
+            class_add_char(n, (unsigned char)c);
+        }
+    }
+}
 
 static void parse_class(const char **pp, struct node *n)
 {
@@ -198,27 +286,31 @@ static void parse_class(const char **pp, struct node *n)
         p++;
     }
     while (*p != '\0' && (*p != ']' || first)) {
-        unsigned char start = (unsigned char)*p++;
+        unsigned char start;
+        if (*p == '[' && p[1] == ':') {
+            const char *name = p + 2;
+            const char *end = name;
+            while (*end != '\0' && !(end[0] == ':' && end[1] == ']')) {
+                end++;
+            }
+            if (end[0] == ':' && end[1] == ']') {
+                class_add_named(n, name, (size_t)(end - name));
+                p = end + 2;
+                first = 0;
+                continue;
+            }
+        }
+        start = (unsigned char)*p++;
         if (*p == '-' && p[1] != ']' && p[1] != '\0') {
             unsigned char end;
             p++;
             end = (unsigned char)*p++;
             while (start <= end) {
-                set_add(n->set, start);
-                if (icase_global) {
-                    set_add(n->set, (unsigned char)lower(start));
-                    set_add(n->set, (unsigned char)(start >= 'a' &&
-                             start <= 'z' ? start - 'a' + 'A' : start));
-                }
+                class_add_char(n, start);
                 start++;
             }
         } else {
-            set_add(n->set, start);
-            if (icase_global) {
-                set_add(n->set, (unsigned char)lower(start));
-                if (start >= 'a' && start <= 'z')
-                    set_add(n->set, (unsigned char)(start - 'a' + 'A'));
-            }
+            class_add_char(n, start);
         }
         first = 0;
     }
@@ -234,9 +326,7 @@ static struct node *parse_atom(const char **pp, int ere)
     struct node *n;
 
     if (*p == '\0') {
-        n = new_node(N_LIT);
-        n->ch = '\0';
-        return n;
+        return new_node(N_EMPTY);
     }
     if (*p == '(' && ere) {
         p++;
@@ -290,12 +380,63 @@ static struct node *parse_atom(const char **pp, int ere)
     return n;
 }
 
+static int parse_brace_repeat(const char **pp, int ere, int *min_out, int *max_out)
+{
+    const char *p = *pp;
+    int min = 0;
+    int max = 0;
+    int digits = 0;
+
+    if (ere) {
+        if (*p != '{')
+            return 0;
+        p++;
+    } else {
+        if (!(p[0] == '\\' && p[1] == '{'))
+            return 0;
+        p += 2;
+    }
+    while (*p >= '0' && *p <= '9') {
+        min = min * 10 + (*p++ - '0');
+        digits++;
+    }
+    if (digits == 0)
+        return 0;
+    max = min;
+    if (*p == ',') {
+        int d2 = 0;
+        p++;
+        max = 0;
+        while (*p >= '0' && *p <= '9') {
+            max = max * 10 + (*p++ - '0');
+            d2++;
+        }
+        if (d2 == 0)
+            max = -1;
+    }
+    if (ere) {
+        if (*p != '}')
+            return 0;
+        p++;
+    } else {
+        if (!(p[0] == '\\' && p[1] == '}'))
+            return 0;
+        p += 2;
+    }
+    *pp = p;
+    *min_out = min;
+    *max_out = max;
+    return 1;
+}
+
 static struct node *parse_repeat(const char **pp, int ere)
 {
     struct node *n = parse_atom(pp, ere);
     for (;;) {
         const char *p = *pp;
         int kind = 0;
+        int min_rep = 0;
+        int max_rep = 0;
         if (*p == '*')
             kind = 1;
         else if (ere && *p == '+')
@@ -306,8 +447,17 @@ static struct node *parse_repeat(const char **pp, int ere)
             kind = 2;
         else if (!ere && p[0] == '\\' && p[1] == '?')
             kind = 3;
-        if (kind == 0)
+        if (kind == 0) {
+            if (parse_brace_repeat(pp, ere, &min_rep, &max_rep)) {
+                struct node *q = new_node(N_REPEAT);
+                q->a = n;
+                q->min_rep = min_rep;
+                q->max_rep = max_rep;
+                n = q;
+                continue;
+            }
             break;
+        }
         *pp = p + (kind == 1 ? 1 : 2);
         {
             struct node *q = new_node(kind == 1 ? N_STAR :
@@ -344,7 +494,7 @@ static struct node *parse_concat(const char **pp, int ere)
         }
     }
     if (head == NULL)
-        head = new_node(N_CONCAT);
+        head = new_node(N_EMPTY);
     return head;
 }
 
@@ -380,17 +530,82 @@ static struct node *compile_regex(const char *pattern, int ere)
     return root;
 }
 
-static int regex_match(struct node *root, const char *line, int len)
+static int is_word_char(int c)
+{
+    return (c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z') ||
+           (c >= 'a' && c <= 'z') || c == '_';
+}
+
+static int regex_match_ex(struct node *root, const char *line, int len,
+                          int whole_line, int word_match)
 {
     int pos;
     int ends[1024];
     int endc;
+    int i;
 
     for (pos = 0; pos <= len; pos++) {
+        if (whole_line && pos != 0)
+            break;
         endc = 0;
         match_node(root, line, len, pos, ends, &endc, icase_global);
-        if (endc > 0)
+        for (i = 0; i < endc; i++) {
+            int end = ends[i];
+            if (whole_line) {
+                if (end == len)
+                    return 1;
+                continue;
+            }
+            if (!word_match) {
+                return 1;
+            }
+            if ((pos == 0 || !is_word_char((unsigned char)line[pos - 1])) &&
+                (end == len || !is_word_char((unsigned char)line[end]))) {
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
+
+static int fixed_match(const char *line, int len, const char *pattern,
+                       int icase, int whole_line, int word_match)
+{
+    int plen = (int)strlen(pattern);
+    int start;
+
+    if (plen == 0) {
+        if (whole_line)
+            return len == 0;
+        return 1;
+    }
+    if (whole_line && plen != len)
+        return 0;
+    for (start = 0; start + plen <= len; start++) {
+        int k;
+        int same = 1;
+        for (k = 0; k < plen; k++) {
+            int a = (unsigned char)line[start + k];
+            int b = (unsigned char)pattern[k];
+            if (icase) {
+                a = lower(a);
+                b = lower(b);
+            }
+            if (a != b) {
+                same = 0;
+                break;
+            }
+        }
+        if (!same)
+            continue;
+        if (whole_line)
             return 1;
+        if (!word_match)
+            return 1;
+        if ((start == 0 || !is_word_char((unsigned char)line[start - 1])) &&
+            (start + plen == len || !is_word_char((unsigned char)line[start + plen]))) {
+            return 1;
+        }
     }
     return 0;
 }
@@ -405,6 +620,8 @@ int main(int argc, char **argv)
     int quiet = 0;
     int list_files = 0;
     int icase = 0;
+    int whole_line = 0;
+    int word_match = 0;
     int i;
     const char *patterns[32];
     int npatterns = 0;
@@ -428,6 +645,8 @@ int main(int argc, char **argv)
                 case 'q': quiet = 1; break;
                 case 'l': list_files = 1; break;
                 case 'i': icase = 1; break;
+                case 'x': whole_line = 1; break;
+                case 'w': word_match = 1; break;
                 case 'e':
                     if (p[1] != '\0') {
                         if (npatterns < 32)
@@ -483,7 +702,7 @@ int main(int argc, char **argv)
         int match_count = 0;
         int file_matched = 0;
 
-        if (fname != NULL) {
+        if (fname != NULL && strcmp(fname, "-") != 0) {
             fp = fopen(fname, "r");
             if (fp == NULL) {
                 fprintf(stderr, "grep: cannot open %s\n", fname);
@@ -502,23 +721,12 @@ int main(int argc, char **argv)
             lineno++;
             for (j = 0; j < npatterns && !matched; j++) {
                 if (fixed) {
-                    if (icase) {
-                        char low[4096];
-                        char patlow[256];
-                        int k;
-                        for (k = 0; k <= len; k++)
-                            low[k] = (char)lower((unsigned char)lowerbuf[k]);
-                        for (k = 0; patterns[j][k] != '\0' && k < 255; k++)
-                            patlow[k] = (char)lower((unsigned char)patterns[j][k]);
-                        patlow[k] = '\0';
-                        if (strstr(low, patlow) != NULL)
-                            matched = 1;
-                    } else {
-                        if (strstr(lowerbuf, patterns[j]) != NULL)
-                            matched = 1;
-                    }
+                    if (fixed_match(lowerbuf, len, patterns[j], icase,
+                                    whole_line, word_match))
+                        matched = 1;
                 } else {
-                    if (regex_match(compiled[j], lowerbuf, len))
+                    if (regex_match_ex(compiled[j], lowerbuf, len,
+                                       whole_line, word_match))
                         matched = 1;
                 }
             }

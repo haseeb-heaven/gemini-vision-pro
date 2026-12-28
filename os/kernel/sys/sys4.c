@@ -76,6 +76,10 @@ void setuid(void)
 
 	uap = (struct a *)u.u_ap;
 	uid = uap->uid;
+	if (uid < 0 || uid > 0x7fff) {
+		u.u_error = EINVAL;
+		return;
+	}
 	if(u.u_ruid == uid || suser()) {
 		u.u_uid = uid;
 		u.u_procp->p_uid = uid;
@@ -99,6 +103,10 @@ void setgid(void)
 
 	uap = (struct a *)u.u_ap;
 	gid = uap->gid;
+	if (gid < 0 || gid > 0x7fff) {
+		u.u_error = EINVAL;
+		return;
+	}
 	if(u.u_rgid == gid || suser()) {
 		u.u_gid = gid;
 		u.u_rgid = gid;
@@ -667,6 +675,19 @@ void profil(void)
 	} *uap;
 
 	uap = (struct a *)u.u_ap;
+	/* ReUnix: the clock handler increments profile slots directly in kernel
+	 * mode (addupc). A base outside the 64 MiB user window would let any
+	 * caller corrupt kernel memory, so validate before arming profiling. */
+	if (uap->pcscale != 0) {
+		unsigned long base = (unsigned long)(unsigned int)uap->bufbase;
+		unsigned long size = (unsigned long)uap->bufsize;
+
+		if (base >= 0x4000000UL || size == 0 ||
+		    size > 0x4000000UL - base) {
+			u.u_error = EINVAL;
+			return;
+		}
+	}
 	u.u_prof.pr_base = uap->bufbase;
 	u.u_prof.pr_size = uap->bufsize;
 	u.u_prof.pr_off = uap->pcoffset;

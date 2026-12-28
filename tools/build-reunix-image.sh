@@ -135,6 +135,8 @@ done
 "${V7FS_TOOL}" put "${OUT_IMG}" e "${OUT_DIR}/logout" /bin/logout 0755
 
 # Signed boot integrity manifest for kernel and protected login binaries.
+# The manifest digest is published beside the image so a caller can compare
+# the kernel's boot-time REUNIX_INTEGRITY_DIGEST line against the release.
 INTEGRITY_TMP="${OUT_DIR}/integrity.tmp"
 "${ROOT_DIR}/build/reunix-integrity" \
     "/unix=${OUT_DIR}/unix" \
@@ -142,7 +144,8 @@ INTEGRITY_TMP="${OUT_DIR}/integrity.tmp"
     "/bin/login=${OUT_DIR}/login" \
     "/bin/passwd=${OUT_DIR}/passwd" \
     "/bin/getty=${OUT_DIR}/getty" \
-    "/bin/logout=${OUT_DIR}/logout" > "${INTEGRITY_TMP}"
+    "/bin/logout=${OUT_DIR}/logout" > "${INTEGRITY_TMP}" \
+    2> "${OUT_DIR}/integrity-digest.txt"
 "${V7FS_TOOL}" put "${OUT_IMG}" a "${INTEGRITY_TMP}" /etc/integrity 0644
 rm -f "${INTEGRITY_TMP}"
 

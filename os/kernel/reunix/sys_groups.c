@@ -35,7 +35,7 @@ void sys_setgroups(void)
 			u.u_error = EFAULT;
 			return;
 		}
-		if (gids[i] < 0) {
+		if (gids[i] < 0 || gids[i] > 0x7fff) {
 			u.u_error = EINVAL;
 			return;
 		}

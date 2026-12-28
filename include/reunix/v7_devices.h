@@ -49,6 +49,9 @@ struct reunix_fb_mode_list {
 #define REUNIX_KBD_MOD_CTRL 0x02U
 #define REUNIX_KBD_MOD_ALT 0x04U
 
+#define REUNIX_KBD_IOCTL_GET_LEDS 0x5301
+#define REUNIX_KBD_IOCTL_SET_LEDS 0x5302
+
 struct reunix_fb_info {
     reunix_u32 width;
     reunix_u32 height;

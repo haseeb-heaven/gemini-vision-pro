@@ -20,9 +20,10 @@ UDP_PORT="${REUNIX_NET_UDP_PORT:-23471}"
 TCP_PORT="${REUNIX_NET_TCP_PORT:-23472}"
 HALF_PORT="${REUNIX_NET_HALF_PORT:-23473}"
 ACCEPT_PORT="${REUNIX_NET_ACCEPT_PORT:-23474}"
+STALL_PORT="${REUNIX_NET_STALL_PORT:-23475}"
 
 cleanup() {
-    for pid in ${UDP_PID:-} ${TCP_PID:-} ${HALF_PID:-}; do
+    for pid in ${UDP_PID:-} ${TCP_PID:-} ${HALF_PID:-} ${STALL_PID:-}; do
         kill "${pid}" 2>/dev/null || true
     done
     rm -rf "${WORK_DIR}"
@@ -68,6 +69,9 @@ TCP_PID=$!
 "${WORK_DIR}/host_endpoint" tcp-halfclose-server "${HALF_PORT}" \
     > "${WORK_DIR}/host_half.log" 2>&1 &
 HALF_PID=$!
+"${WORK_DIR}/host_endpoint" tcp-stall-server "${STALL_PORT}" \
+    > "${WORK_DIR}/host_stall.log" 2>&1 &
+STALL_PID=$!
 sleep 1
 
 LOG="${WORK_DIR}/serial.log"
@@ -76,9 +80,10 @@ PCAP="${WORK_DIR}/net.pcap"
     sleep 12
     printf '/usr/bin/ifconfig 10.0.2.15 255.255.255.0 10.0.2.2\n'
     sleep 1
-    printf '/usr/bin/sockapi 10.0.2.2 %s %s %s 10.0.2.15 %s\n' \
-        "${UDP_PORT}" "${TCP_PORT}" "${HALF_PORT}" "${ACCEPT_PORT}"
-    sleep 10
+    printf '/usr/bin/sockapi 10.0.2.2 %s %s %s 10.0.2.15 %s %s\n' \
+        "${UDP_PORT}" "${TCP_PORT}" "${HALF_PORT}" "${ACCEPT_PORT}" \
+        "${STALL_PORT}"
+    sleep 12
 ) | timeout 70 qemu-system-i386 -M pc -m 1024 -rtc base=utc \
         -drive file="${WORK_DIR}/test.img",format=raw,media=disk \
         -nic none -netdev user,id=n0 \
@@ -123,6 +128,12 @@ else
     echo "MISSING HOST_TCP_HALFCLOSE"
     ok=0
 fi
+if grep -q 'HOST_TCP_STALL_READY' "${WORK_DIR}/host_stall.log" 2>/dev/null; then
+    echo "OK HOST_TCP_STALL"
+else
+    echo "MISSING HOST_TCP_STALL"
+    ok=0
+fi
 if [ -s "${PCAP}" ] && python3 "${ROOT_DIR}/tests/networking/pcap_summary.py" --require eth,arp,ipv4,udp,tcp "${PCAP}"; then
     echo "OK PCAP_PROTOCOLS"
 else
@@ -137,6 +148,7 @@ echo "FAIL kernel-net-sockapi" >&2
 echo "--- host udp ---" >&2; cat "${WORK_DIR}/host_udp.log" >&2 || true
 echo "--- host tcp ---" >&2; cat "${WORK_DIR}/host_tcp.log" >&2 || true
 echo "--- host half ---" >&2; cat "${WORK_DIR}/host_half.log" >&2 || true
+echo "--- host stall ---" >&2; cat "${WORK_DIR}/host_stall.log" >&2 || true
 echo "--- serial tail ---" >&2
 tr -d '\000' < "${LOG}" | tail -100 >&2
 exit 1

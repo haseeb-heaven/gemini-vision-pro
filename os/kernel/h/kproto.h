@@ -259,6 +259,7 @@ void mouseintr(int dev);
 int kbdopen(dev_t dev, int flag);
 int kbdclose(dev_t dev, int flag);
 int kbdread(dev_t dev);
+int kbdioctl(dev_t dev, int cmd, caddr_t addr, int flag);
 int reunix_kbd_is_active(void);
 void reunix_kbd_push(int scancode, int ascii, int pressed, int modifiers);
 

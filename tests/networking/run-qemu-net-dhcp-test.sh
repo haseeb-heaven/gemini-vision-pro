@@ -66,8 +66,8 @@ PCAP="${WORK_DIR}/net.pcap"
     sleep 12
     printf '/usr/bin/ifconfig 10.0.2.16 255.255.255.0 10.0.2.2\n'
     sleep 2
-    printf '/usr/bin/dhclient\n'
-    sleep 6
+    printf '/usr/bin/dhclient --renew\n'
+    sleep 9
     printf '/usr/bin/ifconfig\n'
     sleep 1
     printf '/usr/bin/nslookup example.com\n'
@@ -93,6 +93,13 @@ if grep -q 'REUNIX_DHCP_OK' "${LOG}" &&
     echo "OK DHCP_LEASE"
 else
     echo "MISSING DHCP_LEASE"
+    ok=0
+fi
+if grep -q 'REUNIX_DHCP_RENEW_OK' "${LOG}" &&
+   grep -q 'DHCP_RENEW address=10.0.2.15' "${LOG}"; then
+    echo "OK DHCP_RENEW"
+else
+    echo "MISSING DHCP_RENEW"
     ok=0
 fi
 if grep -q 'net 10.0.2.15 netmask 255.255.255.0 gateway 10.0.2.2' "${LOG}"; then

@@ -1332,22 +1332,86 @@ struct hostent *gethostbyname(const char *name)
     return &dns_hostent;
 }
 
+static int reunix_getname_impl(int sockfd, struct sockaddr *addr,
+    socklen_t *addrlen, int peer)
+{
+    struct v7_sock_req req;
+    struct sockaddr_in in;
+    socklen_t need;
+    int r;
+
+    if (addr == NULL || addrlen == NULL) {
+        errno = EFAULT;
+        return -1;
+    }
+    memset(&req, 0, sizeof(req));
+    req.op = peer ? V7_SOCKOP_GETPEERNAME : V7_SOCKOP_GETSOCKNAME;
+    req.a0 = sockfd;
+    r = v7_socketcall(&req);
+    if (r < 0) {
+        errno = v7_errno;
+        return -1;
+    }
+    req.path[sizeof(req.path) - 1] = '\0';
+    if (strncmp(req.path, "net:", 4) == 0 ||
+        strncmp(req.path, "inet:", 5) == 0) {
+        memset(&in, 0, sizeof(in));
+        in.sin_family = AF_INET;
+        if (strncmp(req.path, "net:", 4) == 0) {
+            unsigned int parts[5] = { 0, 0, 0, 0, 0 };
+            const char *p = req.path + 4;
+            int idx = 0;
+            int digits = 0;
+
+            while (*p && idx < 5) {
+                if (*p >= '0' && *p <= '9') {
+                    parts[idx] = parts[idx] * 10U +
+                        (unsigned int)(*p - '0');
+                    digits = 1;
+                } else if (*p == '.' || *p == ':') {
+                    if (!digits)
+                        break;
+                    idx++;
+                    digits = 0;
+                } else {
+                    break;
+                }
+                p++;
+            }
+            if (idx != 4 || !digits) {
+                errno = EINVAL;
+                return -1;
+            }
+            in.sin_addr.s_addr = htonl((parts[0] << 24) |
+                (parts[1] << 16) | (parts[2] << 8) | parts[3]);
+            in.sin_port = htons((uint16_t)parts[4]);
+        } else {
+            in.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+            in.sin_port = htons((uint16_t)atoi(req.path + 5));
+        }
+        if (*addrlen < sizeof(in)) {
+            need = *addrlen;
+            if (need > 0)
+                memcpy(addr, &in, need);
+            *addrlen = sizeof(in);
+            return 0;
+        }
+        memcpy(addr, &in, sizeof(in));
+        *addrlen = sizeof(in);
+        return 0;
+    }
+    errno = EAFNOSUPPORT;
+    return -1;
+}
+
 int getsockname(int sockfd, struct sockaddr *addr, socklen_t *addrlen)
 {
-    (void)sockfd;
-    (void)addr;
-    (void)addrlen;
-    errno = ENOSYS;
-    return -1;
+    return reunix_getname_impl(sockfd, addr, addrlen, 0);
 }
 
 int getpeername(int sockfd, struct sockaddr *addr, socklen_t *addrlen)
 {
-    (void)sockfd;
-    (void)addr;
-    (void)addrlen;
-    errno = ENOSYS;
-    return -1;
+    return reunix_getname_impl(sockfd, addr, addrlen, 1);
 }
 
 int accept4(int sockfd, struct sockaddr *addr, socklen_t *addrlen, int flags)

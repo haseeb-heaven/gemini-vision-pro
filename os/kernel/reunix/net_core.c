@@ -320,8 +320,9 @@ static int is_broadcast(const struct net_stack *st, const net_u8 *dst)
 	return allff || subnet;
 }
 
-int net_send_ip(struct net_stack *st, const net_u8 *dst, net_u8 proto,
-    const net_u8 *payload, int len, net_u32 now_ms)
+static int ip_send_packet(struct net_stack *st, const net_u8 *dst,
+    net_u8 proto, const net_u8 *payload, int len, net_u16 id, int frag_off,
+    int more, net_u32 now_ms)
 {
 	static const net_u8 bcast_mac[6] = { 0xff, 0xff, 0xff, 0xff, 0xff, 0xff };
 	net_u8 nexthop[4];
@@ -343,8 +344,9 @@ int net_send_ip(struct net_stack *st, const net_u8 *dst, net_u8 proto,
 	iph[0] = 0x45;
 	iph[1] = 0;
 	net_put16(iph + 2, (net_u16)total);
-	net_put16(iph + 4, (net_u16)(st->ip_id++));
-	net_put16(iph + 6, 0);
+	net_put16(iph + 4, id);
+	net_put16(iph + 6, (net_u16)((more ? 0x2000U : 0U) |
+	    (net_u16)((frag_off >> 3) & 0x1fff)));
 	iph[8] = 64;
 	iph[9] = proto;
 	net_put16(iph + 10, 0);
@@ -387,6 +389,37 @@ int net_send_ip(struct net_stack *st, const net_u8 *dst, net_u8 proto,
 		}
 	}
 	arp_request(st, nexthop);
+	return 0;
+}
+
+int net_send_ip(struct net_stack *st, const net_u8 *dst, net_u8 proto,
+    const net_u8 *payload, int len, net_u32 now_ms)
+{
+	int maxd = NET_MTU - 20;
+	net_u16 id;
+	int off = 0;
+
+	if (len < 0 || len > NET_IP_MAX_SEND)
+		return -1;
+	id = (net_u16)st->ip_id++;
+	if (len <= maxd)
+		return ip_send_packet(st, dst, proto, payload, len, id, 0, 0,
+		    now_ms);
+	while (off < len) {
+		int n = len - off;
+		int more;
+
+		if (n > maxd)
+			n = maxd;
+		more = off + n < len;
+		if (more)
+			n &= ~7;
+		if (ip_send_packet(st, dst, proto, payload + off, n, id, off,
+		    more, now_ms) < 0)
+			return -1;
+		st->stats.ip_frag_tx++;
+		off += n;
+	}
 	return 0;
 }
 
@@ -440,12 +473,135 @@ static void udp_input(struct net_stack *st, const net_u8 *src,
 	}
 }
 
+static void ip_deliver(struct net_stack *st, const net_u8 *src,
+    const net_u8 *dst, net_u8 proto, const net_u8 *payload, int len,
+    net_u32 now_ms)
+{
+	st->stats.ip_rx++;
+	switch (proto) {
+	case NET_IPPROTO_ICMP:
+		icmp_input(st, src, dst, payload, len, now_ms);
+		break;
+	case NET_IPPROTO_UDP:
+		udp_input(st, src, dst, payload, len);
+		break;
+	case NET_IPPROTO_TCP:
+		net_tcp_input(st, src, dst, payload, len, now_ms);
+		break;
+	default:
+		break;
+	}
+}
+
+static void reasm_drop(struct net_reasm *r)
+{
+	if (r)
+		r->in_use = 0;
+}
+
+static void ip_reasm_packet(struct net_stack *st, const net_u8 *src,
+    const net_u8 *dst, net_u16 id, net_u8 proto, const net_u8 *payload,
+    int plen, int foff, int more, net_u32 now_ms)
+{
+	struct net_reasm *r = 0;
+	int total = more ? -1 : foff + plen;
+	int i;
+	int j;
+
+	if (plen <= 0 || foff < 0 || foff + plen > NET_REASM_MAX ||
+	    total > NET_REASM_MAX || (more && (plen & 7) != 0)) {
+		st->stats.ip_reasm_fail++;
+		st->stats.ip_drop++;
+		return;
+	}
+	for (i = 0; i < NET_REASM_SLOTS; i++) {
+		struct net_reasm *c = &st->reasm[i];
+
+		if (!c->in_use) {
+			if (!r)
+				r = c;
+			continue;
+		}
+		if (now_ms - c->stamp_ms > NET_REASM_TTL_MS) {
+			c->in_use = 0;
+			if (!r)
+				r = c;
+			continue;
+		}
+		if (c->id == id && c->proto == proto &&
+		    net_memcmp(c->src, src, 4) == 0 &&
+		    net_memcmp(c->dst, dst, 4) == 0) {
+			r = c;
+			break;
+		}
+	}
+	if (!r) {
+		st->stats.ip_reasm_fail++;
+		st->stats.ip_drop++;
+		return;
+	}
+	if (!r->in_use) {
+		net_memset((net_u8 *)r, 0, (int)sizeof(*r));
+		r->in_use = 1;
+		r->id = id;
+		r->proto = proto;
+		net_memcpy(r->src, src, 4);
+		net_memcpy(r->dst, dst, 4);
+		r->total = -1;
+		r->stamp_ms = now_ms;
+	}
+	if (total >= 0) {
+		if (r->total >= 0 && r->total != total) {
+			reasm_drop(r);
+			st->stats.ip_reasm_fail++;
+			st->stats.ip_drop++;
+			return;
+		}
+		r->total = total;
+	}
+	/* Reject overlapping fragments (RFC 5722). */
+	for (j = 0; j < r->nfrags; j++) {
+		int a0 = r->frags[j].off;
+		int a1 = a0 + r->frags[j].len;
+		int b0 = foff;
+		int b1 = foff + plen;
+
+		if (b0 < a1 && a0 < b1) {
+			reasm_drop(r);
+			st->stats.ip_reasm_fail++;
+			st->stats.ip_drop++;
+			return;
+		}
+	}
+	if (r->nfrags >= NET_REASM_FRAGS) {
+		reasm_drop(r);
+		st->stats.ip_reasm_fail++;
+		st->stats.ip_drop++;
+		return;
+	}
+	net_memcpy(r->data + foff, payload, plen);
+	r->frags[r->nfrags].off = foff;
+	r->frags[r->nfrags].len = plen;
+	r->nfrags++;
+	r->got_len += plen;
+	r->stamp_ms = now_ms;
+	if (r->total >= 0 && r->got_len == r->total) {
+		int complete = r->total;
+
+		st->stats.ip_reasm_ok++;
+		r->in_use = 0;
+		ip_deliver(st, src, dst, proto, r->data, complete, now_ms);
+	}
+}
+
 static void ip_input(struct net_stack *st, const net_u8 *pkt, int len,
     net_u32 now_ms)
 {
 	int ihl;
 	int total;
 	net_u16 frag;
+	int foff;
+	int more;
 	const net_u8 *src;
 	const net_u8 *dst;
 	int i;
@@ -464,9 +620,8 @@ static void ip_input(struct net_stack *st, const net_u8 *pkt, int len,
 	if (net_csum(pkt, ihl) != 0)
 		goto drop;
 	frag = net_get16(pkt + 6);
-	/* Fragmentation is not implemented; drop fragmented datagrams. */
-	if ((frag & 0x3fff) != 0)
-		goto drop;
+	foff = (frag & 0x1fff) * 8;
+	more = (frag & 0x2000) != 0;
 	src = pkt + 12;
 	dst = pkt + 16;
 	if (net_memcmp(dst, st->ip, 4) == 0)
@@ -487,20 +642,13 @@ static void ip_input(struct net_stack *st, const net_u8 *pkt, int len,
 	}
 	if (!ours)
 		goto drop;
-	st->stats.ip_rx++;
-	switch (pkt[9]) {
-	case NET_IPPROTO_ICMP:
-		icmp_input(st, src, dst, pkt + ihl, total - ihl, now_ms);
-		break;
-	case NET_IPPROTO_UDP:
-		udp_input(st, src, dst, pkt + ihl, total - ihl);
-		break;
-	case NET_IPPROTO_TCP:
-		net_tcp_input(st, src, dst, pkt + ihl, total - ihl, now_ms);
-		break;
-	default:
-		break;
+	if (foff != 0 || more) {
+		st->stats.ip_frag_rx++;
+		ip_reasm_packet(st, src, dst, net_get16(pkt + 4), pkt[9],
+		    pkt + ihl, total - ihl, foff, more, now_ms);
+		return;
 	}
+	ip_deliver(st, src, dst, pkt[9], pkt + ihl, total - ihl, now_ms);
 	return;
 drop:
 	st->stats.ip_drop++;
@@ -539,7 +687,7 @@ static void raw_deliver(struct net_stack *st, int proto, const net_u8 *src,
 static void icmp_input(struct net_stack *st, const net_u8 *src,
     const net_u8 *dst, const net_u8 *pkt, int len, net_u32 now_ms)
 {
-	net_u8 reply[NET_FRAME_MAX];
+	static net_u8 reply[NET_MTU - 20];
 
 	(void)dst;
 	(void)now_ms;
@@ -590,7 +738,11 @@ void net_stack_tick(struct net_stack *st, net_u32 now_ms)
 {
 	int i;
 
-	(void)i;
+	for (i = 0; i < NET_REASM_SLOTS; i++) {
+		if (st->reasm[i].in_use &&
+		    now_ms - st->reasm[i].stamp_ms > NET_REASM_TTL_MS)
+			st->reasm[i].in_use = 0;
+	}
 	net_tcp_tick(st, now_ms);
 }
 

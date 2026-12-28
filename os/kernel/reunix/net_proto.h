@@ -34,6 +34,13 @@
 #define NET_RAW_QLEN     4
 #define NET_RAW_QMAX     512
 
+/* IPv4 reassembly: fixed slots, no heap allocation. */
+#define NET_REASM_SLOTS  2
+#define NET_REASM_MAX    2048
+#define NET_REASM_FRAGS  8
+#define NET_REASM_TTL_MS 30000U
+#define NET_IP_MAX_SEND  NET_REASM_MAX
+
 /* TCP states */
 #define NET_TCP_CLOSED      0
 #define NET_TCP_LISTEN      1
@@ -110,6 +117,25 @@ struct net_raw_pcb {
 	struct net_raw_q q[NET_RAW_QLEN];
 };
 
+struct net_reasm_frag {
+	int off;
+	int len;
+};
+
+struct net_reasm {
+	int in_use;
+	net_u8 src[4];
+	net_u8 dst[4];
+	net_u16 id;
+	net_u8 proto;
+	net_u32 stamp_ms;
+	int total;
+	int got_len;
+	int nfrags;
+	struct net_reasm_frag frags[NET_REASM_FRAGS];
+	net_u8 data[NET_REASM_MAX];
+};
+
 struct net_tcp_pcb {
 	int in_use;
 	int state;
@@ -163,6 +189,10 @@ struct net_stats {
 	net_u32 tcp_tx;
 	net_u32 tcp_rx;
 	net_u32 tcp_retrans;
+	net_u32 ip_frag_rx;
+	net_u32 ip_frag_tx;
+	net_u32 ip_reasm_ok;
+	net_u32 ip_reasm_fail;
 };
 
 struct net_stack {
@@ -177,6 +207,7 @@ struct net_stack {
 	struct net_udp_pcb udp[NET_UDP_PCBS];
 	struct net_raw_pcb raw[NET_RAW_PCBS];
 	struct net_tcp_pcb tcp[NET_TCP_PCBS];
+	struct net_reasm reasm[NET_REASM_SLOTS];
 	struct net_stats stats;
 	net_u32 ip_id;
 	net_u16 next_port;
