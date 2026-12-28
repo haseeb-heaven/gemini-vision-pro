@@ -35,6 +35,9 @@
 #define K_SOCKOP_NETARP      15
 #define K_SOCKOP_NETROUTE    16
 #define K_SOCKOP_NONBLOCK    17
+#define K_SOCKOP_GETSOCKNAME 18
+#define K_SOCKOP_GETPEERNAME 19
+#define K_SOCKOP_SNDTIMEO    20
 
 #define K_SHUT_RD   0
 #define K_SHUT_WR   1
@@ -764,6 +767,45 @@ static void op_recvfrom(const struct k_sock_req *req, struct k_sock_req *u_req)
 	u.u_r.r_val1 = n;
 }
 
+static void op_getname(const struct k_sock_req *req,
+    struct k_sock_req *u_req, int peer)
+{
+	int sidx = sock_from_fd(req->a0);
+	char name[K_SOCK_PATHMAX];
+	int r;
+	int i;
+
+	if (sidx < 0)
+		return;
+	if (socks[sidx].is_net) {
+		r = net_inet_getname(socks[sidx].net_id, name,
+		    K_SOCK_PATHMAX, peer);
+		if (r < 0) {
+			u.u_error = 107; /* ENOTCONN */
+			return;
+		}
+	} else {
+		if (socks[sidx].path[0] == '\0') {
+			u.u_error = 107;
+			return;
+		}
+		for (i = 0; i < K_SOCK_PATHMAX - 1 && socks[sidx].path[i]; i++)
+			name[i] = socks[sidx].path[i];
+		name[i] = '\0';
+	}
+	for (i = 0; i < K_SOCK_PATHMAX - 1 && name[i]; i++) {
+		if (subyte((caddr_t)(u_req->path + i), name[i]) < 0) {
+			u.u_error = EFAULT;
+			return;
+		}
+	}
+	if (subyte((caddr_t)(u_req->path + i), 0) < 0) {
+		u.u_error = EFAULT;
+		return;
+	}
+	u.u_r.r_val1 = 0;
+}
+
 static void op_getpeercred(const struct k_sock_req *req)
 {
 	int sidx = sock_from_fd(req->a0);
@@ -833,6 +875,27 @@ void sys_socketcall(void)
 	case K_SOCKOP_GETPEERCRED:
 		op_getpeercred(&req);
 		break;
+	case K_SOCKOP_GETSOCKNAME:
+		op_getname(&req, uap->u_req, 0);
+		break;
+	case K_SOCKOP_GETPEERNAME:
+		op_getname(&req, uap->u_req, 1);
+		break;
+	case K_SOCKOP_SNDTIMEO: {
+		int sidx = sock_from_fd(req.a0);
+		int nid;
+
+		if (sidx < 0)
+			break;
+		if (socks[sidx].family == K_AF_INET) {
+			nid = ensure_net_sock(sidx);
+			if (nid < 0)
+				break;
+			net_inet_set_sndtimeo(nid, req.a1);
+		}
+		u.u_r.r_val1 = 0;
+		break;
+	}
 	case K_SOCKOP_NONBLOCK: {
 		int sidx = sock_from_fd(req.a0);
 		int nid;

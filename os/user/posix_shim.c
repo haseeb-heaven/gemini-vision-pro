@@ -106,6 +106,31 @@ static int reunix_sock_precheck(int fd, short events)
     return -1;
 }
 
+static int reunix_sock_sendprecheck(int fd)
+{
+    struct reunix_sock_state *st = reunix_sock_state(fd);
+    struct pollfd pfd;
+    int timeout_ms;
+    int r;
+
+    if (st == NULL || !st->inited)
+        return 0;
+    if (st->nonblock)
+        timeout_ms = 0;
+    else if (st->sndtimeo_ms >= 0)
+        timeout_ms = st->sndtimeo_ms;
+    else
+        return 0;
+    pfd.fd = fd;
+    pfd.events = POLLOUT;
+    pfd.revents = 0;
+    r = poll(&pfd, 1, timeout_ms);
+    if (r > 0 && (pfd.revents & (POLLOUT | POLLHUP | POLLERR)) != 0)
+        return 0;
+    errno = EAGAIN;
+    return -1;
+}
+
 static int dns_parse_ip(const char *text, unsigned char out[4])
 {
     int i;
@@ -186,6 +211,66 @@ static unsigned short dns_next_id(void)
     return counter;
 }
 
+static int dns_query_tcp(const unsigned char *query, int qlen,
+    const unsigned char *server, unsigned short port, unsigned short id,
+    unsigned char *answer, int answer_length)
+{
+    struct sockaddr_in dst;
+    unsigned char hdr[2];
+    int fd;
+    int got;
+    int total;
+
+    fd = socket(AF_INET, SOCK_STREAM, 0);
+    if (fd < 0)
+        return -1;
+    memset(&dst, 0, sizeof(dst));
+    dst.sin_family = AF_INET;
+    dst.sin_port = htons(port);
+    memcpy(&dst.sin_addr, server, 4);
+    if (connect(fd, (const struct sockaddr *)&dst, sizeof(dst)) < 0) {
+        close(fd);
+        return -1;
+    }
+    hdr[0] = (unsigned char)((qlen >> 8) & 0xff);
+    hdr[1] = (unsigned char)(qlen & 0xff);
+    if (send(fd, hdr, 2, 0) != 2 || send(fd, query, (size_t)qlen, 0) != qlen) {
+        close(fd);
+        return -1;
+    }
+    got = 0;
+    while (got < 2) {
+        int r = (int)recv(fd, hdr + got, (size_t)(2 - got), 0);
+
+        if (r <= 0)
+            break;
+        got += r;
+    }
+    if (got != 2) {
+        close(fd);
+        return -1;
+    }
+    total = ((int)hdr[0] << 8) | hdr[1];
+    if (total < 12 || total > answer_length) {
+        close(fd);
+        return -1;
+    }
+    got = 0;
+    while (got < total) {
+        int r = (int)recv(fd, answer + got, (size_t)(total - got), 0);
+
+        if (r <= 0)
+            break;
+        got += r;
+    }
+    close(fd);
+    if (got != total)
+        return -1;
+    if ((((unsigned short)answer[0] << 8) | answer[1]) != id)
+        return -1;
+    return total;
+}
+
 int reunix_dns_query(const char *name, int qtype, unsigned char *answer,
     int answer_length)
 {
@@ -245,6 +330,20 @@ int reunix_dns_query(const char *name, int qtype, unsigned char *answer,
             continue;
         if ((((unsigned short)answer[0] << 8) | answer[1]) != id)
             continue;
+        if ((answer[2] & 0x02) != 0) {
+            int tr = dns_query_tcp(query, qlen, server, port, id, answer,
+                answer_length);
+
+            if (tr >= 12) {
+                close(fd);
+                if ((answer[3] & 0x0f) != 0)
+                    h_errno = HOST_NOT_FOUND;
+                else
+                    h_errno = 0;
+                return tr;
+            }
+            continue;
+        }
         close(fd);
         if ((answer[3] & 0x0f) != 0)
             h_errno = HOST_NOT_FOUND;
@@ -751,6 +850,9 @@ int connect(int sockfd, const struct sockaddr *addr, socklen_t addrlen)
 ssize_t send(int sockfd, const void *buf, size_t len, int flags)
 {
     struct v7_sock_req req;
+
+    if (reunix_sock_sendprecheck(sockfd) < 0)
+        return -1;
     init_sock_req(&req, V7_SOCKOP_SEND);
     req.a0 = sockfd;
     req.a1 = (int32_t)len;
@@ -777,6 +879,9 @@ ssize_t sendto(int sockfd, const void *buf, size_t len, int flags,
                const struct sockaddr *dest_addr, socklen_t addrlen)
 {
     struct v7_sock_req req;
+
+    if (reunix_sock_sendprecheck(sockfd) < 0)
+        return -1;
     init_sock_req(&req, V7_SOCKOP_SENDTO);
     req.a0 = sockfd;
     req.a1 = (int32_t)len;
@@ -878,10 +983,19 @@ int setsockopt(int sockfd, int level, int optname, const void *optval, socklen_t
         ms = (int)(tv->tv_sec * 1000 + tv->tv_usec / 1000);
         if (ms <= 0 && (tv->tv_sec > 0 || tv->tv_usec > 0))
             ms = 1;
-        if (optname == SO_RCVTIMEO)
+        if (ms <= 0)
+            ms = -1;
+        if (optname == SO_RCVTIMEO) {
             st->rcvtimeo_ms = ms;
-        else
+        } else {
+            struct v7_sock_req treq;
+
             st->sndtimeo_ms = ms;
+            init_sock_req(&treq, V7_SOCKOP_SNDTIMEO);
+            treq.a0 = sockfd;
+            treq.a1 = ms;
+            (void)v7_socketcall(&treq);
+        }
         return 0;
     }
     switch (optname) {

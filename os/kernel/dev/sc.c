@@ -167,6 +167,11 @@ static int cmd;
 static int led;
 static int tout;
 static int curs;
+static int ctrl;
+static int shift;
+static int lock;
+static int reunix_alt;
+static int e0_prefix;
 
 short *scr = (short *)(0x7ff00000 + SCRBUF);
 
@@ -243,12 +248,73 @@ static void scxint(caddr_t arg)
 	}
 }
 
+static void sc_extended(int sn)
+{
+	int base = sn & 0x7f;
+	int pressed = (sn & BRK) == 0;
+	int mods = (shift ? 1 : 0) | (ctrl ? 2 : 0) |
+	    (reunix_alt ? 4 : 0);
+	const char *seq = 0;
+	int ch = 0;
+
+	switch (base) {
+	case 0x48: seq = "\033[A"; break;
+	case 0x50: seq = "\033[B"; break;
+	case 0x4d: seq = "\033[C"; break;
+	case 0x4b: seq = "\033[D"; break;
+	case 0x47: seq = "\033[H"; break;
+	case 0x4f: seq = "\033[F"; break;
+	case 0x49: seq = "\033[5~"; break;
+	case 0x51: seq = "\033[6~"; break;
+	case 0x52: seq = "\033[2~"; break;
+	case 0x53: seq = "\033[3~"; break;
+	case 0x1c: ch = '\n'; break;
+	case 0x35: ch = '/'; break;
+	default: break;
+	}
+	if (reunix_kbd_is_active()) {
+		reunix_kbd_push(base, ch, pressed, mods);
+		return;
+	}
+	if (!pressed)
+		return;
+	if (seq) {
+		while (*seq)
+			ttyinput(*seq++, &sc);
+	} else if (ch) {
+		ttyinput(ch, &sc);
+	}
+}
+
+int reunix_kbd_led_state(void)
+{
+	return led < 0 ? 0 : led;
+}
+
+int reunix_kbd_set_leds(int mask)
+{
+	int saved = spl5();
+	int newlock = 0;
+
+	if (mask & 1)
+		newlock |= LSCR;
+	if (mask & 2)
+		newlock |= LNUM;
+	if (mask & 4)
+		newlock |= LCAP;
+	lock = newlock;
+	if (led != lock && !cmd) {
+		led = lock;
+		cmd = 2;
+		kbput(KDT, 0xed);
+	}
+	splx(saved);
+	return 0;
+}
+
 void scrint(void)
 {
-	static int ctrl, shift, lock;
 	int st, sn, ch, x, i;
-
-	static int reunix_alt = 0;
 
 	for (i = 1024; i != 0 && (st = inb(KST)) & KOB; i--) {
 		if (st & 0x20) {
@@ -258,6 +324,15 @@ void scrint(void)
 		sn = inb(KDT);
 		if ((st & (KTO | KPE)) != 0)
 			continue;
+		if (sn == 0xe0) {
+			e0_prefix = 1;
+			continue;
+		}
+		if (e0_prefix) {
+			e0_prefix = 0;
+			sc_extended(sn);
+			continue;
+		}
 		switch (sn) {
 		case 0x00:
 		case 0xff:

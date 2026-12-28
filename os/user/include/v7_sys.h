@@ -154,6 +154,9 @@ int v7_mprotect(uint32_t addr, uint32_t len, int32_t prot);
 #define V7_SOCKOP_NETSTATS    14
 #define V7_SOCKOP_NETARP      15
 #define V7_SOCKOP_NETROUTE    16
+#define V7_SOCKOP_GETSOCKNAME 18
+#define V7_SOCKOP_GETPEERNAME 19
+#define V7_SOCKOP_SNDTIMEO    20
 
 struct v7_netconf {
     uint8_t ip[4];

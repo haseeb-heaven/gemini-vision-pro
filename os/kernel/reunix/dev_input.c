@@ -17,6 +17,8 @@
 #define KBD_STAT_AUX 0x20
 
 extern void reunix_fb_wake_idle(void);
+extern int reunix_kbd_led_state(void);
+extern int reunix_kbd_set_leds(int mask);
 
 #define INPUT_QUEUE_CAPACITY 128U
 
@@ -352,6 +354,37 @@ int kbdread(dev_t dev)
             break;
         }
     }
+    return 0;
+}
+
+int kbdioctl(dev_t dev, int cmd, caddr_t addr, int flag)
+{
+    int v;
+
+    (void)flag;
+    if (minor(dev) != 0) {
+        u.u_error = ENXIO;
+        return 0;
+    }
+    if (cmd == REUNIX_KBD_IOCTL_GET_LEDS) {
+        v = reunix_kbd_led_state();
+        if (copyout((caddr_t)&v, addr, sizeof(v)) != 0)
+            u.u_error = EFAULT;
+        return 0;
+    }
+    if (cmd == REUNIX_KBD_IOCTL_SET_LEDS) {
+        if (copyin(addr, (caddr_t)&v, sizeof(v)) != 0) {
+            u.u_error = EFAULT;
+            return 0;
+        }
+        if (v < 0 || v > 7) {
+            u.u_error = EINVAL;
+            return 0;
+        }
+        reunix_kbd_set_leds(v);
+        return 0;
+    }
+    u.u_error = ENOTTY;
     return 0;
 }
 

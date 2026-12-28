@@ -17,11 +17,13 @@ V7FS="${ROOT_DIR}/build/v7fs_tool"
 SYSROOT_CC="${ROOT_DIR}/build-x86/sysroot/bin/i386-trueunix-cc"
 WORK_DIR="$(mktemp -d)"
 DNS_PORT="${REUNIX_NET_DNS_PORT:-25353}"
+DNS_TCP_PORT="${REUNIX_NET_DNS_TCP_PORT:-25354}"
 TCP_PORT="${REUNIX_NET_TCP_PORT:-23466}"
 DNS_ANSWER="${REUNIX_NET_DNS_ANSWER:-10.0.2.2}"
 
 cleanup() {
     if [ -n "${DNS_PID:-}" ]; then kill "${DNS_PID}" 2>/dev/null || true; fi
+    if [ -n "${DNS_TCP_PID:-}" ]; then kill "${DNS_TCP_PID}" 2>/dev/null || true; fi
     if [ -n "${TCP_PID:-}" ]; then kill "${TCP_PID}" 2>/dev/null || true; fi
     rm -rf "${WORK_DIR}"
 }
@@ -62,6 +64,9 @@ EOG
 "${WORK_DIR}/host_dns_server" "${DNS_PORT}" "${DNS_ANSWER}" \
     > "${WORK_DIR}/host_dns.log" 2>&1 &
 DNS_PID=$!
+"${WORK_DIR}/host_dns_server" "${DNS_TCP_PORT}" "${DNS_ANSWER}" truncate \
+    > "${WORK_DIR}/host_dns_tcp.log" 2>&1 &
+DNS_TCP_PID=$!
 "${WORK_DIR}/host_endpoint" tcp-server "${TCP_PORT}" \
     > "${WORK_DIR}/host_tcp.log" 2>&1 &
 TCP_PID=$!
@@ -84,6 +89,11 @@ PCAP="${WORK_DIR}/net.pcap"
     sleep 5
     printf '/usr/bin/nettest tcpclient reunix.test %s\n' "${TCP_PORT}"
     sleep 6
+    printf 'REUNIX_DNS_PORT=%s\n' "${DNS_TCP_PORT}"
+    printf 'export REUNIX_DNS_PORT\n'
+    sleep 1
+    printf '/usr/bin/nslookup tc.reunix.test\n'
+    sleep 4
 ) | timeout 70 qemu-system-i386 -M pc -m 1024 -rtc base=utc \
         -drive file="${WORK_DIR}/test.img",format=raw,media=disk \
         -nic none -netdev user,id=n0 \
@@ -129,6 +139,14 @@ else
     echo "MISSING HOST_DNS_SERVER"
     ok=0
 fi
+if grep -q "NSLOOKUP_OK name=tc.reunix.test address=${DNS_ANSWER}" "${LOG}" &&
+   grep -q 'HOST_DNS_SERVER_QUERY name=tc.reunix.test type=1 truncate=1' "${WORK_DIR}/host_dns_tcp.log" 2>/dev/null &&
+   grep -q 'HOST_DNS_SERVER_TCP_QUERY name=tc.reunix.test' "${WORK_DIR}/host_dns_tcp.log" 2>/dev/null; then
+    echo "OK DNS_TCP_FALLBACK"
+else
+    echo "MISSING DNS_TCP_FALLBACK"
+    ok=0
+fi
 if [ -s "${PCAP}" ] && python3 "${ROOT_DIR}/tests/networking/pcap_summary.py" --require eth,arp,ipv4,icmp,udp,tcp "${PCAP}"; then
     echo "OK PCAP_PROTOCOLS"
 else
@@ -141,6 +159,7 @@ if [ "${ok}" -eq 1 ]; then
 fi
 echo "FAIL kernel-net-dns" >&2
 echo "--- host dns ---" >&2; cat "${WORK_DIR}/host_dns.log" >&2 || true
+echo "--- host dns tcp ---" >&2; cat "${WORK_DIR}/host_dns_tcp.log" >&2 || true
 echo "--- host tcp ---" >&2; cat "${WORK_DIR}/host_tcp.log" >&2 || true
 echo "--- serial tail ---" >&2
 tr -d '\000' < "${LOG}" | tail -80 >&2
