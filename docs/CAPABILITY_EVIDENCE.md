@@ -51,8 +51,8 @@ sh tests/check-manifest.sh
 
 ## B. Capability to evidence map
 
-The automated suite manifest is `tests/suites.manifest`: 79 suites (66 QEMU,
-6 host, 4 System V, 2 meta, 1 coverage) covering the host, build, boot, kernel,
+The automated suite manifest is `tests/suites.manifest`: 80 suites (66 QEMU,
+7 host, 4 System V, 2 meta, 1 coverage) covering the host, build, boot, kernel,
 memory, process, filesystem, drivers, networking, security, auth, userland,
 desktop, System V, provenance and coverage facets.
 The last recorded complete matrix is in `docs/TESTING.md` (run at commit
@@ -118,7 +118,7 @@ predates the current commit and is for the V7/V10 track only.
 | `docs/ISSUE_MAP.md` | "Audit date 2026-12-25" presented as current reality (#62/#61 NOT STARTED, lock screen NOT PRESENT) | Marked as a historical snapshot at `8e442b4` and given a current-status table pointing at this document |
 | `docs/RELEASE_PROCESS.md` | Releases cut from `master`; gate expects "out of 38" tests | `develop` is the integration/default branch; gate expects all 45 host tests |
 | `docs/BUILDING.md` | "ctest: 100% tests passed out of 16" from 0.0.4-alpha | Current recorded result at `0affae33`: 45/45 |
-| `docs/TESTING.md` | Status matrix shown as current state; manifest implied 44 entries | Matrix explicitly labelled historical (`e161830`, 2026-12-25); manifest now 79 suites; host CTest 51 |
+| `docs/TESTING.md` | Status matrix shown as current state; manifest implied 44 entries | Matrix explicitly labelled historical (`e161830`, 2026-12-25); manifest now 80 suites; host CTest 51 |
 | `docs/screenshots/README.md` | "keeps three full-frame ... entries" | README Showcase has two entries (ReUnix Original, ReUnix Modern with two flavors) |
 | `docs/DESKTOP_COMPLETENESS_AUDIT.md` | Baseline measurements at `72c827b` presented without a supersession note | Superseded banner added at the top; body left intact as historical evidence |
 | `docs/MASTER_REPOSITORY_AUDIT.md` | Historical topology audit at 2026-12-25 | Superseded banner added at the top |
@@ -133,8 +133,8 @@ predates the current commit and is for the V7/V10 track only.
    FAIL (wrong `ifconfig` octets, no ICMP/TCP/UDP traffic); only loopback and the
    e2e ping have stored PASS evidence. Full TCP interoperability must not be
    claimed until the suite passes and its log is stored.
-2. **Guest matrix not re-run on `2ad831e4`.** The complete 79-suite matrix and
-   the 65 QEMU suites need a fresh `sh tools/verify-all.sh` on this commit
+2. **Guest matrix not re-run on `2ad831e4`.** The complete 80-suite matrix and
+   the 66 QEMU suites need a fresh `sh tools/verify-all.sh` on this commit
    with the V7/x86 materials kit.
 3. **The e2e runs are harness-driven single-session runs** (one driver per OS);
    they exercise real guest UI but are not independent test suites.

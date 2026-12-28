@@ -47,7 +47,6 @@ S4_SYSCALL v7_getdents, 81
 S4_SYSCALL v7_write, 4
 S4_SYSCALL v7_open, 5
 S4_SYSCALL v7_close, 6
-S4_SYSCALL v7_wait, 7
 S4_SYSCALL v7_creat, 8
 S4_SYSCALL v7_link, 9
 S4_SYSCALL v7_unlink, 10
@@ -118,6 +117,53 @@ S4_SYSCALL v7_setgroups, 91
 S4_SYSCALL v7_getgroups, 92
 S4_SYSCALL v7_fchmod, 93
 S4_SYSCALL v7_fchown, 94
+
+/*
+ * SVR4.2 wait(2) returns the reaped pid in %eax and the status word in %edx.
+ * Store the status word through the C status pointer like the V7 backend.
+ */
+.globl v7_wait
+v7_wait:
+    mov $7, %eax
+    lcall $0x7, $0
+    jc cerror
+    mov 4(%esp), %ecx
+    jecxz 1f
+    mov %edx, (%ecx)
+1:
+    ret
+
+/*
+ * SVR4.2 has no waitpid syscall.  Keep the V7 waitpid contract over wait(2):
+ * a positive pid reaps children until that pid exits, pid <= 0 accepts the
+ * next child, and the status word is written to the caller's pointer.
+ */
+.globl v7_waitpid
+v7_waitpid:
+    push %ebx
+    push %esi
+    mov 12(%esp), %ebx
+    mov 16(%esp), %esi
+1:
+    mov $7, %eax
+    lcall $0x7, $0
+    jc 2f
+    test %ebx, %ebx
+    jle 3f
+    cmp %ebx, %eax
+    jne 1b
+3:
+    test %esi, %esi
+    jz 4f
+    mov %edx, (%esi)
+4:
+    pop %esi
+    pop %ebx
+    ret
+2:
+    pop %esi
+    pop %ebx
+    jmp cerror
 
 /* pgrpsys(39, subcode, ...) wrappers */
 .globl v7_getpgrp
