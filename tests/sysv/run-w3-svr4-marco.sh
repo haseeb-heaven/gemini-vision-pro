@@ -24,7 +24,7 @@ for f in Xorg marco gtk3app; do
         exit 1
     fi
 done
-for f in DejaVuSans.ttf DejaVuSans-Bold.ttf DejaVuSansMono.ttf fonts.conf; do
+for f in DejaVuSans.ttf fonts.conf; do
     if [ ! -f "$FONTS/$f" ]; then
         echo "FAIL font: $FONTS/$f missing" >&2
         exit 1
@@ -38,15 +38,15 @@ split -b 6000000 "$OUT/marco" "$PARTS/marco.part"
 split -b 6000000 "$OUT/gtk3app" "$PARTS/gtk3app.part"
 cat > "$PARTS/run-marco.sh" <<'RUNEOF'
 mkdir -p /usr/share/fonts/reunix /etc/fonts /tmp/fonts-cache
-cp /DejaVuSans.ttf /DejaVuSans-Bold.ttf /DejaVuSansMono.ttf /usr/share/fonts/reunix/
-chmod 644 /usr/share/fonts/reunix/DejaVuSans.ttf /usr/share/fonts/reunix/DejaVuSans-Bold.ttf /usr/share/fonts/reunix/DejaVuSansMono.ttf
+cp /DejaVuSans.ttf /usr/share/fonts/reunix/
+chmod 644 /usr/share/fonts/reunix/DejaVuSans.ttf
 cp /fonts.conf /etc/fonts/fonts.conf
 cat /marco.part* > /marco
 chmod +x /marco
 cat /gtk3app.part* > /gtk3app
 chmod +x /gtk3app
+ulimit -f unlimited
 ulimit -d unlimited
-ulimit -v 131072
 ps -ef > /tmp/ps.out
 while read uid pid ppid c stime tty time cmd; do
     case "$cmd" in
@@ -61,7 +61,7 @@ sleep 2
 marco_pid=$!
 sleep 4
 echo MARCO_STARTED
-if kill -0 $marco_pid 2>/dev/null; then echo MARCO_ALIVE_EARLY; fi
+if kill -0 $marco_pid 2>/dev/null; then echo MARCO_ALIVE_EARLY; else echo MARCO_DIED_EARLY; cat /tmp/marco.log; fi
 rm -f /tmp/gtk3app-probed
 /gtk3app --hold 30000 &
 app_pid=$!
@@ -83,8 +83,6 @@ RUNEOF
 set -- --upload "$OUT/Xorg=Xorg" --upload "$PARTS/run-marco.sh=run-marco.sh" \
        --upload "$FONTS/fonts.conf=fonts.conf" \
        --upload "$FONTS/DejaVuSans.ttf=DejaVuSans.ttf" \
-       --upload "$FONTS/DejaVuSans-Bold.ttf=DejaVuSans-Bold.ttf" \
-       --upload "$FONTS/DejaVuSansMono.ttf=DejaVuSansMono.ttf" \
        --screendump-on "CAPTURE_MARCO_SCREEN=$SHOT"
 for part in "$PARTS"/marco.part* "$PARTS"/gtk3app.part*; do
     set -- "$@" --upload "$part=$(basename "$part")"

@@ -50,7 +50,7 @@ needs_exe_wrapper = true
 ipc_rmid_deferred_release = false
 
 [built-in options]
-c_args = ['-Os', '-ffunction-sections', '-fdata-sections', '-DGLIB_VERSION_2_84=0x025400']
+c_args = ['-Os', '-ffunction-sections', '-fdata-sections', '-fno-asynchronous-unwind-tables', '-fno-unwind-tables', '-DGLIB_VERSION_2_84=0x025400']
 cpp_args = ['-Os', '-ffunction-sections', '-fdata-sections', '-DGLIB_VERSION_2_84=0x025400']
 EOF
 }
@@ -166,13 +166,15 @@ build_marco() {
     if ! REUNIX_W3_PREFIX="$PREFIX" REUNIX_SYSROOT="$SYSROOT" \
             meson setup "$WORK/work/$name-build" "$WORK/work/$name" \
             --cross-file "$WORK/cross.txt" -Ddefault_library=static \
+            -Dbuildtype=release -Doptimization=s -Db_lto=true \
             -Dxsync=false -Dcompositor=false -Dxinerama=false \
+            -Dverbose-mode=false -Dsm=false -Dstartup-notification=false -Drender=false \
             > "$LOGS/marco-setup.log" 2>&1; then
         echo "BLOCKED marco: meson setup failed, see $LOGS/marco-setup.log" >&2
         return 1
     fi
     if ! (cd "$WORK/work/$name-build" && REUNIX_W3_PREFIX="$PREFIX" REUNIX_SYSROOT="$SYSROOT" \
-            ninja src/marco) > "$LOGS/marco-build.log" 2>&1; then
+            REUNIX_LD_GC=1 ninja src/marco) > "$LOGS/marco-build.log" 2>&1; then
         echo "BLOCKED marco: compile needs Xlib/libc surface absent in ReUnix:"
         grep -oE "undeclared function '[A-Za-z_0-9]+'|undeclared identifier '[A-Za-z_0-9]+'" \
             "$LOGS/marco-build.log" | sort -u | head -30
