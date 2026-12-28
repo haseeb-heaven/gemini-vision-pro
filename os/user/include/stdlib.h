@@ -31,6 +31,7 @@ char *ptsname(int fildes);
 long strtol(const char *text, char **end, int base);
 unsigned long strtoul(const char *text, char **end, int base);
 int abs(int value);
+long labs(long value);
 void abort(void) __attribute__((noreturn));
 long atol(const char *text);
 double strtod(const char *text, char **end_pointer);

@@ -683,6 +683,23 @@ pid_t wait(int *wstatus)
 
 pid_t waitpid(pid_t pid, int *wstatus, int options)
 {
+#ifdef REUNIX_SVR4
+    /* SVR4.2 has no v7_waitpid syscall; reap via wait(2) like upstream libc. */
+    (void)options;
+    if (pid <= 0)
+        return wait(wstatus);
+    for (;;) {
+        int st = 0;
+        pid_t r = wait(&st);
+        if (r < 0)
+            return -1;
+        if (r == pid) {
+            if (wstatus != NULL)
+                *wstatus = st;
+            return r;
+        }
+    }
+#else
     int st = 0;
     int r = v7_waitpid(pid, wstatus != NULL ? &st : NULL, options);
 
@@ -691,6 +708,7 @@ pid_t waitpid(pid_t pid, int *wstatus, int options)
     if (r > 0 && wstatus != NULL)
         *wstatus = st;
     return (pid_t)r;
+#endif
 }
 
 static void copy_stat(struct stat *dst, const struct v7_stat *src)
@@ -974,6 +992,15 @@ int socket(int domain, int type, int protocol)
 {
     struct v7_sock_req req;
     int fd;
+#ifdef SOCK_CLOEXEC
+    int cloexec = (type & SOCK_CLOEXEC) != 0;
+    type &= ~SOCK_CLOEXEC;
+#else
+    int cloexec = 0;
+#endif
+#ifdef SOCK_NONBLOCK
+    type &= ~SOCK_NONBLOCK;
+#endif
 
     init_sock_req(&req, V7_SOCKOP_SOCKET);
     req.a0 = domain;
@@ -986,6 +1013,8 @@ int socket(int domain, int type, int protocol)
         st = reunix_sock_state(fd);
         if (st != NULL)
             st->family = domain;
+        if (cloexec && fd < REUNIX_FD_MAX)
+            reunix_fd_cloexec[fd] = 1;
     }
     return fd;
 }
@@ -2017,6 +2046,11 @@ int abs(int value)
     return value < 0 ? -value : value;
 }
 
+long labs(long value)
+{
+    return value < 0 ? -value : value;
+}
+
 int alphasort(const struct dirent **a, const struct dirent **b)
 {
     return strcmp((*a)->d_name, (*b)->d_name);
@@ -2936,9 +2970,17 @@ int getrlimit(int resource, struct rlimit *rlim)
         return -1;
     }
 #ifdef REUNIX_SVR4
-    if (v7_getrlimit(resource, rlim) < 0) {
-        errno = v7_errno != 0 ? v7_errno : EINVAL;
-        return -1;
+    {
+        int s4_resource = resource;
+
+        if (resource == RLIMIT_NOFILE)
+            s4_resource = 5;
+        else if (resource == RLIMIT_NPROC)
+            s4_resource = 7;
+        if (v7_getrlimit(s4_resource, rlim) < 0) {
+            errno = v7_errno != 0 ? v7_errno : EINVAL;
+            return -1;
+        }
     }
     return 0;
 #endif

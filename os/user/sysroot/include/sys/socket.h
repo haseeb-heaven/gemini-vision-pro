@@ -96,6 +96,11 @@ ssize_t sendfile(int out_fd, int in_fd, long *offset, size_t count);
 #define SO_RCVTIMEO 20
 #define SO_SNDTIMEO 21
 #define SO_BINDTODEVICE 25
+#define SO_ACCEPTCONN 30
+#define SO_NO_CHECK 11
+#define SO_PRIORITY 12
+#define SO_DONTROUTE 5
+#define SO_OOBINLINE 10
 #define MSG_NOSIGNAL 0x4000
 #define MSG_WAITALL 0x100
 #define MSG_TRUNC 0x20

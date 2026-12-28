@@ -30,6 +30,8 @@ int printf(const char *format, ...);
 int fprintf(FILE *stream, const char *format, ...);
 
 FILE *fopen(const char *path, const char *mode);
+FILE *popen(const char *command, const char *type);
+int pclose(FILE *stream);
 size_t fread(void *ptr, size_t size, size_t count, FILE *stream);
 size_t fwrite(const void *ptr, size_t size, size_t count, FILE *stream);
 int fgetc(FILE *stream);
@@ -37,6 +39,7 @@ int getchar(void);
 char *fgets(char *buf, int size, FILE *stream);
 int fputc(int ch, FILE *stream);
 int putchar(int ch);
+#define putc(ch, stream) fputc((ch), (stream))
 int fputs(const char *s, FILE *stream);
 int puts(const char *s);
 int ferror(FILE *stream);

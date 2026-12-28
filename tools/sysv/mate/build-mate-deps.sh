@@ -1,0 +1,249 @@
+#!/bin/sh
+# ReUnix project code; not part of original Research Unix V7.
+# Build the upstream libraries the MATE session stack needs on AT&T SVR4.2
+# (UnixWare 1.0) over the ReUnix GTK 3 sysroot (issue #573).
+#
+# Usage:
+#   sh tools/sysv/mate/build-mate-deps.sh all
+#   sh tools/sysv/mate/build-mate-deps.sh <name>
+#
+# Every upstream tarball is pinned in tools/sysv/mate/sources-deps.sha256.
+# The script stages into build-x86/mate-s4/usr (the MATE overlay prefix).
+set -eu
+
+ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/../../.." && pwd)
+MODE="${1:-all}"
+WORK="${REUNIX_MATE_WORK:-$HOME/.capy/work/reunix-mate}"
+SOURCES="${REUNIX_MATE_DEPS_SOURCES:-$WORK/sources-deps}"
+DEPS_WORK="$WORK/dep-work"
+PREFIX="$ROOT/build-x86/mate-s4"
+SYSROOT="$ROOT/build-x86/sysroot-s4"
+CC="$ROOT/tools/w3/i386-reunix-cc"
+PKG_CONFIG="$ROOT/tools/w3/i386-reunix-pkg-config"
+PATCHDIR="$ROOT/tools/sysv/mate/patches"
+
+export LDFLAGS="-L/opt/homebrew/opt/llvm/lib"
+export CPPFLAGS="-I/opt/homebrew/opt/llvm/include"
+export CC AR=llvm-ar RANLIB=llvm-ranlib PKG_CONFIG
+export PKG_CONFIG_PATH="$PREFIX/usr/lib/pkgconfig:$SYSROOT/usr/lib/pkgconfig"
+export REUNIX_W3_PREFIX="$PREFIX"
+export REUNIX_SYSROOT="$SYSROOT"
+export ITSTOOL=true XMLLINT=true
+
+mkdir -p "$WORK" "$DEPS_WORK" "$PREFIX/usr/lib/pkgconfig" "$PREFIX/usr/include"
+if [ ! -f "$SOURCES/dbus-1.14.10.tar.xz" ] && [ ! -f "$SOURCES/libxml2-2.12.5.tar.xz" ]; then
+    sh "$ROOT/tools/sysv/mate/fetch-sources.sh"
+fi
+
+extract_dir() {
+    name="$1"
+    archive="$2"
+    dest="$DEPS_WORK/$name"
+    if [ ! -d "$dest" ]; then
+        mkdir -p "$dest"
+        case "$archive" in
+            *.tar.xz) tar xJf "$SOURCES/$archive" -C "$DEPS_WORK" ;;
+            *.tar.gz) tar xzf "$SOURCES/$archive" -C "$DEPS_WORK" ;;
+            *.zip) unzip -q "$SOURCES/$archive" -d "$DEPS_WORK" && mv "$DEPS_WORK/$(basename "$archive" .zip)" "$dest" ;;
+            *) echo "unsupported archive $archive" >&2; exit 1 ;;
+        esac
+    fi
+}
+
+apply_patches() {
+    comp="$1"
+    dir="$2"
+    [ -d "$PATCHDIR/$comp" ] || return 0
+    for p in "$PATCHDIR/$comp"/*.patch; do
+        [ -f "$p" ] || continue
+        if patch -d "$dir" -p1 --forward --dry-run -s < "$p" > /dev/null 2>&1; then
+            patch -d "$dir" -p1 --forward -s < "$p"
+            echo "applied $(basename "$p")"
+        elif patch -d "$dir" -p1 --reverse --dry-run -s < "$p" > /dev/null 2>&1; then
+            echo "already applied $(basename "$p")"
+        else
+            echo "FAIL patch $(basename "$p") does not apply to $comp" >&2
+            exit 1
+        fi
+    done
+}
+
+write_cross() {
+    cat > "$DEPS_WORK/cross.txt" <<EOF
+[binaries]
+c = '${CC}'
+cpp = '${ROOT}/tools/w3/i386-reunix-cxx'
+ar = 'llvm-ar'
+strip = 'llvm-strip'
+pkg-config = '${PKG_CONFIG}'
+
+[host_machine]
+system = 'reunix'
+cpu_family = 'x86'
+cpu = 'i386'
+endian = 'little'
+
+[properties]
+needs_exe_wrapper = true
+
+[built-in options]
+c_args = ['-Os', '-ffunction-sections', '-fdata-sections', '-fno-asynchronous-unwind-tables', '-fno-unwind-tables', '-DGLIB_VERSION_2_84=0x025400']
+cpp_args = ['-Os', '-ffunction-sections', '-fdata-sections', '-DGLIB_VERSION_2_84=0x025400']
+EOF
+}
+
+autotools_build() {
+    dir="$1"
+    shift
+    (cd "$dir" && ./configure --host=i386-pc-sysv4 --prefix=/usr "$@" > configure.log 2>&1 \
+        && make -j4 > build.log 2>&1 \
+        && make install DESTDIR="$PREFIX" > install.log 2>&1)
+}
+
+build_xorgproto() {
+    extract_dir xorgproto-2024.1 xorgproto-2024.1.tar.xz
+    autotools_build "$DEPS_WORK/xorgproto-2024.1"
+}
+
+build_xtrans() {
+    extract_dir xtrans-1.5.2 xtrans-1.5.2.tar.xz
+    autotools_build "$DEPS_WORK/xtrans-1.5.2" --datadir=/usr/share
+}
+
+build_libXau() {
+    extract_dir libXau-1.0.11 libXau-1.0.11.tar.xz
+    autotools_build "$DEPS_WORK/libXau-1.0.11" --disable-shared --enable-static --disable-nls
+}
+
+build_libICE() {
+    extract_dir libICE-1.1.1 libICE-1.1.1.tar.xz
+    apply_patches libICE "$DEPS_WORK/libICE-1.1.1"
+    autotools_build "$DEPS_WORK/libICE-1.1.1" --disable-shared --enable-static --disable-nls \
+        --without-libbsd --disable-local-transport --disable-tcp-transport
+}
+
+build_libSM() {
+    extract_dir libSM-1.2.4 libSM-1.2.4.tar.xz
+    autotools_build "$DEPS_WORK/libSM-1.2.4" --disable-shared --enable-static --disable-nls
+}
+
+build_libxml2() {
+    extract_dir libxml2-2.12.5 libxml2-2.12.5.tar.xz
+    autotools_build "$DEPS_WORK/libxml2-2.12.5" --disable-shared --enable-static \
+        --without-python --without-lzma --without-icu --without-readline --with-zlib
+}
+
+build_sqlite() {
+    extract_dir sqlite-amalgamation-3450100 sqlite-amalgamation-3450100.zip
+    src="$DEPS_WORK/sqlite-amalgamation-3450100"
+    "$CC" -Os -DSQLITE_THREADSAFE=1 -DSQLITE_OMIT_LOAD_EXTENSION -c "$src/sqlite3.c" -o "$DEPS_WORK/sqlite3.o"
+    llvm-ar rcs "$PREFIX/usr/lib/libsqlite3.a" "$DEPS_WORK/sqlite3.o"
+    cp "$src/sqlite3.h" "$src/sqlite3ext.h" "$PREFIX/usr/include/"
+    cat > "$PREFIX/usr/lib/pkgconfig/sqlite3.pc" <<'EOF'
+prefix=/usr
+libdir=${prefix}/lib
+includedir=${prefix}/include
+Name: SQLite
+Description: SQL database engine
+Version: 3.45.1
+Libs: -L${libdir} -lsqlite3 -lpthread
+Cflags: -I${includedir}
+EOF
+}
+
+build_dbus() {
+    extract_dir dbus-1.14.10 dbus-1.14.10.tar.xz
+    apply_patches dbus "$DEPS_WORK/dbus-1.14.10"
+    autotools_build "$DEPS_WORK/dbus-1.14.10" \
+        --disable-shared --enable-static --disable-nls \
+        --disable-doxygen-docs --disable-xml-docs --disable-tests \
+        --disable-systemd --disable-selinux --disable-apparmor --disable-libaudit \
+        --disable-console-owner-file --disable-launchd --disable-x11-autolaunch \
+        --with-session-socket-dir=/tmp --with-system-pid-file=/var/run/dbus.pid \
+        --with-system-socket=/var/run/dbus/system_bus_socket
+}
+
+build_dbus_glib() {
+    extract_dir dbus-glib-0.112 dbus-glib-0.112.tar.gz
+    dir="$DEPS_WORK/dbus-glib-0.112"
+    (cd "$dir" && ./configure --host=i386-pc-sysv4 --prefix=/usr --disable-shared --enable-static \
+        --disable-nls --disable-gtk-doc --disable-gtk-doc-html --with-xml=expat \
+        GLIB_GENMARSHAL=/opt/homebrew/bin/glib-genmarshal > configure.log 2>&1 \
+        && make -C dbus -j4 > build.log 2>&1 \
+        && make -C dbus install DESTDIR="$PREFIX" > install.log 2>&1)
+    header="$PREFIX/usr/include/dbus-1.0/dbus/dbus-glib-bindings.h"
+    if [ ! -f "$header" ]; then
+        hostdir="$WORK/dbus-glib-host"
+        if [ ! -x "$hostdir/dbus/dbus-binding-tool" ]; then
+            rm -rf "$hostdir"
+            cp -R "$dir" "$hostdir"
+            (cd "$hostdir" && ./configure --disable-gtk-doc --disable-gtk-doc-html --with-xml=expat > configure.log 2>&1 \
+                && make -C dbus -j4 > build.log 2>&1 \
+                && make -C tools dbus-glib-bindings.h > bindings.log 2>&1)
+        fi
+        cp "$hostdir/tools/dbus-glib-bindings.h" "$header"
+    fi
+    cp "$dir"/dbus-glib-1.pc "$PREFIX/usr/lib/pkgconfig/" 2>/dev/null || true
+}
+
+build_libsoup() {
+    extract_dir libsoup-2.74.3 libsoup-2.74.3.tar.xz
+    dir="$DEPS_WORK/libsoup-2.74.3"
+    apply_patches libsoup "$dir"
+    rm -rf "$dir/build-i386"
+    meson setup "$dir/build-i386" "$dir" --cross-file "$DEPS_WORK/cross.txt" \
+        -Ddefault_library=static --buildtype=debug -Dprefix=/usr -Dlibdir=lib \
+        -Dintrospection=disabled -Dvapi=disabled -Dgtk_doc=false -Dtests=false \
+        -Dsysprof=disabled > "$dir/meson-setup.log" 2>&1
+    (cd "$dir/build-i386" && ninja -j4 > meson-build.log 2>&1 \
+        && DESTDIR="$PREFIX" meson install > meson-install.log 2>&1)
+}
+
+build_libwnck() {
+    extract_dir libwnck-3.36.0 libwnck-3.36.0.tar.xz
+    dir="$DEPS_WORK/libwnck-3.36.0"
+    apply_patches libwnck "$dir"
+    rm -rf "$dir/build-i386"
+    meson setup "$dir/build-i386" "$dir" --cross-file "$DEPS_WORK/cross.txt" \
+        -Ddefault_library=static --buildtype=debug -Dprefix=/usr -Dlibdir=lib \
+        -Dintrospection=disabled -Dgtk_doc=false > "$dir/meson-setup.log" 2>&1
+    (cd "$dir/build-i386" && ninja -j4 > meson-build.log 2>&1 \
+        && DESTDIR="$PREFIX" meson install > meson-install.log 2>&1)
+}
+
+build_libmateweather() {
+    extract_dir libmateweather-1.28.0 libmateweather-1.28.0.tar.xz
+    autotools_build "$DEPS_WORK/libmateweather-1.28.0" --disable-shared --enable-static --disable-nls
+}
+
+write_cross
+case "$MODE" in
+    xorgproto) build_xorgproto ;;
+    xtrans) build_xtrans ;;
+    libXau) build_libXau ;;
+    libICE) build_libICE ;;
+    libSM) build_libSM ;;
+    libxml2) build_libxml2 ;;
+    sqlite) build_sqlite ;;
+    dbus) build_dbus ;;
+    dbus-glib) build_dbus_glib ;;
+    libsoup) build_libsoup ;;
+    libwnck) build_libwnck ;;
+    libmateweather) build_libmateweather ;;
+    all)
+        build_xorgproto
+        build_xtrans
+        build_libXau
+        build_libICE
+        build_libSM
+        build_libxml2
+        build_sqlite
+        build_dbus
+        build_dbus_glib
+        build_libsoup
+        build_libwnck
+        build_libmateweather
+        ;;
+    *) echo "unknown mode: $MODE" >&2; exit 2 ;;
+esac
+echo "MATE dependency build complete ($MODE)."

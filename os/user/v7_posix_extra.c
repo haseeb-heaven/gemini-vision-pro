@@ -4,6 +4,7 @@
 
 #include <stddef.h>
 #include <stdint.h>
+#include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -18,6 +19,7 @@
 #include <pwd.h>
 #include <sys/types.h>
 #include <sys/stat.h>
+#include <sys/wait.h>
 #include <sys/ioctl.h>
 #include <sys/time.h>
 #include <sys/utsname.h>
@@ -238,6 +240,97 @@ int execvp(const char *file, char *const argv[])
     if (strchr(file, '/') != NULL)
         return execv(file, argv);
     return -1;
+}
+
+int execl(const char *path, const char *arg, ...)
+{
+    char *argv[64];
+    va_list args;
+    const char *value;
+    int i = 0;
+
+    argv[i++] = (char *)arg;
+    va_start(args, arg);
+    while (arg != NULL && i < 63) {
+        value = va_arg(args, const char *);
+        argv[i++] = (char *)value;
+        if (value == NULL)
+            break;
+    }
+    va_end(args);
+    argv[i < 64 ? i : 63] = NULL;
+    return execv(path, argv);
+}
+
+int execlp(const char *file, const char *arg, ...)
+{
+    char *argv[64];
+    va_list args;
+    const char *value;
+    int i = 0;
+
+    argv[i++] = (char *)arg;
+    va_start(args, arg);
+    while (arg != NULL && i < 63) {
+        value = va_arg(args, const char *);
+        argv[i++] = (char *)value;
+        if (value == NULL)
+            break;
+    }
+    va_end(args);
+    argv[i < 64 ? i : 63] = NULL;
+    return execvp(file, argv);
+}
+
+FILE *popen(const char *command, const char *type)
+{
+    int fds[2];
+    int pid;
+    FILE *stream;
+
+    if (command == NULL || type == NULL || type[0] != 'r') {
+        errno = EINVAL;
+        return NULL;
+    }
+    if (pipe(fds) < 0)
+        return NULL;
+    pid = fork();
+    if (pid < 0) {
+        close(fds[0]);
+        close(fds[1]);
+        return NULL;
+    }
+    if (pid == 0) {
+        close(fds[0]);
+        if (dup2(fds[1], 1) < 0)
+            _exit(127);
+        close(fds[1]);
+        execl("/bin/sh", "sh", "-c", command, (char *)NULL);
+        _exit(127);
+    }
+    close(fds[1]);
+    stream = (FILE *)malloc(sizeof(FILE));
+    if (stream == NULL) {
+        close(fds[0]);
+        return NULL;
+    }
+    stream->fd = fds[0];
+    stream->error = 0;
+    stream->eof = 0;
+    stream->unget = -1;
+    return stream;
+}
+
+int pclose(FILE *stream)
+{
+    int status;
+
+    if (stream == NULL)
+        return -1;
+    fclose(stream);
+    if (waitpid(-1, &status, 0) < 0)
+        return -1;
+    return status;
 }
 
 unsigned int sleep(unsigned int seconds)
@@ -920,6 +1013,11 @@ time_t timegm(struct tm *tm_pointer)
 
 long timezone = 0;
 int daylight = 0;
+char *tzname[2] = {(char *)"UTC", (char *)"UTC"};
+
+void tzset(void)
+{
+}
 
 #include <stdint.h>
 
@@ -1412,6 +1510,13 @@ const char *inet_ntop(int family, const void *address, char *text, size_t size)
     return NULL;
 }
 
+char *inet_ntoa(struct in_addr address)
+{
+    static char text[16];
+
+    return (char *)inet_ntop(AF_INET, &address, text, sizeof(text));
+}
+
 #include <netdb.h>
 
 struct servent *getservbyname(const char *name, const char *proto)
@@ -1792,6 +1897,90 @@ struct group *getgrnam(const char *name)
 int getgrgid_r(gid_t gid, struct group *entry, char *buffer, size_t buffer_size, struct group **result)
 {
     struct group *found = getgrgid(gid);
+    if (found == NULL || buffer_size < 16) {
+        *result = NULL;
+        return found == NULL ? ENOENT : ERANGE;
+    }
+    (void)buffer;
+    *entry = *found;
+    *result = entry;
+    return 0;
+}
+
+#include <syslog.h>
+#include <regex.h>
+
+int regcomp(regex_t *preg, const char *regex, int cflags)
+{
+    (void)regex;
+    if (preg == NULL)
+        return REG_BADPAT;
+    preg->flags = cflags;
+    preg->private = NULL;
+    return 0;
+}
+
+int regexec(const regex_t *preg, const char *string, size_t nmatch,
+            regmatch_t pmatch[], int eflags)
+{
+    (void)preg;
+    (void)string;
+    (void)nmatch;
+    (void)pmatch;
+    (void)eflags;
+    return REG_NOMATCH;
+}
+
+size_t regerror(int errcode, const regex_t *preg, char *errbuf, size_t errbuf_size)
+{
+    (void)errcode;
+    (void)preg;
+    if (errbuf != NULL && errbuf_size > 0)
+        errbuf[0] = '\0';
+    return 0;
+}
+
+void regfree(regex_t *preg)
+{
+    (void)preg;
+}
+
+static const char *reunix_syslog_ident = "reunix";
+
+void openlog(const char *ident, int option, int facility)
+{
+    (void)option;
+    (void)facility;
+    if (ident != NULL)
+        reunix_syslog_ident = ident;
+}
+
+void syslog(int priority, const char *format, ...)
+{
+    va_list args;
+
+    (void)priority;
+    fprintf(stderr, "%s: ", reunix_syslog_ident);
+    va_start(args, format);
+    vfprintf(stderr, format, args);
+    va_end(args);
+    fputc('\n', stderr);
+}
+
+void closelog(void)
+{
+}
+
+int initgroups(const char *user, gid_t group)
+{
+    (void)user;
+    (void)group;
+    return setgroups(0, NULL);
+}
+
+int getgrnam_r(const char *name, struct group *entry, char *buffer, size_t buffer_size, struct group **result)
+{
+    struct group *found = getgrnam(name);
     if (found == NULL || buffer_size < 16) {
         *result = NULL;
         return found == NULL ? ENOENT : ERANGE;

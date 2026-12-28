@@ -26,6 +26,8 @@ CC="$ROOT/tools/w3/i386-reunix-cc"
 PKG_CONFIG="$ROOT/tools/w3/i386-reunix-pkg-config"
 LOGS="$PREFIX/logs"
 PATCHDIR="$ROOT/tools/sysv/mate/patches"
+LDFLAGS="${LDFLAGS:--L/opt/homebrew/opt/llvm/lib}"
+CPPFLAGS="${CPPFLAGS:--I/opt/homebrew/opt/llvm/include}"
 
 mkdir -p "$WORK/work" "$WORK/orig" "$PREFIX/usr/lib/pkgconfig" "$PREFIX/usr/include" "$LOGS"
 [ -f "$SOURCES/mate-desktop-1.28.3.tar.xz" ] || sh "$ROOT/tools/sysv/mate/fetch-sources.sh"
@@ -200,6 +202,74 @@ build_marco() {
     echo "built marco 1.28.2 ($ROOT/build-x86/svr4/marco)"
 }
 
+build_mate_session_manager() {
+    name=mate-session-manager-1.28.2
+    extract "$name"
+    apply_patches mate-session-manager "$WORK/work/$name"
+    rm -rf "$WORK/work/msm-build"
+    mkdir -p "$WORK/work/msm-build"
+    if ! (cd "$WORK/work/msm-build" && \
+            REUNIX_W3_PREFIX="$PREFIX" REUNIX_SYSROOT="$SYSROOT" \
+            CC="$CC" AR=llvm-ar RANLIB=llvm-ranlib PKG_CONFIG="$PKG_CONFIG" \
+            LDFLAGS="$LDFLAGS" CPPFLAGS="$CPPFLAGS" \
+            "$WORK/work/$name/configure" --host=i386-pc-sysv4 --prefix=/usr --libdir=/usr/lib \
+            --disable-nls --disable-schemas-compile --without-libcanberra \
+            --without-systemd --without-elogind --disable-docbook-docs \
+            > "$LOGS/mate-session-configure.log" 2>&1 && \
+            REUNIX_W3_PREFIX="$PREFIX" REUNIX_SYSROOT="$SYSROOT" \
+            make -C mate-session -j4 > "$LOGS/mate-session-build.log" 2>&1); then
+        echo "BLOCKED mate-session: build failed, see $LOGS/mate-session-build.log" >&2
+        return 1
+    fi
+    mkdir -p "$ROOT/build-x86/svr4"
+    cp "$WORK/work/msm-build/mate-session/mate-session" "$ROOT/build-x86/svr4/mate-session"
+    llvm-strip "$ROOT/build-x86/svr4/mate-session" 2>/dev/null || true
+    echo "built mate-session-manager 1.28.2 ($ROOT/build-x86/svr4/mate-session)"
+}
+
+build_mate_panel() {
+    name=mate-panel-1.28.8
+    extract "$name"
+    apply_patches mate-panel "$WORK/work/$name"
+    rm -rf "$WORK/work/mp-build"
+    mkdir -p "$WORK/work/mp-build"
+    if ! (cd "$WORK/work/mp-build" && \
+            REUNIX_W3_PREFIX="$PREFIX" REUNIX_SYSROOT="$SYSROOT" \
+            CC="$CC" AR=llvm-ar RANLIB=llvm-ranlib PKG_CONFIG="$PKG_CONFIG" \
+            LDFLAGS="$LDFLAGS" CPPFLAGS="$CPPFLAGS" ITSTOOL=true XMLLINT=true \
+            "$WORK/work/$name/configure" --host=i386-pc-sysv4 --prefix=/usr --libdir=/usr/lib \
+            --disable-nls --disable-schemas-compile --disable-gtk-doc --disable-docbook-docs \
+            --disable-shared --enable-static --with-in-process-applets=all \
+            > "$LOGS/mate-panel-configure.log" 2>&1 && \
+            REUNIX_W3_PREFIX="$PREFIX" REUNIX_SYSROOT="$SYSROOT" \
+            make -C mate-panel -j4 > "$LOGS/mate-panel-build.log" 2>&1); then
+        echo "BLOCKED mate-panel: build failed, see $LOGS/mate-panel-build.log" >&2
+        return 1
+    fi
+    mkdir -p "$ROOT/build-x86/svr4"
+    cp "$WORK/work/mp-build/mate-panel/mate-panel" "$ROOT/build-x86/svr4/mate-panel"
+    llvm-strip "$ROOT/build-x86/svr4/mate-panel" 2>/dev/null || true
+    echo "built mate-panel 1.28.8 ($ROOT/build-x86/svr4/mate-panel)"
+}
+
+build_schemas() {
+    schemas="$WORK/work/mate-schemas"
+    rm -rf "$schemas"
+    mkdir -p "$schemas"
+    for xml in \
+        "$WORK/work/mp-build"/applets/*/*.gschema.xml \
+        "$WORK/work/mp-build"/data/*.gschema.xml \
+        "$WORK/work/msm-build"/data/*.gschema.xml \
+        "$WORK/work/mate-desktop-1.28.3-build"/schemas/*.gschema.xml \
+        "$WORK/work/marco-1.28.2"/src/*.gschema.xml \
+        "$ROOT"/tools/sysv/mate/gschemas/*.gschema.xml; do
+        [ -f "$xml" ] || continue
+        cp "$xml" "$schemas/$(basename "$xml")"
+    done
+    glib-compile-schemas "$schemas" --targetdir="$ROOT/build-x86/svr4"
+    echo "compiled GSettings schemas ($ROOT/build-x86/svr4/gschemas.compiled)"
+}
+
 build_probe() {
     out="$ROOT/build-x86/svr4"
     mkdir -p "$out"
@@ -214,13 +284,35 @@ build_probe() {
     echo "built $out/mate-probe"
 }
 
+ensure_deps() {
+    if [ ! -f "$PREFIX/usr/lib/libdbus-glib-1.a" ] || [ ! -f "$PREFIX/usr/lib/libwnck-3.a" ] \
+            || [ ! -f "$PREFIX/usr/lib/libmateweather.a" ]; then
+        echo "building MATE dependency libraries"
+        sh "$ROOT/tools/sysv/mate/build-mate-deps.sh" all > "$LOGS/mate-deps.log" 2>&1
+    fi
+}
+
 write_cross
 case "$MODE" in
     overlay) stage_overlay ;;
+    deps) sh "$ROOT/tools/sysv/mate/build-mate-deps.sh" all ;;
     mate-desktop) stage_overlay; build_mate_desktop ;;
     mate-menus) stage_overlay; build_mate_desktop; build_mate_menus ;;
     marco) stage_overlay; build_mate_desktop; build_mate_menus; build_marco ;;
+    mate-session-manager) stage_overlay; ensure_deps; build_mate_desktop; build_mate_menus; build_mate_session_manager ;;
+    mate-panel) stage_overlay; ensure_deps; build_mate_desktop; build_mate_menus; build_marco; build_mate_panel ;;
+    schemas) build_schemas ;;
     probe) stage_overlay; build_mate_desktop; build_probe ;;
+    session)
+        stage_overlay
+        ensure_deps
+        build_mate_desktop
+        build_mate_menus
+        build_marco
+        build_mate_session_manager
+        build_mate_panel
+        build_schemas
+        ;;
     all)
         stage_overlay
         build_mate_desktop

@@ -58,6 +58,8 @@ extern int optind, opterr, optopt;
 int isatty(int fd);
 int execv(const char *path, char *const argv[]);
 int execvp(const char *file, char *const argv[]);
+int execl(const char *path, const char *arg, ...);
+int execlp(const char *file, const char *arg, ...);
 unsigned int sleep(unsigned int seconds);
 int usleep(unsigned int microseconds);
 long sysconf(int name);

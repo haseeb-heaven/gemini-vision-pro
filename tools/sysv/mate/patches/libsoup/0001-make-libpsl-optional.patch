@@ -1,0 +1,133 @@
+--- a/meson.build
++++ b/meson.build
+@@ -149,7 +149,10 @@
+ 
+ libpsl_required_version = '>= 0.20'
+ libpsl_dep = dependency('libpsl', version : libpsl_required_version,
+-  fallback : ['libpsl', 'libpsl_dep'])
++  required : false)
++if libpsl_dep.found()
++  cdata.set('HAVE_LIBPSL', '1')
++endif
+ 
+ if cc.has_function('gmtime_r', prefix : '#include <time.h>', args : default_source_flag)
+     cdata.set('HAVE_GMTIME_R', '1')
+--- a/libsoup/soup-tld.c
++++ b/libsoup/soup-tld.c
+@@ -12,7 +12,9 @@
+ #include <string.h>
+ 
+ #include <glib/gi18n-lib.h>
++#ifdef HAVE_LIBPSL
+ #include <libpsl.h>
++#endif
+ 
+ #include "soup-tld.h"
+ #include "soup.h"
+@@ -62,6 +64,7 @@
+ 	return soup_tld_get_base_domain_internal (hostname, error);
+ }
+ 
++#ifdef HAVE_LIBPSL
+ static psl_ctx_t *
+ soup_psl_context (void)
+ {
+@@ -72,6 +75,7 @@
+ 
+ 	return psl;
+ }
++#endif
+ 
+ /**
+  * soup_tld_domain_is_public_suffix:
+@@ -91,16 +95,29 @@
+ gboolean
+ soup_tld_domain_is_public_suffix (const char *domain)
+ {
++#ifdef HAVE_LIBPSL
+ 	const psl_ctx_t* psl = soup_psl_context ();
++#else
++	const char *dot;
++#endif
+ 
+ 	g_return_val_if_fail (domain, FALSE);
+ 
++#ifdef HAVE_LIBPSL
+ 	if (!psl) {
+ 		g_warning ("soup-tld: There is no public-suffix data available.");
+ 		return FALSE;
+ 	}
+ 
+ 	return psl_is_public_suffix2 (psl, domain, PSL_TYPE_ANY | PSL_TYPE_NO_STAR_RULE);
++#else
++	/* ReUnix port: without libpsl, treat a single-label or two-label
++	 * name as a public suffix. */
++	dot = strchr (domain, '.');
++	if (!dot)
++		return TRUE;
++	return strchr (dot + 1, '.') == NULL;
++#endif
+ }
+ 
+ /**
+@@ -141,15 +158,21 @@
+ soup_tld_get_base_domain_internal (const char *hostname, GError **error)
+ {
+ 	char *utf8_hostname = NULL;
++#ifdef HAVE_LIBPSL
+ 	const psl_ctx_t* psl = soup_psl_context ();
+ 	const char *registrable_domain, *unregistrable_domain;
++#else
++	const char *last, *prev;
++#endif
+ 
++#ifdef HAVE_LIBPSL
+ 	if (!psl) {
+ 		g_set_error_literal (error, SOUP_TLD_ERROR,
+ 				     SOUP_TLD_ERROR_NO_PSL_DATA,
+ 				     _("No public-suffix list available."));
+ 		return NULL;
+ 	}
++#endif
+ 
+ 	/* Valid hostnames neither start with a dot nor have more than one
+ 	 * dot together.
+@@ -181,6 +204,7 @@
+ 
+ 	/* Fetch the domain portion of the hostname and check whether
+ 	 * it's a public domain. */
++#ifdef HAVE_LIBPSL
+ 	unregistrable_domain = psl_unregistrable_domain (psl, hostname);
+ 	if (!psl_is_public_suffix2 (psl, unregistrable_domain, PSL_TYPE_ANY | PSL_TYPE_NO_STAR_RULE)) {
+ 		g_set_error_literal (error, SOUP_TLD_ERROR,
+@@ -198,4 +222,30 @@
+ 	}
+ 
+ 	return registrable_domain;
++#else
++	/* ReUnix port: without libpsl, the base domain is the last two
++	 * labels of the hostname. */
++	last = strrchr (hostname, '.');
++	if (!last || last == hostname || last[1] == '\0') {
++		g_set_error_literal (error, SOUP_TLD_ERROR,
++				     SOUP_TLD_ERROR_NOT_ENOUGH_DOMAINS,
++				     _("Not enough domains"));
++		return NULL;
++	}
++	if (!strchr (hostname, '.'))
++		return NULL;
++	prev = last;
++	while (prev > hostname && *(prev - 1) != '.')
++		prev--;
++	if (prev == hostname) {
++		g_set_error_literal (error, SOUP_TLD_ERROR,
++				     SOUP_TLD_ERROR_NOT_ENOUGH_DOMAINS,
++				     _("Not enough domains"));
++		return NULL;
++	}
++	prev--;
++	while (prev > hostname && *(prev - 1) != '.')
++		prev--;
++	return prev;
++#endif
+ }

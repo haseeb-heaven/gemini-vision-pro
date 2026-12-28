@@ -2885,67 +2885,6 @@ Bool XIGetClientPointer(Display *dpy, Window win, int *deviceid)
     return 0;
 }
 
-Bool XSyncQueryExtension(Display *display, int *event_base_return, int *error_base_return)
-{
-    (void)display;
-    if (event_base_return != NULL)
-        *event_base_return = 0;
-    if (error_base_return != NULL)
-        *error_base_return = 0;
-    return 0;
-}
-
-Status XSyncInitialize(Display *display, int *major_version_return, int *minor_version_return)
-{
-    (void)display;
-    (void)major_version_return;
-    (void)minor_version_return;
-    return 0;
-}
-
-XSyncCounter XSyncCreateCounter(Display *display, XSyncValue initial_value)
-{
-    (void)display;
-    (void)initial_value;
-    return 0;
-}
-
-Bool XSyncDestroyCounter(Display *display, XSyncCounter counter)
-{
-    (void)display;
-    (void)counter;
-    return 0;
-}
-
-Bool XSyncSetCounter(Display *display, XSyncCounter counter, XSyncValue value)
-{
-    (void)display;
-    (void)counter;
-    (void)value;
-    return 0;
-}
-
-void XSyncIntToValue(XSyncValue *value_return, int int_value)
-{
-    if (value_return != NULL) {
-        value_return->hi = 0;
-        value_return->lo = (unsigned int)int_value;
-    }
-}
-
-void XSyncIntsToValue(XSyncValue *value_return, unsigned int low, int high)
-{
-    if (value_return != NULL) {
-        value_return->hi = high;
-        value_return->lo = low;
-    }
-}
-
-Bool XSyncValueIsZero(XSyncValue value)
-{
-    return value.hi == 0 && value.lo == 0U;
-}
-
 long XMaxRequestSize(Display *display)
 {
     if (display == NULL)
@@ -5394,4 +5333,97 @@ void XRRSetCrtcGamma(Display *display, RRCrtc crtc, XRRCrtcGamma *gamma)
     (void)display;
     (void)crtc;
     (void)gamma;
+}
+
+XWMHints *XGetWMHints(Display *display, Window w)
+{
+    Atom actual = None;
+    int format = 0;
+    unsigned long nitems = 0, after = 0;
+    unsigned char *data = NULL;
+    XWMHints *hints;
+
+    if (display == NULL)
+        return NULL;
+    if (XGetWindowProperty(display, w, XA_WM_HINTS, 0, 9, False, XA_WM_HINTS,
+                           &actual, &format, &nitems, &after, &data) != 0)
+        return NULL;
+    if (data == NULL)
+        return NULL;
+    if (actual != XA_WM_HINTS || format != 32 || nitems < 9) {
+        free(data);
+        return NULL;
+    }
+    hints = (XWMHints *)calloc(1, sizeof(XWMHints));
+    if (hints != NULL) {
+        const uint8_t *p = data;
+        hints->flags = (unsigned long)xw_u32(p + 0);
+        hints->input = (Bool)xw_u32(p + 4);
+        hints->initial_state = (int)xw_u32(p + 8);
+        hints->icon_pixmap = (Pixmap)xw_u32(p + 12);
+        hints->icon_window = (Window)xw_u32(p + 16);
+        hints->icon_x = (int)xw_u32(p + 20);
+        hints->icon_y = (int)xw_u32(p + 24);
+        hints->icon_mask = (Pixmap)xw_u32(p + 28);
+        hints->window_group = (Window)xw_u32(p + 32);
+    }
+    free(data);
+    return hints;
+}
+
+int XMapRaised(Display *display, Window w)
+{
+    return XMapWindow(display, w);
+}
+
+int XGetClassHint(Display *display, Window w, XClassHint *class_hints)
+{
+    Atom actual = None;
+    int format = 0;
+    unsigned long nitems = 0, after = 0;
+    unsigned char *data = NULL;
+    char *res_name, *res_class;
+    size_t len;
+
+    if (display == NULL || class_hints == NULL)
+        return 0;
+    if (XGetWindowProperty(display, w, XA_WM_CLASS, 0, 1024, False, XA_STRING,
+                           &actual, &format, &nitems, &after, &data) != 0)
+        return 0;
+    if (data == NULL || actual != XA_STRING || format != 8 || nitems == 0) {
+        free(data);
+        return 0;
+    }
+    res_name = (char *)data;
+    len = strnlen(res_name, nitems);
+    if (len >= nitems) {
+        free(data);
+        return 0;
+    }
+    res_class = res_name + len + 1;
+    if ((size_t)(res_class - (char *)data) >= nitems) {
+        free(data);
+        return 0;
+    }
+    class_hints->res_name = (char *)malloc(len + 1);
+    if (class_hints->res_name == NULL) {
+        free(data);
+        return 0;
+    }
+    memcpy(class_hints->res_name, res_name, len + 1);
+    class_hints->res_class = (char *)malloc(strnlen(res_class, nitems - (size_t)(res_class - (char *)data)) + 1);
+    if (class_hints->res_class == NULL) {
+        free(class_hints->res_name);
+        class_hints->res_name = NULL;
+        free(data);
+        return 0;
+    }
+    strcpy(class_hints->res_class, res_class);
+    free(data);
+    return 1;
+}
+
+Display *XDisplayOfScreen(Screen *screen)
+{
+    return screen != NULL ? screen->display : NULL;
 }

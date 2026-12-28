@@ -112,6 +112,7 @@ S4_SYSCALL v7_rename, 134
 S4_SYSCALL v7_uname, 135
 S4_SYSCALL v7_access, 33
 S4_SYSCALL v7_alarm, 27
+S4_SYSCALL v7_pause, 29
 S4_SYSCALL v7_utime, 30
 S4_SYSCALL v7_setgroups, 91
 S4_SYSCALL v7_getgroups, 92

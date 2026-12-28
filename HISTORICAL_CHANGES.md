@@ -814,3 +814,28 @@ matching `tools/build-reunix-image.sh`. Tests: host CTest and
 - Signal delivery: `sendsig()` restores the historical stack frame (return address only) for handlers installed through the raw `signal` syscall so their plain `ret` restores ESP. Handlers installed through the libc dispatcher are marked with a `SIGDISPATCH` flag in the kernel's `u_signal` slot and receive the signal number on the stack, with the dispatcher preserving EFLAGS and registers and cleaning the argument with `ret $4`.
 - Socket names: the libc `getsockname`/`getpeername` wrapper no longer converts kernel errors to success; it propagates `ENOTCONN` for connected/targetless socket states while still synthesizing unnamed `AF_UNIX` names from libc state.
 - Classification: downstream ReUnix bug fixes; preserves historical V7 handler calling convention.
+
+## Issue #573: MATE session stack compatibility additions (AT&T SVR4.2)
+
+- Downstream ReUnix files only; pristine `vendor/` and historical research
+  sources are unchanged.
+- `os/user/posix_shim.c`: SVR4 `waitpid()` now reaps through the historical
+  `wait(2)` system call instead of the absent V7 `waitpid` syscall; added
+  `labs()`; `socket()` strips Linux-style `SOCK_CLOEXEC`/`SOCK_NONBLOCK` flags
+  and records close-on-exec in the per-fd table; SVR4 `getrlimit()` maps
+  `RLIMIT_NOFILE` to resource 5 and `RLIMIT_NPROC` to resource 7.
+- `os/user/v7_posix_extra.c`: added `inet_ntoa`, `getgrnam_r`, `initgroups`,
+  syslog stubs, `popen`/`pclose`, `execl`/`execlp`, `tzset`/`tzname`, and
+  regex stubs needed by upstream GLib/MATE userland. These are downstream
+  extensions over the historical V7 libc surface, not changes to V7 behaviour.
+- `os/user/libx11_trueunix.c`, new `os/user/libxext_trueunix.c`: added Xlib
+  entry points used by MATE (`XGetWMHints`, `XMapRaised`, `XGetClassHint`,
+  `XDisplayOfScreen`) and moved XSync stubs into libXext.
+- `os/user/svr4/s4_syscalls.S`: added the `v7_pause` assembly stub.
+- `tools/build-trueunix-sysroot.sh` and `tools/w3/build-svr4-gtk.sh`: sysroot
+  now stages `libm.a`, libXext/libXrender archives, and GLib `.pc` dependency
+  metadata required by the MATE stack; `tools/sysv/mate/*` add pinned
+  dependency sources, dependency build script, component patches and the
+  MATE session/panel build modes.
+- Test evidence: `tests/sysv/run-w3-svr4-mate-session.sh` (see
+  `docs/SVR4_MATE_PORT.md` section 5) in a real UnixWare 1.0 guest.
