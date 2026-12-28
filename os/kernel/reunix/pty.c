@@ -9,6 +9,7 @@
 #include "../h/systm.h"
 #include "../h/dir.h"
 #include "../h/user.h"
+#include "../h/tty.h"
 
 #define K_NPTY       4
 #define K_PTY_BUFSZ  1024
@@ -33,6 +34,12 @@ struct k_pty {
 	int s2m_len;
 	int m_open;
 	int s_open;
+	char ispeed;
+	char ospeed;
+	char erase;
+	char kill;
+	int flags;
+	short pgrp;
 	struct k_winsize ws;
 };
 
@@ -73,6 +80,12 @@ int ptyopen(dev_t dev, int flag)
 		ptys[idx].ws.ws_col = 80;
 		ptys[idx].ws.ws_xpixel = 0;
 		ptys[idx].ws.ws_ypixel = 0;
+		ptys[idx].ispeed = 15;
+		ptys[idx].ospeed = 15;
+		ptys[idx].erase = '#';
+		ptys[idx].kill = '@';
+		ptys[idx].flags = 0010;
+		ptys[idx].pgrp = 0;
 	}
 	if (is_slave)
 		ptys[idx].s_open++;
@@ -203,18 +216,36 @@ int ptywrite(dev_t dev)
 	return 0;
 }
 
+static void pty_flush(struct k_pty *p)
+{
+	p->m2s_head = 0;
+	p->m2s_tail = 0;
+	p->m2s_len = 0;
+	p->s2m_head = 0;
+	p->s2m_tail = 0;
+	p->s2m_len = 0;
+	wakeup((caddr_t)&p->m2s_len);
+	wakeup((caddr_t)&p->s2m_len);
+	wakeup((caddr_t)&p->m2s_buf);
+	wakeup((caddr_t)&p->s2m_buf);
+}
+
 int ptyioctl(dev_t dev, int cmd, caddr_t addr, int flag)
 {
 	int is_slave = 0;
 	int idx = pty_idx(dev, &is_slave);
+	struct k_pty *p;
+	struct ttiocb iocb;
+	unsigned t;
 
 	(void)flag;
 	if (idx < 0) {
 		u.u_error = ENXIO;
 		return 0;
 	}
+	p = &ptys[idx];
 	if (cmd == K_TIOCGWINSZ) {
-		if (copyout((caddr_t)&ptys[idx].ws, addr, sizeof(struct k_winsize)))
+		if (copyout((caddr_t)&p->ws, addr, sizeof(struct k_winsize)))
 			u.u_error = EFAULT;
 		return 0;
 	}
@@ -224,11 +255,52 @@ int ptyioctl(dev_t dev, int cmd, caddr_t addr, int flag)
 			u.u_error = EFAULT;
 			return 0;
 		}
-		ptys[idx].ws = ws;
+		p->ws = ws;
 		return 0;
 	}
-	u.u_error = ENOTTY;
-	return 0;
+	switch (cmd) {
+	case TIOCGETP:
+		iocb.ioc_ispeed = p->ispeed;
+		iocb.ioc_ospeed = p->ospeed;
+		iocb.ioc_erase = p->erase;
+		iocb.ioc_kill = p->kill;
+		iocb.ioc_flags = p->flags;
+		if (copyout((caddr_t)&iocb, addr, sizeof(iocb)))
+			u.u_error = EFAULT;
+		return 0;
+	case TIOCSETP:
+		pty_flush(p);
+		/* fall through */
+	case TIOCSETN:
+		if (copyin(addr, (caddr_t)&iocb, sizeof(iocb))) {
+			u.u_error = EFAULT;
+			return 0;
+		}
+		p->ispeed = iocb.ioc_ispeed;
+		p->ospeed = iocb.ioc_ospeed;
+		p->erase = iocb.ioc_erase;
+		p->kill = iocb.ioc_kill;
+		p->flags = iocb.ioc_flags;
+		return 0;
+	case TIOCFLUSH:
+		pty_flush(p);
+		return 0;
+	case TIOCGPGRP:
+		t = (unsigned short)p->pgrp;
+		if (copyout((caddr_t)&t, addr, sizeof(t)))
+			u.u_error = EFAULT;
+		return 0;
+	case TIOCSPGRP:
+		if (copyin(addr, (caddr_t)&t, sizeof(t))) {
+			u.u_error = EFAULT;
+			return 0;
+		}
+		p->pgrp = (short)t;
+		return 0;
+	default:
+		u.u_error = ENOTTY;
+		return 0;
+	}
 }
 
 int pty_poll_ready(dev_t dev, short events)

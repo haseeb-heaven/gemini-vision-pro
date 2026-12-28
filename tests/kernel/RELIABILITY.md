@@ -16,13 +16,15 @@ into a temporary copy of the ReUnix image, boots each requested mode, and runs
 
 Modes:
 
-- `syscalls` — raw `int $0x30` calls for unassigned syscall numbers 78
+- `syscalls` — raw `int $0x30` calls for unassigned syscall numbers 79
   through 127, invalid user pointers on path and result arguments, invalid descriptors,
   descriptor-table exhaustion, bad mmap/munmap/mprotect arguments, negative
   read offsets, invalid `lseek` whence values, out-of-range signal numbers,
-  and impossible `break` sizes.
+  impossible `break` sizes, pipe `POLLHUP`, AF_UNIX `SOCK_DGRAM` socketpair,
+  signal handler argument delivery, PTY termios and foreground-pgrp ioctls,
+  and `waitpid()` with `WNOHANG`.
 - `process` — 80 fork/exit/wait reap cycles, multi-zombie reaping, signal-0
-  existence probes, process-table exhaustion (paused children until `fork`
+  existence probes, negative process-group `kill()`, process-table exhaustion (paused children until `fork`
   reports `EAGAIN`), killing and reaping all children, and recovery after the
   table drains.
 - `memory` — 40 rounds of six mmap/munmap allocations with touch checks,

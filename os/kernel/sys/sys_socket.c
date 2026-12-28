@@ -468,6 +468,56 @@ static void op_connect(const struct k_sock_req *req)
 	u.u_r.r_val1 = 0;
 }
 
+static int sock_dgram_send(struct k_sock *s, void *uaddr, int len,
+			   const char *from)
+{
+	struct k_sock *p;
+	int slot;
+
+	if (len < 0 || uaddr == NULL) {
+		u.u_error = EINVAL;
+		return -1;
+	}
+	if (len > K_DGRAM_MAXSZ)
+		len = K_DGRAM_MAXSZ;
+	if (s->shut_wr || s->state != ST_CONNECTED || s->peer < 0) {
+		u.u_error = EPIPE;
+		psignal(u.u_procp, SIGPIPE);
+		return -1;
+	}
+	p = &socks[s->peer];
+	for (;;) {
+		int sp = spl6();
+
+		if (s->shut_wr || s->state != ST_CONNECTED ||
+		    s->peer < 0 || p->state != ST_CONNECTED) {
+			splx(sp);
+			u.u_error = EPIPE;
+			psignal(u.u_procp, SIGPIPE);
+			return -1;
+		}
+		if (p->dgram_count < K_DGRAM_QMAX) {
+			splx(sp);
+			break;
+		}
+		sleep((caddr_t)&p->dgram_count, PPIPE);
+		splx(sp);
+	}
+	slot = (p->dgram_head + p->dgram_count) % K_DGRAM_QMAX;
+	if (len > 0 && k_copyin_bytes(uaddr, p->dgram_buf[slot], len) < 0) {
+		u.u_error = EFAULT;
+		return -1;
+	}
+	p->dgram_len[slot] = len;
+	if (from != NULL)
+		k_strcpy_bound(p->dgram_from[slot], from);
+	else
+		p->dgram_from[slot][0] = '\0';
+	p->dgram_count++;
+	wakeup((caddr_t)&p->dgram_count);
+	return len;
+}
+
 static void op_socketpair(const struct k_sock_req *req)
 {
 	int s0;
@@ -475,21 +525,24 @@ static void op_socketpair(const struct k_sock_req *req)
 	int fds[2];
 
 	if ((req->a0 != K_AF_UNIX && req->a0 != K_AF_INET) ||
-	    req->a1 != K_SOCK_STREAM || req->out_fds == NULL) {
+	    (req->a1 != K_SOCK_STREAM && req->a1 != K_SOCK_DGRAM) ||
+	    req->out_fds == NULL) {
 		u.u_error = EINVAL;
 		return;
 	}
-	s0 = sock_alloc_slot(K_SOCK_STREAM);
+	s0 = sock_alloc_slot(req->a1);
 	if (s0 < 0) {
 		u.u_error = ENFILE;
 		return;
 	}
-	s1 = sock_alloc_slot(K_SOCK_STREAM);
+	s1 = sock_alloc_slot(req->a1);
 	if (s1 < 0) {
 		socks[s0].state = ST_FREE;
 		u.u_error = ENFILE;
 		return;
 	}
+	socks[s0].family = req->a0;
+	socks[s1].family = req->a0;
 	socks[s0].state = ST_CONNECTED;
 	socks[s0].peer = s1;
 	socks[s0].peer_cred.pid = u.u_procp->p_pid;
@@ -657,8 +710,20 @@ static void op_sendto(const struct k_sock_req *req)
 		return;
 	}
 	if (socks[sidx].type != K_SOCK_DGRAM || req->buf == NULL ||
-	    len < 0 || len > K_DGRAM_MAXSZ || req->path[0] == '\0') {
+	    len < 0 || len > K_DGRAM_MAXSZ) {
 		u.u_error = EINVAL;
+		return;
+	}
+	if (req->path[0] == '\0') {
+		int r;
+		if (socks[sidx].peer < 0) {
+			u.u_error = EINVAL;
+			return;
+		}
+		r = sock_dgram_send(&socks[sidx], req->buf, len,
+				    socks[sidx].path);
+		if (r >= 0)
+			u.u_r.r_val1 = r;
 		return;
 	}
 	for (i = 0; i < K_MAX_SOCKS; i++) {
@@ -974,6 +1039,42 @@ void sock_read(struct file *fp)
 		u.u_r.r_val1 = r;
 		return;
 	}
+	if (s->type == K_SOCK_DGRAM) {
+		int slot;
+		int n;
+
+		for (;;) {
+			int sp = spl6();
+
+			if (s->dgram_count > 0) {
+				splx(sp);
+				break;
+			}
+			if (s->shut_rd || s->state == ST_PEER_CLOSED ||
+			    s->state != ST_CONNECTED) {
+				splx(sp);
+				return;
+			}
+			sleep((caddr_t)&s->dgram_count, PPIPE);
+			splx(sp);
+		}
+		slot = s->dgram_head;
+		n = s->dgram_len[slot];
+		if (n > (int)u.u_count)
+			n = (int)u.u_count;
+		if (n > 0 &&
+		    k_copyout_bytes(s->dgram_buf[slot], u.u_base, n) < 0) {
+			u.u_error = EFAULT;
+			return;
+		}
+		s->dgram_head = (s->dgram_head + 1) % K_DGRAM_QMAX;
+		s->dgram_count--;
+		wakeup((caddr_t)&s->dgram_count);
+		u.u_count -= (unsigned int)n;
+		u.u_base += n;
+		u.u_r.r_val1 = n;
+		return;
+	}
 	for (;;) {
 		int sp = spl6();
 
@@ -1023,6 +1124,20 @@ void sock_write(struct file *fp)
 	if (s->shut_wr || s->state != ST_CONNECTED || s->peer < 0) {
 		u.u_error = EPIPE;
 		psignal(u.u_procp, SIGPIPE);
+		return;
+	}
+	if (s->type == K_SOCK_DGRAM) {
+		int len = (int)u.u_count;
+		int r;
+
+		if (len == 0)
+			return;
+		r = sock_dgram_send(s, u.u_base, len, s->path);
+		if (r < 0)
+			return;
+		u.u_count -= (unsigned int)r;
+		u.u_base += r;
+		u.u_r.r_val1 = r;
 		return;
 	}
 	while (u.u_count > 0) {
@@ -1116,7 +1231,8 @@ int sock_poll_ready(struct file *fp, short events)
 
 	if (events & 0x0001) { /* POLLIN */
 		if (s->type == K_SOCK_DGRAM) {
-			if (s->dgram_count > 0 || s->shut_rd)
+			if (s->dgram_count > 0 || s->rx_len > 0 ||
+			    s->shut_rd || s->state == ST_PEER_CLOSED)
 				revents |= 0x0001;
 		} else if (s->state == ST_LISTENING) {
 			if (s->pending_count > 0)
@@ -1128,7 +1244,8 @@ int sock_poll_ready(struct file *fp, short events)
 	}
 	if (events & 0x0004) { /* POLLOUT */
 		if (s->type == K_SOCK_DGRAM) {
-			revents |= 0x0004;
+			if (!s->shut_wr)
+				revents |= 0x0004;
 		} else if (s->state == ST_CONNECTED && s->peer >= 0 && !s->shut_wr) {
 			if (socks[s->peer].rx_len < K_SOCK_BUFSZ)
 				revents |= 0x0004;

@@ -456,20 +456,14 @@ pid_t wait(int *wstatus)
 
 pid_t waitpid(pid_t pid, int *wstatus, int options)
 {
-    (void)options;
-    if (pid <= 0)
-        return wait(wstatus);
-    for (;;) {
-        int st = 0;
-        pid_t r = wait(&st);
-        if (r < 0)
-            return -1;
-        if (r == pid) {
-            if (wstatus != NULL)
-                *wstatus = st;
-            return r;
-        }
-    }
+    int st = 0;
+    int r = v7_waitpid(pid, wstatus != NULL ? &st : NULL, options);
+
+    if (r < 0)
+        return (pid_t)sync_err(r);
+    if (r > 0 && wstatus != NULL)
+        *wstatus = st;
+    return (pid_t)r;
 }
 
 static void copy_stat(struct stat *dst, const struct v7_stat *src)

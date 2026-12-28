@@ -638,10 +638,20 @@ void kill(void)
 	for(p = &proc[0]; p < &proc[NPROC]; p++) {
 		if(p->p_stat == NULL)
 			continue;
-		if(a != 0 && p->p_pid != a)
+		if (a > 0) {
+			if (p->p_pid != a)
+				continue;
+		} else if (a == 0) {
+			if (p <= &proc[1])
+				continue;
+			if (priv == 0 && p->p_pgrp != q->p_pgrp)
+				continue;
+		} else if (a < -1) {
+			if (p <= &proc[1] || p->p_pgrp != -a)
+				continue;
+		} else {
 			continue;
-		if(a==0 && ((p->p_pgrp!=q->p_pgrp&&priv==0) || p<=&proc[1]))
-			continue;
+		}
 		if(u.u_uid != 0 && u.u_uid != p->p_uid)
 			continue;
 		/* ReUnix: never signal kernel (SSYS) processes or non-live slots (#54). */

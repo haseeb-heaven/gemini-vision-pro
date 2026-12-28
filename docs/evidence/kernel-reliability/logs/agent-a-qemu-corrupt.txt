@@ -1,6 +1,6 @@
 Thompson-Ritchie Kernel -- ReUnix
-mem = 64408 KiB (detected=65020 KiB, usable=64408 KiB, reserved=612 KiB)
-REUNIX_RTC_OK utc=1798430069
+mem = 64404 KiB (detected=65020 KiB, usable=64404 KiB, reserved=616 KiB)
+REUNIX_RTC_OK utc=1798438434
 REUNIX_ROOTFS_OK
 REUNIX_INTEGRITY_OK files=6
 REUNIX_INIT_OK

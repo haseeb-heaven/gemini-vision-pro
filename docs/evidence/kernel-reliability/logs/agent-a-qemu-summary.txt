@@ -1,5 +1,5 @@
 === reliability mode: syscalls ===
-PASS unassigned syscall numbers 78..127 return an error
+PASS unassigned syscall numbers 79..127 return an error
 PASS open bad pointer
 PASS creat bad pointer
 PASS stat bad pointer
@@ -42,15 +42,24 @@ PASS mmap unaligned file offset
 PASS munmap zero length
 PASS munmap unknown address
 PASS mprotect unknown address
+PASS poll reports POLLHUP after writer close
+PASS AF_UNIX SOCK_DGRAM socketpair write/read
+PASS AF_UNIX SOCK_DGRAM socketpair send/recv
+PASS signal handler receives the signal number
+PASS PTY tcgetattr/tcsetattr/tcflush ioctls
+PASS PTY tcsetpgrp/tcgetpgrp ioctls
+PASS waitpid WNOHANG returns 0 for running child
+PASS waitpid reaps killed child
 RELIABILITY_MODE_syscalls_OK
 PASS reliability-syscalls
-check /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/tmp.uEUSpCMq4E/syscalls.img a: files=260 used_blocks=5300 free_blocks=4447 errors=0
-check /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/tmp.uEUSpCMq4E/syscalls.img e: files=2140 used_blocks=26588 free_blocks=222159 errors=0
+check /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/tmp.oAL68sGSZP/syscalls.img a: files=263 used_blocks=5317 free_blocks=4430 errors=0
+check /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/tmp.oAL68sGSZP/syscalls.img e: files=2140 used_blocks=26610 free_blocks=222137 errors=0
 === reliability mode: process ===
 PASS fork/exit/wait reap loop (80 children)
 PASS wait with no children
 PASS kill signal 0 probes own pid
 PASS kill missing pid
+PASS kill negative process group id
 PASS multiple zombie children reaped
 RELIABILITY_SPAWNED=147 ERRNO=11
 PASS process table exhaustion reports EAGAIN
@@ -58,8 +67,8 @@ PASS all exhausted children killed and reaped
 PASS fork works after process table recovery
 RELIABILITY_MODE_process_OK
 PASS reliability-process
-check /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/tmp.uEUSpCMq4E/process.img a: files=260 used_blocks=5300 free_blocks=4447 errors=0
-check /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/tmp.uEUSpCMq4E/process.img e: files=2140 used_blocks=26588 free_blocks=222159 errors=0
+check /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/tmp.oAL68sGSZP/process.img a: files=263 used_blocks=5317 free_blocks=4430 errors=0
+check /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/tmp.oAL68sGSZP/process.img e: files=2140 used_blocks=26610 free_blocks=222137 errors=0
 === reliability mode: memory ===
 PASS mmap/munmap cycle stress (40 rounds x 6 mappings)
 PASS all 8 per-process mmap slots allocated
@@ -73,15 +82,15 @@ PASS private mmap copied on fork and isolated
 PASS break grow/shrink cycle stress
 RELIABILITY_MODE_memory_OK
 PASS reliability-memory
-check /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/tmp.uEUSpCMq4E/memory.img a: files=264 used_blocks=5399 free_blocks=4348 errors=0
-check /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/tmp.uEUSpCMq4E/memory.img e: files=2140 used_blocks=26588 free_blocks=222159 errors=0
+check /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/tmp.oAL68sGSZP/memory.img a: files=264 used_blocks=5422 free_blocks=4325 errors=0
+check /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/tmp.oAL68sGSZP/memory.img e: files=2140 used_blocks=26610 free_blocks=222137 errors=0
 === reliability mode: filesys ===
 PASS filesystem create/write/read/unlink loop (120 cycles)
 PASS concurrent filesystem stress (4 children x 25 cycles)
 RELIABILITY_INODES_CREATED=1748 ERRNO=28
 PASS inode/entry resource exhaustion returns error
 PASS inode reuse works after unlinking exhausted files
-RELIABILITY_FILL_WRITTEN=2228224 ERRNO=28
+RELIABILITY_FILL_WRITTEN=2220032 ERRNO=28
 PASS disk full writes report ENOSPC
 PASS partial disk-full file size matches written bytes
 PASS partial disk-full file readable
@@ -89,10 +98,10 @@ PASS unlink disk-full file
 PASS space reusable after disk full
 RELIABILITY_MODE_filesys_OK
 PASS reliability-filesys
-check /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/tmp.uEUSpCMq4E/filesys.img a: files=260 used_blocks=5355 free_blocks=4392 errors=0
-check /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/tmp.uEUSpCMq4E/filesys.img e: files=2140 used_blocks=26588 free_blocks=222159 errors=0
+check /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/tmp.oAL68sGSZP/filesys.img a: files=263 used_blocks=5372 free_blocks=4375 errors=0
+check /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/tmp.oAL68sGSZP/filesys.img e: files=2140 used_blocks=26610 free_blocks=222137 errors=0
 corrupted /tmp/cbad d_ino=60000 at block 5084 slot 2
-zeroing /tmp/cdir inode 245 first block 5670 (size 16)
+zeroing /tmp/cdir inode 245 first block 5715 (size 16)
 corrupted /tmp/cfree d_ino=206 (free inode) at block 5084
 corrupted /tmp/csize inode 243 size -> 17
 corrupted e superblock: huge
@@ -118,7 +127,7 @@ PASS soak mmap/munmap loop (80 cycles)
 PASS soak concurrent filesystem workers (6 x 50 cycles)
 RELIABILITY_MODE_soak_OK
 PASS reliability-soak
-check /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/tmp.uEUSpCMq4E/soak.img a: files=260 used_blocks=5300 free_blocks=4447 errors=0
-check /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/tmp.uEUSpCMq4E/soak.img e: files=2140 used_blocks=26588 free_blocks=222159 errors=0
+check /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/tmp.oAL68sGSZP/soak.img a: files=263 used_blocks=5317 free_blocks=4430 errors=0
+check /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/tmp.oAL68sGSZP/soak.img e: files=2140 used_blocks=26610 free_blocks=222137 errors=0
 RELIABILITY_TESTS_PASSED
 logs kept in /Users/haseeb-mir/.capy/worktrees/jam_01MAX8JZK5RYR5XJCVB11F2CVM/reunix/build-x86/reliability-tests

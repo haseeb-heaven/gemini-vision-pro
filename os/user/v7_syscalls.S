@@ -54,7 +54,48 @@ V7_SYSCALL v7_mprotect, 57
 V7_SYSCALL v7_socketcall, 58
 V7_SYSCALL v7_poll, 45
 V7_SYSCALL v7_futex, 63
-V7_SYSCALL v7_signal, 48
+.lcomm v7_sig_handlers, 68
+
+.globl v7_signal
+v7_signal:
+    mov 4(%esp), %eax
+    mov 8(%esp), %ecx
+    cmp $1, %eax
+    jl 1f
+    cmp $17, %eax
+    jge 1f
+    cmp $9, %eax
+    je 1f
+    cmp $1, %ecx
+    jg 2f
+    movl $0, v7_sig_handlers(,%eax,4)
+    jmp 1f
+2:
+    mov %ecx, v7_sig_handlers(,%eax,4)
+    mov $v7_sig_dispatch, %ecx
+1:
+    mov %ecx, 8(%esp)
+    mov $48, %eax
+    int $0x30
+    jc cerror
+    ret
+
+v7_sig_dispatch:
+    push %edx
+    push %ecx
+    push %eax
+    mov 16(%esp), %eax
+    mov v7_sig_handlers(,%eax,4), %ecx
+    test %ecx, %ecx
+    jz 1f
+    push %eax
+    call *%ecx
+    add $4, %esp
+1:
+    pop %eax
+    pop %ecx
+    pop %edx
+    ret $4
 V7_SYSCALL v7_getpgrp, 64
 V7_SYSCALL v7_setpgid, 65
 V7_SYSCALL v7_setsid, 66
@@ -71,6 +112,17 @@ V7_SYSCALL v7_thrtick, 74
 V7_SYSCALL v7_rtcall, 75
 V7_SYSCALL v7_setgroups, 76
 V7_SYSCALL v7_getgroups, 77
+
+.globl v7_waitpid
+v7_waitpid:
+    mov $78, %eax
+    int $0x30
+    jc cerror
+    mov 8(%esp), %ecx
+    jecxz 1f
+    mov %edx, (%ecx)
+1:
+    ret
 
 /* V7 dup2 encoding: syscall 41 with fd|0100 and the target descriptor. */
 .globl v7_dup2

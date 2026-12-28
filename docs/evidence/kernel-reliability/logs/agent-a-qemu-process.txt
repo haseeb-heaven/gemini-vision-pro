@@ -1,6 +1,6 @@
 Thompson-Ritchie Kernel -- ReUnix
-mem = 64408 KiB (detected=65020 KiB, usable=64408 KiB, reserved=612 KiB)
-REUNIX_RTC_OK utc=1798430011
+mem = 64404 KiB (detected=65020 KiB, usable=64404 KiB, reserved=616 KiB)
+REUNIX_RTC_OK utc=1798438414
 REUNIX_ROOTFS_OK
 REUNIX_INTEGRITY_OK files=6
 REUNIX_INIT_OK
@@ -8,6 +8,7 @@ PASS fork/exit/wait reap loop (80 children)
 PASS wait with no children
 PASS kill signal 0 probes own pid
 PASS kill missing pid
+PASS kill negative process group id
 PASS multiple zombie children reaped
 RELIABILITY_SPAWNED=147 ERRNO=11
 PASS process table exhaustion reports EAGAIN

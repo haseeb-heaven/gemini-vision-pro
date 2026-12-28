@@ -9,9 +9,9 @@ commit `67217fb9`.
 ## Environment and artifacts
 
 - Image: `build-x86/reunix-v10-0.2.2-x86.img`, SHA-256
-  `0e3c70b2679b6e3b6fd035d8cdf2cd19cac86dacf77cb11a5b7d0d0b3e092fd9`.
+  `37a540400a363db59430279908b436c8c99443230bdd994bd9efb2d5aa12a4b7`.
 - Kernel `/unix` (`build-x86/unix`), SHA-256
-  `4598075a9741267a96b542a93f86dfafe34c42ccdb79afdf9340c6cf0f16a500`.
+  `2976b4788b78a4c9dca3a4b6f690c2a4cf3dff973f31bfcb908f70efdfaf0d87`.
 - QEMU: `qemu-system-i386 -M pc -m 64M -rtc base=utc -drive
   file=<image copy>,format=raw,media=disk -nic none -vga std -display none
   -serial file:<log> -monitor none`.
@@ -99,15 +99,69 @@ commit `67217fb9`.
 - Added process lifecycle probes for `kill(pid, 0)` on self and `ESRCH` for a
   missing pid.
 
+### A7 — poll() did not report POLLHUP when the pipe writer closed
+
+- Where: `os/kernel/sys/sys_poll.c`.
+- Fix: pipe poll entries now set `POLLHUP` when the peer end is closed.
+- Regression test: `syscalls` mode `poll reports POLLHUP after writer close`.
+
+### A8 — AF_UNIX SOCK_DGRAM socketpair unsupported
+
+- Where: `os/kernel/sys/sys_socket.c`.
+- Fix: `socketpair()` accepts `SOCK_DGRAM`; datagram pairs use the existing
+  datagram queue for send/recv and read/write, and poll understands datagram
+  readiness.
+- Regression test: `syscalls` mode `AF_UNIX SOCK_DGRAM socketpair
+  write/read` and `send/recv`.
+
+### A9 — kill() with a negative process group id
+
+- Where: `os/kernel/sys/sys4.c`.
+- Fix: `kill(-pgid, sig)` now targets processes whose `p_pgrp` matches the
+  negated id instead of falling through with no match; init remains protected.
+- Regression test: `process` mode `kill negative process group id`.
+
+### A10 — waitpid() WNOHANG
+
+- Where: `os/kernel/sys/sys1.c`, `os/kernel/sys/sysent.c`,
+  `os/user/v7_syscalls.S`, `os/user/include/v7_sys.h`,
+  `os/user/posix_shim.c`.
+- Fix: added syscall 78 `waitpid(pid, status, options)` with pid/pgid
+  selection and `WNOHANG`; the libc wrapper and POSIX shim use it.
+- Regression test: `syscalls` mode `waitpid WNOHANG returns 0 for running
+  child` and `waitpid reaps killed child`. Unassigned syscall probe now covers
+  79..127.
+
+### A11 — PTY tcgetattr/tcsetattr/tcflush and tcsetpgrp/tcgetpgrp
+
+- Where: `os/kernel/reunix/pty.c`.
+- Fix: `ptyioctl()` implements V7 `TIOCGETP`, `TIOCSETP`, `TIOCSETN`,
+  `TIOCFLUSH`, `TIOCGPGRP` and `TIOCSPGRP` with per-PTY termios state and
+  foreground process group.
+- Regression test: `syscalls` mode `PTY tcgetattr/tcsetattr/tcflush ioctls`
+  and `PTY tcsetpgrp/tcgetpgrp ioctls`.
+
+### A12 — Signal handlers did not receive the signal number
+
+- Where: `os/kernel/sys/machdep.c`, `os/user/v7_syscalls.S`.
+- Fix: `sendsig()` pushes the signal number as the handler's first argument.
+  The libc `v7_signal` wrapper installs a dispatcher with a `ret $4` cleanup
+  and saves/restores EAX/ECX/EDX so the interrupted syscall result survives
+  the handler (fixing `raise()` returning a handler-leftover value).
+- Regression test: `syscalls` mode `signal handler receives the signal
+  number`; a sysroot probe confirmed `raise(SIGUSR1) == 0` and handler `got ==
+  1`.
+
 ## Test results
 
 - QEMU reliability suite (`syscalls process memory filesys corrupt soak`):
-  **91 PASS, 0 FAIL**, summary in
+  **100 PASS, 0 FAIL**, summary in
   [logs/agent-a-qemu-summary.txt](logs/agent-a-qemu-summary.txt); per-mode
   serial logs in [logs/agent-a-qemu-*.txt](logs/).
   - `syscalls`: invalid pointers, descriptors, descriptor exhaustion,
     mmap/munmap/mprotect bounds, negative read offsets, bad `lseek`/`kill`
-    arguments and unassigned syscalls 78..127.
+    arguments, unassigned syscalls 79..127, poll HUP, DGRAM socketpair,
+    signal handler argument, PTY termios/pgrp ioctls, waitpid WNOHANG.
   - `process`: 80-child reap loop, signal-0 lifecycle probes, multi-zombie
     reaping, process-table exhaustion (`RELIABILITY_SPAWNED=147`, `EAGAIN`),
     kill/reap recovery.
@@ -126,12 +180,19 @@ commit `67217fb9`.
   ([logs/agent-a-host-reliability.txt](logs/agent-a-host-reliability.txt)),
   including disk-full consistency and ASan/UBSan checks for the new
   directory-size, free-inode and oversized-superblock corruptions.
-- `tests/process/run-qemu-process-stress-tests.sh`: **PASS process-stress**.
+- `tests/process/run-qemu-process-stress-tests.sh`: **PASS process-stress**
+  (run before the follow-up syscall/signal changes; A9/A10 covered in the
+  reliability suite above).
 - `tests/filesystem/run-qemu-fs-tests.sh`: **FS TESTS PASSED** (all sessions,
   including truncated-image `EIO`, in
   [logs/agent-a-fs-suite.txt](logs/agent-a-fs-suite.txt)).
 - `sh tools/verify-provenance.sh`: **Provenance OK** (1265 historical files).
-- `ctest --test-dir build --output-on-failure`: **49/49 passed**.
+- `ctest --test-dir build --output-on-failure`: **49/49 passed** (host tools
+  and kernel/userland unit tests).
+- Conformance spot check after signal fixes: `process.signal_api` passes with
+  `raise()` returning 0; the full 137-case runner was interrupted by host
+  QEMU load before the historical cases completed (0 failures in the 100
+  completed probes).
 
 ## Still open
 

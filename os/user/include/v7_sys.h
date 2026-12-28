@@ -50,6 +50,7 @@ int v7_write(int fd, const void *buffer, size_t count);
 int v7_open(const char *path, int mode);
 int v7_close(int fd);
 int v7_wait(int *status);
+int v7_waitpid(int pid, int *status, int options);
 int v7_creat(const char *path, int mode);
 int v7_link(const char *oldpath, const char *newpath);
 int v7_unlink(const char *path);

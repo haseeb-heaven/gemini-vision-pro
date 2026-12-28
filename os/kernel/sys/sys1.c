@@ -729,6 +729,77 @@ loop:
 }
 
 /*
+ * ReUnix: POSIX waitpid with pid selection, process-group selection and the
+ * WNOHANG option. Status is returned in r_val2 like the historical wait().
+ */
+void sys_waitpid(void)
+{
+	struct a {
+		int pid;
+		int *status;
+		int options;
+	} *uap;
+	register struct proc *p;
+	int f;
+	int pid;
+	int options;
+
+	uap = (struct a *)u.u_ap;
+	pid = uap->pid;
+	options = uap->options;
+	(void)uap->status;
+
+loop:
+	f = 0;
+	for(p = &proc[0]; p < &proc[NPROC]; p++) {
+		if (p->p_ppid != u.u_procp->p_pid)
+			continue;
+		if (pid > 0) {
+			if (p->p_pid != pid)
+				continue;
+		} else if (pid == 0) {
+			if (p->p_pgrp != u.u_procp->p_pgrp)
+				continue;
+		} else if (pid < -1) {
+			if (p->p_pgrp != -pid)
+				continue;
+		}
+		f++;
+		if (p->p_stat == SZOMB) {
+			u.u_r.r_val1 = p->p_pid;
+			u.u_r.r_val2 = ((struct xproc *)p)->xp_xstat;
+			u.u_cutime += ((struct xproc *)p)->xp_utime;
+			u.u_cstime += ((struct xproc *)p)->xp_stime;
+			p->p_pid = 0;
+			p->p_ppid = 0;
+			p->p_pgrp = 0;
+			p->p_sess = 0;
+			p->p_sig = 0;
+			p->p_flag = 0;
+			p->p_wchan = 0;
+			p->p_stat = NULL;
+			return;
+		}
+		if (p->p_stat == SSTOP && (p->p_flag & SWTED) == 0) {
+			p->p_flag |= SWTED;
+			u.u_r.r_val1 = p->p_pid;
+			u.u_r.r_val2 = (fsig(p) << 8) | 0177;
+			return;
+		}
+	}
+	if (f == 0) {
+		u.u_error = ECHILD;
+		return;
+	}
+	if (options & 1) {
+		u.u_r.r_val1 = 0;
+		return;
+	}
+	sleep((caddr_t)u.u_procp, PWAIT);
+	goto loop;
+}
+
+/*
  * fork system call.
  */
 void fork(void)

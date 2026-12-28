@@ -1,10 +1,10 @@
 Thompson-Ritchie Kernel -- ReUnix
-mem = 64408 KiB (detected=65020 KiB, usable=64408 KiB, reserved=612 KiB)
-REUNIX_RTC_OK utc=1798430007
+mem = 64404 KiB (detected=65020 KiB, usable=64404 KiB, reserved=616 KiB)
+REUNIX_RTC_OK utc=1798438411
 REUNIX_ROOTFS_OK
 REUNIX_INTEGRITY_OK files=6
 REUNIX_INIT_OK
-PASS unassigned syscall numbers 78..127 return an error
+PASS unassigned syscall numbers 79..127 return an error
 PASS open bad pointer
 PASS creat bad pointer
 PASS stat bad pointer
@@ -47,4 +47,12 @@ PASS mmap unaligned file offset
 PASS munmap zero length
 PASS munmap unknown address
 PASS mprotect unknown address
+PASS poll reports POLLHUP after writer close
+PASS AF_UNIX SOCK_DGRAM socketpair write/read
+PASS AF_UNIX SOCK_DGRAM socketpair send/recv
+PASS signal handler receives the signal number
+PASS PTY tcgetattr/tcsetattr/tcflush ioctls
+PASS PTY tcsetpgrp/tcgetpgrp ioctls
+PASS waitpid WNOHANG returns 0 for running child
+PASS waitpid reaps killed child
 RELIABILITY_MODE_syscalls_OK

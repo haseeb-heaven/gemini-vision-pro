@@ -15,6 +15,13 @@
 #define R_ENOENT 2
 #define R_ESRCH 3
 #define R_EIO 5
+#define R_SIGUSR1 16
+#define R_SIGTERM 15
+#define R_TIOCGETP 0x7408
+#define R_TIOCSETP 0x7409
+#define R_TIOCFLUSH 0x7410
+#define R_TIOCGPGRP 0x7413
+#define R_TIOCSPGRP 0x7414
 #define R_EBADF 9
 #define R_ECHILD 10
 #define R_EAGAIN 11
@@ -129,7 +136,7 @@ static void test_invalid_syscall_numbers(void)
     int num;
     int bad = 0;
 
-    for (num = 78; num < 128; num++) {
+    for (num = 79; num < 128; num++) {
         int pid = v7_fork();
         int status = 0;
         int waited;
@@ -150,7 +157,7 @@ static void test_invalid_syscall_numbers(void)
         }
     }
     if (bad == 0) {
-        pass("unassigned syscall numbers 78..127 return an error");
+        pass("unassigned syscall numbers 79..127 return an error");
     } else {
         printf("FAIL unassigned syscall numbers bad=%d\n", bad);
         failures++;
@@ -287,10 +294,208 @@ static void test_syscall_bad_arguments(void)
     expect_err("mprotect unknown address", v7_mprotect(0x50000000U, PGSZ, V7_PROT_READ), R_EINVAL);
 }
 
+static volatile int probe_sig_seen;
+
+static void probe_sig_handler(int sig)
+{
+    probe_sig_seen = sig;
+}
+
+static void test_poll_hup(void)
+{
+    int fds[2];
+    struct v7_pollfd p;
+    int rc;
+
+    if (v7_pipe(fds) != 0) {
+        fail("pipe for poll HUP", -1, v7_errno);
+        return;
+    }
+    (void)v7_close(fds[1]);
+    p.fd = fds[0];
+    p.events = V7_POLLIN;
+    p.revents = 0;
+    rc = v7_poll(&p, 1, 0);
+    if (rc == 1 && (p.revents & V7_POLLHUP) != 0)
+        pass("poll reports POLLHUP after writer close");
+    else {
+        printf("FAIL poll HUP rc=%d revents=0x%x\n", rc, p.revents);
+        failures++;
+    }
+    (void)v7_close(fds[0]);
+}
+
+static void test_socketpair_dgram(void)
+{
+    struct v7_sock_req req;
+    int sv[2];
+    char c = 0;
+    int rc;
+
+    memset(&req, 0, sizeof(req));
+    memset(sv, -1, sizeof(sv));
+    req.op = V7_SOCKOP_SOCKETPAIR;
+    req.a0 = V7_AF_UNIX;
+    req.a1 = V7_SOCK_DGRAM;
+    req.out_fds = sv;
+    rc = v7_socketcall(&req);
+    if (rc != 0 || sv[0] < 0 || sv[1] < 0) {
+        printf("FAIL socketpair AF_UNIX SOCK_DGRAM rc=%d errno=%d\n",
+               rc, v7_errno);
+        failures++;
+        return;
+    }
+    if (v7_write(sv[0], "D", 1) == 1 &&
+        v7_read(sv[1], &c, 1) == 1 && c == 'D')
+        pass("AF_UNIX SOCK_DGRAM socketpair write/read");
+    else {
+        printf("FAIL AF_UNIX SOCK_DGRAM socketpair data errno=%d\n", v7_errno);
+        failures++;
+    }
+    memset(&req, 0, sizeof(req));
+    req.op = V7_SOCKOP_SEND;
+    req.a0 = sv[0];
+    req.buf = "E";
+    req.a1 = 1;
+    rc = v7_socketcall(&req);
+    memset(&req, 0, sizeof(req));
+    req.op = V7_SOCKOP_RECV;
+    req.a0 = sv[1];
+    req.buf = &c;
+    req.a1 = 1;
+    if (rc == 1 && v7_socketcall(&req) == 1 && c == 'E')
+        pass("AF_UNIX SOCK_DGRAM socketpair send/recv");
+    else {
+        printf("FAIL AF_UNIX SOCK_DGRAM socketpair send/recv errno=%d\n",
+               v7_errno);
+        failures++;
+    }
+    (void)v7_close(sv[0]);
+    (void)v7_close(sv[1]);
+}
+
+static void test_signal_handler_argument(void)
+{
+    int rc;
+
+    probe_sig_seen = 0;
+    rc = v7_signal(R_SIGUSR1, (int)(uintptr_t)probe_sig_handler);
+    if (rc < 0) {
+        fail("install signal handler", rc, v7_errno);
+        return;
+    }
+    rc = v7_kill(v7_getpid(), R_SIGUSR1);
+    if (rc == 0 && probe_sig_seen == R_SIGUSR1)
+        pass("signal handler receives the signal number");
+    else {
+        printf("FAIL signal handler argument seen=%d rc=%d errno=%d\n",
+               probe_sig_seen, rc, v7_errno);
+        failures++;
+    }
+}
+
+struct probe_ttiocb {
+    char iospeed;
+    char ospeed;
+    char erase;
+    char kill;
+    int flags;
+};
+
+static void test_pty_termios_pgrp(void)
+{
+    int m;
+    int sfd;
+    struct probe_ttiocb iocb;
+    struct probe_ttiocb got;
+    int pgrp;
+    int gotpgrp = 0;
+    int pg = v7_getpgrp();
+
+    m = v7_open("/dev/ptym0", 2);
+    sfd = v7_open("/dev/ptys0", 2);
+    if (m < 0 || sfd < 0) {
+        fail("open pty pair", m < 0 ? m : sfd, v7_errno);
+        if (m >= 0)
+            (void)v7_close(m);
+        if (sfd >= 0)
+            (void)v7_close(sfd);
+        return;
+    }
+    memset(&iocb, 0, sizeof(iocb));
+    memset(&got, 0, sizeof(got));
+    if (v7_ioctl(sfd, R_TIOCGETP, &iocb) == 0) {
+        iocb.flags = 0010;
+        if (v7_ioctl(sfd, R_TIOCSETP, &iocb) == 0 &&
+            v7_ioctl(sfd, R_TIOCGETP, &got) == 0 &&
+            got.flags == 0010 &&
+            v7_ioctl(sfd, R_TIOCFLUSH, 0) == 0)
+            pass("PTY tcgetattr/tcsetattr/tcflush ioctls");
+        else {
+            printf("FAIL PTY termios ioctls errno=%d\n", v7_errno);
+            failures++;
+        }
+    } else {
+        printf("FAIL PTY TIOCGETP errno=%d\n", v7_errno);
+        failures++;
+    }
+    pgrp = pg;
+    if (v7_ioctl(sfd, R_TIOCSPGRP, &pgrp) == 0 &&
+        v7_ioctl(sfd, R_TIOCGPGRP, &gotpgrp) == 0 &&
+        gotpgrp == pg)
+        pass("PTY tcsetpgrp/tcgetpgrp ioctls");
+    else {
+        printf("FAIL PTY pgrp ioctls set=%d get=%d errno=%d\n",
+               pgrp, gotpgrp, v7_errno);
+        failures++;
+    }
+    (void)v7_close(m);
+    (void)v7_close(sfd);
+}
+
+static void test_waitpid_nohang(void)
+{
+    int pid;
+    int status = 0;
+    int r;
+
+    pid = v7_fork();
+    if (pid == 0) {
+        (void)raw_sys0(29);
+        v7_exit(0);
+    }
+    if (pid < 0) {
+        fail("fork waitpid WNOHANG", pid, v7_errno);
+        return;
+    }
+    r = v7_waitpid(pid, &status, 1);
+    if (r == 0)
+        pass("waitpid WNOHANG returns 0 for running child");
+    else {
+        printf("FAIL waitpid WNOHANG running r=%d errno=%d\n", r, v7_errno);
+        failures++;
+    }
+    (void)v7_kill(pid, 9);
+    status = 0;
+    r = v7_waitpid(pid, &status, 0);
+    if (r == pid && (status & 0x7f) == 9)
+        pass("waitpid reaps killed child");
+    else {
+        printf("FAIL waitpid reap r=%d status=0x%x errno=%d\n",
+               r, status, v7_errno);
+        failures++;
+    }
+}
+
 static void run_syscalls(void)
 {
     test_invalid_syscall_numbers();
     test_syscall_bad_arguments();
+    test_poll_hup();
+    test_socketpair_dgram();
+    test_signal_handler_argument();
+    test_pty_termios_pgrp();
+    test_waitpid_nohang();
 }
 
 /* ------------------------------------------------------------------ */
@@ -336,6 +541,52 @@ static void test_process_loop(void)
         else
             fail("kill signal 0 probes own pid", rc, v7_errno);
         expect_err("kill missing pid", v7_kill(30000, 0), R_ESRCH);
+    }
+    {
+        int pfd[2];
+        int pid;
+        int pg = 0;
+        int status = 0;
+        int r;
+        if (v7_pipe(pfd) != 0) {
+            fail("pipe for group kill", -1, v7_errno);
+        } else {
+            pid = v7_fork();
+            if (pid == 0) {
+                int mypg;
+                (void)v7_close(pfd[0]);
+                if (v7_setpgid(0, 0) != 0)
+                    v7_exit(2);
+                mypg = v7_getpgrp();
+                (void)v7_write(pfd[1], &mypg, (size_t)sizeof(mypg));
+                (void)v7_close(pfd[1]);
+                (void)raw_sys0(29);
+                v7_exit(0);
+            }
+            (void)v7_close(pfd[1]);
+            if (pid > 0 &&
+                v7_read(pfd[0], &pg, (size_t)sizeof(pg)) == (int)sizeof(pg) &&
+                pg == pid) {
+                (void)v7_kill(-pg, R_SIGTERM);
+                r = v7_wait(&status);
+                if (r == pid && (status & 0x7f) == R_SIGTERM)
+                    pass("kill negative process group id");
+                else {
+                    printf("FAIL kill negative pgid r=%d status=0x%x errno=%d\n",
+                           r, status, v7_errno);
+                    failures++;
+                }
+            } else {
+                printf("FAIL negative pgid setup pid=%d pg=%d errno=%d\n",
+                       pid, pg, v7_errno);
+                failures++;
+                if (pid > 0) {
+                    (void)v7_kill(pid, 9);
+                    (void)v7_wait(&status);
+                }
+            }
+            (void)v7_close(pfd[0]);
+        }
     }
 }
 

@@ -18,9 +18,9 @@ PASS remount restores /usr
 PASS df baseline reported
 PASS disk full reports ENOSPC and recovers
 PASS disk full errno is ENOSPC (28)
-PASS free space restored after disk-full delete (4442 blocks)
+PASS free space restored after disk-full delete (4433 blocks)
 PASS free-space accounting cycles
-PASS free blocks stable after accounting cycles (4442)
+PASS free blocks stable after accounting cycles (4433)
 PASS icheck reports no missing blocks
 PASS dcheck reports no directory inconsistencies
 PASS persistence files written
@@ -34,12 +34,12 @@ PASS persisted /usr file listed after remount
 PASS icheck clean after reboot
 PASS dcheck clean after reboot
 PASS host v7fs_tool check clean after reboot persistence
-PASS located corruption target data block (offset 28612096)
+PASS located corruption target data block (offset 28645888)
 PASS boot to shell (session3-corrupt.log)
 PASS corrupted data is returned without checksum error
 PASS structural check unaffected by data corruption
 PASS dcheck clean after data corruption
-PASS truncated image at block 55886 (past /usr target could exist)
+PASS truncated image at block 55952 (past /usr target could exist)
 PASS boot to shell (session4-truncated.log)
 PASS truncated image read reports EIO
 PASS boot to shell (session5-crash1.log)
@@ -51,11 +51,11 @@ PASS persisted root data intact after crash
 NOTE icheck reported /usr state after interrupted write:
 # icheck /dev/hd0e; echo __REUNIX_FS_DONE_''61__
 /dev/hd0e:
-Bad free list, entry count of block 13841 = -23131
+Bad free list, entry count of block 13991 = -23131
 files   2144 (r=2008,d=136,b=0,c=0)
-used   26613 (i=536,ii=21,iii=0,d=26035)
-free       5
-missing222150
+used   26635 (i=536,ii=21,iii=0,d=26057)
+free      33
+missing222100
 __REUNIX_FS_DONE_61__
 # PASS V7 fsck ran on the interrupted /usr filesystem
 PASS icheck clean after fsck repair

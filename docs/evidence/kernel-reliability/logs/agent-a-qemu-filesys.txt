@@ -1,6 +1,6 @@
 Thompson-Ritchie Kernel -- ReUnix
-mem = 64408 KiB (detected=65020 KiB, usable=64408 KiB, reserved=612 KiB)
-REUNIX_RTC_OK utc=1798430019
+mem = 64404 KiB (detected=65020 KiB, usable=64404 KiB, reserved=616 KiB)
+REUNIX_RTC_OK utc=1798438421
 REUNIX_ROOTFS_OK
 REUNIX_INTEGRITY_OK files=6
 REUNIX_INIT_OK
@@ -11,7 +11,7 @@ RELIABILITY_INODES_CREATED=1748 ERRNO=28
 PASS inode/entry resource exhaustion returns error
 PASS inode reuse works after unlinking exhausted files
 no space on dev 0/56
-RELIABILITY_FILL_WRITTEN=2228224 ERRNO=28
+RELIABILITY_FILL_WRITTEN=2220032 ERRNO=28
 PASS disk full writes report ENOSPC
 PASS partial disk-full file size matches written bytes
 PASS partial disk-full file readable
