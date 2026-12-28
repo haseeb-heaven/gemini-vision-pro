@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-27T21:33:40Z",
+  "generated_at": "2026-12-28T00:05:31Z",
   "meta": {
-    "commit": "a563fbe91f13275489f3b7a8f54d71df14b91045",
+    "commit": "505e7ff926de4a441b1713b64551903aed93fed2",
     "image": "build-x86/reunix-v10-0.2.2-x86.img",
-    "image_sha256": "febeec01410e9c941d55eb3333fa31ea4d32890cb7a4be8fc39e86fddaaf9904",
+    "image_sha256": "a45b8b708807131aeded20882f88559960fd8b6afb61d24ded5ae7235c31b5bb",
     "qemu": "QEMU emulator version 11.2.0",
     "target": "ReUnix IA-32 V7 guest (QEMU pc, 1024 MiB, headless serial)",
     "suite": "tests/conformance (reunix-conformance-1)"
