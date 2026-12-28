@@ -1,5 +1,5 @@
 {
-  "commit": "WORKTREE",
+  "commit": "f351a8a38b31804ea069220dc80a131da69ad4a8",
   "image": "build-x86/reunix-v10-0.2.2-x86.img",
   "image_sha256": "575c66362f066f973e58a46f3d1f3a06f970337211d74d16015ddc087417b6eb",
   "qemu": "QEMU emulator version 11.2.0",
