@@ -58,11 +58,21 @@ boot_capture() {
 }
 
 # 1. Clean boot verifies the manifest and reaches the login prompt.
+EXPECTED_DIGEST="$(sed -n 's/^REUNIX_INTEGRITY_DIGEST //p' "${ROOT_DIR}/build-x86/integrity-digest.txt")"
+if [ -z "${EXPECTED_DIGEST}" ]; then
+    echo "FAIL integrity-acceptance: missing build-x86/integrity-digest.txt" >&2
+    exit 1
+fi
 cp "${IMAGE}" "${WORK_DIR}/clean.img"
 prepare_profile "${WORK_DIR}/clean.img"
 boot_capture "${WORK_DIR}/clean.img" "${WORK_DIR}/clean.log"
 if ! grep -q "REUNIX_INTEGRITY_OK files=" "${WORK_DIR}/clean.log"; then
     echo "FAIL integrity-acceptance: clean boot did not report REUNIX_INTEGRITY_OK" >&2
+    tr -d '\000' < "${WORK_DIR}/clean.log" | head -40 >&2
+    exit 1
+fi
+if ! grep -q "REUNIX_INTEGRITY_DIGEST ${EXPECTED_DIGEST}" "${WORK_DIR}/clean.log"; then
+    echo "FAIL integrity-acceptance: clean boot digest does not match published digest" >&2
     tr -d '\000' < "${WORK_DIR}/clean.log" | head -40 >&2
     exit 1
 fi

@@ -446,6 +446,25 @@ int reunix_integrity_verify(void)
 		printf("REUNIX_INTEGRITY_FAIL reason=empty_manifest\n");
 		return 0;
 	}
-	printf("REUNIX_INTEGRITY_OK files=%d\n", files);
+	{
+		struct ki_sha256 dctx;
+		unsigned char digest[32];
+		static const char hexdigits[] = "0123456789abcdef";
+
+		ki_sha_init(&dctx);
+		ki_sha_update(&dctx, (const unsigned char *)ki_manifest, sig_start);
+		ki_sha_final(&dctx, digest);
+		printf("REUNIX_INTEGRITY_OK files=%d\n", files);
+		printf("REUNIX_INTEGRITY_DIGEST ");
+		for (i = 0; i < 32; i++) {
+			char pair[3];
+
+			pair[0] = hexdigits[(digest[i] >> 4) & 0x0f];
+			pair[1] = hexdigits[digest[i] & 0x0f];
+			pair[2] = '\0';
+			printf("%s", pair);
+		}
+		printf("\n");
+	}
 	return 1;
 }

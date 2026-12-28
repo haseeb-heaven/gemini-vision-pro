@@ -20,9 +20,11 @@
 #define platform_chdir(path) v7_chdir(path)
 #define platform_exec(path, argv, envp) v7_execve((path), (argv), (envp))
 #define platform_exit(status) v7_exit(status)
+#define platform_now() ((int)v7_time(NULL))
 #else
 #include <fcntl.h>
 #include <grp.h>
+#include <time.h>
 #include <unistd.h>
 #define platform_write(fd, buf, len) ((int)write((fd), (buf), (len)))
 #define platform_read(fd, buf, len) ((int)read((fd), (buf), (len)))
@@ -37,6 +39,7 @@
 #define platform_chdir(path) chdir(path)
 #define platform_exec(path, argv, envp) execve((path), (argv), (envp))
 #define platform_exit(status) _exit(status)
+#define platform_now() ((int)time(NULL))
 #endif
 
 #include <v7_auth.h>
@@ -200,6 +203,35 @@ static void start_session(const char *username, const struct reunix_account *acc
     platform_exit(1);
 }
 
+static int change_expired_password(const char *username)
+{
+    static char first[LOGIN_PASSWORD_MAX];
+    static char second[LOGIN_PASSWORD_MAX];
+    int ok;
+
+    write_text("Your password has expired.\n");
+    write_text("New password: ");
+    first[0] = '\0';
+    (void)read_password(first, sizeof(first));
+    if (first[0] == '\0') {
+        write_text("login: empty password rejected\n");
+        return 0;
+    }
+    write_text("Retype new password: ");
+    second[0] = '\0';
+    (void)read_password(second, sizeof(second));
+    ok = strcmp(first, second) == 0 &&
+         reunix_set_password(username, first) == 0;
+    memset(first, 0, sizeof(first));
+    memset(second, 0, sizeof(second));
+    if (!ok) {
+        write_text("login: password change failed\n");
+        return 0;
+    }
+    write_text("login: password changed\n");
+    return 1;
+}
+
 int main(int argc, char **argv)
 {
     static char username[LOGIN_NAME_MAX];
@@ -216,6 +248,10 @@ int main(int argc, char **argv)
     }
 
     for (attempts = 0; attempts < LOGIN_MAX_ATTEMPTS; attempts++) {
+        int retry_after = 0;
+        int locked = 0;
+        int now;
+
         username[0] = '\0';
         while (username[0] == '\0') {
             write_text("ReUnix login: ");
@@ -228,12 +264,40 @@ int main(int argc, char **argv)
         password[0] = '\0';
         (void)read_password(password, sizeof(password));
 
+        now = platform_now();
+        if (reunix_login_is_locked(username, now, &retry_after)) {
+            char message[80];
+            memset(password, 0, sizeof(password));
+            snprintf(message, sizeof(message),
+                     "login: account locked, try again in %d seconds\n",
+                     retry_after);
+            write_text(message);
+            continue;
+        }
         if (reunix_check_login(username, password) &&
             reunix_find_account(username, &account)) {
+            memset(password, 0, sizeof(password));
+            (void)reunix_login_clear_failures(username);
+            if (reunix_password_expired(username, now)) {
+                if (!change_expired_password(username)) {
+                    write_text("Login incorrect\n");
+                    continue;
+                }
+            }
             start_session(username, &account);
             return 0;
         }
         memset(password, 0, sizeof(password));
+        if (reunix_find_account(username, &account) &&
+            reunix_login_record_failure(username, now, &locked)) {
+            if (locked) {
+                char message[96];
+                snprintf(message, sizeof(message),
+                         "login: account locked for %d seconds\n",
+                         REUNIX_AUTH_LOCK_SECONDS);
+                write_text(message);
+            }
+        }
         write_text("Login incorrect\n");
     }
     return 1;
