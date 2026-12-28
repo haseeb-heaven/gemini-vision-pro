@@ -392,6 +392,91 @@ static int cmd_badblock(const char *img, const char *part, const char *file, int
     return 0;
 }
 
+
+static int find_free_inode(const struct fs *fs, uint16_t max_ino, uint16_t *out_ino)
+{
+    uint16_t ino;
+
+    for (ino = V7_ROOTINO + 1U; ino <= max_ino; ino++) {
+        struct v7_dinode din;
+        if (read_inode(fs, ino, &din) != 0)
+            return -1;
+        if (din.di_mode == 0) {
+            *out_ino = ino;
+            return 0;
+        }
+    }
+    return -1;
+}
+
+static int cmd_baddirsize(const char *img, const char *part, const char *dir,
+                          int32_t new_size)
+{
+    struct fs fs;
+    uint16_t ino;
+    struct v7_dinode din;
+
+    if (open_fs(img, part, &fs) != 0)
+        return 1;
+    if (lookup_path(&fs, dir, &ino) != 0 || read_inode(&fs, ino, &din) != 0 ||
+        (din.di_mode & V7_IFMT) != V7_IFDIR) {
+        fprintf(stderr, "directory %s not found\n", dir);
+        close_fs(&fs);
+        return 1;
+    }
+    din.di_size = new_size;
+    if (write_inode(&fs, ino, &din) != 0) {
+        close_fs(&fs);
+        return 1;
+    }
+    printf("corrupted %s inode %u size -> %d\n", dir, (unsigned)ino,
+           (int)new_size);
+    close_fs(&fs);
+    return 0;
+}
+
+static int cmd_freeino(const char *img, const char *part, const char *dir,
+                       const char *name)
+{
+    struct fs fs;
+    uint16_t dirino;
+    uint16_t free_ino;
+    uint16_t max_ino;
+    struct v7_direct ent;
+    uint32_t blk;
+    uint32_t off;
+    uint8_t buf[V7_BSIZE];
+
+    if (open_fs(img, part, &fs) != 0)
+        return 1;
+    max_ino = (uint16_t)(((uint32_t)fs.sb.s_isize - 2U) * V7_INOPB);
+    if (find_free_inode(&fs, max_ino, &free_ino) != 0) {
+        fprintf(stderr, "no free inode found\n");
+        close_fs(&fs);
+        return 1;
+    }
+    if (lookup_path(&fs, dir, &dirino) != 0 ||
+        find_entry(&fs, dirino, name, &ent, &blk, &off) != 0) {
+        fprintf(stderr, "entry %s/%s not found\n", dir, name);
+        close_fs(&fs);
+        return 1;
+    }
+    ent.d_ino = free_ino;
+    if (read_block(&fs, blk, buf) != 0) {
+        close_fs(&fs);
+        return 1;
+    }
+    memcpy(buf + off, &ent, sizeof(ent));
+    if (write_block(&fs, blk, buf) != 0) {
+        close_fs(&fs);
+        return 1;
+    }
+    printf("corrupted %s/%s d_ino=%u (free inode) at block %u\n",
+           dir, name, (unsigned)free_ino, blk);
+    close_fs(&fs);
+    return 0;
+}
+
 static int cmd_badsb(const char *img, const char *part, const char *kind)
 {
     struct fs fs;
@@ -415,6 +500,9 @@ static int cmd_badsb(const char *img, const char *part, const char *kind)
     } else if (strcmp(kind, "badfree") == 0) {
         int32_t bad = 0x3fffffff;
         memcpy(buf + 12, &bad, 4U);
+    } else if (strcmp(kind, "huge") == 0) {
+        int32_t fsize = 400000;
+        memcpy(buf + 4, &fsize, 4U);
     } else {
         fprintf(stderr, "unknown superblock corruption '%s'\n", kind);
         close_fs(&fs);
@@ -440,11 +528,18 @@ int main(int argc, char **argv)
         return cmd_badblock(argv[2], argv[3], argv[4], (int32_t)strtol(argv[5], NULL, 0));
     if (argc == 5 && strcmp(argv[1], "badsb") == 0)
         return cmd_badsb(argv[2], argv[3], argv[4]);
+    if ((argc == 5 || argc == 6) && strcmp(argv[1], "baddirsize") == 0)
+        return cmd_baddirsize(argv[2], argv[3], argv[4],
+                              argc == 6 ? (int32_t)strtol(argv[5], NULL, 0) : 17);
+    if (argc == 6 && strcmp(argv[1], "freeino") == 0)
+        return cmd_freeino(argv[2], argv[3], argv[4], argv[5]);
     fprintf(stderr,
             "usage:\n"
             "  v7fs_corrupt_tool badino <img> <a|e> <dir> <name> [ino]\n"
             "  v7fs_corrupt_tool zerodir <img> <a|e> <dir>\n"
             "  v7fs_corrupt_tool badblock <img> <a|e> <file> <block>\n"
-            "  v7fs_corrupt_tool badsb <img> <a|e> <counts|geometry|badfree>\n");
+            "  v7fs_corrupt_tool badsb <img> <a|e> <counts|geometry|badfree|huge>\n"
+            "  v7fs_corrupt_tool baddirsize <img> <a|e> <dir> [size]\n"
+            "  v7fs_corrupt_tool freeino <img> <a|e> <dir> <name>\n");
     return 2;
 }

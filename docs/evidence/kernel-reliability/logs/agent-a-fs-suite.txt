@@ -1,0 +1,64 @@
+PASS boot to shell (session1.log)
+PASS mkdir created /tmp/fsp
+PASS fsprobe basic
+PASS mkdir /tmp/fsp/dir1 visible
+PASS shell redirect and cat
+PASS rmdir refuses non-empty directory
+PASS mv removed old name
+PASS mv created new name
+PASS mv preserved content
+PASS rmdir removed empty directory
+PASS rmdir released the directory inode (263 -> 262 files)
+PASS cross-device mv removed source
+PASS cross-device mv copied content
+PASS shell ln hard link readable
+PASS chmod reflected by ls -l
+PASS umount hides /usr
+PASS remount restores /usr
+PASS df baseline reported
+PASS disk full reports ENOSPC and recovers
+PASS disk full errno is ENOSPC (28)
+PASS free space restored after disk-full delete (4433 blocks)
+PASS free-space accounting cycles
+PASS free blocks stable after accounting cycles (4433)
+PASS icheck reports no missing blocks
+PASS dcheck reports no directory inconsistencies
+PASS persistence files written
+PASS corruption target written
+PASS truncation target written
+PASS host v7fs_tool check clean after session 1
+PASS boot to shell (session2.log)
+PASS reboot persistence on root and /usr
+PASS persisted root file listed
+PASS persisted /usr file listed after remount
+PASS icheck clean after reboot
+PASS dcheck clean after reboot
+PASS host v7fs_tool check clean after reboot persistence
+PASS located corruption target data block (offset 28645888)
+PASS boot to shell (session3-corrupt.log)
+PASS corrupted data is returned without checksum error
+PASS structural check unaffected by data corruption
+PASS dcheck clean after data corruption
+PASS truncated image at block 55952 (past /usr target could exist)
+PASS boot to shell (session4-truncated.log)
+PASS truncated image read reports EIO
+PASS boot to shell (session5-crash1.log)
+PASS interrupted-write probe reached mid-write state
+PASS boot to shell (session5-crash2.log)
+PASS filesystem usable after interrupted write
+PASS write after interrupted write succeeds
+PASS persisted root data intact after crash
+NOTE icheck reported /usr state after interrupted write:
+# icheck /dev/hd0e; echo __REUNIX_FS_DONE_''61__
+/dev/hd0e:
+Bad free list, entry count of block 13991 = -23131
+files   2144 (r=2008,d=136,b=0,c=0)
+used   26635 (i=536,ii=21,iii=0,d=26057)
+free      33
+missing222100
+__REUNIX_FS_DONE_61__
+# PASS V7 fsck ran on the interrupted /usr filesystem
+PASS icheck clean after fsck repair
+PASS dcheck clean after fsck repair
+PASS persisted /usr data intact after crash and fsck
+FS TESTS PASSED (logs: /Users/haseeb-mir/.capy/worktrees/jam_01MAX8JZK5RYR5XJCVB11F2CVM/reunix/build-x86/fs-tests)

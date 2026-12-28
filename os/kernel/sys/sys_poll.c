@@ -66,6 +66,8 @@ static int scan_pollfds(struct k_pollfd *fds, unsigned int nfds)
 			if ((fds[i].events & K_POLLOUT) && ip != NULL &&
 			    ip->i_size < K_PIPSIZ && ip->i_count >= 2)
 				rev |= K_POLLOUT;
+			if (ip != NULL && ip->i_count < 2)
+				rev |= K_POLLHUP;
 		} else if (fp->f_inode != NULL &&
 		    (fp->f_inode->i_mode & IFMT) == IFCHR &&
 		    major(fp->f_inode->i_un.i_rdev) == 11) {

@@ -70,6 +70,7 @@ void	umask(void);
 void	unlink(void);
 void	utime(void);
 void	wait(void);
+void	sys_waitpid(void);
 void	write(void);
 
 void	sys_w5sys(void);
@@ -158,7 +159,8 @@ struct sysent sysent[128] =
 	{ 6, 0, sys_rtcall },			/* 75 = POSIX realtime (ReUnix) */
 	{ 2, 0, sys_setgroups },		/* 76 = setgroups (ReUnix) */
 	{ 2, 0, sys_getgroups },		/* 77 = getgroups (ReUnix) */
-	{ 0, 0, nosys },			/* 78..127 = unassigned */
+	{ 3, 0, sys_waitpid },			/* 78 = waitpid (ReUnix) */
+	{ 0, 0, nosys },			/* 79..127 = unassigned */
 	{ 0, 0, nosys },
 	{ 0, 0, nosys },
 	{ 0, 0, nosys },

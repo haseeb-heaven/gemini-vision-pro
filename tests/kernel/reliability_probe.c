@@ -13,7 +13,15 @@
 
 #define R_EPERM 1
 #define R_ENOENT 2
+#define R_ESRCH 3
 #define R_EIO 5
+#define R_SIGUSR1 16
+#define R_SIGTERM 15
+#define R_TIOCGETP 0x7408
+#define R_TIOCSETP 0x7409
+#define R_TIOCFLUSH 0x7410
+#define R_TIOCGPGRP 0x7413
+#define R_TIOCSPGRP 0x7414
 #define R_EBADF 9
 #define R_ECHILD 10
 #define R_EAGAIN 11
@@ -128,7 +136,7 @@ static void test_invalid_syscall_numbers(void)
     int num;
     int bad = 0;
 
-    for (num = 75; num < 128; num++) {
+    for (num = 79; num < 128; num++) {
         int pid = v7_fork();
         int status = 0;
         int waited;
@@ -148,8 +156,12 @@ static void test_invalid_syscall_numbers(void)
             bad++;
         }
     }
-    if (bad == 0)
-        pass("invalid syscall numbers 75..127 return an error");
+    if (bad == 0) {
+        pass("unassigned syscall numbers 79..127 return an error");
+    } else {
+        printf("FAIL unassigned syscall numbers bad=%d\n", bad);
+        failures++;
+    }
 }
 
 static void test_syscall_bad_arguments(void)
@@ -191,6 +203,10 @@ static void test_syscall_bad_arguments(void)
     expect_err("lseek bad fd", v7_lseek(99, 0, 0), R_EBADF);
     expect_err("fstat bad fd", v7_fstat(99, &st), R_EBADF);
 
+    expect_err("lseek bad whence", v7_lseek(0, 0, 7), R_EINVAL);
+    expect_err("lseek negative whence", v7_lseek(0, 0, -1), R_EINVAL);
+    expect_err("kill invalid signal", v7_kill(v7_getpid(), 99), R_EINVAL);
+    expect_err("kill negative signal", v7_kill(v7_getpid(), -1), R_EINVAL);
     expect_err("open file trailing slash", v7_open("/etc/passwd/", V7_O_RDONLY), R_ENOTDIR);
     expect_err("open dir for write", v7_open("/tmp", V7_O_WRONLY), R_EISDIR);
     expect_err("chdir regular file", v7_chdir("/etc/passwd"), R_ENOTDIR);
@@ -278,10 +294,208 @@ static void test_syscall_bad_arguments(void)
     expect_err("mprotect unknown address", v7_mprotect(0x50000000U, PGSZ, V7_PROT_READ), R_EINVAL);
 }
 
+static volatile int probe_sig_seen;
+
+static void probe_sig_handler(int sig)
+{
+    probe_sig_seen = sig;
+}
+
+static void test_poll_hup(void)
+{
+    int fds[2];
+    struct v7_pollfd p;
+    int rc;
+
+    if (v7_pipe(fds) != 0) {
+        fail("pipe for poll HUP", -1, v7_errno);
+        return;
+    }
+    (void)v7_close(fds[1]);
+    p.fd = fds[0];
+    p.events = V7_POLLIN;
+    p.revents = 0;
+    rc = v7_poll(&p, 1, 0);
+    if (rc == 1 && (p.revents & V7_POLLHUP) != 0)
+        pass("poll reports POLLHUP after writer close");
+    else {
+        printf("FAIL poll HUP rc=%d revents=0x%x\n", rc, p.revents);
+        failures++;
+    }
+    (void)v7_close(fds[0]);
+}
+
+static void test_socketpair_dgram(void)
+{
+    struct v7_sock_req req;
+    int sv[2];
+    char c = 0;
+    int rc;
+
+    memset(&req, 0, sizeof(req));
+    memset(sv, -1, sizeof(sv));
+    req.op = V7_SOCKOP_SOCKETPAIR;
+    req.a0 = V7_AF_UNIX;
+    req.a1 = V7_SOCK_DGRAM;
+    req.out_fds = sv;
+    rc = v7_socketcall(&req);
+    if (rc != 0 || sv[0] < 0 || sv[1] < 0) {
+        printf("FAIL socketpair AF_UNIX SOCK_DGRAM rc=%d errno=%d\n",
+               rc, v7_errno);
+        failures++;
+        return;
+    }
+    if (v7_write(sv[0], "D", 1) == 1 &&
+        v7_read(sv[1], &c, 1) == 1 && c == 'D')
+        pass("AF_UNIX SOCK_DGRAM socketpair write/read");
+    else {
+        printf("FAIL AF_UNIX SOCK_DGRAM socketpair data errno=%d\n", v7_errno);
+        failures++;
+    }
+    memset(&req, 0, sizeof(req));
+    req.op = V7_SOCKOP_SEND;
+    req.a0 = sv[0];
+    req.buf = "E";
+    req.a1 = 1;
+    rc = v7_socketcall(&req);
+    memset(&req, 0, sizeof(req));
+    req.op = V7_SOCKOP_RECV;
+    req.a0 = sv[1];
+    req.buf = &c;
+    req.a1 = 1;
+    if (rc == 1 && v7_socketcall(&req) == 1 && c == 'E')
+        pass("AF_UNIX SOCK_DGRAM socketpair send/recv");
+    else {
+        printf("FAIL AF_UNIX SOCK_DGRAM socketpair send/recv errno=%d\n",
+               v7_errno);
+        failures++;
+    }
+    (void)v7_close(sv[0]);
+    (void)v7_close(sv[1]);
+}
+
+static void test_signal_handler_argument(void)
+{
+    int rc;
+
+    probe_sig_seen = 0;
+    rc = v7_signal(R_SIGUSR1, (int)(uintptr_t)probe_sig_handler);
+    if (rc < 0) {
+        fail("install signal handler", rc, v7_errno);
+        return;
+    }
+    rc = v7_kill(v7_getpid(), R_SIGUSR1);
+    if (rc == 0 && probe_sig_seen == R_SIGUSR1)
+        pass("signal handler receives the signal number");
+    else {
+        printf("FAIL signal handler argument seen=%d rc=%d errno=%d\n",
+               probe_sig_seen, rc, v7_errno);
+        failures++;
+    }
+}
+
+struct probe_ttiocb {
+    char iospeed;
+    char ospeed;
+    char erase;
+    char kill;
+    int flags;
+};
+
+static void test_pty_termios_pgrp(void)
+{
+    int m;
+    int sfd;
+    struct probe_ttiocb iocb;
+    struct probe_ttiocb got;
+    int pgrp;
+    int gotpgrp = 0;
+    int pg = v7_getpgrp();
+
+    m = v7_open("/dev/ptym0", 2);
+    sfd = v7_open("/dev/ptys0", 2);
+    if (m < 0 || sfd < 0) {
+        fail("open pty pair", m < 0 ? m : sfd, v7_errno);
+        if (m >= 0)
+            (void)v7_close(m);
+        if (sfd >= 0)
+            (void)v7_close(sfd);
+        return;
+    }
+    memset(&iocb, 0, sizeof(iocb));
+    memset(&got, 0, sizeof(got));
+    if (v7_ioctl(sfd, R_TIOCGETP, &iocb) == 0) {
+        iocb.flags = 0010;
+        if (v7_ioctl(sfd, R_TIOCSETP, &iocb) == 0 &&
+            v7_ioctl(sfd, R_TIOCGETP, &got) == 0 &&
+            got.flags == 0010 &&
+            v7_ioctl(sfd, R_TIOCFLUSH, 0) == 0)
+            pass("PTY tcgetattr/tcsetattr/tcflush ioctls");
+        else {
+            printf("FAIL PTY termios ioctls errno=%d\n", v7_errno);
+            failures++;
+        }
+    } else {
+        printf("FAIL PTY TIOCGETP errno=%d\n", v7_errno);
+        failures++;
+    }
+    pgrp = pg;
+    if (v7_ioctl(sfd, R_TIOCSPGRP, &pgrp) == 0 &&
+        v7_ioctl(sfd, R_TIOCGPGRP, &gotpgrp) == 0 &&
+        gotpgrp == pg)
+        pass("PTY tcsetpgrp/tcgetpgrp ioctls");
+    else {
+        printf("FAIL PTY pgrp ioctls set=%d get=%d errno=%d\n",
+               pgrp, gotpgrp, v7_errno);
+        failures++;
+    }
+    (void)v7_close(m);
+    (void)v7_close(sfd);
+}
+
+static void test_waitpid_nohang(void)
+{
+    int pid;
+    int status = 0;
+    int r;
+
+    pid = v7_fork();
+    if (pid == 0) {
+        (void)raw_sys0(29);
+        v7_exit(0);
+    }
+    if (pid < 0) {
+        fail("fork waitpid WNOHANG", pid, v7_errno);
+        return;
+    }
+    r = v7_waitpid(pid, &status, 1);
+    if (r == 0)
+        pass("waitpid WNOHANG returns 0 for running child");
+    else {
+        printf("FAIL waitpid WNOHANG running r=%d errno=%d\n", r, v7_errno);
+        failures++;
+    }
+    (void)v7_kill(pid, 9);
+    status = 0;
+    r = v7_waitpid(pid, &status, 0);
+    if (r == pid && (status & 0x7f) == 9)
+        pass("waitpid reaps killed child");
+    else {
+        printf("FAIL waitpid reap r=%d status=0x%x errno=%d\n",
+               r, status, v7_errno);
+        failures++;
+    }
+}
+
 static void run_syscalls(void)
 {
     test_invalid_syscall_numbers();
     test_syscall_bad_arguments();
+    test_poll_hup();
+    test_socketpair_dgram();
+    test_signal_handler_argument();
+    test_pty_termios_pgrp();
+    test_waitpid_nohang();
 }
 
 /* ------------------------------------------------------------------ */
@@ -319,6 +533,60 @@ static void test_process_loop(void)
     {
         int status = 0;
         expect_err("wait with no children", v7_wait(&status), R_ECHILD);
+    }
+    {
+        int rc = v7_kill(v7_getpid(), 0);
+        if (rc == 0)
+            pass("kill signal 0 probes own pid");
+        else
+            fail("kill signal 0 probes own pid", rc, v7_errno);
+        expect_err("kill missing pid", v7_kill(30000, 0), R_ESRCH);
+    }
+    {
+        int pfd[2];
+        int pid;
+        int pg = 0;
+        int status = 0;
+        int r;
+        if (v7_pipe(pfd) != 0) {
+            fail("pipe for group kill", -1, v7_errno);
+        } else {
+            pid = v7_fork();
+            if (pid == 0) {
+                int mypg;
+                (void)v7_close(pfd[0]);
+                if (v7_setpgid(0, 0) != 0)
+                    v7_exit(2);
+                mypg = v7_getpgrp();
+                (void)v7_write(pfd[1], &mypg, (size_t)sizeof(mypg));
+                (void)v7_close(pfd[1]);
+                (void)raw_sys0(29);
+                v7_exit(0);
+            }
+            (void)v7_close(pfd[1]);
+            if (pid > 0 &&
+                v7_read(pfd[0], &pg, (size_t)sizeof(pg)) == (int)sizeof(pg) &&
+                pg == pid) {
+                (void)v7_kill(-pg, R_SIGTERM);
+                r = v7_wait(&status);
+                if (r == pid && (status & 0x7f) == R_SIGTERM)
+                    pass("kill negative process group id");
+                else {
+                    printf("FAIL kill negative pgid r=%d status=0x%x errno=%d\n",
+                           r, status, v7_errno);
+                    failures++;
+                }
+            } else {
+                printf("FAIL negative pgid setup pid=%d pg=%d errno=%d\n",
+                       pid, pg, v7_errno);
+                failures++;
+                if (pid > 0) {
+                    (void)v7_kill(pid, 9);
+                    (void)v7_wait(&status);
+                }
+            }
+            (void)v7_close(pfd[0]);
+        }
     }
 }
 
@@ -912,6 +1180,165 @@ static void run_filesys(void)
 }
 
 /* ------------------------------------------------------------------ */
+/* Longer soak run: repeated file, fork and mmap pressure together.    */
+/* ------------------------------------------------------------------ */
+
+static void run_soak(void)
+{
+    char path[32];
+    char buffer[512];
+    char readback[512];
+    int i;
+    int bad = 0;
+
+    for (i = 0; i < 300; i++) {
+        int len = 1 + ((i * 41) % 480);
+        int j;
+        int fd;
+
+        snprintf(path, sizeof(path), "/tmp/soak%d", i & 3);
+        for (j = 0; j < len; j++)
+            buffer[j] = (char)((i * 29 + j * 3 + 1) & 0xff);
+        fd = v7_creat(path, 0644);
+        if (fd < 0) {
+            printf("FAIL soak creat i=%d errno=%d\n", i, v7_errno);
+            bad++;
+            break;
+        }
+        if (write_full(fd, buffer, len) != len) {
+            printf("FAIL soak write i=%d errno=%d\n", i, v7_errno);
+            (void)v7_close(fd);
+            bad++;
+            break;
+        }
+        (void)v7_close(fd);
+        fd = v7_open(path, V7_O_RDONLY);
+        if (fd < 0) {
+            printf("FAIL soak open i=%d errno=%d\n", i, v7_errno);
+            bad++;
+            break;
+        }
+        memset(readback, 0, sizeof(readback));
+        if (read_full(fd, readback, len) != len ||
+            memcmp(buffer, readback, (size_t)len) != 0) {
+            printf("FAIL soak verify i=%d len=%d\n", i, len);
+            (void)v7_close(fd);
+            bad++;
+            break;
+        }
+        (void)v7_close(fd);
+        if (v7_unlink(path) != 0) {
+            printf("FAIL soak unlink i=%d errno=%d\n", i, v7_errno);
+            bad++;
+            break;
+        }
+    }
+    if (bad == 0)
+        pass("soak filesystem loop (300 cycles)");
+    else
+        failures++;
+
+    for (i = 0; i < 150; i++) {
+        int pid = v7_fork();
+        int st = 0;
+        int w;
+        if (pid == 0)
+            v7_exit((i & 3) + 1);
+        if (pid < 0) {
+            printf("FAIL soak fork i=%d errno=%d\n", i, v7_errno);
+            bad++;
+            break;
+        }
+        w = v7_wait(&st);
+        if (w != pid || ((st >> 8) & 0xff) != ((i & 3) + 1)) {
+            printf("FAIL soak wait i=%d w=%d st=0x%x\n", i, w, st);
+            bad++;
+            break;
+        }
+    }
+    if (bad == 0)
+        pass("soak fork/exit/wait loop (150 cycles)");
+    else
+        failures++;
+
+    for (i = 0; i < 80; i++) {
+        uint32_t addr = map_anon_pages(4, V7_PROT_READ | V7_PROT_WRITE,
+                                       V7_MAP_PRIVATE);
+        if (addr == 0xffffffffU) {
+            printf("FAIL soak mmap i=%d errno=%d\n", i, v7_errno);
+            bad++;
+            break;
+        }
+        if (v7_munmap(addr, 4 * PGSZ) != 0) {
+            printf("FAIL soak munmap i=%d errno=%d\n", i, v7_errno);
+            bad++;
+            break;
+        }
+    }
+    if (bad == 0)
+        pass("soak mmap/munmap loop (80 cycles)");
+    else
+        failures++;
+    {
+        int child;
+        int started = 0;
+        int ok = 1;
+        for (i = 0; i < 6; i++) {
+            child = v7_fork();
+            if (child == 0) {
+                char cpath[32];
+                char cbuf[256];
+                int round;
+                for (round = 0; round < 50; round++) {
+                    int fd;
+                    int len = 32 + ((round * 23 + i * 11) & 127);
+                    int j;
+                    snprintf(cpath, sizeof(cpath), "/tmp/sok%d", i);
+                    for (j = 0; j < len; j++)
+                        cbuf[j] = (char)((i * 17 + round * 5 + j) & 0xff);
+                    fd = v7_creat(cpath, 0644);
+                    if (fd < 0)
+                        v7_exit(1);
+                    if (write_full(fd, cbuf, len) != len)
+                        v7_exit(2);
+                    (void)v7_close(fd);
+                    fd = v7_open(cpath, V7_O_RDONLY);
+                    if (fd < 0)
+                        v7_exit(3);
+                    memset(readback, 0, sizeof(readback));
+                    if (read_full(fd, readback, len) != len ||
+                        memcmp(cbuf, readback, (size_t)len) != 0)
+                        v7_exit(4);
+                    (void)v7_close(fd);
+                    if (v7_unlink(cpath) != 0)
+                        v7_exit(5);
+                }
+                v7_exit(0);
+            }
+            if (child < 0) {
+                printf("FAIL soak concurrent fork i=%d errno=%d\n", i, v7_errno);
+                ok = 0;
+                break;
+            }
+            started++;
+        }
+        while (started-- > 0) {
+            int st = 0;
+            int w = v7_wait(&st);
+            if (w < 0 || ((st >> 8) & 0xff) != 0) {
+                printf("FAIL soak concurrent wait w=%d st=0x%x\n", w, st);
+                ok = 0;
+            }
+        }
+        if (ok)
+            pass("soak concurrent filesystem workers (6 x 50 cycles)");
+        else
+            failures++;
+    }
+    v7_sync();
+}
+
+/* ------------------------------------------------------------------ */
 /* Corrupt directory entry and block-pointer fault injection.          */
 /* The image is prepared by the host script before boot.               */
 /* ------------------------------------------------------------------ */
@@ -920,6 +1347,8 @@ static void run_corrupt(void)
 {
     struct v7_stat st;
     int fd;
+    char rc_buf[8];
+    int n;
 
     fd = v7_open("/tmp/cbad", V7_O_RDONLY);
     if (fd == -1) {
@@ -943,6 +1372,59 @@ static void run_corrupt(void)
     } else {
         (void)v7_close(fd);
         printf("FAIL corrupt directory block pointer accepted\n");
+        failures++;
+    }
+
+    if (v7_stat("/tmp/cfree", &st) == -1) {
+        pass("directory entry pointing at free inode rejected by stat");
+    } else {
+        printf("FAIL directory entry pointing at free inode accepted by stat\n");
+        failures++;
+    }
+    fd = v7_open("/tmp/cfree", V7_O_RDONLY);
+    if (fd == -1) {
+        pass("directory entry pointing at free inode rejected by open");
+    } else {
+        (void)v7_close(fd);
+        printf("FAIL directory entry pointing at free inode accepted by open\n");
+        failures++;
+    }
+    if (v7_unlink("/tmp/cfree") == -1) {
+        pass("directory entry pointing at free inode rejected by unlink");
+    } else {
+        printf("FAIL directory entry pointing at free inode accepted by unlink\n");
+        failures++;
+    }
+
+    if (v7_stat("/tmp/csize", &st) == -1) {
+        pass("directory with invalid inode size rejected");
+    } else {
+        printf("FAIL directory with invalid inode size accepted by stat\n");
+        failures++;
+    }
+    fd = v7_open("/tmp/csize/inside", V7_O_RDONLY);
+    if (fd == -1) {
+        pass("traversal of directory with invalid size rejected");
+    } else {
+        (void)v7_close(fd);
+        printf("FAIL traversal of directory with invalid size accepted\n");
+        failures++;
+    }
+
+    fd = v7_open("/tmp/mountrc", V7_O_RDONLY);
+    if (fd >= 0) {
+        memset(rc_buf, 0, sizeof(rc_buf));
+        n = v7_read(fd, rc_buf, sizeof(rc_buf) - 1);
+        (void)v7_close(fd);
+        if (n > 0 && rc_buf[0] != '0' && rc_buf[0] != '\n') {
+            pass("oversized /usr superblock rejected by mount");
+        } else {
+            printf("FAIL oversized /usr superblock mounted rc=%.*s\n",
+                   n > 0 ? n : 0, rc_buf);
+            failures++;
+        }
+    } else {
+        printf("FAIL mount status file missing\n");
         failures++;
     }
 
@@ -973,6 +1455,8 @@ int main(int argc, char **argv)
         run_filesys();
     } else if (strcmp(mode, "corrupt") == 0) {
         run_corrupt();
+    } else if (strcmp(mode, "soak") == 0) {
+        run_soak();
     } else if (strcmp(mode, "all") == 0) {
         run_syscalls();
         run_process();

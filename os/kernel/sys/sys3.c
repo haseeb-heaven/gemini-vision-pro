@@ -14,6 +14,7 @@
 #include "../h/file.h"
 #include "../h/conf.h"
 #include "../h/stat.h"
+#include "../h/part.h"
 
 /*
  * the fstat system call.
@@ -159,6 +160,50 @@ static int superblock_valid(struct filsys *fs)
 }
 
 /*
+ * ReUnix: reject a superblock whose block count exceeds the size of the
+ * underlying hard-disk partition. The partition geometry comes from the MBR
+ * the driver read for the same unit.
+ */
+static int superblock_fits_device(dev_t dev, struct filsys *fs)
+{
+	struct buf *mbp;
+	struct ptent *pe;
+	unsigned int part_size = 0;
+	int un, pt, pd, n, i;
+
+	if (major(dev) != 0)
+		return 1;
+	mbp = bread((dev & 0300) | 2, 0);
+	if (mbp->b_flags & B_ERROR) {
+		brelse(mbp);
+		return 1;
+	}
+	if (*(unsigned short *)(mbp->b_un.b_addr + BSIZE - 2) != PTMAGIC) {
+		brelse(mbp);
+		return 1;
+	}
+	un = (minor(dev) & 0100) >> 6;
+	pt = (minor(dev) & 070) >> 3;
+	pd = minor(dev) & 07;
+	(void)un;
+	pe = (struct ptent *)(mbp->b_un.b_addr + PTOFF);
+	for (n = 0, i = 1; i <= NPTE; pe++, i++) {
+		if (i == pt)
+			part_size = pe->size;
+		if (pe->type == PTID) {
+			n++;
+			if (8 - n == pt)
+				part_size = pe->size;
+		}
+	}
+	brelse(mbp);
+	(void)pd;
+	if (part_size != 0 && (unsigned int)fs->s_fsize > part_size)
+		return 0;
+	return 1;
+}
+
+/*
  * the mount system call.
  */
 void smount(void)
@@ -214,6 +259,16 @@ void smount(void)
 		brelse(bp);
 		u.u_error = EINVAL;
 		goto out1;
+	}
+	{
+		struct filsys *vfs = (struct filsys *)bp->b_un.b_addr;
+		if (!superblock_fits_device(dev, vfs)) {
+			printf("bad super block size on dev %d/%d\n",
+			       major(dev), minor(dev));
+			brelse(bp);
+			u.u_error = EINVAL;
+			goto out1;
+		}
 	}
 	mp->m_inodp = ip;
 	mp->m_dev = dev;

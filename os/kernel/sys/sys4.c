@@ -432,6 +432,10 @@ void unlink(void)
 		ip = iget(pp->i_dev, u.u_dent.d_ino);
 	if(ip == NULL)
 		goto out1;
+	if (ip->i_mode == 0) {
+		u.u_error = ENOENT;
+		goto out;
+	}
 	/* Removing "." or ".." corrupts the directory tree. */
 	if (reunix_dent_is(".") || reunix_dent_is("..")) {
 		u.u_error = EPERM;
@@ -455,6 +459,11 @@ void unlink(void)
 	if((ip->i_mode&IFMT)==IFDIR) {
 		if(!suser()) {
 			u.u_error = EPERM;
+			goto out;
+		}
+		if (ip->i_size < 0 ||
+		    (ip->i_size & (off_t)(sizeof(struct direct) - 1)) != 0) {
+			u.u_error = EIO;
 			goto out;
 		}
 		/* Even root must not unlink a non-empty directory. */
@@ -622,6 +631,10 @@ void kill(void)
 	int f, priv;
 
 	uap = (struct a *)u.u_ap;
+	if (uap->signo < 0 || uap->signo >= NSIG) {
+		u.u_error = EINVAL;
+		return;
+	}
 	f = 0;
 	a = uap->pid;
 	priv = 0;
@@ -633,10 +646,20 @@ void kill(void)
 	for(p = &proc[0]; p < &proc[NPROC]; p++) {
 		if(p->p_stat == NULL)
 			continue;
-		if(a != 0 && p->p_pid != a)
+		if (a > 0) {
+			if (p->p_pid != a)
+				continue;
+		} else if (a == 0) {
+			if (p <= &proc[1])
+				continue;
+			if (priv == 0 && p->p_pgrp != q->p_pgrp)
+				continue;
+		} else if (a < -1) {
+			if (p <= &proc[1] || p->p_pgrp != -a)
+				continue;
+		} else {
 			continue;
-		if(a==0 && ((p->p_pgrp!=q->p_pgrp&&priv==0) || p<=&proc[1]))
-			continue;
+		}
 		if(u.u_uid != 0 && u.u_uid != p->p_uid)
 			continue;
 		/* ReUnix: never signal kernel (SSYS) processes or non-live slots (#54). */

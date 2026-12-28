@@ -1,0 +1,27 @@
+PASS disk-full new file put fails
+PASS image consistent after failed new-file put
+PASS failed overwrite preserves file and image consistency
+PASS overwrite with tiny file reuses freed blocks
+PASS sanitizer clean-check
+PASS sanitizer clean-ls
+PASS sanitizer clean-cat
+PASS sanitizer bad-entry-check
+PASS sanitizer bad-entry-ls
+PASS sanitizer bad-entry-cat
+PASS sanitizer zero-dir-check
+PASS sanitizer zero-dir-ls
+PASS sanitizer bad-block-check
+PASS sanitizer bad-block-cat
+PASS sanitizer bad-dir-size-check
+PASS sanitizer bad-dir-size-ls
+PASS sanitizer free-inode-check
+PASS sanitizer free-inode-cat
+PASS sanitizer sb-counts-check
+PASS sanitizer sb-counts-ls
+PASS sanitizer sb-geometry-check
+PASS sanitizer sb-geometry-ls
+PASS sanitizer sb-badfree-check
+PASS sanitizer sb-badfree-ls
+PASS sanitizer sb-huge-check
+PASS sanitizer sb-huge-ls
+HOST_RELIABILITY_TESTS_PASSED

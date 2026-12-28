@@ -131,11 +131,12 @@ void clkstart(void)
 void sendsig(caddr_t p, int signo)
 {
 	register unsigned n;
-	(void)signo;
 
-	n = u.u_ar0[ESP] - 4;
+	/* Enter the handler with the signal number as its first argument. */
+	n = u.u_ar0[ESP] - 8;
 	grow(n);
 	suword((caddr_t)n, u.u_ar0[EIP]);
+	suword((caddr_t)(n + 4), signo);
 	u.u_ar0[ESP] = n;
 	u.u_ar0[EFL] &= ~TBIT;
 	u.u_ar0[EIP] = (int)p;

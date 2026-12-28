@@ -686,8 +686,17 @@ static void check_walk_tree(struct v7_check_ctx *ctx, int32_t bno, int depth, ui
 
 static void check_validate_dir(struct v7_check_ctx *ctx, uint16_t ino, const struct v7_dinode *din)
 {
-    uint32_t num_blocks = ((uint32_t)din->di_size + V7_BSIZE - 1U) / V7_BSIZE;
+    uint32_t num_blocks;
     uint32_t b;
+
+    if (din->di_size < 0 ||
+        ((uint32_t)din->di_size % sizeof(struct v7_direct)) != 0U) {
+        fprintf(stderr, "check: directory %u has invalid size %d\n",
+                (unsigned)ino, (int)din->di_size);
+        ctx->errors++;
+        return;
+    }
+    num_blocks = ((uint32_t)din->di_size + V7_BSIZE - 1U) / V7_BSIZE;
 
     for (b = 0U; b < num_blocks; b++) {
         uint8_t block_buf[V7_BSIZE];

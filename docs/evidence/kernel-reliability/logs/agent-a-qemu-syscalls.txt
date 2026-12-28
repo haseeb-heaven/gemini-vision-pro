@@ -1,0 +1,58 @@
+Thompson-Ritchie Kernel -- ReUnix
+mem = 64404 KiB (detected=65020 KiB, usable=64404 KiB, reserved=616 KiB)
+REUNIX_RTC_OK utc=1798438411
+REUNIX_ROOTFS_OK
+REUNIX_INTEGRITY_OK files=6
+REUNIX_INIT_OK
+PASS unassigned syscall numbers 79..127 return an error
+PASS open bad pointer
+PASS creat bad pointer
+PASS stat bad pointer
+PASS lstat bad pointer
+PASS chdir bad pointer
+PASS unlink bad pointer
+PASS access bad pointer
+PASS link bad target
+PASS link bad newpath
+PASS readlink bad buffer
+PASS read bad fd
+PASS write bad fd
+PASS close bad fd
+PASS dup bad fd
+PASS lseek bad fd
+PASS fstat bad fd
+PASS lseek bad whence
+PASS lseek negative whence
+PASS kill invalid signal
+PASS kill negative signal
+PASS open file trailing slash
+PASS open dir for write
+PASS chdir regular file
+PASS unlink missing
+PASS break impossible size
+PASS write zero bytes
+PASS fstat bad result pointer
+PASS read zero bytes
+PASS write to read-only fd
+PASS read at negative offset
+PASS open-file descriptor table exhaustion reports EMFILE
+PASS descriptor available after close
+PASS mmap zero length
+PASS mmap bad prot
+PASS mmap file mode bad fd
+PASS mmap enormous length
+PASS mmap unaligned fixed address
+PASS mmap impossible fixed address
+PASS mmap unaligned file offset
+PASS munmap zero length
+PASS munmap unknown address
+PASS mprotect unknown address
+PASS poll reports POLLHUP after writer close
+PASS AF_UNIX SOCK_DGRAM socketpair write/read
+PASS AF_UNIX SOCK_DGRAM socketpair send/recv
+PASS signal handler receives the signal number
+PASS PTY tcgetattr/tcsetattr/tcflush ioctls
+PASS PTY tcsetpgrp/tcgetpgrp ioctls
+PASS waitpid WNOHANG returns 0 for running child
+PASS waitpid reaps killed child
+RELIABILITY_MODE_syscalls_OK
