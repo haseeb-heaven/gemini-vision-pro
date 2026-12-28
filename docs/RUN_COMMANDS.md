@@ -2,17 +2,16 @@
 
 Copy-paste one-liners to download and boot each live ReUnix release image. Every
 command below was tested on macOS arm64 (2026-12-26): the System V launcher
-boots the UnixWare 1.0 desktop image. All four live releases (`v0.2.2-v10`, `v0.1.3-sysv-desktop`,
-`v0.1.2-kde112` and `v0.1.0-sysv-uw`) had their asset and release URLs
-re-verified HTTP 200 on 2026-12-27. Run
-the System V commands from the repository root.
+boots the UnixWare 1.0 desktop image. The releases page carries a single
+release, `v0.2.2-v10`, with all six images and one combined `SHA256SUMS`; the
+asset URLs below were re-verified on 2026-12-28. Run the System V commands from
+the repository root.
 
 | Release | Asset | `qemu-img info` format | QEMU needed |
 |---|---|---|---|
 | `v0.2.2-v10` (ReUnix Original) | `reunix-v10-0.2.2-x86.img` | `raw` | stock `qemu-system-i386` |
-| `v0.1.3-sysv-desktop` (ReUnix Desktop 1.0 Preview) | `reunix-sysv-desktop-1.0.img` | `qcow2` (486 MiB virtual) | Tenox LEMU QEMU fork |
-| `v0.1.2-kde112` | `reunix-sysv-kde112.img` | `qcow2` (486 MiB virtual) | Tenox LEMU QEMU fork |
-| `v0.1.0-sysv-uw` (UnixWare 1.0 base) | `reunix-sysv-unixware10-base.img` | `qcow2` (486 MiB virtual) | Tenox LEMU QEMU fork |
+| `v0.2.2-v10` (ReUnix Desktop 1.0 Preview) | `reunix-sysv-desktop-1.0.img` | `qcow2` (486 MiB virtual) | Tenox LEMU QEMU fork |
+| `v0.2.2-v10` (KDE 1.1.2) | `reunix-sysv-kde112.img` | `qcow2` (486 MiB virtual) | Tenox LEMU QEMU fork |
 
 Each `.iso` on these releases is an ISO-9660 **archive carrier** (same `.img`
 plus a launcher, README and checksum), not a bootable El Torito disc — see
@@ -58,22 +57,16 @@ mkdir -p ~/.capy/work/sysv/unixware10 && curl -LsS -o /tmp/unixware10x86-lemu.ta
 
 **Step 2 — place the release `.img` as `unixware10.qcow2` (pick one line):**
 
-ReUnix Desktop 1.0 Preview (`v0.1.3-sysv-desktop`):
+ReUnix Desktop 1.0 Preview (asset of `v0.2.2-v10`):
 
 ```sh
-curl -L -o ~/.capy/work/sysv/unixware10/unixware10x86-lemu/unixware10.qcow2 https://github.com/haseeb-heaven/ReUnix/releases/download/v0.1.3-sysv-desktop/reunix-sysv-desktop-1.0.img
+curl -L -o ~/.capy/work/sysv/unixware10/unixware10x86-lemu/unixware10.qcow2 https://github.com/haseeb-heaven/ReUnix/releases/download/v0.2.2-v10/reunix-sysv-desktop-1.0.img
 ```
 
-KDE 1.1.2 (`v0.1.2-kde112`):
+KDE 1.1.2 (asset of `v0.2.2-v10`):
 
 ```sh
-curl -L -o ~/.capy/work/sysv/unixware10/unixware10x86-lemu/unixware10.qcow2 https://github.com/haseeb-heaven/ReUnix/releases/download/v0.1.2-kde112/reunix-sysv-kde112.img
-```
-
-UnixWare 1.0 base (`v0.1.0-sysv-uw`):
-
-```sh
-curl -L -o ~/.capy/work/sysv/unixware10/unixware10x86-lemu/unixware10.qcow2 https://github.com/haseeb-heaven/ReUnix/releases/download/v0.1.0-sysv-uw/reunix-sysv-unixware10-base.img
+curl -L -o ~/.capy/work/sysv/unixware10/unixware10x86-lemu/unixware10.qcow2 https://github.com/haseeb-heaven/ReUnix/releases/download/v0.2.2-v10/reunix-sysv-kde112.img
 ```
 
 **Step 3 — boot with the repo launcher (one line, run from the repository root):**
@@ -101,20 +94,16 @@ The guest text console is reachable with:
 telnet 127.0.0.1 25333   # user/user, then su - with root/root
 ```
 
-- **ReUnix Desktop 1.0 Preview** (`v0.1.3-sysv-desktop`) boots straight into
+- **ReUnix Desktop 1.0 Preview** (`reunix-sysv-desktop-1.0.img` in `v0.2.2-v10`) boots straight into
   the ReUnix Desktop 1.0 Preview session on X `:0`; no login dialog. The image
   adds the full C11 app suite (Terminal, Calculator, Clock & Calendar, System
   Monitor, Image Viewer, Archive Manager, Disk Usage, Settings, Package
   Manager, Menu Editor, Screenshot, Document Viewer), 4 workspaces, Alt+Tab
   cycling and a visible pointer cursor.
-- **KDE 1.1.2** (`v0.1.2-kde112`) boots straight into the KDE 1.1.2 session
+- **KDE 1.1.2** (`reunix-sysv-kde112.img` in `v0.2.2-v10`) boots straight into the KDE 1.1.2 session
   (`kwm`, `kpanel`, `kfm`, `krootwm`, `kvt`, `kedit`, `kcalc`) with the
   ORIGINAL / MODERN / HYBRID launchers and the ORIGINAL Lock Screen (`xlock`)
   and Log Out (`xdm` login) entries.
-- **UnixWare 1.0 base** (`v0.1.0-sysv-uw`) boots to the stock Univel graphical
-  login (`root` / `root` or `user` / `user`); over telnet answer `n` to
-  "Display Desktop", then `su -` with `root` / `root`.
-
 Close the QEMU window (or `pkill -f qemu-system-i386`) to stop the VM.
 
 ## Mounting an `.iso` carrier

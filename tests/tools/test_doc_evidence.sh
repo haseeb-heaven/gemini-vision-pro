@@ -74,8 +74,12 @@ if [ -r "${REPORT}" ]; then
         label="$2"
         [ -r "${tsv}" ] || { echo "missing ${tsv}" >&2; return; }
         n="$(grep -c '^PASS' "${tsv}")"
-        if ! grep -Eq "\| ${label} \| PASS \| ${n} \| 0 \|" "${REPORT}"; then
-            printf '%s\n' "report.md row for ${label} does not state ${n} PASS / 0 failed"
+        f="$(grep -c '^FAIL' "${tsv}")"
+        total="$(wc -l < "${tsv}" | tr -d ' ')"
+        status="PASS"
+        [ "${f}" -gt 0 ] && status="FAIL"
+        if ! grep -Eq "\| ${label} \| ${status} \| ${total} \| ${f} \|" "${REPORT}"; then
+            printf '%s\n' "report.md row for ${label} does not state ${status} with ${total} checks (${n} PASS) / ${f} failed"
         fi
     }
     mismatch="$(check_count v10.checks.tsv v10; check_count svr4-desktop.checks.tsv svr4-desktop; check_count kde112.checks.tsv kde112)"

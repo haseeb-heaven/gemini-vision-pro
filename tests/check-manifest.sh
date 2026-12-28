@@ -32,6 +32,19 @@ for script in "${ROOT}"/tests/*/run-qemu-*.sh; do
     fi
 done
 
+for script in "${ROOT}"/tools/build-reunix-*.sh "${ROOT}"/tools/build-kernel.sh \
+              "${ROOT}"/tools/build-v7-userland.sh "${ROOT}"/tools/build-v10-userland.sh \
+              "${ROOT}"/tools/build-ude.sh "${ROOT}"/tools/build-trueunix-sysroot.sh \
+              "${ROOT}"/tests/conformance/runner/run-conformance.sh \
+              "${ROOT}"/tests/e2e/run-e2e-v10.sh "${ROOT}"/tests/e2e/run-e2e-sysv-desktop.sh \
+              "${ROOT}"/tests/e2e/run-e2e-kde.sh; do
+    [ -f "${script}" ] || continue
+    if grep -En '/Users/|/home/haseeb|Documents/Code/ReUnix' "${script}" >/dev/null 2>&1; then
+        echo "FAIL manifest: ${script#"${ROOT}"/} contains a developer-local path" >&2
+        fail=1
+    fi
+done
+
 registrations="$(awk '!/^#/ && NF > 0 { n++ } END { print n + 0 }' "${MANIFEST}")"
 if [ "${fail}" -ne 0 ]; then
     echo "FAIL manifest: ${registrations} entries checked"

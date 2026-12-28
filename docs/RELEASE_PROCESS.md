@@ -38,7 +38,7 @@ finished release.
 - The System V / UnixWare 1.0 track (base image, KDE 1.1.2 and ReUnix
   Desktop 1.0 Preview) is a separate release train with its own tags,
   artifacts and prerelease status; see section 7 below.
-- Networking is loopback-only (`AF_UNIX` + `AF_INET` loopback).
+- Networking: AF_UNIX, legacy `AF_INET` loopback, and a bounded NE2000 ISA + IPv4/ARP/ICMP/UDP/TCP stack with DNS resolver and DHCP client (`docs/NETWORKING.md`). No IPv4 fragmentation, congestion control or STREAMS.
 
 ## 2. Required host tools and materials
 
@@ -107,12 +107,14 @@ export GH_TOKEN=$(gh auth token --user haseeb-heaven)
    | `dist/reunix-<ver>-x86.iso` | El Torito ISO packaging the same disk image. |
    | `dist/SHA256SUMS` | SHA-256 checksums for the image, ISO, changelog, boot log and verify summary. |
    | `dist/CHANGELOG.md` | Release changelog. |
-   | `dist/RELEASE_NOTES.md` | GitHub release body (current version section plus verification summary). |
+   | `dist/RELEASE_NOTES.md` | GitHub release body: a plain changelog of about five or more bullet lines, nothing else. |
    | `dist/boot-test-<ver>.log` | Raw serial log from the passing headless boot test. |
    | `dist/VERIFY_ALL.txt` | PASS/FAIL summary of every verify-all gate. |
 
 7. Creation or update of the GitHub release `v<ver>` on the current commit,
-   attaching the image, ISO, checksums, changelog, boot log and verify summary.
+   attaching the image, ISO and `SHA256SUMS`. The release body is the short
+   plain changelog only: no provenance blocks, evidence sections, long tables
+   or screenshots.
    - If `VERIFY_OK=1`, the release is published (and marked prerelease for
      `alpha`/`beta`/`rc` versions).
    - If any gate failed or `--force-draft` was passed, the release is created
@@ -163,19 +165,20 @@ artifact.
 
 ## 7. System V track releases (UnixWare 1.0, KDE 1.1.2, Desktop 1.0 Preview)
 
-The System V track publishes three live releases alongside the V7/x86 release,
-each with a bootable qcow2 disk image (`.img`) and an ISO-9660 carrier
-(`.iso`):
+The releases page carries **one release only**: `v0.2.2-v10` (Latest). It
+bundles all three systems' artifacts plus a single `SHA256SUMS` covering all
+six files:
 
-| Kind | Tag | Image content |
+| System | Image artifacts | Image content |
 |---|---|---|
-| `base` | `v0.1.0-sysv-uw` | Pristine UnixWare 1.0 Personal Edition (AT&T SVR4.2, Univel 1992) from the LEMU kit; boots to the stock Univel graphical login. |
-| `kde112` | `v0.1.2-kde112` | UnixWare 1.0 + Qt 1.44 + KDE 1.1.2 (`kwm`, `kpanel`, `kfm`, `krootwm`, `kvt`, `kedit`, `kcalc`, `kfind`) + hybrid C11 apps + ORIGINAL lock/logout entries (`xlock`, xdm logout helper); autostarts the KDE session at boot. |
-| desktop | `v0.1.3-sysv-desktop` | UnixWare 1.0 + ReUnix Desktop 1.0 Preview (native C11/Xlib desktop, FreeType 2.1.10, full C11 app suite, 4 workspaces, Alt+Tab and visible pointer); autostarts the desktop session at boot. |
+| ReUnix Original | `reunix-v10-0.2.2-x86.img`, `reunix-v10-0.2.2-x86.iso` | Research Unix V10 userland plus the native C11 UDE desktop on the ReUnix IA-32 kernel. |
+| ReUnix Desktop 1.0 Preview | `reunix-sysv-desktop-1.0.img`, `reunix-sysv-desktop-1.0.iso` | UnixWare 1.0 + ReUnix Desktop 1.0 Preview (native C11/Xlib desktop, FreeType 2.1.10, full C11 app suite, 4 workspaces, Alt+Tab and visible pointer); autostarts the desktop session at boot. |
+| ReUnix System V KDE 1.1.2 | `reunix-sysv-kde112.img`, `reunix-sysv-kde112.iso` | UnixWare 1.0 + Qt 1.44 + KDE 1.1.2 (`kwm`, `kpanel`, `kfm`, `krootwm`, `kvt`, `kedit`, `kcalc`, `kfind`) + hybrid C11 apps + ORIGINAL lock/logout entries (`xlock`, xdm logout helper); autostarts the KDE session at boot. |
 
-The earlier Xfce 3.8 prerelease (`v0.1.0-xfce38`) was deleted; see
-[CHANGELOG.md](../CHANGELOG.md). The three rows above plus the ReUnix Original
-release `v0.2.2-v10` are the four live ReUnix releases.
+The release body is a plain changelog of five or more lines and nothing else.
+The former separate releases `v0.1.3-sysv-desktop`, `v0.1.2-kde112`,
+`v0.1.0-sysv-uw` and `v0.1.0-xfce38` were deleted so only `v0.2.2-v10`
+remains on the releases page; keep it marked Latest.
 
 ### Artifact format (honest description)
 
@@ -239,17 +242,16 @@ Per kind, `tools/sysv/release-sysv.sh`:
    `reunix-logout.sh` hooks, xlock locking the framebuffer and the logout
    helper handing `:0` back to AT&T xdm. Output is `boot-test.log` +
    `boot-screen.png` (kept locally, not attached).
-5. Writes `RELEASE_NOTES.md` (commit, what it is, launch command, checksums,
-   boot-test output, known limits, licensing note) and `SHA256SUMS` (img and
-   iso).
-6. Creates or updates the GitHub release with `.img`, `.iso` and
-   `SHA256SUMS` (release body from `RELEASE_NOTES.md`; no screenshots are
-   attached to the release page), then prints `gh release view` JSON for
-   verification. `kde112` and `xfce38` are marked prerelease; `base` and
-   `desktop` are published.
-7. After publishing, download the release assets, verify `SHA256SUMS`, run
-   the e2e suite against the downloaded images, append the evidence to the
-   release body and record it in `docs/evidence/releases/YYYY-MM-DD.md`.
+5. Writes `RELEASE_NOTES.md` (a short plain changelog of about five or more
+   bullet lines, nothing else) and `SHA256SUMS` (img and iso).
+6. Attaches the `.img`, `.iso` and combined `SHA256SUMS` to the single
+   `v0.2.2-v10` release alongside the other systems' artifacts (release body
+   from `RELEASE_NOTES.md`; no provenance blocks, evidence sections, long
+   tables or screenshots on the release page).
+7. After publishing, download the release assets, verify the combined
+   `SHA256SUMS`, run the e2e suite against the downloaded images, and record
+   the results in `docs/evidence/releases/YYYY-MM-DD.md` (never in the
+   release body).
 
 ### Known limits and licensing
 
@@ -259,7 +261,7 @@ Per kind, `tools/sysv/release-sysv.sh`:
 - The images contain USL/AT&T UnixWare 1.0 binaries and historical third-party
   software, published for historical preservation and hobby testing only. No
   USL/AT&T source or binaries are committed to the repository; they live only
-  on the release page. The KDE 1.1.2 release is marked prerelease; the base and
-  Desktop 1.0 Preview releases are published.
+  on the release page. The single `v0.2.2-v10` release carries all three
+  systems' images and is marked Latest.
 - Do not modify or delete the ReUnix Original release (`v0.2.2-v10`) when
   publishing System V track releases.

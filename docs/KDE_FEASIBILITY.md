@@ -41,7 +41,7 @@ Key facts behind the table:
 Measured from the baseline tree:
 
 - **Memory/process model:** V7-derived kernel with `MAXMEM = (64*48)` 4 KiB clicks (12 MiB per-process core cap as documented in `os/kernel/h/param.h`), 64 MiB user virtual range, `NPROC = 150`, `NOFILE = 20`, `NSIG = 17`, `HZ = 60`. It uses V7 core allocation and swap, not demand-paged VM with copy-on-write.
-- **Experimental modern syscalls:** `sys_mmap.c` (page-table-backed, 16 shared regions `K_MAX_SHM`, `futex`), `sys_poll.c`, `sys_socket.c` (AF_UNIX plus AF_INET loopback only), `pty.c`, ELF32 `ET_EXEC`/`ET_DYN` + `dlopen` via `v7_dl.c`/`ldso.c`, and a `v7_pthread.c` shim. These are useful for UDE and test programs but are not a POSIX runtime.
+- **Experimental modern syscalls:** `sys_mmap.c` (page-table-backed, 16 shared regions `K_MAX_SHM`, `futex`), `sys_poll.c`, `sys_socket.c` (AF_UNIX plus AF_INET loopback, and a bounded NE2000 + IPv4/ARP/ICMP/UDP/TCP stack in `os/kernel/reunix/net_*.c` with no STREAMS), `pty.c`, ELF32 `ET_EXEC`/`ET_DYN` + `dlopen` via `v7_dl.c`/`ldso.c`, and a `v7_pthread.c` shim. These are useful for UDE and test programs but are not a POSIX runtime.
 - **Userland:** freestanding V7 C library (`os/user/v7_libc.c`) plus headers; no libstdc++, no C++ compiler in the guest, no general-purpose shared-library ecosystem.
 - **Graphics:** `/dev/fb0`, `/dev/mouse`, `/dev/kbd` drivers only; single-process UDE compositor. No X11 server, no Wayland compositor, no DRM/KMS, no libinput/udev.
 - **System services:** no D-Bus daemon (only a reference-only offline shim in `os/user/cmd_dbus_daemon.c`), no device manager, no session/login service, no `/proc` filesystem.

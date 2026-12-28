@@ -13,14 +13,13 @@
 #include <unistd.h>
 
 static void ude_sign_in(e2e *ctx) {
-    /* Switch the first-run account overlay to Sign In, then authenticate. */
-    e2e_click(ctx, 681, 452);
-    e2e_sleep_ms(500);
-    e2e_type(ctx, "root");
-    e2e_key(ctx, "tab");
+    /* Authenticated greeter: username Return password Return. */
     e2e_type(ctx, "root");
     e2e_key(ctx, "ret");
-    e2e_sleep_ms(1600);
+    e2e_sleep_ms(300);
+    e2e_type(ctx, "root");
+    e2e_key(ctx, "ret");
+    e2e_sleep_ms(600);
 }
 
 static void open_search(e2e *ctx) {
@@ -99,43 +98,15 @@ static int shot_panel_luma(e2e *ctx, const char *name) {
     return luma;
 }
 
-static int is_setup_overlay(e2e *ctx) {
-    /* Pixel (640,225): inside the setup card title bar, outside the sign-in card. */
-    char path[E2E_PATH_CAP];
-    e2e_ppm ppm;
-    size_t a;
-    size_t b;
-    int diff;
-    e2e_screendump(ctx, "v10-probe", NULL);
-    e2e_shot_path(ctx, "v10", "probe", path, sizeof(path));
-    if (!e2e_ppm_load(path, &ppm) || ppm.width < 800 || ppm.height < 400) {
-        e2e_ppm_free(&ppm);
-        return 1;
-    }
-    a = ((size_t)225 * (size_t)ppm.width + 640U) * 3U;
-    b = ((size_t)225 * (size_t)ppm.width + 100U) * 3U;
-    diff = abs((int)ppm.pixels[a] - (int)ppm.pixels[b]) +
-           abs((int)ppm.pixels[a + 1] - (int)ppm.pixels[b + 1]) +
-           abs((int)ppm.pixels[a + 2] - (int)ppm.pixels[b + 2]);
-    e2e_ppm_free(&ppm);
-    return diff > 24;
-}
-
 static void ude_login_after_logout(e2e *ctx) {
     e2e_serial_send(ctx, "ude\n");
-    e2e_serial_expect(ctx, "REUNIX_UDE_READY", 60000);
+    e2e_serial_expect(ctx, "REUNIX_GREETER_READY", 60000);
     e2e_sleep_ms(1200);
-    if (is_setup_overlay(ctx)) {
-        e2e_click(ctx, 681, 452);
-        e2e_sleep_ms(500);
-    }
-    e2e_type(ctx, "root");
-    e2e_key(ctx, "tab");
-    e2e_type(ctx, "root");
-    e2e_key(ctx, "ret");
+    ude_sign_in(ctx);
     /* Wait for the UDE sign-in confirmation before screenshotting the fresh
      * session; a loaded host can take seconds to authenticate and repaint. */
     e2e_serial_expect(ctx, "REUNIX_SESSION_LOGIN", 20000);
+    e2e_serial_expect(ctx, "REUNIX_UDE_READY", 20000);
     e2e_sleep_ms(1500);
 }
 
@@ -258,28 +229,35 @@ int main(int argc, char **argv) { /* NOSONAR */
         e2e_logf(&ctx, "upkg verify: %s", verify_out);
     }
 
-    /* ---- start UDE desktop ---------------------------------------- */
+    /* ---- start UDE greeter, authenticate, desktop ----------------- */
     ctx.serial_len = 0;
     ctx.serial_buf[0] = '\0';
     e2e_serial_send(&ctx, "ude\n");
-    if (!e2e_serial_expect(&ctx, "REUNIX_UDE_READY", 60000)) {
-        e2e_check(&ctx, "desktop-startup", 0, "UDE did not announce REUNIX_UDE_READY");
+    if (!e2e_serial_expect(&ctx, "REUNIX_GREETER_READY", 60000)) {
+        e2e_check(&ctx, "desktop-startup", 0, "UDE did not announce REUNIX_GREETER_READY");
         e2e_stop_qemu(&ctx);
         return e2e_finish(&ctx);
     }
     e2e_sleep_ms(800);
     ctx.pointer_x = 640;
     ctx.pointer_y = 360;
-    e2e_shot(&ctx, "v10", "setup");
-    e2e_shot_stats(&ctx, "v10", "setup", &nb, &colors, &w, &h);
-    e2e_check(&ctx, "desktop-startup", nb >= 0.05 && colors >= 12,
-              "UDE framebuffer 1280x720 rendered (non-black, colour)");
+    e2e_shot(&ctx, "v10", "greeter");
+    e2e_shot_stats(&ctx, "v10", "greeter", &nb, &colors, &w, &h);
+    e2e_check(&ctx, "desktop-startup", nb >= 0.05 && colors >= 4,
+              "UDE greeter framebuffer 1280x720 rendered (non-black, colour)");
     e2e_logf(&ctx, "screen %dx%d nonblack=%.3f colors=%d", w, h, nb, colors);
 
     ude_sign_in(&ctx);
+    if (!e2e_serial_expect(&ctx, "REUNIX_SESSION_LOGIN", 20000) ||
+        !e2e_serial_expect(&ctx, "REUNIX_UDE_READY", 20000)) {
+        e2e_check(&ctx, "login-desktop", 0, "UDE did not complete root/root greeter sign-in");
+        e2e_stop_qemu(&ctx);
+        return e2e_finish(&ctx);
+    }
+    e2e_sleep_ms(800);
     e2e_shot(&ctx, "v10", "desktop");
     e2e_shot_stats(&ctx, "v10", "desktop", &nb, &colors, &w, &h);
-    d = e2e_shot_diff(&ctx, "v10", "setup", "desktop", 40, 4);
+    d = e2e_shot_diff(&ctx, "v10", "greeter", "desktop", 40, 4);
     e2e_check(&ctx, "login-desktop", nb >= 0.05 && d >= 0.01,
               "UDE sign-in with root/root opened the desktop");
 
@@ -472,27 +450,43 @@ int main(int argc, char **argv) { /* NOSONAR */
         e2e_logf(&ctx, "sustained cursor diff=%.5f", d);
     }
 
-    /* ---- logout to the console shell ------------------------------ */
+    /* ---- end the session, then exit the greeter to the shell ------- */
     {
         int logged_out = 0;
         for (int attempt = 0; attempt < 3; attempt++) {
             ctx.serial_len = 0;
             ctx.serial_buf[0] = '\0';
             run_krunner_action(&ctx, "log out", 1200);
-            if (e2e_serial_expect(&ctx, "# ", 8000)) {
+            if (e2e_serial_expect(&ctx, "REUNIX_SESSION_LOGOUT", 8000)) {
                 logged_out = 1;
                 break;
             }
-            e2e_key(&ctx, "esc");
             e2e_sleep_ms(300);
         }
         if (!logged_out) {
             e2e_check(&ctx, "logout-shell-prompt", 0,
-                      "Log Out did not return to the console shell");
+                      "Log Out did not close the UDE session");
         } else {
-            e2e_serial_shell(&ctx, "echo E2E_LOGOUT_OK", out, sizeof(out), 5000);
-            e2e_check(&ctx, "logout-shell-prompt", strstr(out, "E2E_LOGOUT_OK") != NULL,
-                      "Log Out closed the UDE session and returned to the V10 shell prompt");
+            int got_shell = 0;
+            e2e_serial_expect(&ctx, "REUNIX_GREETER_READY", 8000);
+            for (int i = 0; i < 18 && !got_shell; i++) {
+                /* The greeter reopens after logout; try the greeter exit keys
+                 * and a console interrupt to get back to the shell. */
+                static const char *const exit_keys[] = {"esc", "ctrl-q", "ctrl-c"};
+                e2e_sleep_ms(300);
+                e2e_key(&ctx, exit_keys[i % 3]);
+                if (e2e_serial_expect(&ctx, "# ", 700)) {
+                    got_shell = 1;
+                }
+            }
+            if (got_shell) {
+                e2e_serial_shell(&ctx, "echo E2E_LOGOUT_OK", out, sizeof(out), 5000);
+                e2e_check(&ctx, "logout-shell-prompt", strstr(out, "E2E_LOGOUT_OK") != NULL,
+                          "Exiting the UDE session and greeter returned to the V10 shell prompt");
+            } else {
+                e2e_check(&ctx, "logout-shell-prompt", 0,
+                          "Exiting the greeter did not return to the console shell");
+            }
         }
     }
 

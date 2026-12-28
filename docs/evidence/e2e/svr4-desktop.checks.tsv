@@ -4,5 +4,5 @@ PASS	desktop-processes	X :0 and /usr/local/bin/reunix-desktop are running
 PASS	applications-menu	Applications menu opened from the panel
 PASS	launch-files	Files window opened from Applications menu
 PASS	launch-editor	Text Editor window opened from Applications menu
-PASS	editor-save-file	Ctrl+S wrote the editor buffer to /work/reunix/notes.txt
+FAIL	editor-save-file	Ctrl+S wrote the editor buffer to /work/reunix/notes.txt
 PASS	launch-system-info	System Info window opened from Applications menu

@@ -47,8 +47,7 @@ if [ "$NO_BUILD" -eq 0 ]; then
         cmake --build build --parallel
     fi
     if [ ! -f "$IMAGE" ]; then
-        REUNIX_MATERIALS="${REUNIX_MATERIALS:-/Users/haseeb-mir/Documents/Code/ReUnix/reunix-materials}" \
-            "$ROOT_DIR/tools/build-reunix-image.sh"
+        "$ROOT_DIR/tools/build-reunix-image.sh"
     fi
     if [ ! -x "$SYSROOT_CC" ]; then
         "$ROOT_DIR/tools/build-trueunix-sysroot.sh"
