@@ -1,0 +1,11 @@
+Thompson-Ritchie Kernel -- ReUnix
+mem = 64408 KiB (detected=65020 KiB, usable=64408 KiB, reserved=612 KiB)
+REUNIX_RTC_OK utc=1798430073
+REUNIX_ROOTFS_OK
+REUNIX_INTEGRITY_OK files=6
+REUNIX_INIT_OK
+PASS soak filesystem loop (300 cycles)
+PASS soak fork/exit/wait loop (150 cycles)
+PASS soak mmap/munmap loop (80 cycles)
+PASS soak concurrent filesystem workers (6 x 50 cycles)
+RELIABILITY_MODE_soak_OK

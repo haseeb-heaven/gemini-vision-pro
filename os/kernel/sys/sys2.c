@@ -227,6 +227,10 @@ void seek(void)
 		u.u_error = ESPIPE;
 		return;
 	}
+	if (uap->sbase < 0 || uap->sbase > 2) {
+		u.u_error = EINVAL;
+		return;
+	}
 	if(uap->sbase == 1)
 		uap->off += fp->f_un.f_offset;
 	else if(uap->sbase == 2)

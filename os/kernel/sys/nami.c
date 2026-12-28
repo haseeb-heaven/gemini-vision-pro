@@ -114,6 +114,13 @@ cloop:
 			u.u_error = ENOTDIR;
 			goto out;
 		}
+		/* ReUnix: a directory inode with a torn size is corrupt. */
+		if ((dp->i_mode&IFMT) == IFDIR &&
+		    (dp->i_size < 0 ||
+		     (dp->i_size & (off_t)(sizeof(struct direct) - 1)) != 0)) {
+			u.u_error = EIO;
+			goto out;
+		}
 		return(dp);
 	}
 
@@ -154,6 +161,9 @@ seloop:
 
 	if((dp->i_mode&IFMT) != IFDIR)
 		u.u_error = ENOTDIR;
+	else if (dp->i_size < 0 ||
+		 (dp->i_size & (off_t)(sizeof(struct direct) - 1)) != 0)
+		u.u_error = EIO;
 	access(dp, IEXEC);
 	if(u.u_error)
 		goto out;
@@ -301,6 +311,13 @@ eloop:
 		dp = iget(d, u.u_dent.d_ino);
 		if(dp == NULL)
 			return(NULL);
+		/* ReUnix: an entry that points at an unallocated inode is corrupt;
+		 * never let it resolve as a zero-mode file or directory. */
+		if (dp->i_mode == 0) {
+			iput(dp);
+			u.u_error = ENOENT;
+			return(NULL);
+		}
 		if ((dp->i_mode & IFMT) == IFLNK && !namei_nofollow &&
 		    (c != '\0' || trailing || flag == 0)) {
 			char lbuf[512];

@@ -16,13 +16,15 @@ into a temporary copy of the ReUnix image, boots each requested mode, and runs
 
 Modes:
 
-- `syscalls` — raw `int $0x30` calls for syscall numbers 75 through 127,
-  invalid user pointers on path and result arguments, invalid descriptors,
+- `syscalls` — raw `int $0x30` calls for unassigned syscall numbers 78
+  through 127, invalid user pointers on path and result arguments, invalid descriptors,
   descriptor-table exhaustion, bad mmap/munmap/mprotect arguments, negative
-  read offsets and impossible `break` sizes.
-- `process` — 80 fork/exit/wait reap cycles, multi-zombie reaping,
-  process-table exhaustion (paused children until `fork` reports `EAGAIN`),
-  killing and reaping all children, and recovery after the table drains.
+  read offsets, invalid `lseek` whence values, out-of-range signal numbers,
+  and impossible `break` sizes.
+- `process` — 80 fork/exit/wait reap cycles, multi-zombie reaping, signal-0
+  existence probes, process-table exhaustion (paused children until `fork`
+  reports `EAGAIN`), killing and reaping all children, and recovery after the
+  table drains.
 - `memory` — 40 rounds of six mmap/munmap allocations with touch checks,
   the 8-slot per-process mmap limit, physical/virtual memory exhaustion
   returning `ENOMEM`, recovery after unmapping, a read-only mprotect fault
@@ -34,10 +36,15 @@ Modes:
   space reuse.
 - `corrupt` — boots an image prepared on the host with
   `tests/kernel/v7fs_corrupt_tool.c` to contain a directory entry with an
-  out-of-range inode number and a directory whose first block pointer is
-  zeroed; verifies both are rejected and the filesystem remains usable. This
-  mode is run as a separate QEMU boot because the image is intentionally
-  corrupt before boot.
+  out-of-range inode number, a directory whose first block pointer is zeroed,
+  a directory entry pointing at a free inode, a directory with a torn inode
+  size, and a `/usr` superblock whose `s_fsize` exceeds the device size;
+  verifies all are rejected, the oversized mount fails, and the root
+  filesystem remains usable. This mode is run as a separate QEMU boot because
+  the image is intentionally corrupt before boot.
+- `soak` — longer mixed run: 300 create/write/read/unlink cycles, 150
+  fork/exit/wait cycles, 80 mmap/munmap cycles, and six concurrent filesystem
+  workers (50 cycles each).
 
 Example:
 
@@ -71,6 +78,10 @@ those corruptions into temporary image copies.
 
 - `syscalls` catches the NULL-handler panic for unassigned syscall numbers and
   guards the syscall table boundary.
-- `corrupt` catches `iget()` accepting inode numbers outside the i-list.
+- `corrupt` catches `iget()` accepting inode numbers outside the i-list,
+  directory entries resolving to free inodes, torn directory inode sizes, and
+  a mounted superblock whose block count exceeds the device.
 - the host script catches `v7fs_tool put` leaving on-disk superblock, free
-  list and directory state inconsistent when allocation fails.
+  list and directory state inconsistent when allocation fails, and sanitizer
+  checks cover the new directory-size, free-inode and oversized-superblock
+  corruptions.

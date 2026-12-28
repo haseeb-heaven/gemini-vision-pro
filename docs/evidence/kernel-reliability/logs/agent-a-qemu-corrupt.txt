@@ -1,0 +1,19 @@
+Thompson-Ritchie Kernel -- ReUnix
+mem = 64408 KiB (detected=65020 KiB, usable=64408 KiB, reserved=612 KiB)
+REUNIX_RTC_OK utc=1798430069
+REUNIX_ROOTFS_OK
+REUNIX_INTEGRITY_OK files=6
+REUNIX_INIT_OK
+bad super block size on dev 0/60
+PASS corrupt directory inode number rejected by open
+PASS corrupt directory inode number rejected by stat
+PASS corrupt directory block pointer rejected by open
+PASS directory entry pointing at free inode rejected by stat
+PASS directory entry pointing at free inode rejected by open
+PASS directory entry pointing at free inode rejected by unlink
+PASS directory with invalid inode size rejected
+PASS traversal of directory with invalid size rejected
+PASS oversized /usr superblock rejected by mount
+PASS filesystem remains usable after corrupt entry probes
+RELIABILITY_MODE_corrupt_OK
+bad super block size on dev 0/60

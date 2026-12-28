@@ -148,7 +148,17 @@ cp "${IMAGE}" "${CORRUPT_IMG}"
 run_sanitized "bad-block-check" "${CORRUPT_IMG}" check "${CORRUPT_IMG}" a
 run_sanitized "bad-block-cat" "${CORRUPT_IMG}" cat "${CORRUPT_IMG}" a /etc/passwd
 
-for kind in counts geometry badfree; do
+cp "${IMAGE}" "${CORRUPT_IMG}"
+"${WORK_DIR}/v7fs_corrupt" baddirsize "${CORRUPT_IMG}" a /tmp 17 >/dev/null
+run_sanitized "bad-dir-size-check" "${CORRUPT_IMG}" check "${CORRUPT_IMG}" a
+run_sanitized "bad-dir-size-ls" "${CORRUPT_IMG}" ls "${CORRUPT_IMG}" a /tmp
+
+cp "${IMAGE}" "${CORRUPT_IMG}"
+"${WORK_DIR}/v7fs_corrupt" freeino "${CORRUPT_IMG}" a /etc passwd >/dev/null
+run_sanitized "free-inode-check" "${CORRUPT_IMG}" check "${CORRUPT_IMG}" a
+run_sanitized "free-inode-cat" "${CORRUPT_IMG}" cat "${CORRUPT_IMG}" a /etc/passwd
+
+for kind in counts geometry badfree huge; do
     cp "${IMAGE}" "${CORRUPT_IMG}"
     "${WORK_DIR}/v7fs_corrupt" badsb "${CORRUPT_IMG}" a "${kind}" >/dev/null
     run_sanitized "sb-${kind}-check" "${CORRUPT_IMG}" check "${CORRUPT_IMG}" a

@@ -1,0 +1,18 @@
+Thompson-Ritchie Kernel -- ReUnix
+mem = 64408 KiB (detected=65020 KiB, usable=64408 KiB, reserved=612 KiB)
+REUNIX_RTC_OK utc=1798430015
+REUNIX_ROOTFS_OK
+REUNIX_INTEGRITY_OK files=6
+REUNIX_INIT_OK
+PASS mmap/munmap cycle stress (40 rounds x 6 mappings)
+PASS all 8 per-process mmap slots allocated
+PASS ninth mmap slot reports ENOMEM
+PASS mmap slot reusable after munmap
+RELIABILITY_MEM_MAPS=7 ENOMEM=1 ERRNO=12
+PASS memory exhaustion during mmap reports ENOMEM
+PASS mmap succeeds after freeing pressured memory
+** SIGNAL 11 **
+PASS mprotect read-only write fault raises SIGSEG
+PASS private mmap copied on fork and isolated
+PASS break grow/shrink cycle stress
+RELIABILITY_MODE_memory_OK

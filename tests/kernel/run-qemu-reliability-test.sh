@@ -20,7 +20,7 @@ V7FS="${ROOT_DIR}/build/v7fs_tool"
 ELF2AOUT="${ROOT_DIR}/build/elf2aout"
 OBJ_DIR="${ROOT_DIR}/build-x86/user-obj"
 MEM="${RELIABILITY_MEM:-64M}"
-MODES="syscalls process memory filesys"
+MODES="syscalls process memory filesys corrupt soak"
 KEEP_LOGS=0
 MODE_TIMEOUT="${RELIABILITY_TIMEOUT:-600}"
 LOG_DIR="${ROOT_DIR}/build-x86/reliability-tests"
@@ -102,13 +102,29 @@ run_mode() {
         "${V7FS}" put "${img}" a "${WORK_DIR}/badfile" /tmp/cdir/inside 0644
         "${WORK_DIR}/v7fs_corrupt" badino "${img}" a /tmp cbad 60000
         "${WORK_DIR}/v7fs_corrupt" zerodir "${img}" a /tmp/cdir
+        "${V7FS}" put "${img}" a "${WORK_DIR}/badfile" /tmp/cfree 0644
+        "${V7FS}" mkdir "${img}" a /tmp/csize 0755
+        "${V7FS}" put "${img}" a "${WORK_DIR}/badfile" /tmp/csize/inside 0644
+        "${WORK_DIR}/v7fs_corrupt" freeino "${img}" a /tmp cfree
+        "${WORK_DIR}/v7fs_corrupt" baddirsize "${img}" a /tmp/csize 17
+        "${WORK_DIR}/v7fs_corrupt" badsb "${img}" e huge
     fi
-    cat > "${WORK_DIR}/${mode}.profile" <<EOF
+    if [ "${mode}" = "corrupt" ]; then
+        cat > "${WORK_DIR}/${mode}.profile" <<EOF
+PATH=/usr/bin:/bin
+export PATH
+/etc/mount /dev/hd0e /usr >/dev/null 2>&1
+echo \$? > /tmp/mountrc
+exec /bin/relprobe ${mode} < /dev/sr0 > /dev/sr0 2>&1
+EOF
+    else
+        cat > "${WORK_DIR}/${mode}.profile" <<EOF
 PATH=/usr/bin:/bin
 export PATH
 /etc/mount /dev/hd0e /usr >/dev/null 2>&1
 exec /bin/relprobe ${mode} < /dev/sr0 > /dev/sr0 2>&1
 EOF
+    fi
     "${V7FS}" put "${img}" a "${WORK_DIR}/${mode}.profile" /.profile 0755
 
     qemu-system-i386 -M pc -m "${MEM}" -rtc base=utc \
@@ -155,6 +171,12 @@ EOF
             FAILED=1
         else
             echo "PASS reliability-corrupt-detected"
+        fi
+        if "${V7FS}" check "${img}" e >/dev/null 2>&1; then
+            echo "FAIL reliability-corrupt-superblock-not-detected"
+            FAILED=1
+        else
+            echo "PASS reliability-corrupt-superblock-detected"
         fi
     else
         if ! "${V7FS}" check "${img}" a; then
