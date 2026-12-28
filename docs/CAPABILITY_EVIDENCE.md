@@ -35,7 +35,7 @@ evidence, and its commit is stated so it cannot be mistaken for a fresh run.
 | Host test suite | `ctest --test-dir build --output-on-failure` | `100% tests passed out of 51` |
 | Historical provenance | `sh tools/verify-provenance.sh` | exit 0, `Provenance OK: 377 TUHS V7 + 888 V7/x86 = 1265 historical files verified.` |
 | Vendored V10 command sources | `(cd vendor/research-unix-v10/v10/cmd && shasum -a 256 -c ../MANIFEST.sha256)` | 41/41 `OK` |
-| Live releases and assets | `gh release view` for `v0.2.1-v10`, `v0.1.2-sysv-desktop`, `v0.1.1-kde112`, `v0.1.0-sysv-uw` | all four exist; every `.img`, `.iso` and `SHA256SUMS` named in `README.md` is present as an asset |
+| Live release and assets | `gh release view v0.2.2-v10` | only `v0.2.2-v10` exists; all six `.img`/`.iso` files named in `README.md` plus one combined `SHA256SUMS` are present as assets |
 | Manifest registrations | `sh tests/check-manifest.sh` | ``MANIFEST_OK 79 entries; all QEMU scripts registered`` |
 
 Reproduce:
@@ -77,9 +77,9 @@ predates the current commit and is for the V7/V10 track only.
 
 | Claim | Code | Evidence | State |
 | --- | --- | --- | --- |
-| UnixWare 1.0 (AT&T SVR4.2-derived) base boots in LEMU QEMU | `tools/sysv/README.md`, release `v0.1.0-sysv-uw` | release asset exists (RE-VERIFIED); guest boot recorded in `docs/SYSV_KDE_TRACK.md` | STORED GUEST EVIDENCE |
-| ReUnix Desktop 1.0 Preview: C11/Xlib desktop, 4 workspaces, menu, apps, editor save | `tools/sysv/modern-desktop/rd_desktop.c`, `tools/sysv/modern-desktop/rd_apps.c`, `tools/sysv/modern-desktop/rd_suite.c` | `docs/evidence/e2e/svr4-desktop.checks.tsv` (8/8 PASS), `docs/screenshots/sysv-reunix-desktop-1.0.png`, release `v0.1.2-sysv-desktop` (assets RE-VERIFIED) | STORED GUEST EVIDENCE (branch build 2026-12-27) |
-| KDE 1.1.2 (`kwm`, `kpanel`, `kfm`, `krootwm`, `kvt`, `kedit`, `kcalc`) with ORIGINAL/MODERN/HYBRID labels, lock/logout entries | `tools/sysv/stage8-kde-session.sh`, `tools/sysv/hybrid` | `docs/evidence/e2e/kde112.checks.tsv` (15/15 PASS), `docs/screenshots/sysv-kde112-session.png`, release `v0.1.1-kde112` (prerelease, assets RE-VERIFIED) | STORED GUEST EVIDENCE (branch build 2026-12-27) |
+| UnixWare 1.0 (AT&T SVR4.2-derived) base boots in LEMU QEMU | `tools/sysv/README.md` | the base image ships inside the `reunix-sysv-desktop-1.0.img` and `reunix-sysv-kde112.img` assets of `v0.2.2-v10`; guest boot recorded in `docs/evidence/releases/2026-12-28.md` | STORED GUEST EVIDENCE |
+| ReUnix Desktop 1.0 Preview: C11/Xlib desktop, 4 workspaces, menu, apps, editor save | `tools/sysv/modern-desktop/rd_desktop.c`, `tools/sysv/modern-desktop/rd_apps.c`, `tools/sysv/modern-desktop/rd_suite.c` | `docs/evidence/e2e/svr4-desktop.checks.tsv` (7/8 PASS; `editor-save-file` FAIL), `docs/screenshots/sysv-reunix-desktop-1.0.png`, asset `reunix-sysv-desktop-1.0.img` of `v0.2.2-v10` (SHA-256 verified) | FAILED CHECK on the downloaded release image (2026-12-28) |
+| KDE 1.1.2 (`kwm`, `kpanel`, `kfm`, `krootwm`, `kvt`, `kedit`, `kcalc`) with ORIGINAL/MODERN/HYBRID labels, lock/logout entries | `tools/sysv/stage8-kde-session.sh`, `tools/sysv/hybrid` | `docs/evidence/e2e/kde112.checks.tsv` (15/15 PASS), `docs/screenshots/sysv-kde112-session.png`, asset `reunix-sysv-kde112.img` of `v0.2.2-v10` (SHA-256 verified) | PASS on the downloaded release image (2026-12-28) |
 | HYBRID apps drive original AT&T tools (`ed`, `ls`, files) | `tools/sysv/hybrid` | `docs/evidence/sysv-kde-eval/hybrid-acceptance.txt`, `docs/HYBRID_APPS.md`, e2e `hybrid-ed-window`/`hybrid-fm-window` PASS | STORED GUEST EVIDENCE |
 | AT&T System V tools still work in the guest (`ed`, `vi`, `sed`, `awk`, `tar`, `cpio`, `compress`) | historical guest userland | `docs/evidence/sysv-e2e/att-tools-e2e.txt` | STORED GUEST EVIDENCE |
 | Xfce 3.8.18 / GTK+ 1.2 evaluation (not shipped) | `tools/sysv` stage scripts | `docs/C_DESKTOP_EVALUATION.md`, `docs/evidence/sysv-cde-eval` | STORED GUEST EVIDENCE; not part of any live release |

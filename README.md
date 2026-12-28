@@ -30,7 +30,7 @@ ReUnix's own native Unix Desktop Environment (UDE) — plain C, not Xfce — ove
 
 A native C11/Xlib desktop on AT&T UnixWare 1.0: dithered canvas, rounded SHAPE windows, 4 workspaces, Alt+Tab, notifications, panel, dock, a 17-entry Applications menu, anti-aliased FreeType text, and launchers for the original AT&T `vi` and `ed`.
 
-**Download — release `v0.1.3-sysv-desktop`:** [reunix-sysv-desktop-1.0.img](https://github.com/haseeb-heaven/ReUnix/releases/download/v0.1.3-sysv-desktop/reunix-sysv-desktop-1.0.img) · [reunix-sysv-desktop-1.0.iso](https://github.com/haseeb-heaven/ReUnix/releases/download/v0.1.3-sysv-desktop/reunix-sysv-desktop-1.0.iso) · [SHA256SUMS](https://github.com/haseeb-heaven/ReUnix/releases/download/v0.1.3-sysv-desktop/SHA256SUMS) · [release notes](https://github.com/haseeb-heaven/ReUnix/releases/tag/v0.1.3-sysv-desktop)
+**Download — in the single release `v0.2.2-v10`:** [reunix-sysv-desktop-1.0.img](https://github.com/haseeb-heaven/ReUnix/releases/download/v0.2.2-v10/reunix-sysv-desktop-1.0.img) · [reunix-sysv-desktop-1.0.iso](https://github.com/haseeb-heaven/ReUnix/releases/download/v0.2.2-v10/reunix-sysv-desktop-1.0.iso) · [SHA256SUMS](https://github.com/haseeb-heaven/ReUnix/releases/download/v0.2.2-v10/SHA256SUMS) · [release notes](https://github.com/haseeb-heaven/ReUnix/releases/tag/v0.2.2-v10)
 
 **Flavor 2 — KDE 1.1.2 + HYBRID apps**
 
@@ -38,13 +38,13 @@ A native C11/Xlib desktop on AT&T UnixWare 1.0: dithered canvas, rounded SHAPE w
 
 Real KDE 1.1.2 (`kwm`, `kpanel`, `kfm`, `krootwm`, `kvt`, `kedit`, `kcalc`, `kfind`) on AT&T UnixWare 1.0, with HYBRID C11/Xlib apps such as the ReUnix Editor driving original System V tools like `/usr/bin/ed`; every launcher entry is labelled ORIGINAL, MODERN, or HYBRID.
 
-**Download — release `v0.1.2-kde112`:** [reunix-sysv-kde112.img](https://github.com/haseeb-heaven/ReUnix/releases/download/v0.1.2-kde112/reunix-sysv-kde112.img) · [reunix-sysv-kde112.iso](https://github.com/haseeb-heaven/ReUnix/releases/download/v0.1.2-kde112/reunix-sysv-kde112.iso) · [SHA256SUMS](https://github.com/haseeb-heaven/ReUnix/releases/download/v0.1.2-kde112/SHA256SUMS) · [release notes](https://github.com/haseeb-heaven/ReUnix/releases/tag/v0.1.2-kde112)
+**Download — in the single release `v0.2.2-v10`:** [reunix-sysv-kde112.img](https://github.com/haseeb-heaven/ReUnix/releases/download/v0.2.2-v10/reunix-sysv-kde112.img) · [reunix-sysv-kde112.iso](https://github.com/haseeb-heaven/ReUnix/releases/download/v0.2.2-v10/reunix-sysv-kde112.iso) · [SHA256SUMS](https://github.com/haseeb-heaven/ReUnix/releases/download/v0.2.2-v10/SHA256SUMS) · [release notes](https://github.com/haseeb-heaven/ReUnix/releases/tag/v0.2.2-v10)
 
-**UnixWare 1.0 base image (shared by both flavors) — release `v0.1.0-sysv-uw`:** [reunix-sysv-unixware10-base.img](https://github.com/haseeb-heaven/ReUnix/releases/download/v0.1.0-sysv-uw/reunix-sysv-unixware10-base.img) · [reunix-sysv-unixware10-base.iso](https://github.com/haseeb-heaven/ReUnix/releases/download/v0.1.0-sysv-uw/reunix-sysv-unixware10-base.iso) · [SHA256SUMS](https://github.com/haseeb-heaven/ReUnix/releases/download/v0.1.0-sysv-uw/SHA256SUMS) · [release notes](https://github.com/haseeb-heaven/ReUnix/releases/tag/v0.1.0-sysv-uw)
+Both AT&T UnixWare 1.0 flavors ship inside the single `v0.2.2-v10` release alongside ReUnix Original and one combined `SHA256SUMS`; the separate base image release is no longer published.
 
 ## Run it
 
-Copy-paste download-and-boot commands for all four live releases are in [docs/RUN_COMMANDS.md](docs/RUN_COMMANDS.md); both ReUnix Modern flavors and the base image need the Tenox LEMU QEMU build with the `wd8003` NIC (see [tools/sysv/README.md](tools/sysv/README.md)).
+Copy-paste download-and-boot commands for the `v0.2.2-v10` release assets are in [docs/RUN_COMMANDS.md](docs/RUN_COMMANDS.md); both ReUnix Modern flavors need the Tenox LEMU QEMU build with the `wd8003` NIC (see [tools/sysv/README.md](tools/sysv/README.md)).
 
 ## Active AT&T / Bell Labs True Unix development
 
