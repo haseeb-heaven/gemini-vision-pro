@@ -190,9 +190,9 @@ Evidence: fresh guest re-run of `tests/conformance/runner/run-conformance.sh` (r
 | `select()` | MISSING | `ipc.select_compat` UNSUPPORTED — `<sys/select.h>` absent. |
 | `poll()` | BROKEN | `ipc.poll_semantics` FAIL — zero/short timeout cases returned wrong result; `os/kernel/sys/sys_poll.c` exists (syscall 45). |
 | Pipes, AF_UNIX sockets, socketpair | COMPLETE (subset) | `ipc.pipe_io`, `ipc.unix_socketpair`, `ipc.unix_bind_connect` PASS (fresh run). |
-| AF_INET loopback TCP/UDP, `inet_addr` | COMPLETE (loopback subset) | `networking.tcp_loopback`, `networking.udp_loopback`, `networking.inet_addr` PASS. |
-| DNS / `getaddrinfo` | MISSING | `networking.getaddrinfo` UNSUPPORTED — `<netdb.h>` absent; no resolver code in `os/user`/`os/kernel`. |
-| NIC driver + IPv4/TCP/UDP/ARP/ICMP | PARTIAL | NE2000 ISA driver `os/kernel/reunix/net_ne2k.c` + `net_core.c`/`net_tcp.c`/`net_inet.c`; `docs/NETWORKING.md` documents the stack; manifest suites `networking-ne2000`, `networking-inbound`. Not re-run in this audit, and only AF_INET loopback is proven by the conformance probes; no DHCP, no ICMP error handling guarantees. |
+| AF_INET loopback TCP/UDP, `inet_addr` | COMPLETE (loopback subset) | `networking.tcp_loopback`, `networking.udp_loopback`, `networking.inet_addr` PASS (the conformance guest runs with `-nic none`). |
+| DNS / `getaddrinfo` | COMPLETE (bounded resolver) | `networking.getaddrinfo` PASS; DNS wire resolver in `os/user` (`reunix_dns_wire.h`, `posix_shim.c`) and `networking-dns` suite PASS (`docs/NETWORKING.md`). |
+| NIC driver + IPv4/TCP/UDP/ARP/ICMP | COMPLETE (bounded stack) | NE2000 ISA driver `os/kernel/reunix/net_ne2k.c` + `net_core.c`/`net_tcp.c`/`net_inet.c`, DNS resolver and DHCP client; manifest suites `networking-ne2000`, `networking-inbound`, `networking-dns`, `networking-dhcp`, `networking-sockapi`, `networking-config-link` PASS. Limits: polled PIO NIC, no IPv4 fragmentation, no congestion control/SACK, no STREAMS. |
 | Locale (`setlocale`) | BROKEN | `sus.locale` FAIL — unsupported locale `en_US.UTF-8` accepted as `"C"` instead of NULL. |
 | `clock_gettime` / realtime | MISSING | `sus.realtime` UNSUPPORTED. |
 | Wide characters (`<wchar.h>`) | MISSING | `sus.wide_char` UNSUPPORTED. |

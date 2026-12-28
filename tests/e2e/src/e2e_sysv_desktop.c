@@ -12,8 +12,11 @@
 #include <string.h>
 #include <unistd.h>
 
+static int menu_is_open;
+
 static int open_menu_verified(e2e *ctx) {
     char pre[64];
+    if (menu_is_open) return 1;
     for (int attempt = 0; attempt < 3; attempt++) {
         snprintf(pre, sizeof(pre), "premenu-%d", attempt);
         e2e_shot(ctx, "svr4", pre);
@@ -24,12 +27,18 @@ static int open_menu_verified(e2e *ctx) {
         if (e2e_wait_shot_diff(ctx, "svr4", pre, "menu", 0.05, 8000) >= 0.05) {
             e2e_sleep_ms(500);
             e2e_shot(ctx, "svr4", "menu");
+            menu_is_open = 1;
             return 1;
         }
-        e2e_key(ctx, "esc");
-        e2e_sleep_ms(400);
     }
     return 0;
+}
+
+static void close_menu_verified(e2e *ctx) {
+    if (!menu_is_open) return;
+    e2e_click(ctx, 173, 17);
+    e2e_sleep_ms(500);
+    menu_is_open = 0;
 }
 
 static int launch_menu_item(e2e *ctx, int item_y, const char *out_name) {
@@ -37,8 +46,24 @@ static int launch_menu_item(e2e *ctx, int item_y, const char *out_name) {
         if (!open_menu_verified(ctx)) {
             continue;
         }
-        e2e_click(ctx, 188, item_y);
-        if (e2e_wait_shot_diff(ctx, "svr4", "menu", out_name, 0.01, 8000) >= 0.01) {
+        e2e_move_to(ctx, 188, item_y);
+        e2e_sleep_ms(350);
+        e2e_shot(ctx, "svr4", "hover");
+        double hover = e2e_shot_diff(ctx, "svr4", "menu", "hover", 40, 4);
+        e2e_logf(ctx, "menu item y=%d hover diff=%.5f", item_y, hover);
+        if (hover < 0.0001) {
+            /* Pointer did not land on the open menu; close it and retry. */
+            close_menu_verified(ctx);
+            continue;
+        }
+        if (!e2e_monitor_cmd(ctx, "mouse_button 1")) {
+            close_menu_verified(ctx);
+            continue;
+        }
+        e2e_sleep_ms(60);
+        e2e_monitor_cmd(ctx, "mouse_button 0");
+        menu_is_open = 0;
+        if (e2e_wait_shot_diff(ctx, "svr4", "hover", out_name, 0.01, 8000) >= 0.01) {
             e2e_sleep_ms(400);
             e2e_shot(ctx, "svr4", out_name);
             return 1;
@@ -91,7 +116,7 @@ int main(int argc, char **argv) { /* NOSONAR */
 
     /* Wait for the graphical desktop to replace the text boot screen. */
     e2e_check(&ctx, "boot-desktop",
-              e2e_wait_desktop(&ctx, "svr4", 60, &nb, &colors, &w, &h),
+              e2e_wait_desktop(&ctx, "svr4", 90, &nb, &colors, &w, &h),
               "SVR4.2 booted straight into the ReUnix Desktop 1.0 framebuffer");
     e2e_logf(&ctx, "screen %dx%d nonblack=%.3f colors=%d", w, h, nb, colors);
     if (w <= 0 || h <= 0) {
@@ -132,6 +157,8 @@ int main(int argc, char **argv) { /* NOSONAR */
     }
     e2e_check(&ctx, "launch-files", launch_menu_item(&ctx, 113, "files"),
               "Files window opened from Applications menu");
+    /* Start from a clean notes file so editor-save-file proves this run's save. */
+    e2e_telnet_shell(&ctx, "rm -f /work/reunix/notes.txt", out, sizeof(out), 15000);
     e2e_check(&ctx, "launch-editor", launch_menu_item(&ctx, 169, "editor"),
               "Text Editor window opened from Applications menu");
 

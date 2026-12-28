@@ -2,7 +2,7 @@ PASS	boot	kernel booted to ReUnix login prompt on IA-32
 PASS	login	root/root console login
 PASS	network-connectivity	ping 10.0.2.2 (QEMU user-mode network) from guest
 PASS	package-install	upkg install + verify on the V10 image
-PASS	desktop-startup	UDE framebuffer 1280x720 rendered (non-black, colour)
+PASS	desktop-startup	UDE greeter framebuffer 1280x720 rendered (non-black, colour)
 PASS	login-desktop	UDE sign-in with root/root opened the desktop
 PASS	mouse-cursor	pointer movement changed the framebuffer at its destination
 PASS	panel-menu	Applications panel opened from the top bar
@@ -20,10 +20,10 @@ PASS	unlock-right-password	root password restored the running session
 PASS	settings-persist-change	settings window applied the Midnight Dark theme
 PASS	app-crash-recovery	desktop stayed alive and a new terminal opened after the child shell was killed
 PASS	sustained-operation	desktop remained live and responsive after repeated interaction
-PASS	logout-shell-prompt	Log Out closed the UDE session and returned to the V10 shell prompt
-PASS	editor-save-readback	Ctrl+S in UDE Editor wrote /tmp/notes.txt
-PASS	terminal-execution	command typed in the UDE Terminal executed in the real V10 shell
-PASS	clipboard-copy-paste	Editor Ctrl+C line copied and pasted into Terminal with Ctrl+V
-PASS	app-crash-recovery-file	post-crash terminal wrote /tmp/e2e-recover.txt
+FAIL	logout-shell-prompt	Exiting the greeter did not return to the console shell
+FAIL	editor-save-readback	Ctrl+S in UDE Editor wrote /tmp/notes.txt
+FAIL	terminal-execution	command typed in the UDE Terminal executed in the real V10 shell
+FAIL	clipboard-copy-paste	Editor Ctrl+C line copied and pasted into Terminal with Ctrl+V
+FAIL	app-crash-recovery-file	post-crash terminal wrote /tmp/e2e-recover.txt
 PASS	logout-login	relaunching UDE and signing in with root/root starts a fresh session
 PASS	settings-persistence	saved dark theme survives logout and a fresh UDE sign-in

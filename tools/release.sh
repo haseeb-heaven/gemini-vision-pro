@@ -186,28 +186,22 @@ else
 fi
 
 awk -v ver="${VERSION_STR}" '
-    index($0, "## [" ver "]") == 1 { printing = 1 }
-    printing && /^## \[/ && index($0, "## [" ver "]") != 1 { exit }
-    printing { print }
-' "${ROOT_DIR}/CHANGELOG.md" > "${DIST}/RELEASE_NOTES.md"
-
-cat >> "${DIST}/RELEASE_NOTES.md" << EOF
-
----
-
-### Release verification
-
-Built from commit \`$(git -C "${ROOT_DIR}" rev-parse HEAD)\" with \`tools/release.sh\` (CMake build and CTest, provenance and materials, kernel, V10 userland, UDE, disk image, ISO, headless boot tests of the image and of the image extracted from the ISO).
-
-\`\`\`text
-$(cat "${SUMMARY}")
-\`\`\`
-
-Artifacts are attached as \`${IMG_NAME}\`, \`${ISO_NAME}\` and \`SHA256SUMS\`.
-Verify downloads with \`shasum -a 256 -c SHA256SUMS\` (macOS) or
-\`sha256sum -c SHA256SUMS\` (Linux). The disk image is the boot artifact; the
-ISO packages the same image.
-EOF
+    index($0, "## [" ver "]") == 1 { printing = 1; next }
+    printing && /^## \[/ { exit }
+    printing && /^- / {
+        if (buf != "") print buf
+        buf = $0
+        next
+    }
+    printing && /^  / && buf != "" {
+        line = $0
+        sub(/^  +/, " ", line)
+        buf = buf line
+        next
+    }
+    printing && buf != "" { print buf; buf = "" }
+    END { if (buf != "") print buf }
+' "${ROOT_DIR}/CHANGELOG.md" | head -8 > "${DIST}/RELEASE_NOTES.md"
 
 if [ -f "${DIST_IMG}" ] && [ -f "${DIST_ISO}" ]; then
     if command -v sha256sum >/dev/null 2>&1; then

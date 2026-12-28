@@ -179,6 +179,11 @@ These 12 non-PASS items are explicit, classified gaps: six kernel interface gaps
 | `networking.tcp_loopback` | PASS | binary exit 0 |
 | `networking.udp_loopback` | PASS | binary exit 0 |
 
+The suite runs with `-nic none`, so these probes exercise the kernel loopback
+path only. The bounded NE2000 ISA driver and IPv4/ARP/ICMP/UDP/TCP stack with a
+DNS resolver and DHCP client (`docs/NETWORKING.md`) are verified by the
+`networking-*` suites in `tests/suites.manifest`.
+
 ### terminal (7 probes)
 
 | Probe | Result | Detail |

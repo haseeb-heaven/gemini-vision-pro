@@ -300,6 +300,28 @@ session kills the stock `xdm`/X server and starts X :0 itself (twice, in case
 final screendump. Run one suite with `sh tests/run-tests.sh sysv-e2e-kde` or
 directly with `bash tests/sysv/run-e2e-kde.sh`.
 
+### Downloaded release-asset end-to-end verification
+
+The three published release images are verified end-to-end on the downloaded
+GitHub release assets, not local builds. Download from the tag, check
+`SHA256SUMS`, then run the matching runner with the image path overridden:
+
+```sh
+gh release download v0.2.2-v10 -R haseeb-heaven/ReUnix --pattern '*.img' --pattern SHA256SUMS
+shasum -a 256 -c SHA256SUMS
+REUNIX_E2E_V10_IMAGE=/path/to/reunix-v10-0.2.2-x86.img bash tests/e2e/run-e2e-v10.sh
+
+# System V images need the LEMU QEMU fork (REUNIX_E2E_LEMU_QEMU)
+REUNIX_E2E_SVR4_DESKTOP_IMAGE=/path/to/reunix-sysv-desktop-1.0.img bash tests/e2e/run-e2e-sysv-desktop.sh
+REUNIX_E2E_KDE112_IMAGE=/path/to/reunix-sysv-kde112.img bash tests/e2e/run-e2e-kde.sh
+```
+
+Each runner verifies the image SHA-256 against the published release digest
+before booting (`REUNIX_E2E_REQUIRE_RELEASE_SHA=1` is the default). Results and
+screenshots land in `docs/evidence/e2e/` and are summarised in
+`docs/evidence/releases/YYYY-MM-DD.md`. The System V desktop and KDE runners
+wait up to 240 s for the desktop because a loaded host slows the guest boot.
+
 ## Known failures and gaps
 
 - `kernel-dbus` (`tests/kernel/run-qemu-dbus-test.sh`): intermittent timeout

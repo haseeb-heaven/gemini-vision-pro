@@ -14,12 +14,12 @@
 | Snapshot row | Snapshot said | Current state with evidence |
 |---|---|---|
 | #63 authenticity / POSIX / certification | No authenticity audit; no conformance run | `docs/ATT_UNIX_AUTHENTICITY_AUDIT.md`, `docs/TRUE_UNIX_CONFORMANCE_SCORECARD.md` (128 probes: 117 PASS / 11 FAIL, all V7 `/bin/sh`), provenance 1,265 files OK; not certified |
-| #62 System V foundation | No System V branch or build | UnixWare 1.0 (AT&T SVR4.2) boots in LEMU QEMU; releases `v0.1.0-sysv-uw`, `v0.1.2-sysv-desktop`, `v0.1.1-kde112`; see `docs/SYSV_KDE_TRACK.md` |
-| #61 Desktop for System V | Not started | ReUnix Desktop 1.0 Preview and real KDE 1.1.2 released; e2e 8/8 and 15/15 PASS (`docs/evidence/e2e`) |
+| #62 System V foundation | No System V branch or build | UnixWare 1.0 (AT&T SVR4.2) boots in LEMU QEMU; the Desktop 1.0 Preview and KDE 1.1.2 images ship in the single `v0.2.2-v10` release; see `docs/SYSV_KDE_TRACK.md` |
+| #61 Desktop for System V | Not started | ReUnix Desktop 1.0 Preview and real KDE 1.1.2 released in the single `v0.2.2-v10` release; re-run on the downloaded assets: KDE 1.1.2 e2e 15/15 PASS, ReUnix Desktop 1.0 Preview e2e 7/8 (`editor-save-file` fails). See `docs/evidence/releases/2026-12-28.md` |
 | #55 Import Unix V10 userland | 26 clean-room commands, snapshot not vendored | 41 original V10 commands vendored verbatim in `vendor/research-unix-v10/v10/cmd` (checksums verified) plus the clean-room commands in `user/commands` |
 | #54 Security audit | Partial (~40%) | Partial: kernel guards, accounts, session lock e2e recorded; open items in `docs/SECURITY_AUDIT.md` |
-| #53 TCP/IP networking | Loopback only | NE2000 + IPv4/ARP/ICMP/UDP/TCP code exists (`docs/NETWORKING.md`); guest ping PASS stored, NIC suite last recorded FAIL — full TCP not yet claimed |
-| #25 / #44 lock screen and user switching | Not present | UDE session lock, wrong-password deny and unlock recorded in `docs/evidence/ude-lock-session-e2e.txt`; KDE lock/logout entries in `v0.1.1-kde112` |
+| #53 TCP/IP networking | Loopback only | NE2000 ISA driver, IPv4/ARP/ICMP/UDP/TCP stack, DNS resolver and DHCP client in `os/kernel/reunix/net_*.c` and `os/user` (`docs/NETWORKING.md`); suites `networking-ne2000`, `networking-inbound`, `networking-dns`, `networking-dhcp`, `networking-sockapi`, `networking-config-link` PASS. Bounded stack: no IPv4 fragmentation, no congestion control/SACK, polled PIO NIC, no STREAMS |
+| #25 / #44 lock screen and user switching | Not present | UDE session lock, wrong-password deny and unlock recorded in `docs/evidence/ude-lock-session-e2e.txt`; KDE lock/logout entries in `v0.1.2-kde112` |
 | #4 native ReUnixUI | Absent at baseline | Native C11 UDE restored in `gui/ude`; e2e 29/29 PASS; deterministic host `ude-tests` |
 | #5 V9/V10 tools as optional packages | Partial | Not revisited since the snapshot; V10 commands ship in the default image |
 
@@ -39,7 +39,7 @@
 | #61 Desktop environment for System V | OPEN | No System V desktop | **NOT STARTED** | Entire deliverable absent; do not mix with V7 UDE |
 | #55 Import Unix V10 userland | OPEN | `feat/v10-userland` (`c012057`) and descendants | **PARTIAL (~70% of listed scope)** | 26 commands + 2 libraries; snapshot not vendored; libpicfile, V10 ipc/netfs, dev tools comparisons deferred |
 | #54 Security / safety / filesystem integrity audit | OPEN | `feat/v10-userland` onward; `docs/SECURITY_AUDIT.md` | **PARTIAL (~40% of phases)** | Lock/logout/user-switch UX, supplementary groups, full syscall audit/fuzzing, boot integrity, password rotation workflow missing |
-| #53 TCP/IP networking | OPEN | `os/kernel/sys/sys_socket.c` on `feat/mate-att-unix` | **PARTIAL (loopback only, ~10–15%)** | No TCP/IP stack, NIC/Ethernet driver, STREAMS, SVR4 TCP/IP code; no host/port configuration |
+| #53 TCP/IP networking | OPEN | `os/kernel/sys/sys_socket.c` on `feat/mate-att-unix` | **SUPERSEDED — at baseline 8e442b4 loopback only; now NE2000 + IPv4/ARP/ICMP/UDP/TCP (see top table)** | No STREAMS, IPv4 fragmentation or congestion control; polled PIO NIC |
 | #25 Lock screen and user switching | OPEN | Duplicate of closed #44; old lock-screen code in `feat/modern-ude` history not at baseline | **DUPLICATE / NOT PRESENT at baseline** | No lock screen/session auth tests on baseline; no user-switch isolation |
 | #44 (closed) Lock screen and user switching | CLOSED (completed) | Same as #25 | **Unverifiable at baseline** | Closed without code/tests in baseline; lock screen code existed only in `gui/ude` before it was removed |
 | #5 Evaluate V9/V10 tools as optional packages | OPEN | Overlaps #55; `mk`/`ps`/`hoc` etc. in `user/commands` | **PARTIAL / SUPERSEDED** | No feasibility matrix for sam/rc; tools are not optional package separation; no V9 `sam`/V10 `rc` |
@@ -104,6 +104,8 @@
 - **Dependencies:** #55, #53, #25 (lock/user switch), and future desktop restore.
 
 ## #53 — TCP/IP Networking
+
+> **Superseded (issue #578, 2026-12-28):** the baseline text below describes `8e442b4`. Current implementation and test evidence are in the current-reality table above and `docs/NETWORKING.md`.
 
 - **State:** OPEN, `enhancement`.
 - **What exists:** `os/kernel/sys/sys_socket.c` on `feat/mate-att-unix` extends `K_AF_INET` loopback `127.0.0.1`/`0.0.0.0` stream/dgram over the path-keyed endpoint encoding; `os/user/posix_shim.c` translates `sockaddr_in` and supplies `inet_addr`; `netinet/in.h`, `arpa/inet.h` headers; tests `tests/kernel/run-qemu-inet-test.sh`, `run-qemu-socket-test.sh`, `run-qemu-poll-test.sh`.

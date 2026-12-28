@@ -227,141 +227,48 @@ EOF
 
 write_release_notes() {
     # $1 = destination, $2 = kind, $3 = tag, $4 = image name, $5 = img sha, $6 = iso sha, $7 = boot log
-    kind="$2"; tag="$3"; name="$4"; img_sha="$5"; iso_sha="$6"
-    boot_lines="$(grep -E '^(PASS|FAIL) ' "$7" || true)"
-    repo_url="https://github.com/$REPO"
-    commit_sha="$(git -C "$ROOT_DIR" rev-parse HEAD 2>/dev/null || echo unknown)"
+    kind="$2"
     case "$kind" in
         base)
-            WHAT="Pristine **UnixWare 1.0 Personal Edition** disk image (UNIX System V Release 4.2, Univel 1992) from the Tenox LEMU kit, as shipped, with the kit's \`unixware10.qcow2\` byte for byte."
-            SESSION="At boot the image shows the stock UnixWare **graphical login dialog** (Univel welcome). Log in as \`root\` / \`root\` or \`user\` / \`user\`. The text console is reachable over guest telnet (\`user\` / \`user\`, answer \`n\` to \"Display Desktop\", then \`su -\` with \`root\` / \`root\`)."
-            SCREEN="The stock Univel graphical login screen (see attached \`boot-screen.png\`)."
-            LIMITS="- Networking is limited to the WD8003E NIC behind QEMU user-mode NAT (guest 192.168.1.112, host 192.168.1.10): no default route or DNS; telnet is forwarded to 127.0.0.1:25023.
-- 486 MiB virtual disk; the image is a historical 1992 UnixWare 1.0 install.
-- Requires the LEMU QEMU fork (\`cmd-during-drq\` IDE quirk and \`wd8003\` device); standard QEMU will not boot it cleanly."
-            ENTRY="UnixWare 1.0 Personal Edition base (SVR4.2)"
+            cat > "$1" <<'EOF'
+- Pristine UnixWare 1.0 Personal Edition disk image (AT&T SVR4.2).
+- Boots to the stock Univel graphical login dialog.
+- Guest telnet and text console are available on the WD8003E NIC.
+- Ships a bootable qcow2 image, an ISO carrier and SHA256SUMS.
+- Requires the LEMU QEMU fork for the UnixWare 1.0 IDE and NIC devices.
+- Historical preservation image; keep it private and do not redistribute.
+EOF
             ;;
         kde112)
-            WHAT="**AT&T UnixWare 1.0 (SVR4.2)** guest with the **KDE 1.1.2** desktop built from source on Qt 1.44, plus ReUnix hybrid C11 apps (\`reunix-ed\`, \`reunix-fm\`) wired to the original AT&T Unix tools. The desktop starts automatically at boot (stock xdm replaced by \`/etc/rc2.d/S99reunix-desktop\`)."
-            SESSION="At boot the image starts X on \`:0\` and a KDE 1.1.2 session: \`kwm\`, \`kpanel\`, \`kfm\`, \`krootwm\`, \`kvt\` running the AT&T Bourne shell, \`kedit\`, \`kcalc\` and \`kfind\`, with desktop entries labelled ORIGINAL (AT&T Unix), MODERN (KDE 1.1.2) and HYBRID (KDE front-end driving the original Unix tool). The desktop also ships the ORIGINAL lock/logout entries: **ORIGINAL Lock Screen (xlock)** runs the AT&T X11R5 \`/usr/X/bin/xlock\`, and **ORIGINAL Log Out (xdm login)** runs \`/work/reunix/bin/reunix-logout.sh\`, which ends the KDE session and hands \`:0\` to AT&T \`/usr/X/bin/xdm\`. Guest telnet is on 127.0.0.1:25023 (\`user\` / \`user\`, then \`su -\` with \`root\` / \`root\`)."
-            SCREEN=""
-            LIMITS="- Networking is limited to the WD8003E NIC behind QEMU user-mode NAT (guest 192.168.1.112, host 192.168.1.10): no default route or DNS; telnet is forwarded to 127.0.0.1:25023.
-- KDE 1.1.2 is the newest KDE that builds and runs on this SVR4.2 base; KDE 2.x/3.x and Plasma are out of reach (see [docs/KDE_CEILING.md]($repo_url/blob/master/docs/KDE_CEILING.md)).
-- The guest has 128 MiB RAM; a 486 MiB virtual disk; toolchain is gcc 2.5.8 and g++ 2.95.3 under \`/opt/gcc295\`; X11R5.
-- Requires the LEMU QEMU fork (\`cmd-during-drq\` IDE quirk and \`wd8003\` device)."
-            ENTRY="AT&T SVR4.2 (UnixWare 1.0) + KDE 1.1.2 + hybrid C11 apps"
+            cat > "$1" <<'EOF'
+- Rebuilt KDE 1.1.2 on AT&T SVR4.2 (UnixWare 1.0) with hybrid C11 apps.
+- Launchers are labelled ORIGINAL, MODERN and HYBRID.
+- Hybrid reunix-ed and reunix-fm front-ends drive the original AT&T tools.
+- ORIGINAL Lock Screen and Log Out entries use xlock and the xdm login hand-back.
+- Ships a bootable qcow2 image, an ISO carrier and SHA256SUMS.
+- Requires the LEMU QEMU fork for the UnixWare 1.0 IDE and NIC devices.
+EOF
             ;;
         desktop)
-            WHAT="**AT&T UnixWare 1.0 (SVR4.2)** guest with the **ReUnix Desktop 1.0 Preview**, a native C11/Xlib desktop built from ReUnix sources on the USL X11R5 server, plus FreeType 2.1.10 anti-aliased text. The desktop starts automatically at boot (stock xdm replaced by \`/etc/rc2.d/S99reunix-desktop\`)."
-            SESSION="At boot the image starts X on \`:0\` and the ReUnix Desktop 1.0 shell: panel, dock, 4 workspaces, Alt+Tab, notifications and the Applications menu with the full C11 app suite (Files, Editor, Terminal, Calculator, Clock and Calendar, System Monitor, Image Viewer, Archive Manager, Disk Usage, Screenshot, Settings, Package Manager, Menu Editor, Document Viewer, HTTP browser) and launchers for the original AT&T \`vi\` and \`ed\`. Guest telnet is on 127.0.0.1:25023 (\`user\` / \`user\`, then \`su -\` with \`root\` / \`root\`)."
-            SCREEN=""
-            LIMITS="- Networking is limited to the WD8003E NIC behind QEMU user-mode NAT (guest 192.168.1.112, host 192.168.1.10): no default route or DNS; telnet is forwarded to 127.0.0.1:25023.
-- The 1992 guest limits stay in place: 64 MiB kernel memory cap, gcc 2.95.3 C89, X11R5 with SHAPE only (no RENDER/Xft), no pthreads.
-- The guest has 128 MiB RAM; a 486 MiB virtual disk; toolchain is gcc 2.5.8 and g++ 2.95.3 under \`/opt/gcc295\`; X11R5.
-- Requires the LEMU QEMU fork (\`cmd-during-drq\` IDE quirk and \`wd8003\` device)."
-            ENTRY="AT&T SVR4.2 (UnixWare 1.0) + ReUnix Desktop 1.0 Preview"
+            cat > "$1" <<'EOF'
+- Rebuilt the ReUnix Desktop 1.0 Preview on AT&T SVR4.2 (UnixWare 1.0).
+- Native C11/Xlib desktop with Files, Editor, Terminal, Calculator, Clock, System Monitor and more.
+- Original AT&T vi and ed stay labelled ORIGINAL in the launcher menu.
+- Boots straight into X :0 at 1280x1024 with FreeType 2.1.10 anti-aliased text.
+- Ships a bootable qcow2 image, an ISO carrier and SHA256SUMS.
+- Requires the LEMU QEMU fork for the UnixWare 1.0 IDE and NIC devices.
+EOF
             ;;
         xfce38)
-            WHAT="**AT&T UnixWare 1.0 (SVR4.2)** guest with the pure-C **Xfce 3.8.18** desktop built from source on glib 1.2.10 / GTK+ 1.2.10 / libXpm 3.5.10. The desktop starts automatically at boot (stock xdm replaced by \`/etc/rc2.d/S99reunix-desktop\`)."
-            SESSION="At boot the image starts X on \`:0\` and an Xfce session: \`xfwm\` (window manager), \`xfce\` (panel), \`xftree\` and \`xterm\` on a solid desktop. Guest telnet is on 127.0.0.1:25023 (\`user\` / \`user\`, then \`su -\` with \`root\` / \`root\`)."
-            SCREEN="![Xfce 3.8 desktop]($repo_url/blob/master/docs/screenshots/sysv-xfce38-gtk12-desktop.png)
-The headless boot test also attaches \`boot-screen.png\` (QEMU screendump of the booted image)."
-            LIMITS="- Networking is limited to the WD8003E NIC behind QEMU user-mode NAT (guest 192.168.1.112, host 192.168.1.10): no default route or DNS; telnet is forwarded to 127.0.0.1:25023.
-- Desktop ceiling on this base is the GTK+ 1.2 era: Xfce 3.8.18 (2002). MATE, LXDE and Xfce 4 need GTK 2 and cannot build on X11R5 + gcc 2.95.3 (see [docs/C_DESKTOP_EVALUATION.md]($repo_url/blob/master/docs/C_DESKTOP_EVALUATION.md)).
-- The guest has 128 MiB RAM; a 486 MiB virtual disk; toolchain is gcc 2.5.8 and g++ 2.95.3 under \`/opt/gcc295\`; X11R5.
-- Requires the LEMU QEMU fork (\`cmd-during-drq\` IDE quirk and \`wd8003\` device)."
-            ENTRY="AT&T SVR4.2 (UnixWare 1.0) + Xfce 3.8.18 (GTK+ 1.2)"
+            cat > "$1" <<'EOF'
+- Rebuilt Xfce 3.8.18 on AT&T SVR4.2 (UnixWare 1.0) with GTK+ 1.2.10.
+- Session starts xfwm, xfce, xftree and xterm on X :0.
+- Ships a bootable qcow2 image, an ISO carrier and SHA256SUMS.
+- Requires the LEMU QEMU fork for the UnixWare 1.0 IDE and NIC devices.
+- Prerelease; desktop interfaces and image contents may change.
+EOF
             ;;
     esac
-
-    SCREEN_BLOCK=""
-    if [ -n "$SCREEN" ]; then
-        SCREEN_BLOCK="$(printf '## Screenshots\n\n%s\n' "$SCREEN")"
-    fi
-    case "$kind" in
-        kde112|xfce38) STATUS="prerelease (historical preservation / hobby testing)" ;;
-        *) STATUS="published (historical preservation / hobby testing)" ;;
-    esac
-
-    cat > "$1" << EOF
-# ReUnix System V ${ENTRY}
-
-**Tag:** \`${tag}\` · **Date:** 2026-12-27 · **Status:** ${STATUS} · **Commit:** \`${commit_sha}\`
-
-Built from source with \`tools/sysv/release-sysv.sh --kind ${kind}\`; the image contains only ReUnix sources from that commit on top of the historical AT&T UnixWare 1.0 guest.
-
-## What this is
-
-${WHAT}
-
-${SESSION}
-
-This is the System V track of ReUnix (issues #61/#62, ADR-006), separate from the Research Unix V7/x86 track. The OS base is AT&T UnixWare 1.0 (UNIX System V Release 4.2), an AT&T/USL Unix — no Linux, BSD or illumos core.
-
-## Artifacts
-
-| Asset | Size | SHA-256 |
-|---|---|---|
-| \`${name}.img\` | bootable qcow2 disk image (the boot artifact) | \`${img_sha}\` |
-| \`${name}.iso\` | ISO-9660 archive-style carrier: holds \`${name}.img\`, a launcher script, README and image checksum | \`${iso_sha}\` |
-| \`SHA256SUMS\` | SHA-256 checksums for \`.img\` and \`.iso\` | — |
-
-The \`.iso\` is **not** a bootable live CD (no El Torito bootloader for the SVR4.2 disk); it is an archive-style carrier for the qcow2 image plus launcher. Extract it or boot the \`.img\` directly.
-
-Verify downloads:
-
-\`\`\`sh
-shasum -a 256 -c SHA256SUMS   # macOS
-sha256sum -c SHA256SUMS       # Linux
-\`\`\`
-
-## Boot it
-
-Requires Tenox's **LEMU QEMU fork** (\`unixware10x86-lemu\`, GPLv2) — standard QEMU lacks the \`cmd-during-drq\` IDE fix and the \`wd8003\` NIC that UnixWare 1.0 needs. Boot the \`.img\` with:
-
-\`\`\`sh
-LEMU_QEMU=/path/to/unixware10x86-lemu/bin/macos-arm64/qemu-system-i386 \\
-sh run-${name}.sh        # from the extracted ISO, or use the command below
-\`\`\`
-
-Standalone QEMU invocation matching the validated boot test:
-
-\`\`\`sh
-\$LEMU_QEMU -name "ReUnix System V" -M pc-i440fx-11.2 -cpu pentium -m 128 \\
-  -rtc base=localtime -vga std \\
-  -drive file=${name}.img,if=none,id=hd0,format=qcow2 \\
-  -device ide-hd,drive=hd0,bus=ide.0,unit=0,cyls=987,heads=16,secs=63,bios-chs-trans=none,cmd-during-drq=on \\
-  -drive if=floppy,index=0,id=fd0 -global isa-fdc.fallback=144 \\
-  -boot order=c,menu=off -serial null \\
-  -netdev user,id=n0,net=192.168.1.0/24,host=192.168.1.10,dns=192.168.1.1,hostfwd=tcp:127.0.0.1:25023-192.168.1.112:23 \\
-  -device wd8003,netdev=n0,iobase=0x300,irq=3 \\
-  -monitor telnet:127.0.0.1:4445,server,nowait
-\`\`\`
-
-For a headless run add \`-display none\`; read the screen with \`tools/sysv/monitor.sh 4445 "screendump /tmp/screen.ppm"\`, and connect to the guest console with \`telnet 127.0.0.1 25023\` (accounts: \`user\`/\`user\`, \`root\`/\`root\`; answer \`n\` to 'Display Desktop').
-
-The repository helper \`tools/sysv/run-unixware10.sh\` boots the working image directory in the same way. Rebuild / validation instructions: [docs/RELEASE_PROCESS.md]($repo_url/blob/master/docs/RELEASE_PROCESS.md).
-
-${SCREEN_BLOCK}## Validation
-
-The raw output of \`tools/sysv/release-boot-test.sh\` run headlessly against this exact image under LEMU QEMU (temporary copy, never the shipped file):
-
-\`\`\`text
-${boot_lines}
-\`\`\`
-
-The ISO was built twice with fixed timestamps/ownership and produced identical bytes; extracting \`${name}.img\` from the ISO yielded the same SHA-256 as the standalone image.
-
-## Known limits
-
-${LIMITS}
-- The ISO is a carrier, not a bootable disc.
-- Prerelease: interfaces, image contents and layout may change in later releases.
-
-## Licensing
-
-The images include USL/AT&T UnixWare 1.0 binaries and historical third-party software (USL \`cc\`, X11R5, and on the KDE image Qt 1.44/KDE 1.1.2; on the Xfce image glib/GTK+ 1.2/Xfce 3.8.18). They are published for **historical preservation and hobby testing** — the ReUnix project does not claim ownership of the AT&T/USL or third-party components. See [docs/SYSV_KDE_TRACK.md]($repo_url/blob/master/docs/SYSV_KDE_TRACK.md) and [docs/C_DESKTOP_EVALUATION.md]($repo_url/blob/master/docs/C_DESKTOP_EVALUATION.md). The repository itself contains no USL/AT&T source or binaries; images live only on this release page.
-EOF
 }
 
 publish_release() {
@@ -369,7 +276,7 @@ publish_release() {
     assets=("$@")
     pre_flag="--prerelease"
     case "$tag" in
-        v0.1.0-sysv-uw|v0.1.3-sysv-desktop) pre_flag="--prerelease=false" ;;
+        v0.1.3-sysv-desktop) pre_flag="--prerelease=false" ;;
         *) ;;
     esac
     if [ "$NO_GITHUB" -eq 1 ]; then
