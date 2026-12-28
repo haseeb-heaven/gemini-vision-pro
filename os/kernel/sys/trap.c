@@ -142,6 +142,8 @@ void trap(struct trap tr)
 		if (save(u.u_qsav)) {
 			if (u.u_error==0)
 				u.u_error = EINTR;
+		} else if (callp->sy_call == NULL) {
+			u.u_error = EINVAL;
 		} else {
 			(*callp->sy_call)();
 		}

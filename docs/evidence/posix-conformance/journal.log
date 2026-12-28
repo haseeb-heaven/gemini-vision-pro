@@ -1,7 +1,8 @@
 Thompson-Ritchie Kernel -- ReUnix
-mem = 1042536 KiB (detected=1048060 KiB, usable=1042536 KiB, reserved=5524 KiB)
-REUNIX_RTC_OK utc=1798344986
+mem = 1042524 KiB (detected=1048060 KiB, usable=1042524 KiB, reserved=5536 KiB)
+REUNIX_RTC_OK utc=1798416292
 REUNIX_ROOTFS_OK
+REUNIX_INTEGRITY_OK files=6
 REUNIX_INIT_OK
 ===CONF_GUEST_BEGIN===
 CONF_BEGIN applications.conf_wc
@@ -277,17 +278,91 @@ ok   dlsym symbol executes correctly
 ok   dlclose
 RESULT PASS
 CONF_END sus.dlopen 0
+CONF_BEGIN sus.iconv_test
+ok   UTF-8 to Latin-1
+ok   Latin-1 to UTF-8
+ok   UTF-8 to ASCII
+ok   UTF-8 to UTF-16LE
+ok   UTF-16LE to UTF-8
+ok   iconv_open ASCII/UTF-8
+ok   non-ASCII to ASCII reports EILSEQ
+ok   iconv_close
+ok   unknown encoding returns EINVAL
+RESULT PASS
+CONF_END sus.iconv_test 0
 CONF_BEGIN sus.locale
 ok   setlocale(LC_ALL, C)
 ok   unsupported locale returns NULL
 ok   nl_langinfo(CODESET)
 RESULT PASS
 CONF_END sus.locale 0
+CONF_BEGIN sus.locale_data
+ok   setlocale(LC_ALL, C)
+ok   setlocale(LC_ALL, POSIX)
+ok   POSIX locale reports canonical C
+ok   unsupported locale returns NULL
+ok   failed setlocale keeps current locale
+ok   setlocale query LC_CTYPE
+ok   nl_langinfo CODESET
+ok   nl_langinfo DAY_1
+ok   nl_langinfo ABDAY_3
+ok   nl_langinfo MON_12
+ok   nl_langinfo ABMON_12
+ok   nl_langinfo RADIXCHAR
+ok   nl_langinfo D_FMT
+ok   nl_langinfo AM_STR
+ok   nl_langinfo YESEXPR
+ok   localeconv decimal_point
+ok   localeconv thousands_sep
+ok   localeconv C-locale frac_digits
+ok   ctype isalpha
+ok   ctype isdigit
+ok   ctype isxdigit
+ok   ctype isspace
+ok   ctype isblank
+ok   ctype ispunct
+ok   ctype isprint
+ok   ctype isgraph
+ok   ctype iscntrl
+ok   ctype case classes
+ok   case conversion
+ok   non-letters unchanged
+ok   EOF is not alpha
+ok   strftime uses locale names
+RESULT PASS
+CONF_END sus.locale_data 0
 CONF_BEGIN sus.realtime
 ok   clock_gettime
 ok   clock_gettime epoch
 RESULT PASS
 CONF_END sus.realtime 0
+CONF_BEGIN sus.rt_timers
+ok   clock_gettime realtime
+ok   realtime epoch and nsec range
+ok   clock_gettime monotonic
+ok   clock_getres
+ok   invalid clock id EINVAL
+ok   nanosleep
+ok   monotonic after sleep
+ok   nanosleep consumed at least a tick
+ok   sigaction SIGUSR1
+ok   timer_create SIGEV_SIGNAL
+ok   timer_settime
+ok   timer_gettime reports armed timer
+ok   timer delivered SIGUSR1
+ok   one-shot timer disarmed
+ok   timer_getoverrun
+ok   timer_delete
+ok   deleted timer id is rejected
+ok   timer_create SIGEV_NONE
+ok   timer_settime SIGEV_NONE
+ok   SIGEV_NONE timer delivers no signal
+ok   timer_delete SIGEV_NONE
+ok   clock_nanosleep relative
+ok   clock_gettime for abtime
+ok   clock_nanosleep TIMER_ABSTIME
+RESULT PASS
+CONF_END sus.rt_timers 0
 CONF_BEGIN sus.unistd_access
 ok   access F_OK
 ok   access R_OK|W_OK
@@ -379,14 +454,14 @@ RESULT PASS
 CONF_END xsi.xsi_headers 0
 === CONF_SHELL_POSIX ===
 CONF_RESULT shell.backtick_substitution PASS
-CONF_RESULT shell.dollar_paren_substitution FAIL
-CONF_RESULT shell.arithmetic_expansion FAIL
-CONF_RESULT shell.parameter_default FAIL
-CONF_RESULT shell.parameter_length FAIL
-CONF_RESULT shell.parameter_strip_prefix FAIL
-CONF_RESULT shell.parameter_strip_suffix FAIL
-CONF_RESULT shell.positional_params FAIL
-CONF_RESULT shell.functions FAIL
+CONF_RESULT shell.dollar_paren_substitution PASS
+CONF_RESULT shell.arithmetic_expansion PASS
+CONF_RESULT shell.parameter_default PASS
+CONF_RESULT shell.parameter_length PASS
+CONF_RESULT shell.parameter_strip_prefix PASS
+CONF_RESULT shell.parameter_strip_suffix PASS
+CONF_RESULT shell.positional_params PASS
+CONF_RESULT shell.functions PASS
 CONF_RESULT shell.case_statement PASS
 CONF_RESULT shell.while_loop PASS
 CONF_RESULT shell.set_e PASS
@@ -394,7 +469,7 @@ CONF_RESULT shell.read_builtin PASS
 CONF_RESULT shell.redirection PASS
 CONF_RESULT shell.trap_exit PASS
 CONF_RESULT shell.export_env PASS
-CONF_RESULT shell.command_builtin FAIL
+CONF_RESULT shell.command_builtin PASS
 CONF_RESULT shell.dot_source PASS
 CONF_RESULT shell.exit_status PASS
 CONF_RESULT shell.false_exit PASS
@@ -402,10 +477,16 @@ CONF_RESULT shell.quoting PASS
 CONF_RESULT shell.printf_builtin PASS
 CONF_RESULT shell.test_builtin PASS
 CONF_RESULT shell.heredoc PASS
-CONF_RESULT shell.pipeline_status FAIL
+CONF_RESULT shell.pipeline_status PASS
 CONF_RESULT shell.umask_builtin PASS
 CONF_RESULT shell.special_params PASS
-CONF_RESULT shell.noclobber FAIL
+CONF_RESULT shell.noclobber PASS
+CONF_RESULT shell.function_arguments PASS
+CONF_RESULT shell.nested_substitution PASS
+CONF_RESULT shell.arithmetic_variables PASS
+CONF_RESULT shell.parameter_assign_default PASS
+CONF_RESULT shell.glob_expansion PASS
+CONF_RESULT shell.subshell_isolation PASS
 === CONF_SHELL_POSIX_END ===
 === CONF_UTILITIES ===
 CONF_RESULT utilities.cat PASS
@@ -460,4 +541,4 @@ CONF_RESULT historical.v7_ar PASS
 CONF_RESULT historical.v7_csh PASS
 === CONF_HISTORICAL_END ===
 ===CONF_GUEST_END===
-qemu-system-i386: terminating on signal 15 from pid 77504 (<unknown process>)
+qemu-system-i386: terminating on signal 15 from pid 56085 (<unknown process>)

@@ -18,13 +18,20 @@ fi
 
 mkdir -p "$OBJ"
 
+# The POSIX sysroot headers (locale.h, langinfo.h, time.h) are needed by the
+# locale and realtime library objects linked into the base runtime.
+"$ROOT/tools/build-trueunix-sysroot.sh"
+
 CFLAGS="-target i386-unknown-none-elf -march=i386 -m32 -std=c11 -Os -ffreestanding -fno-builtin -fno-stack-protector -fno-pic -fno-pie -nostdinc -Wall -Wextra -DREUNIX_V7_TARGET -I$ROOT/os/user/include -I$ROOT/os/user/libauth -I$ROOT/os/user/compat -I$ROOT/include"
+SYSINC="$OUT/sysroot/usr/include"
 
 ${CC} -target i386-unknown-none-elf -m32 -c "$ROOT/os/user/v7_crt0.S" -o "$OBJ/v7_crt0.o"
 ${CC} -target i386-unknown-none-elf -m32 -c "$ROOT/os/user/v7_syscalls.S" -o "$OBJ/v7_syscalls.o"
 ${CC} ${CFLAGS} -c "$ROOT/os/user/v7_libc.c" -o "$OBJ/v7_libc.o"
+${CC} -I"$SYSINC" ${CFLAGS} -c "$ROOT/os/user/v7_locale.c" -o "$OBJ/v7_locale.o"
+${CC} -I"$SYSINC" ${CFLAGS} -c "$ROOT/os/user/v7_realtime.c" -o "$OBJ/v7_realtime.o"
 ${CC} ${CFLAGS} -c "$ROOT/os/user/v7_auth.c" -o "$OBJ/v7_auth.o"
-RUNTIME_OBJS="$OBJ/v7_crt0.o $OBJ/v7_syscalls.o $OBJ/v7_libc.o"
+RUNTIME_OBJS="$OBJ/v7_crt0.o $OBJ/v7_syscalls.o $OBJ/v7_libc.o $OBJ/v7_locale.o"
 AUTH_OBJS="$RUNTIME_OBJS $OBJ/v7_auth.o"
 
 for cmd in clear uname; do
@@ -100,7 +107,7 @@ done
 
 ${CC} -target i386-unknown-none-elf -m32 -c "$ROOT/os/user/ldso_crt0.S" -o "$OBJ/ldso_crt0.o"
 ${CC} ${CFLAGS} -c "$ROOT/os/user/ldso.c" -o "$OBJ/ldso.o"
-${LD} -m elf_i386 -z norelro -T "$ROOT/os/user/ldso.ld" -o "$OUT/ld.so.1" "$OBJ/ldso_crt0.o" "$OBJ/ldso.o" "$OBJ/v7_dl.o" "$OBJ/v7_syscalls.o" "$OBJ/v7_libc.o"
+${LD} -m elf_i386 -z norelro -T "$ROOT/os/user/ldso.ld" -o "$OUT/ld.so.1" "$OBJ/ldso_crt0.o" "$OBJ/ldso.o" "$OBJ/v7_dl.o" "$OBJ/v7_syscalls.o" "$OBJ/v7_libc.o" "$OBJ/v7_locale.o"
 
 ${CC} ${CFLAGS} -c "$ROOT/os/user/cmd_dyntest.c" -o "$OBJ/cmd_dyntest.o"
 ${LD} -m elf_i386 -z norelro -T "$ROOT/os/user/linker.ld" --dynamic-linker=/usr/lib/ld.so.1 -o "$OUT/dyntest" ${RUNTIME_OBJS} "$OBJ/cmd_dyntest.o" "$OUT/libutest.so"
@@ -112,13 +119,18 @@ ${CC} ${CFLAGS} -c "$ROOT/os/user/x11_draw.c" -o "$OBJ/x11_draw.o"
 ${LD} -m elf_i386 -z norelro -T "$ROOT/os/user/linker.ld" -o "$OUT/Xorg" ${RUNTIME_OBJS} "$OBJ/cmd_xorg.o" "$OBJ/x11_server.o" "$OBJ/x11_wm.o" "$OBJ/x11_draw.o"
 ${CC} ${CFLAGS} -c "$ROOT/os/user/cmd_xwatch.c" -o "$OBJ/cmd_xwatch.o"
 ${LD} -m elf_i386 -z norelro -T "$ROOT/os/user/linker.ld" -o "$OUT/xwatch" ${RUNTIME_OBJS} "$OBJ/cmd_xwatch.o"
+
+# ReUnix POSIX shell installed as /bin/sh on the modern layer; the preserved
+# historical V7 Bourne shell remains available as /bin/v7sh.
+${CC} ${CFLAGS} -c "$ROOT/user/commands/posixsh.c" -o "$OBJ/cmd_posixsh.o"
+${LD} -m elf_i386 -z norelro -T "$ROOT/os/user/linker.ld" -o "$OUT/posixsh.elf" ${RUNTIME_OBJS} "$OBJ/cmd_posixsh.o"
+"$ELF2AOUT" --magic 0407 "$OUT/posixsh.elf" "$OUT/posixsh"
+
 ls -la "$OUT/clear" "$OUT/uname" "$OUT/compress" "$OUT/elfhello" "$OUT/mmaptest" "$OUT/socktest" "$OUT/polltest" "$OUT/ptytest" "$OUT/libutest.so" "$OUT/dltest" "$OUT/threadtest" "$OUT/dbus-daemon" "$OUT/dbustest" "$OUT/upkg" "$OUT/usvc" "$OUT/ld.so.1" "$OUT/dyntest" "$OUT/Xorg" "$OUT/xwatch" "$OUT/w5probe" "$OUT/devmgr" "$OUT/audioctl" "$OUT/ulimit" "$OUT/poweroff"
 
 # Build the POSIX/SVR4 sysroot and the networking userland tools.
-"$ROOT/tools/build-trueunix-sysroot.sh"
-SYSINC="$OUT/sysroot/usr/include"
 SYSOBJ="$OUT/sysroot-obj"
-POSIX_OBJS="$RUNTIME_OBJS $SYSOBJ/posix_shim.o $SYSOBJ/v7_posix_extra.o $SYSOBJ/v7_dl.o $SYSOBJ/v7_pthread.o $SYSOBJ/v7_threads.o $SYSOBJ/setjmp_i386.o"
+POSIX_OBJS="$RUNTIME_OBJS $OBJ/v7_realtime.o $SYSOBJ/posix_shim.o $SYSOBJ/v7_posix_extra.o $SYSOBJ/v7_dl.o $SYSOBJ/v7_pthread.o $SYSOBJ/v7_threads.o $SYSOBJ/setjmp_i386.o"
 for cmd in env locale getconf mkfifo grep od; do
     ${CC} -I"$SYSINC" ${CFLAGS} -c "$ROOT/user/commands/${cmd}.c" -o "$OBJ/cmd_${cmd}.o"
     ${LD} -m elf_i386 -z norelro -T "$ROOT/os/user/linker.ld" -o "$OUT/${cmd}.elf" ${POSIX_OBJS} "$OBJ/cmd_${cmd}.o"

@@ -9,6 +9,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <v7_sys.h>
+#include "reunix_l10n.h"
 
 extern char _end[];
 
@@ -423,15 +424,15 @@ strstr(const char *haystack, const char *needle)
     return NULL;
 }
 
-int isspace(int ch) { return ch == ' ' || ch == '\t' || ch == '\n' || ch == '\r' || ch == '\f' || ch == '\v'; }
-int isdigit(int ch) { return ch >= '0' && ch <= '9'; }
-int isupper(int ch) { return ch >= 'A' && ch <= 'Z'; }
-int islower(int ch) { return ch >= 'a' && ch <= 'z'; }
-int isalpha(int ch) { return isupper(ch) || islower(ch); }
-int isalnum(int ch) { return isalpha(ch) || isdigit(ch); }
-int isprint(int ch) { return ch >= 0x20 && ch <= 0x7e; }
-int tolower(int ch) { return isupper(ch) ? (ch - 'A' + 'a') : ch; }
-int toupper(int ch) { return islower(ch) ? (ch - 'a' + 'A') : ch; }
+int isspace(int ch) { return reunix_ctype_test(ch, REUNIX_CT_SPACE); }
+int isdigit(int ch) { return reunix_ctype_test(ch, REUNIX_CT_DIGIT); }
+int isupper(int ch) { return reunix_ctype_test(ch, REUNIX_CT_UPPER); }
+int islower(int ch) { return reunix_ctype_test(ch, REUNIX_CT_LOWER); }
+int isalpha(int ch) { return reunix_ctype_test(ch, REUNIX_CT_ALPHA); }
+int isalnum(int ch) { return reunix_ctype_test(ch, REUNIX_CT_ALNUM); }
+int isprint(int ch) { return reunix_ctype_test(ch, REUNIX_CT_PRINT); }
+int tolower(int ch) { return reunix_to_lower(ch); }
+int toupper(int ch) { return reunix_to_upper(ch); }
 
 static void format_emit_char(char *buffer, size_t capacity, size_t *written, char ch)
 {

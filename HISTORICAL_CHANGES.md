@@ -702,3 +702,108 @@ matching `tools/build-reunix-image.sh`. Tests: host CTest and
   unblockable ok`). Pre-fix runs failed the matching assertions (`rm` on the
   corrupt entry reached the wild inode; `SIGKILL` stayed masked and the child
   survived); post-fix runs pass. Evidence: `docs/FILESYSTEM_PROCESS_RELIABILITY.md`.
+
+## Kernel syscall dispatch and inode-number validation (issue #577)
+
+- Upstream source: V7 kernel `os/kernel/sys/{sysent,trap,iget}.c` (C11-modernized
+  from Research Unix V7 / V7x86).
+- Changed functions: `trap()` in `os/kernel/sys/trap.c`, `sysent[]` in
+  `os/kernel/sys/sysent.c`, and `iget()` in `os/kernel/sys/iget.c`.
+- Original behaviour: unassigned syscall numbers 75 through 127 resolved to
+  zero-filled `sysent` slots whose `sy_call` was NULL, so ring-3 code calling
+  them made the kernel jump to address 0 and panic. `iget()` accepted any inode
+  number from a directory entry, reading a block as an inode even when the
+  block lay outside the filesystem i-list.
+- New behaviour: every slot in the 128-entry table has a handler (unassigned
+  slots use `nosys`), and `trap()` treats a NULL handler as `EINVAL`.
+  `iget()` rejects inode numbers below 1 or above `(s_isize - 2) * INOPB`
+  with `ENOENT`, so corrupt directory entries are refused rather than mapped
+  to arbitrary blocks.
+- Reason: issue #577 kernel stress and fault testing exposed both as
+  unprivileged kernel panics and corrupt-metadata acceptance.
+- Tests: `tests/kernel/run-qemu-reliability-test.sh --modes "syscalls
+  process memory filesys corrupt"`; regression cases cover invalid syscall
+  numbers and corrupt directory entries. Host `ctest` and the existing QEMU
+  boot, mmap, security and process suites remain green.
+
+## ReUnix POSIX shell installed as `/bin/sh` (issue #576)
+## ReUnix POSIX shell installed as `/usr/bin/posix-sh` (issue #576)
+
+- Upstream source: none changed. The preserved Research Unix V7 Bourne shell
+  source under `shell/` and the pristine import under `vendor/` remain
+  byte-identical.
+- Downstream files: `user/commands/posixsh.c` (new plain-C11 POSIX shell),
+  `os/user/v7_syscalls.S` and `os/user/include/v7_sys.h` (`v7_umask` syscall
+  wrapper for the `umask` builtin), `tools/build-v7-userland.sh`,
+  `tools/build-reunix-image.sh`, `tests/conformance/guest/shell_posix.sh`,
+  `tests/conformance/guest/historical.sh`, `docs/POSIX_CONFORMANCE_MATRIX.md`.
+- Change: the modern layer builds the ReUnix POSIX shell and installs it as
+  separate commands `/usr/bin/posix-sh` and `/bin/posixsh`. The historical
+  Research Unix V7 Bourne shell remains untouched as `/bin/sh`.
+- Classification: additive modern-layer userland and image wiring; no
+  historical V7/USL source file was modified.
+- Reason: POSIX.1-2017 shell syntax and semantics (`$(...)`, `$((...))`,
+  parameter expansion operators, `set --`, functions, `command -v`, pipeline
+  last-command status and `set -C`) are not present in the historical V7
+  Bourne shell. Implementing them in ReUnix C11 code closes the gap without
+  altering the historical source.
+- Original and new behaviour: `/usr/bin/posix-sh` implements POSIX shell
+  behaviour on the ReUnix Original V7/V10 userland; `/bin/sh` retains the
+  original V7 Bourne shell behaviour. Historical `ed`, `sort`, `grep`, `sed`,
+  `awk`, `cc`, `make`, `ar` and `csh` probes and the 38 utility probes still
+  pass.
+- Tests: `tests/conformance/runner/run-conformance.sh --no-build` on the
+  rebuilt image reports 134/134 PASS (0 FAIL, 0 UNSUPPORTED, 0 NOT_RUN);
+  previously 117 PASS / 11 FAIL. `historical.v7_sh` runs `/bin/sh`; the
+  `shell.*` probes run `/usr/bin/posix-sh`.
+
+## POSIX realtime interfaces and real C/POSIX locale data
+
+- Upstream source: Research Unix V7 kernel `sysent.c`, `clock.c`, and the
+  original V7 `/bin/cc` behaviour as observed (not modified).
+- Change:
+  - New `os/kernel/reunix/posix_rt.c`: syscall 75 (`sys_rtcall`) implementing
+    `clock_gettime`/`clock_getres`/`clock_settime`, `nanosleep`, and per-process
+    POSIX timers (`timer_create`/`timer_settime`/`timer_gettime`/`timer_delete`/
+    `timer_getoverrun`) with SIGEV_SIGNAL/SIGEV_NONE notification driven from
+    the 60 Hz V7 clock interrupt.
+  - `os/kernel/sys/sysent.c`: added syscall 75 entry; `os/kernel/sys/clock.c`:
+    calls `posix_rt_tick()` each tick; `os/kernel/reunix/posix_ext.c`: releases
+    timers on process exit via `posix_rt_release_proc()`.
+  - New `os/user/v7_realtime.c` and POSIX timer/clock declarations in the
+    sysroot `time.h`.
+  - New `os/user/v7_locale.c`: real C and POSIX locale data records (character
+    class strings, numeric/monetary/time/message strings) backing `setlocale`,
+    `localeconv`, `nl_langinfo` (all standard items), ctype classification and
+    case conversion, and `strftime` names. POSIX and C are accepted locale
+    names with the C locale data; unsupported names return NULL.
+  - `os/user/v7_libc.c`, `os/user/v7_posix_extra.c`, `os/user/posix_shim.c`:
+    ctype/wctype and `strftime` now read the locale data tables instead of
+    hardcoded ASCII tests. Existing minimal iconv implementation (UTF-8,
+    ASCII/Latin-1, UTF-16LE/BE) is retained and now covered by a conformance
+    probe.
+  - New conformance probes `sus.rt_timers`, `sus.locale_data` and
+    `sus.iconv_test`.
+- Classification: downstream ReUnix extension; pristine historical sources
+  under `vendor/` are untouched.
+- Original behaviour: V7 had only second-resolution `time()` and one alarm;
+  the earlier shim returned `tv_nsec = 0`, `setlocale` accepted only C/POSIX
+  with no data, and ctype tests were hardcoded ASCII tests.
+- New behaviour: sub-second wall-clock/monotonic/`CLOCK_PROCESS_CPUTIME_ID`
+  reads at 60 Hz tick resolution, real timed sleeps, POSIX timers with signal
+  delivery, real locale records and `nl_langinfo` strings, locale-driven ctype.
+- Tests: `tests/conformance/runner/run-conformance.sh` on the rebuilt image:
+  131 total, 120 PASS, 11 FAIL (all preserved V7 `/bin/sh` probes), 0
+  UNSUPPORTED, 0 NOT_RUN; no regressions vs the previous 117/128 baseline.
+  On-guest compiler probe recorded in
+  `docs/evidence/posix-conformance/compiler-probe.txt`.
+
+## Issue #574: security and authentication hardening (downstream V7/IA-32)
+
+- Historical files changed: `os/kernel/conf/mch.S` (`copyout`), `os/kernel/h/user.h` (`struct user`), `os/kernel/sys/fio.c` (`access`, `groupmember`), `os/kernel/sys/sys_socket.c`, `os/kernel/sys/main.c`, `os/kernel/sys/sysent.c`. All are downstream ReUnix copies; pristine `vendor/` inputs are untouched.
+- `copyout()` fix: the third argument (byte count) was never loaded into `%ecx` before `cposu()`. It is now loaded from `0xc(%esp)`, preventing corrupted user-space copies. Original V7 semantics are unchanged; this corrects a bring-up defect.
+- Supplementary groups: `struct user` now appends `short u_ngroups` and `short u_groups[16]` **after** the historical fields so the fixed `UTAB` offset used by `mch.S` is preserved. `access()` and socket permission checks use `groupmember()`, and new syscalls 76 `setgroups` and 77 `getgroups` (`os/kernel/reunix/sys_groups.c`) manage the list. `login(1)` calls `setgroups` before `setgid`/`setuid`.
+- Boot integrity: `os/kernel/sys/main.c` verifies a SHA-256 HMAC manifest at `/etc/integrity` (`os/kernel/reunix/integrity.c`) after root filesystem setup and panics on mismatch, failing closed before init. The manifest is generated by `src/reunix_integrity.c` during image construction.
+- Device access: `/dev/fb0`, `/dev/mouse`, `/dev/kbd` are created `0600` by `tools/build-reunix-image.sh`; `REUNIX_FB_IOCTL_SET_MODE` requires superuser.
+- IPC authorization: System V-style shared memory, message and semaphore objects in `os/kernel/reunix/posix_ext.c` now carry owner uid/gid and mode, enforced by `ipc_permitted()` and `ipc_owner_or_root()`; negative message sizes are rejected.
+- Tests and regression results: host `ctest` 44/44; `tests/security/run-qemu-issue574-acceptance.sh` PASS (92 PASS lines); `tests/auth/run-qemu-auth-acceptance.sh` PASS; `tests/security/run-qemu-graphical-session.sh` PASS; `tests/security/run-qemu-integrity.sh` PASS (clean, tampered binary, forged signature).

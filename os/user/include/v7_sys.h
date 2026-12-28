@@ -65,6 +65,8 @@ int32_t v7_lseek(int fd, int32_t offset, int whence);
 int v7_getpid(void);
 int v7_setuid(int uid);
 int v7_setgid(int gid);
+int v7_setgroups(int size, const int *list);
+int v7_getgroups(int size, int *list);
 int v7_getuid(void);
 int v7_getgid(void);
 int v7_fstat(int fd, struct v7_stat *st);
@@ -90,6 +92,7 @@ int v7_lstat(const char *path, struct v7_stat *st);
 int v7_stime(int32_t t);
 int v7_sync(void);
 int v7_w5sys(void *req);
+int v7_umask(int mask);
 
 struct v7_ipc_req {
     int op;
@@ -245,5 +248,17 @@ struct v7_winsize {
 
 int v7_futex(uint32_t *uaddr, int32_t op, uint32_t val);
 int v7_thrtick(int ticks);
+
+#define V7_RT_CLOCK_GETTIME    1
+#define V7_RT_CLOCK_SETTIME    2
+#define V7_RT_CLOCK_GETRES     3
+#define V7_RT_NANOSLEEP        4
+#define V7_RT_TIMER_CREATE     5
+#define V7_RT_TIMER_SETTIME    6
+#define V7_RT_TIMER_GETTIME    7
+#define V7_RT_TIMER_DELETE     8
+#define V7_RT_TIMER_GETOVERRUN 9
+
+int v7_rtcall(int op, int a0, int a1, int a2, int a3, int a4);
 
 #endif

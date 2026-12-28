@@ -42,6 +42,11 @@ cmake --build "${ROOT_DIR}/build" --parallel
 mkdir -p "${OUT_DIR}"
 cp "${BASE_IMG}" "${OUT_IMG}"
 
+# Keep the untouched historical Research Unix V7 Bourne shell as /bin/sh.
+# Install the ReUnix POSIX shell as separate commands.
+"${V7FS_TOOL}" put "${OUT_IMG}" a "${OUT_DIR}/posixsh" /bin/posixsh 0755
+"${V7FS_TOOL}" put "${OUT_IMG}" e "${OUT_DIR}/posixsh" /bin/posix-sh 0755
+
 # Install C11-modernized ReUnix AT&T True Unix kernel and auto-booting /boot loader.
 "${V7FS_TOOL}" put "${OUT_IMG}" a "${OUT_DIR}/unix" /unix 0755
 rm -f "${OUT_DIR}/boot"
@@ -52,9 +57,9 @@ printf '\270\012\000\303' | dd of="${OUT_DIR}/boot" bs=1 seek=49 conv=notrunc 2>
 "${V7FS_TOOL}" put "${OUT_IMG}" a "${OUT_DIR}/boot" /boot 0444
 
 # Create character device nodes for framebuffer, mouse, and keyboard.
-"${V7FS_TOOL}" mknod "${OUT_IMG}" a /dev/fb0 020666 8 0
-"${V7FS_TOOL}" mknod "${OUT_IMG}" a /dev/mouse 020444 9 0
-"${V7FS_TOOL}" mknod "${OUT_IMG}" a /dev/kbd 020444 10 0
+"${V7FS_TOOL}" mknod "${OUT_IMG}" a /dev/fb0 020600 8 0
+"${V7FS_TOOL}" mknod "${OUT_IMG}" a /dev/mouse 020600 9 0
+"${V7FS_TOOL}" mknod "${OUT_IMG}" a /dev/kbd 020600 10 0
 "${V7FS_TOOL}" mknod "${OUT_IMG}" a /dev/null 020666 1 2
 "${V7FS_TOOL}" mknod "${OUT_IMG}" a /dev/ptym0 020666 11 0
 "${V7FS_TOOL}" mknod "${OUT_IMG}" a /dev/ptym1 020666 11 1
@@ -128,6 +133,18 @@ done
 "${V7FS_TOOL}" put "${OUT_IMG}" e "${OUT_DIR}/getty" /bin/getty 0755
 "${V7FS_TOOL}" put "${OUT_IMG}" e "${OUT_DIR}/passwd" /bin/passwd 04755
 "${V7FS_TOOL}" put "${OUT_IMG}" e "${OUT_DIR}/logout" /bin/logout 0755
+
+# Signed boot integrity manifest for kernel and protected login binaries.
+INTEGRITY_TMP="${OUT_DIR}/integrity.tmp"
+"${ROOT_DIR}/build/reunix-integrity" \
+    "/unix=${OUT_DIR}/unix" \
+    "/boot=${OUT_DIR}/boot" \
+    "/bin/login=${OUT_DIR}/login" \
+    "/bin/passwd=${OUT_DIR}/passwd" \
+    "/bin/getty=${OUT_DIR}/getty" \
+    "/bin/logout=${OUT_DIR}/logout" > "${INTEGRITY_TMP}"
+"${V7FS_TOOL}" put "${OUT_IMG}" a "${INTEGRITY_TMP}" /etc/integrity 0644
+rm -f "${INTEGRITY_TMP}"
 
 for tool in ifconfig ping netstat arp route nettest nslookup dhclient; do
     if [ -x "${OUT_DIR}/${tool}" ]; then

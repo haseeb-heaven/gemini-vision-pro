@@ -92,6 +92,7 @@ ld.lld -m elf_i386 -z norelro -T "$ROOT/os/user/linker.ld" -o "$WORK/fs_stress.e
     "$ROOT/build-x86/user-obj/v7_crt0.o" \
     "$ROOT/build-x86/user-obj/v7_syscalls.o" \
     "$ROOT/build-x86/user-obj/v7_libc.o" \
+    "$ROOT/build-x86/user-obj/v7_locale.o" \
     "$WORK/fs_stress.o"
 "$ELF2AOUT" --magic 0407 "$WORK/fs_stress.elf" "$WORK/fsstress"
 

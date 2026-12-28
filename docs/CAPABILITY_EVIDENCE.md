@@ -36,7 +36,7 @@ evidence, and its commit is stated so it cannot be mistaken for a fresh run.
 | Historical provenance | `sh tools/verify-provenance.sh` | exit 0, `Provenance OK: 377 TUHS V7 + 888 V7/x86 = 1265 historical files verified.` |
 | Vendored V10 command sources | `(cd vendor/research-unix-v10/v10/cmd && shasum -a 256 -c ../MANIFEST.sha256)` | 41/41 `OK` |
 | Live releases and assets | `gh release view` for `v0.2.1-v10`, `v0.1.2-sysv-desktop`, `v0.1.1-kde112`, `v0.1.0-sysv-uw` | all four exist; every `.img`, `.iso` and `SHA256SUMS` named in `README.md` is present as an asset |
-| Manifest registrations | `sh tests/check-manifest.sh` | MANIFEST_OK 74 entries; all QEMU scripts registered |
+| Manifest registrations | `sh tests/check-manifest.sh` | ``MANIFEST_OK 78 entries; all QEMU scripts registered`` |
 
 Reproduce:
 
@@ -51,7 +51,7 @@ sh tests/check-manifest.sh
 
 ## B. Capability to evidence map
 
-The automated suite manifest is `tests/suites.manifest`: 74 suites (61 QEMU,
+The automated suite manifest is `tests/suites.manifest`: 78 suites (65 QEMU,
 6 host, 4 System V, 2 meta, 1 coverage) covering the host, build, boot, kernel,
 memory, process, filesystem, drivers, networking, security, auth, userland,
 desktop, System V, provenance and coverage facets.
@@ -95,7 +95,7 @@ predates the current commit and is for the V7/V10 track only.
 | --- | --- | --- |
 | Historical provenance (377 TUHS V7 + 888 V7/x86 = 1,265 files) | `sh tools/verify-provenance.sh` | RE-VERIFIED (exit 0) |
 | Authenticity measurements (29.8% byte-identical TUHS V7, counts) | `docs/ATT_UNIX_AUTHENTICITY_AUDIT.md` | Measured 2026-12-25/26 at commit `0cba1c3c`; the file-verification step is RE-VERIFIED on `0affae33`, the per-line counts were not recomputed by this audit |
-| POSIX conformance subset: 128 probes, 117 PASS, 11 FAIL (all preserved V7 `/bin/sh` probes), 0 UNSUPPORTED, 91.41% | `docs/evidence/posix-conformance/results.json`, `docs/evidence/posix-conformance/results.md` | STORED GUEST EVIDENCE (commit `c37d8e8b`, image `reunix-v10-0.2.1-x86.img` sha256 `40b9c851...`); numbers match `docs/TRUE_UNIX_CONFORMANCE_SCORECARD.md` (checked by `docs-evidence-consistency`) |
+| POSIX conformance subset: 137 probes, 137 PASS, 0 FAIL, 0 UNSUPPORTED, 100.00% | `docs/evidence/posix-conformance/results.json`, `docs/evidence/posix-conformance/results.md` | STORED GUEST EVIDENCE (integration tree, image `reunix-v10-0.2.2-x86.img` sha256 `febeec01...`); numbers match `docs/TRUE_UNIX_CONFORMANCE_SCORECARD.md` (checked by `docs-evidence-consistency`) |
 | SUS / UNIX certification | `docs/TRUE_UNIX_CONFORMANCE_SCORECARD.md`, `docs/CERTIFICATION_TARGET.md` | **Not certified; 0 of 4 mandatory areas demonstrated** |
 | Host coverage | `tests/reports/coverage-e1618303eb1c3b6ddb5af97273b51bea51cd72ae.txt` | Stored at `e161830`; not re-run on `0affae33` |
 | Releases buildable and installable per `docs/RUN_COMMANDS.md` | `docs/RUN_COMMANDS.md` | Release assets RE-VERIFIED; the boot one-liners were run by the release threads for the four images, not re-run by this audit |
@@ -106,7 +106,7 @@ predates the current commit and is for the V7/V10 track only.
 | --- | --- | --- |
 | OS core (V7/V10 kernel, userland, boot) | Substantial with stored guest evidence; not re-verified on this commit | `docs/TESTING.md` matrix at `e161830`, e2e 29/29 branch build 2026-12-27 |
 | Desktop (UDE, ReUnix Desktop 1.0, KDE 1.1.2) | Working in guest runs for all three; GTK 3 is a demo only; MATE absent | e2e TSV checks, `docs/SVR4_GTK3_CHAIN.md` status, `docs/C_DESKTOP_EVALUATION.md` |
-| Compatibility (POSIX subset) | 117/128 on a project-authored subset; not certification | `docs/evidence/posix-conformance/results.json` |
+| Compatibility (POSIX subset) | 137/137 on a project-authored subset; not certification | `docs/evidence/posix-conformance/results.json` |
 | Security | PARTIAL (kernel guards, accounts, session lock; open items in `docs/SECURITY_AUDIT.md`) | `docs/SECURITY_AUDIT.md`, host `reunix-auth`/`reunix-pwhash` RE-VERIFIED |
 | Certification readiness | 0 of 4 mandatory areas; not certified | `docs/TRUE_UNIX_CONFORMANCE_SCORECARD.md` |
 
@@ -118,7 +118,7 @@ predates the current commit and is for the V7/V10 track only.
 | `docs/ISSUE_MAP.md` | "Audit date 2026-12-25" presented as current reality (#62/#61 NOT STARTED, lock screen NOT PRESENT) | Marked as a historical snapshot at `8e442b4` and given a current-status table pointing at this document |
 | `docs/RELEASE_PROCESS.md` | Releases cut from `master`; gate expects "out of 38" tests | `develop` is the integration/default branch; gate expects all 45 host tests |
 | `docs/BUILDING.md` | "ctest: 100% tests passed out of 16" from 0.0.4-alpha | Current recorded result at `0affae33`: 45/45 |
-| `docs/TESTING.md` | Status matrix shown as current state; manifest implied 44 entries | Matrix explicitly labelled historical (`e161830`, 2026-12-25); manifest now 74 suites; host CTest 49 |
+| `docs/TESTING.md` | Status matrix shown as current state; manifest implied 44 entries | Matrix explicitly labelled historical (`e161830`, 2026-12-25); manifest now 78 suites; host CTest 49 |
 | `docs/screenshots/README.md` | "keeps three full-frame ... entries" | README Showcase has two entries (ReUnix Original, ReUnix Modern with two flavors) |
 | `docs/DESKTOP_COMPLETENESS_AUDIT.md` | Baseline measurements at `72c827b` presented without a supersession note | Superseded banner added at the top; body left intact as historical evidence |
 | `docs/MASTER_REPOSITORY_AUDIT.md` | Historical topology audit at 2026-12-25 | Superseded banner added at the top |
@@ -133,8 +133,8 @@ predates the current commit and is for the V7/V10 track only.
    FAIL (wrong `ifconfig` octets, no ICMP/TCP/UDP traffic); only loopback and the
    e2e ping have stored PASS evidence. Full TCP interoperability must not be
    claimed until the suite passes and its log is stored.
-2. **Guest matrix not re-run on `2ad831e4`.** The complete 74-suite matrix and
-   the 61 QEMU suites need a fresh `sh tools/verify-all.sh` on this commit
+2. **Guest matrix not re-run on `2ad831e4`.** The complete 78-suite matrix and
+   the 65 QEMU suites need a fresh `sh tools/verify-all.sh` on this commit
    with the V7/x86 materials kit.
 3. **The e2e runs are harness-driven single-session runs** (one driver per OS);
    they exercise real guest UI but are not independent test suites.

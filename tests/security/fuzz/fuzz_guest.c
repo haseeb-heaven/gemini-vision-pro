@@ -553,7 +553,7 @@ static void test_syscall_arguments(void)
     ireq.a2 = 01000;
     expect_fail("shmget negative size", v7_ipccall(&ireq), K_EINVAL);
     ireq.a1 = 0x7fffffff;
-    expect_fail("shmget huge size", v7_ipccall(&ireq), K_ENOMEM);
+    expect_fail("shmget huge size", v7_ipccall(&ireq), K_EINVAL);
     ireq.op = 5; /* MSGGET */
     ireq.a0 = 0x12340000;
     ireq.a1 = 01000;
@@ -583,7 +583,7 @@ static void test_syscall_arguments(void)
         ireq.a3 = 0;
         ireq.a4 = 04000; /* MSG_NOERROR */
         ireq.buf = &msg;
-        expect_ok("msgrcv negative msgsz survives", v7_ipccall(&ireq));
+        expect_fail("msgrcv negative msgsz rejected", v7_ipccall(&ireq), K_EINVAL);
         ireq.op = 8; /* MSGCTL */
         ireq.a1 = 0;
         expect_ok("msgctl rmid", v7_ipccall(&ireq));

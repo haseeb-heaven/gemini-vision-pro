@@ -1,0 +1,99 @@
+=== reliability mode: syscalls ===
+PASS invalid syscall numbers 75..127 return an error
+PASS open bad pointer
+PASS creat bad pointer
+PASS stat bad pointer
+PASS lstat bad pointer
+PASS chdir bad pointer
+PASS unlink bad pointer
+PASS access bad pointer
+PASS link bad target
+PASS link bad newpath
+PASS readlink bad buffer
+PASS read bad fd
+PASS write bad fd
+PASS close bad fd
+PASS dup bad fd
+PASS lseek bad fd
+PASS fstat bad fd
+PASS open file trailing slash
+PASS open dir for write
+PASS chdir regular file
+PASS unlink missing
+PASS break impossible size
+PASS write zero bytes
+PASS fstat bad result pointer
+PASS read zero bytes
+PASS write to read-only fd
+PASS read at negative offset
+PASS open-file descriptor table exhaustion reports EMFILE
+PASS descriptor available after close
+PASS mmap zero length
+PASS mmap bad prot
+PASS mmap file mode bad fd
+PASS mmap enormous length
+PASS mmap unaligned fixed address
+PASS mmap impossible fixed address
+PASS mmap unaligned file offset
+PASS munmap zero length
+PASS munmap unknown address
+PASS mprotect unknown address
+RELIABILITY_MODE_syscalls_OK
+PASS reliability-syscalls
+check /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/tmp.q5vrzO8sDc/syscalls.img a: files=260 used_blocks=5155 free_blocks=4592 errors=0
+check /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/tmp.q5vrzO8sDc/syscalls.img e: files=2137 used_blocks=24726 free_blocks=224021 errors=0
+=== reliability mode: process ===
+PASS fork/exit/wait reap loop (80 children)
+PASS wait with no children
+PASS multiple zombie children reaped
+RELIABILITY_SPAWNED=147 ERRNO=11
+PASS process table exhaustion reports EAGAIN
+PASS all exhausted children killed and reaped
+PASS fork works after process table recovery
+RELIABILITY_MODE_process_OK
+PASS reliability-process
+check /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/tmp.q5vrzO8sDc/process.img a: files=260 used_blocks=5155 free_blocks=4592 errors=0
+check /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/tmp.q5vrzO8sDc/process.img e: files=2137 used_blocks=24726 free_blocks=224021 errors=0
+=== reliability mode: memory ===
+PASS mmap/munmap cycle stress (40 rounds x 6 mappings)
+PASS all 8 per-process mmap slots allocated
+PASS ninth mmap slot reports ENOMEM
+PASS mmap slot reusable after munmap
+RELIABILITY_MEM_MAPS=7 ENOMEM=1 ERRNO=12
+PASS memory exhaustion during mmap reports ENOMEM
+PASS mmap succeeds after freeing pressured memory
+PASS mprotect read-only write fault raises SIGSEG
+PASS private mmap copied on fork and isolated
+PASS break grow/shrink cycle stress
+RELIABILITY_MODE_memory_OK
+PASS reliability-memory
+check /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/tmp.q5vrzO8sDc/memory.img a: files=261 used_blocks=5236 free_blocks=4511 errors=0
+check /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/tmp.q5vrzO8sDc/memory.img e: files=2137 used_blocks=24726 free_blocks=224021 errors=0
+=== reliability mode: filesys ===
+PASS filesystem create/write/read/unlink loop (120 cycles)
+PASS concurrent filesystem stress (4 children x 25 cycles)
+RELIABILITY_INODES_CREATED=1751 ERRNO=28
+PASS inode/entry resource exhaustion returns error
+PASS inode reuse works after unlinking exhausted files
+RELIABILITY_FILL_WRITTEN=2301952 ERRNO=28
+PASS disk full writes report ENOSPC
+PASS partial disk-full file size matches written bytes
+PASS partial disk-full file readable
+PASS unlink disk-full file
+PASS space reusable after disk full
+RELIABILITY_MODE_filesys_OK
+PASS reliability-filesys
+check /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/tmp.q5vrzO8sDc/filesys.img a: files=257 used_blocks=5208 free_blocks=4539 errors=0
+check /var/folders/q0/rj0k1xgn28x14thfz4gnbm5c0000gn/T/tmp.q5vrzO8sDc/filesys.img e: files=2137 used_blocks=24726 free_blocks=224021 errors=0
+corrupted /tmp/cbad d_ino=60000 at block 5084 slot 2
+zeroing /tmp/cdir inode 248 first block 5229 (size 16)
+=== reliability mode: corrupt ===
+PASS corrupt directory inode number rejected by open
+PASS corrupt directory inode number rejected by stat
+PASS corrupt directory block pointer rejected by open
+PASS filesystem remains usable after corrupt entry probes
+RELIABILITY_MODE_corrupt_OK
+PASS reliability-corrupt
+PASS reliability-corrupt-detected
+RELIABILITY_TESTS_PASSED
+logs kept in /Users/haseeb-mir/.capy/worktrees/jam_01MAWAR7ZCPVG09HYZ3CXH9E4H/reunix/build-x86/reliability-tests

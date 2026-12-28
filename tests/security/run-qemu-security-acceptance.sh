@@ -12,8 +12,13 @@
 set -eu
 
 ROOT_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
-VERSION_NUM="$(sed -n '1s/-[^-]*$//p' "${ROOT_DIR}/VERSION" | tr -d '[:space:]')"
-IMAGE="${ROOT_DIR}/build-x86/reunix-${VERSION_NUM}-x86.img"
+VERSION_STR="$(tr -d '[:space:]' < "${ROOT_DIR}/VERSION")"
+VERSION_NUM="$(printf '%s' "${VERSION_STR}" | sed -n '1s/-[^-]*$//p')"
+ARTIFACT_ID="${VERSION_NUM}"
+case "${VERSION_STR}" in
+    *-v[0-9]*) ARTIFACT_ID="${VERSION_STR##*-}-${VERSION_NUM}" ;;
+esac
+IMAGE="${ROOT_DIR}/build-x86/reunix-${ARTIFACT_ID}-x86.img"
 V7FS="${ROOT_DIR}/build/v7fs_tool"
 ELF2AOUT="${ROOT_DIR}/build/elf2aout"
 OBJ_DIR="${ROOT_DIR}/build-x86/user-obj"
@@ -52,7 +57,7 @@ build_guest() {
     clang ${CFLAGS} -c "${ROOT_DIR}/tests/security/${src}" -o "${WORK_DIR}/${name}.o"
     ld.lld -m elf_i386 -z norelro -T "${ROOT_DIR}/os/user/linker.ld" -o "${WORK_DIR}/${name}.elf" \
         "${OBJ_DIR}/v7_crt0.o" "${OBJ_DIR}/v7_syscalls.o" \
-        "${OBJ_DIR}/v7_libc.o" "${WORK_DIR}/${name}.o"
+        "${OBJ_DIR}/v7_libc.o" "${OBJ_DIR}/v7_locale.o" "${WORK_DIR}/${name}.o"
     "${ELF2AOUT}" --magic 0407 "${WORK_DIR}/${name}.elf" "${WORK_DIR}/${name}"
 }
 

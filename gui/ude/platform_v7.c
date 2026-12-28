@@ -7,7 +7,10 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <v7_auth.h>
 #include <v7_sys.h>
+
+#include <ude/ude_session_ipc.h>
 
 static uint64_t monotonic_ms = 0;
 static char active_user_name[32] = "dmr";
@@ -160,8 +163,16 @@ bool ude_platform_get_working_directory(char *path, size_t capacity)
 
 bool ude_platform_get_home_directory(char *path, size_t capacity)
 {
+    struct reunix_account account;
+
     if (path == NULL || capacity < 2) {
         return false;
+    }
+    if (active_user_name[0] != '\0' &&
+        reunix_find_account(active_user_name, &account) &&
+        account.home[0] != '\0') {
+        snprintf(path, capacity, "%s", account.home);
+        return true;
     }
     snprintf(path, capacity, "/");
     return true;
@@ -800,6 +811,7 @@ bool ude_platform_write_ppm_scaled(const char *path, const ude_ppm_surface *surf
         }
     }
     v7_close(fd);
+    (void)v7_sync();
     return true;
 }
 

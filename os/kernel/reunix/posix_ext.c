@@ -71,6 +71,8 @@ struct k_shm_seg {
 	unsigned int npages;
 	int attach;
 	int removed;
+	short uid;
+	short gid;
 };
 
 struct k_msg_entry {
@@ -86,6 +88,8 @@ struct k_msg_queue {
 	int mode;
 	int nmsg;
 	struct k_msg_entry msgs[K_MAX_MSG];
+	short uid;
+	short gid;
 };
 
 struct k_sem_set {
@@ -94,6 +98,8 @@ struct k_sem_set {
 	int mode;
 	int nsems;
 	int val[K_MAX_NSEM];
+	short uid;
+	short gid;
 };
 
 struct k_sembuf {
@@ -134,6 +140,7 @@ void posix_release_proc(int pid)
 {
 	int i;
 
+	posix_rt_release_proc(pid);
 	for (i = 0; i < K_MAX_LOCKS; i++)
 		if (k_locks[i].used && k_locks[i].pid == pid)
 			k_locks[i].used = 0;
@@ -546,6 +553,30 @@ void sys_lstat(void)
 
 /* ---- SysV IPC ---- */
 
+/* ReUnix: SysV IPC ownership and permission check (read/write classes). */
+static int ipc_permitted(short owner_uid, short owner_gid, int mode, int need)
+{
+	if (u.u_uid == 0)
+		return 1;
+	if (u.u_uid == owner_uid) {
+		if ((mode & (need << 6)) == (need << 6))
+			return 1;
+		return 0;
+	}
+	if (groupmember(owner_gid)) {
+		if ((mode & (need << 3)) == (need << 3))
+			return 1;
+		return 0;
+	}
+	return (mode & need) == need;
+}
+
+static int ipc_owner_or_root(short owner_uid)
+{
+	return u.u_uid == 0 || u.u_uid == owner_uid;
+}
+
+
 static int shm_find_key(int key)
 {
 	int i;
@@ -573,6 +604,11 @@ static int shm_do_get(int key, int size, int flags)
 				u.u_error = EINVAL;
 				return -1;
 			}
+			if (!ipc_permitted(k_shms[i].uid, k_shms[i].gid,
+			    k_shms[i].mode, 6)) {
+				u.u_error = EACCES;
+				return -1;
+			}
 			return i + 1;
 		}
 	}
@@ -580,7 +616,7 @@ static int shm_do_get(int key, int size, int flags)
 		u.u_error = ENOENT;
 		return -1;
 	}
-	if (size <= 0) {
+	if (size <= 0 || size > 1024 * PGSZ) {
 		u.u_error = EINVAL;
 		return -1;
 	}
@@ -611,6 +647,8 @@ static int shm_do_get(int key, int size, int flags)
 	k_shms[i].npages = (unsigned)npages;
 	k_shms[i].attach = 0;
 	k_shms[i].removed = 0;
+	k_shms[i].uid = u.u_uid;
+	k_shms[i].gid = u.u_gid;
 	return i + 1;
 }
 
@@ -645,6 +683,9 @@ static int ipc_do_shmat(int shmid, int addr, int flags)
 	s = &k_shms[shmid - 1];
 	if (!s->used || s->removed)
 		return -EINVAL;
+	if (!ipc_permitted(s->uid, s->gid, s->mode,
+	    (flags & K_SHM_RDONLY) ? 4 : 6))
+		return -EACCES;
 	r = mmap_attach_phys(s->paddr, s->npages,
 	    (flags & K_SHM_RDONLY) ? K_PROT_READ : (K_PROT_READ|K_PROT_WRITE));
 	if (r < 0)
@@ -735,6 +776,10 @@ void sys_ipccall(void)
 				return;
 			}
 			if (req.a1 == K_IPC_RMID) {
+				if (!ipc_owner_or_root(s->uid)) {
+					u.u_error = EPERM;
+					return;
+				}
 				s->removed = 1;
 				if (s->attach == 0) {
 					mfree(coremap, (int)s->npages, (int)s->paddr);
@@ -743,6 +788,10 @@ void sys_ipccall(void)
 				req.out[0] = 0;
 			} else if (req.a1 == K_IPC_STAT) {
 				int ds[11];
+				if (!ipc_permitted(s->uid, s->gid, s->mode, 4)) {
+					u.u_error = EACCES;
+					return;
+				}
 				ds[0] = s->mode;
 				ds[1] = s->size;
 				ds[2] = s->attach;
@@ -794,6 +843,8 @@ void sys_ipccall(void)
 		k_msgqs[i].key = req.a0;
 		k_msgqs[i].mode = req.a1 & 0777;
 		k_msgqs[i].nmsg = 0;
+		k_msgqs[i].uid = u.u_uid;
+		k_msgqs[i].gid = u.u_gid;
 		req.out[0] = i + 1;
 		break;
 	case K_IPC_MSGSND:
@@ -807,6 +858,10 @@ void sys_ipccall(void)
 			int mtype = 0;
 			int len = req.a2;
 			int j;
+			if (!ipc_permitted(q->uid, q->gid, q->mode, 2)) {
+				u.u_error = EACCES;
+				return;
+			}
 			if (len < 0 || len > K_MSG_MAX_LEN) {
 				u.u_error = EINVAL;
 				return;
@@ -851,6 +906,14 @@ void sys_ipccall(void)
 			int msgsz = req.a2;
 			int flags = req.a4;
 			int j, found = -1;
+			if (!ipc_permitted(q->uid, q->gid, q->mode, 4)) {
+				u.u_error = EACCES;
+				return;
+			}
+			if (msgsz < 0) {
+				u.u_error = EINVAL;
+				return;
+			}
 			for (j = 0; j < K_MAX_MSG; j++) {
 				if (!q->msgs[j].used)
 					continue;
@@ -895,6 +958,10 @@ void sys_ipccall(void)
 			return;
 		}
 		if (req.a1 == K_IPC_RMID) {
+			if (!ipc_owner_or_root(k_msgqs[req.a0 - 1].uid)) {
+				u.u_error = EPERM;
+				return;
+			}
 			k_msgqs[req.a0 - 1].used = 0;
 			k_msgqs[req.a0 - 1].nmsg = 0;
 			req.out[0] = 0;
@@ -935,6 +1002,8 @@ void sys_ipccall(void)
 		k_semsets[i].key = req.a0;
 		k_semsets[i].mode = req.a2 & 0777;
 		k_semsets[i].nsems = req.a1;
+		k_semsets[i].uid = u.u_uid;
+		k_semsets[i].gid = u.u_gid;
 		{
 			int k;
 			for (k = 0; k < K_MAX_NSEM; k++)
@@ -952,6 +1021,10 @@ void sys_ipccall(void)
 			struct k_sem_set *s = &k_semsets[req.a0 - 1];
 			int nsops = req.a2;
 			int j;
+			if (!ipc_permitted(s->uid, s->gid, s->mode, 6)) {
+				u.u_error = EACCES;
+				return;
+			}
 			if (nsops <= 0 || nsops > 32) {
 				u.u_error = EINVAL;
 				return;
@@ -989,24 +1062,45 @@ void sys_ipccall(void)
 			int semnum = req.a1;
 			int cmd = req.a2;
 			if (cmd == K_IPC_RMID) {
+				if (!ipc_owner_or_root(s->uid)) {
+					u.u_error = EPERM;
+					return;
+				}
 				s->used = 0;
 				req.out[0] = 0;
 			} else if (cmd == 12) { /* GETVAL */
+				if (!ipc_permitted(s->uid, s->gid, s->mode, 4)) {
+					u.u_error = EACCES;
+					return;
+				}
 				if (semnum < 0 || semnum >= s->nsems) {
 					u.u_error = EINVAL;
 					return;
 				}
 				req.out[0] = s->val[semnum];
 			} else if (cmd == 16) { /* SETVAL */
-				if (semnum < 0 || semnum >= s->nsems) {
+				if (!ipc_permitted(s->uid, s->gid, s->mode, 2)) {
+					u.u_error = EACCES;
+					return;
+				}
+				if (semnum < 0 || semnum >= s->nsems ||
+				    req.a3 < 0 || req.a3 > 32767) {
 					u.u_error = EINVAL;
 					return;
 				}
 				s->val[semnum] = req.a3;
 				req.out[0] = 0;
 			} else if (cmd == 13) { /* GETPID */
+				if (!ipc_permitted(s->uid, s->gid, s->mode, 4)) {
+					u.u_error = EACCES;
+					return;
+				}
 				req.out[0] = 0;
 			} else if (cmd == 14 || cmd == 15) { /* GETNCNT/GETZCNT */
+				if (!ipc_permitted(s->uid, s->gid, s->mode, 4)) {
+					u.u_error = EACCES;
+					return;
+				}
 				req.out[0] = 0;
 			} else {
 				u.u_error = EINVAL;

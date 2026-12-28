@@ -4,9 +4,9 @@ Engineering test-suite measurement only; not an official Open Group certificatio
 
 | Field | Value |
 | --- | --- |
-| commit | c37d8e8bf3d2fc11928c86dc70b6c7eeffcaeb41 |
-| image | build-x86/reunix-v10-0.2.1-x86.img |
-| image_sha256 | 40b9c85162e553d46cb745b38f90bb554037b716e8a03f155dbad9912c6e7921 |
+| commit | 505e7ff926de4a441b1713b64551903aed93fed2 |
+| image | build-x86/reunix-v10-0.2.2-x86.img |
+| image_sha256 | a45b8b708807131aeded20882f88559960fd8b6afb61d24ded5ae7235c31b5bb |
 | qemu | QEMU emulator version 11.2.0 |
 | target | ReUnix IA-32 V7 guest (QEMU pc, 1024 MiB, headless serial) |
 | suite | tests/conformance (reunix-conformance-1) |
@@ -15,13 +15,13 @@ Engineering test-suite measurement only; not an official Open Group certificatio
 
 | Status | Count |
 | --- | --- |
-| PASS | 117 |
-| FAIL | 11 |
+| PASS | 137 |
+| FAIL | 0 |
 | UNSUPPORTED | 0 |
 | NOT_RUN | 0 |
-| Total | 128 |
+| Total | 137 |
 
-Pass rate: 117/128 (91.41%) of executed and build-classified checks.
+Pass rate: 137/137 (100.00%) of executed and build-classified checks.
 
 ## By category
 
@@ -34,8 +34,8 @@ Pass rate: 117/128 (91.41%) of executed and build-classified checks.
 | memory | 5 | 0 | 0 | 0 |
 | networking | 4 | 0 | 0 | 0 |
 | process | 8 | 0 | 0 | 0 |
-| shell | 17 | 11 | 0 | 0 |
-| sus | 6 | 0 | 0 | 0 |
+| shell | 34 | 0 | 0 | 0 |
+| sus | 9 | 0 | 0 | 0 |
 | terminal | 4 | 0 | 0 | 0 |
 | threads | 6 | 0 | 0 | 0 |
 | utilities | 38 | 0 | 0 | 0 |
@@ -82,8 +82,11 @@ Pass rate: 117/128 (91.41%) of executed and build-classified checks.
 | process.signal_api | process | PASS | binary exit 0 |
 | sus.c99_stdint | sus | PASS | binary exit 0 |
 | sus.dlopen | sus | PASS | binary exit 0 |
+| sus.iconv_test | sus | PASS | binary exit 0 |
 | sus.locale | sus | PASS | binary exit 0 |
+| sus.locale_data | sus | PASS | binary exit 0 |
 | sus.realtime | sus | PASS | binary exit 0 |
+| sus.rt_timers | sus | PASS | binary exit 0 |
 | sus.unistd_access | sus | PASS | binary exit 0 |
 | sus.wide_char | sus | PASS | binary exit 0 |
 | terminal.job_control | terminal | PASS | binary exit 0 |
@@ -98,14 +101,14 @@ Pass rate: 117/128 (91.41%) of executed and build-classified checks.
 | threads.tls | threads | PASS | binary exit 0 |
 | xsi.xsi_headers | xsi | PASS | binary exit 0 |
 | shell.backtick_substitution | shell | PASS |  |
-| shell.dollar_paren_substitution | shell | FAIL |  |
-| shell.arithmetic_expansion | shell | FAIL |  |
-| shell.parameter_default | shell | FAIL |  |
-| shell.parameter_length | shell | FAIL |  |
-| shell.parameter_strip_prefix | shell | FAIL |  |
-| shell.parameter_strip_suffix | shell | FAIL |  |
-| shell.positional_params | shell | FAIL |  |
-| shell.functions | shell | FAIL |  |
+| shell.dollar_paren_substitution | shell | PASS |  |
+| shell.arithmetic_expansion | shell | PASS |  |
+| shell.parameter_default | shell | PASS |  |
+| shell.parameter_length | shell | PASS |  |
+| shell.parameter_strip_prefix | shell | PASS |  |
+| shell.parameter_strip_suffix | shell | PASS |  |
+| shell.positional_params | shell | PASS |  |
+| shell.functions | shell | PASS |  |
 | shell.case_statement | shell | PASS |  |
 | shell.while_loop | shell | PASS |  |
 | shell.set_e | shell | PASS |  |
@@ -113,7 +116,7 @@ Pass rate: 117/128 (91.41%) of executed and build-classified checks.
 | shell.redirection | shell | PASS |  |
 | shell.trap_exit | shell | PASS |  |
 | shell.export_env | shell | PASS |  |
-| shell.command_builtin | shell | FAIL |  |
+| shell.command_builtin | shell | PASS |  |
 | shell.dot_source | shell | PASS |  |
 | shell.exit_status | shell | PASS |  |
 | shell.false_exit | shell | PASS |  |
@@ -121,10 +124,16 @@ Pass rate: 117/128 (91.41%) of executed and build-classified checks.
 | shell.printf_builtin | shell | PASS |  |
 | shell.test_builtin | shell | PASS |  |
 | shell.heredoc | shell | PASS |  |
-| shell.pipeline_status | shell | FAIL |  |
+| shell.pipeline_status | shell | PASS |  |
 | shell.umask_builtin | shell | PASS |  |
 | shell.special_params | shell | PASS |  |
-| shell.noclobber | shell | FAIL |  |
+| shell.noclobber | shell | PASS |  |
+| shell.function_arguments | shell | PASS |  |
+| shell.nested_substitution | shell | PASS |  |
+| shell.arithmetic_variables | shell | PASS |  |
+| shell.parameter_assign_default | shell | PASS |  |
+| shell.glob_expansion | shell | PASS |  |
+| shell.subshell_isolation | shell | PASS |  |
 | utilities.cat | utilities | PASS |  |
 | utilities.cp | utilities | PASS |  |
 | utilities.mv | utilities | PASS |  |

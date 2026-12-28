@@ -108,3 +108,7 @@ sysv-e2e-kde|sysv|qemu|900|bash @ROOT@/tests/sysv/run-e2e-kde.sh|E2E_KDE_RESULT=
 sysv-e2e-xfce|sysv|qemu|700|bash @ROOT@/tests/sysv/run-e2e-xfce.sh|E2E_XFCE_RESULT=PASS|qemu;bash
 
 security-fuzz-guest|security|qemu|180|sh @ROOT@/tests/security/fuzz/run-qemu-fuzz-tests.sh|PASS kernel-fuzz-guest;PASS fuzz-net-stack|qemu;image;host-tools;clang;ld.lld
+kernel-reliability|kernel|qemu|600|sh @ROOT@/tests/kernel/run-qemu-reliability-test.sh|RELIABILITY_TESTS_PASSED|qemu;image;host-tools;clang;ld.lld
+security-graphical-session|security|qemu|480|sh @ROOT@/tests/security/run-qemu-graphical-session.sh|PASS graphical-session-acceptance|qemu;image;host-tools
+security-integrity|security|qemu|300|sh @ROOT@/tests/security/run-qemu-integrity.sh|PASS integrity-acceptance|qemu;image;host-tools
+security-issue574-acceptance|security|qemu|300|sh @ROOT@/tests/security/run-qemu-issue574-acceptance.sh|PASS issue574-acceptance|qemu;image;host-tools;clang;ld.lld

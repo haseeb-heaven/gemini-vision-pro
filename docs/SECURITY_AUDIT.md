@@ -105,3 +105,50 @@ tools/verify-provenance.sh                        # OK
 Still open: no authenticated login or shadow-password verifier, the desktop
 session starts as root with a cosmetic plaintext login overlay, historical
 setuid helper audit, filesystem TOCTOU races, and kernel memory-safety tooling.
+
+## Issue #574: authenticated graphical sessions, kernel groups, audit and boot integrity
+
+The security/authentication gaps from issue #574 were closed on the real V7
+IA-32 guest. All guest tests below run on `build-x86/reunix-v10-0.2.1-x86.img`.
+
+| # | Hardening gap | Location | Fix | Evidence |
+|---|---|---|---|---|
+| 25 | `copyout()` never loaded its byte-count argument before calling `cposu()`, corrupting user copies under some call paths | `os/kernel/conf/mch.S` | Load `0xc(%esp)` into `%ecx` before `cposu()` | Guest suite PASS; `open`/`write`/`read` across the suite |
+| 26 | Kernel permission checks used only the primary gid; supplementary groups from `/etc/group` were ignored | `os/kernel/h/user.h`, `os/kernel/sys/fio.c`, `os/kernel/sys/sys_socket.c`, `os/kernel/sys/sysent.c`, `os/kernel/reunix/sys_groups.c` | Appended `u_ngroups`/`u_groups[16]` to `struct user`; `groupmember()` used by `access()` and socket checks; syscalls 76 `setgroups` and 77 `getgroups` | Guest: supplementary group reads a 0640 device node, nonmember gets `EACCES`; `sec_probe groups 1200` via `/etc/group` |
+| 27 | IPC objects had no owner/permission model; malformed message sizes could slip through | `os/kernel/reunix/posix_ext.c` | uid/gid ownership and mode checks (`ipc_permitted`, `ipc_owner_or_root`); reject negative `msgsz` and out-of-range bounds | Guest suite creator/other-user IPC cases PASS |
+| 28 | Framebuffer, mouse and keyboard devices were world-accessible; mode changes unguarded | `tools/build-reunix-image.sh`, `os/kernel/reunix/dev_fb.c` | Device nodes created `0600`; `REUNIX_FB_IOCTL_SET_MODE` requires `suser()` | Guest: non-root fb mode change denied via driver; image node modes checked by runner |
+| 29 | UDE desktop had no authenticated greeter; sessions started as root or were pre-dropped without authentication | `os/user/ude_main.c`, `gui/ude/accounts.c`, `gui/ude/desktop.c`, `gui/ude/platform_v7.c`, `gui/ude/include/ude/ude_session_ipc.h` | Root greeter reads `/etc/shadow`, throttles after 3 failures (5 s), clears fields; forks a child that calls `setgroups`/`setgid`/`setuid` before drawing; lock/unlock re-authenticates through a two-pipe IPC to the root parent; logout returns to greeter; per-user `/home/<user>/.ude.conf` | `tests/security/run-qemu-graphical-session.sh`: PASS; markers prove password drop (`uid=1000/gid=1000`), `/etc/shadow` denied, home writable, lock denied/unlocked, logout, guest uid 1001 |
+| 30 | `/unix`, `/boot` and critical `/bin` programs were unverified at boot | `os/kernel/reunix/integrity.c`, `os/kernel/sys/main.c`, `src/reunix_integrity.c`, `tools/build-reunix-image.sh` | Kernel verifies a SHA-256 HMAC manifest (`/etc/integrity`) before init and panics on mismatch; host signer verifies/signs the image | `tests/security/run-qemu-integrity.sh`: clean boot OK (`files=6`), tampered `/bin/login` -> `hash_mismatch`, forged signature -> `bad_signature` (all PASS) |
+| 31 | Login CLI did not establish supplementary groups before dropping privilege | `user/commands/login.c`, `os/user/v7_auth.c`, `os/user/v7_auth.h`, `os/user/posix_shim.c` | `login` calls `setgroups()` before `setgid`/`setuid`; userland `v7_setgroups`/`v7_getgroups` and `reunix_group_membership` wrappers added | `tests/auth/run-qemu-auth-acceptance.sh`: PASS including `/bin/sec_probe groups 1200`, and password change survives reboot |
+| 32 | No adversarial/fuzz guest coverage for auth, parsers, IPC and names | `tests/security/sec_issue574.c`, `tests/security/sec_probe.c`, `tests/auth/test_auth.c` | Guest security suite plus host hash/group fuzz tests | `tests/security/run-qemu-issue574-acceptance.sh`: PASS with 92 PASS lines; host CTest 44/44 |
+
+### Verification for #574
+
+```sh
+cmake -S . -B build && cmake --build build
+ctest --test-dir build --output-on-failure          # 44/44 PASS
+tests/security/run-qemu-issue574-acceptance.sh      # PASS (92 PASS lines)
+tests/auth/run-qemu-auth-acceptance.sh              # PASS auth-acceptance
+tests/security/run-qemu-graphical-session.sh        # PASS graphical-session-acceptance
+tests/security/run-qemu-integrity.sh                # 3 scenarios + PASS integrity-acceptance
+tools/verify-provenance.sh                          # OK
+```
+
+The issue #574 guest log is retained at `build-x86/issue574-security-qemu.log`;
+the graphical session log is at `build-x86/ude-session-security-qemu.log`.
+
+### Status of the previously open items
+
+| Area | Status after #574 |
+|---|---|
+| Login/session | **Fixed.** Root-owned graphical greeter and uid-dropped desktop session with lock/unlock re-auth, logout and per-user prefs are verified in QEMU. |
+| Supplementary groups | **Fixed.** Kernel `groupmember()` checks and `setgroups`/`getgroups` syscalls verified in QEMU. |
+| Boot integrity | **Fixed for the signed manifest set.** Kernel verifies SHA-256 HMAC at boot and fails closed; tamper/forgery tests PASS. |
+| Account CLI parity | Still open: interactive V7 shadow rotation tools are not wired into the desktop. |
+| Syscall audit | Narrowed: privileged device, group, IPC and parser paths audited; exhaustive syscall fuzzing remains open. |
+| Kernel memory safety | Still open: freestanding V7 kernel has no sanitizer; segmentation is the isolation boundary. |
+
+**Trust boundary note:** the boot-integrity root of trust is the HMAC-SHA-256
+key compiled into the kernel plus the read-only distribution media that holds
+the manifest; a party able to rebuild or replace the kernel already controls the
+machine.
