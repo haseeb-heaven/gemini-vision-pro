@@ -24,7 +24,7 @@ PKG_CONFIG="$ROOT/tools/w3/i386-reunix-pkg-config"
 LOGS="$OVERLAY/logs"
 LOCK="$OVERLAY/.gtk-chain.lock"
 
-mkdir -p "$WORK" "$LOGS" "$OVERLAY/usr/lib" "$OVERLAY/usr/include"
+mkdir -p "$WORK" "$LOGS" "$OVERLAY/usr/lib" "$OVERLAY/usr/lib/pkgconfig" "$OVERLAY/usr/include"
 [ -f "$SOURCES/zlib-1.3.1.tar.gz" ] || sh "$ROOT/tools/w3/fetch-sources.sh"
 sh "$ROOT/tools/w3/build-svr4-sysroot.sh" > "$LOGS/sysroot-gtk.log" 2>&1
 
