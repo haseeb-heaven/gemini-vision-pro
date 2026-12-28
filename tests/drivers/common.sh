@@ -52,6 +52,7 @@ drivers_build_guest() {
         "${ROOT_DIR}/build-x86/user-obj/v7_crt0.o" \
         "${ROOT_DIR}/build-x86/user-obj/v7_syscalls.o" \
         "${ROOT_DIR}/build-x86/user-obj/v7_libc.o" \
+        "${ROOT_DIR}/build-x86/user-obj/v7_locale.o" \
         "${obj}"
     "${ROOT_DIR}/build/elf2aout" --magic 0407 "${elf}" "${out}"
 }

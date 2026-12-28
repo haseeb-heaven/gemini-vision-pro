@@ -54,7 +54,7 @@ build_guest() {
     clang ${CFLAGS} -c "${ROOT_DIR}/tests/security/${src}" -o "${WORK_DIR}/${name}.o"
     ld.lld -m elf_i386 -T "${ROOT_DIR}/os/user/linker.ld" -o "${WORK_DIR}/${name}.elf" \
         "${OBJ_DIR}/v7_crt0.o" "${OBJ_DIR}/v7_syscalls.o" \
-        "${OBJ_DIR}/v7_libc.o" "${WORK_DIR}/${name}.o"
+        "${OBJ_DIR}/v7_libc.o" "${OBJ_DIR}/v7_locale.o" "${WORK_DIR}/${name}.o"
     "${ELF2AOUT}" --magic 0407 "${WORK_DIR}/${name}.elf" "${WORK_DIR}/${name}"
 }
 

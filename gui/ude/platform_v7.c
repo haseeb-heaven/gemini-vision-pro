@@ -811,6 +811,7 @@ bool ude_platform_write_ppm_scaled(const char *path, const ude_ppm_surface *surf
         }
     }
     v7_close(fd);
+    (void)v7_sync();
     return true;
 }
 

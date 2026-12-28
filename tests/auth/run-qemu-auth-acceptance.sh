@@ -52,6 +52,7 @@ CFLAGS="-target i386-unknown-none-elf -march=i386 -m32 -std=c11 -Os -ffreestandi
 clang ${CFLAGS} -c "${ROOT_DIR}/tests/security/sec_probe.c" -o "${WORK_DIR}/sec_probe.o"
 ld.lld -m elf_i386 -T "${ROOT_DIR}/os/user/linker.ld" -o "${WORK_DIR}/sec_probe.elf" \
     "${OBJ_DIR}/v7_crt0.o" "${OBJ_DIR}/v7_syscalls.o" "${OBJ_DIR}/v7_libc.o" \
+    "${OBJ_DIR}/v7_locale.o" \
     "${WORK_DIR}/sec_probe.o"
 "${ELF2AOUT}" --magic 0407 "${WORK_DIR}/sec_probe.elf" "${WORK_DIR}/sec_probe"
 

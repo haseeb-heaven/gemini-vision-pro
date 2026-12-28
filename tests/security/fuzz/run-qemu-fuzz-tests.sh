@@ -71,7 +71,7 @@ clang -target i386-unknown-none-elf -m32 -c "${FUZZ_DIR}/syscall_raw.S" \
 ld.lld -m elf_i386 -z norelro -T "${ROOT_DIR}/os/user/linker.ld" \
     -o "${WORK_DIR}/fuzz_guest.elf" \
     "${OBJ_DIR}/v7_crt0.o" "${OBJ_DIR}/v7_syscalls.o" \
-    "${OBJ_DIR}/v7_libc.o" "${WORK_DIR}/fuzz_guest.o" \
+    "${OBJ_DIR}/v7_libc.o" "${OBJ_DIR}/v7_locale.o" "${WORK_DIR}/fuzz_guest.o" \
     "${WORK_DIR}/syscall_raw.o"
 "${ELF2AOUT}" --magic 0407 "${WORK_DIR}/fuzz_guest.elf" "${WORK_DIR}/fuzz_guest"
 

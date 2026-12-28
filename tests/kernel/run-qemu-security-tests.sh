@@ -39,7 +39,7 @@ if [ ! -f "${IMAGE}" ]; then
     echo "build the image first: tools/build-reunix-image.sh" >&2
     exit 2
 fi
-if [ ! -f "${OBJ_DIR}/v7_libc.o" ]; then
+if [ ! -f "${OBJ_DIR}/v7_libc.o" "${OBJ_DIR}/v7_locale.o" ]; then
     "${ROOT_DIR}/tools/build-v7-userland.sh"
 fi
 
@@ -49,7 +49,7 @@ set -- -target i386-unknown-none-elf -march=i386 -m32 -std=c11 -Os -ffreestandin
 clang "$@" -c "${ROOT_DIR}/tests/kernel/security_guard.c" -o "${WORK_DIR}/security_guard.o"
 ld.lld -m elf_i386 -z norelro -T "${ROOT_DIR}/os/user/linker.ld" -o "${WORK_DIR}/security_guard.elf" \
     "${OBJ_DIR}/v7_crt0.o" "${OBJ_DIR}/v7_syscalls.o" \
-    "${OBJ_DIR}/v7_libc.o" "${WORK_DIR}/security_guard.o"
+    "${OBJ_DIR}/v7_libc.o" "${OBJ_DIR}/v7_locale.o" "${WORK_DIR}/security_guard.o"
 "${ELF2AOUT}" --magic 0407 "${WORK_DIR}/security_guard.elf" "${WORK_DIR}/security_guard"
 
 cp "${IMAGE}" "${WORK_DIR}/test.img"
