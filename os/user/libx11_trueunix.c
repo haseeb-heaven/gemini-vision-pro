@@ -4025,15 +4025,36 @@ int XShmGetImage(Display *display, Drawable d, XImage *image, int x, int y, unsi
 
 GlyphSet XRenderCreateGlyphSet(Display *display, XRenderPictFormat *format)
 {
-    (void)display;
-    (void)format;
-    return 1;
+    uint8_t req[12];
+    uint32_t gsid;
+
+    if (display == NULL)
+        return 0;
+    ext_init(display);
+    gsid = x_alloc_id(display);
+    memset(req, 0, sizeof(req));
+    req[0] = (uint8_t)(display->ext.render_op ? display->ext.render_op : X11_EXT_RENDER_OPCODE);
+    req[1] = X11_RENDER_CREATE_GLYPHSET;
+    xw_put16(req + 2, 3U);
+    xw_put32(req + 4, gsid);
+    xw_put32(req + 8, format ? format->id : 3U);
+    send_request(display, req, 12U);
+    return gsid;
 }
 
 void XRenderFreeGlyphSet(Display *display, GlyphSet glyphset)
 {
-    (void)display;
-    (void)glyphset;
+    uint8_t req[8];
+
+    if (display == NULL)
+        return;
+    ext_init(display);
+    memset(req, 0, sizeof(req));
+    req[0] = (uint8_t)(display->ext.render_op ? display->ext.render_op : X11_EXT_RENDER_OPCODE);
+    req[1] = X11_RENDER_FREE_GLYPHSET;
+    xw_put16(req + 2, 2U);
+    xw_put32(req + 4, glyphset);
+    send_request(display, req, 8U);
 }
 
 void XRenderFreeGlyphs(Display *display, GlyphSet glyphset, void *gids, int nglyphs)
@@ -4047,64 +4068,183 @@ void XRenderFreeGlyphs(Display *display, GlyphSet glyphset, void *gids, int ngly
 void XRenderAddGlyphs(Display *display, GlyphSet glyphset, void *gids,
                       void *glyphs, int nglyphs, const char *images, int nbyte_images)
 {
-    (void)display;
-    (void)glyphset;
-    (void)gids;
-    (void)glyphs;
-    (void)nglyphs;
-    (void)images;
-    (void)nbyte_images;
+    const uint32_t *gid_list = (const uint32_t *)gids;
+    const XGlyphInfo *info_list = (const XGlyphInfo *)glyphs;
+    const uint8_t *img = (const uint8_t *)images;
+    int image_off = 0;
+    int i;
+
+    if (display == NULL || glyphs == NULL || nglyphs <= 0)
+        return;
+    if (images == NULL && nbyte_images > 0)
+        return;
+    ext_init(display);
+    for (i = 0; i < nglyphs; i++) {
+        const XGlyphInfo *gi = &info_list[i];
+        uint32_t gid = gid_list ? gid_list[i] : (uint32_t)i;
+        uint32_t bytes;
+        uint32_t total;
+        uint8_t *req;
+
+        if (nglyphs == 1) {
+            bytes = (uint32_t)nbyte_images;
+        } else {
+            uint32_t stride = (uint32_t)(((gi->width + 3) / 4) * 4);
+            if (stride < gi->width)
+                stride = gi->width;
+            bytes = stride * (uint32_t)gi->height;
+        }
+        if (image_off + (int)bytes > nbyte_images)
+            bytes = (uint32_t)(nbyte_images - image_off);
+        total = xw_pad4(28U + bytes);
+        req = (uint8_t *)calloc(1, total);
+        if (req == NULL)
+            return;
+        req[0] = (uint8_t)(display->ext.render_op ? display->ext.render_op : X11_EXT_RENDER_OPCODE);
+        req[1] = X11_RENDER_ADD_GLYPH;
+        xw_put16(req + 2, (uint16_t)(total / 4U));
+        xw_put32(req + 4, glyphset);
+        xw_put32(req + 8, gid);
+        xw_put16(req + 12, gi->width);
+        xw_put16(req + 14, gi->height);
+        xw_put16(req + 16, (uint16_t)gi->x);
+        xw_put16(req + 18, (uint16_t)gi->y);
+        xw_put16(req + 20, (uint16_t)gi->xOff);
+        xw_put16(req + 22, (uint16_t)gi->yOff);
+        xw_put32(req + 24, bytes);
+        if (bytes > 0U)
+            memcpy(req + 28, img + image_off, bytes);
+        send_request(display, req, total);
+        free(req);
+        image_off += (int)bytes;
+    }
+}
+
+static void x_render_composite_text(Display *display, uint8_t minor, int glyph_bytes,
+                                    int op, Picture src, Picture dst,
+                                    int src_x, int src_y,
+                                    const void *elt_data, int nelt)
+{
+    size_t total = 24U;
+    uint8_t *req;
+    size_t off;
+    int i;
+
+    if (display == NULL || nelt <= 0 || elt_data == NULL)
+        return;
+    ext_init(display);
+    for (i = 0; i < nelt; i++) {
+        int nchars = 0;
+        if (glyph_bytes == 1)
+            nchars = ((const XGlyphElt8 *)elt_data)[i].nchars;
+        else if (glyph_bytes == 2)
+            nchars = ((const XGlyphElt16 *)elt_data)[i].nchars;
+        else
+            nchars = ((const XGlyphElt32 *)elt_data)[i].nchars;
+        if (nchars < 0)
+            nchars = 0;
+        total += 12U + xw_pad4((uint32_t)(nchars * glyph_bytes));
+    }
+    req = (uint8_t *)calloc(1, total);
+    if (req == NULL)
+        return;
+    req[0] = (uint8_t)(display->ext.render_op ? display->ext.render_op : X11_EXT_RENDER_OPCODE);
+    req[1] = minor;
+    xw_put16(req + 2, (uint16_t)(total / 4U));
+    req[4] = (uint8_t)op;
+    xw_put32(req + 8, src);
+    xw_put32(req + 12, dst);
+    xw_put16(req + 16, (uint16_t)(int16_t)src_x);
+    xw_put16(req + 18, (uint16_t)(int16_t)src_y);
+    xw_put32(req + 20, (uint32_t)nelt);
+    off = 24U;
+    for (i = 0; i < nelt; i++) {
+        uint32_t gsid;
+        const uint8_t *chars;
+        int nchars;
+        int xoff;
+        int yoff;
+        int j;
+
+        if (glyph_bytes == 1) {
+            const XGlyphElt8 *el = &((const XGlyphElt8 *)elt_data)[i];
+            gsid = el->glyphset;
+            chars = (const uint8_t *)el->chars;
+            nchars = el->nchars;
+            xoff = el->xOff;
+            yoff = el->yOff;
+        } else if (glyph_bytes == 2) {
+            const XGlyphElt16 *el = &((const XGlyphElt16 *)elt_data)[i];
+            gsid = el->glyphset;
+            chars = (const uint8_t *)el->chars;
+            nchars = el->nchars;
+            xoff = el->xOff;
+            yoff = el->yOff;
+        } else {
+            const XGlyphElt32 *el = &((const XGlyphElt32 *)elt_data)[i];
+            gsid = el->glyphset;
+            chars = (const uint8_t *)el->chars;
+            nchars = el->nchars;
+            xoff = el->xOff;
+            yoff = el->yOff;
+        }
+        if (nchars < 0)
+            nchars = 0;
+        xw_put32(req + off, gsid);
+        xw_put16(req + off + 4, (uint16_t)(int16_t)xoff);
+        xw_put16(req + off + 6, (uint16_t)(int16_t)yoff);
+        xw_put32(req + off + 8, (uint32_t)nchars);
+        off += 12U;
+        if (chars != NULL) {
+            for (j = 0; j < nchars; j++) {
+                if (glyph_bytes == 1) {
+                    req[off + (size_t)j] = chars[j];
+                } else if (glyph_bytes == 2) {
+                    xw_put16(req + off + (size_t)j * 2U,
+                             ((const unsigned short *)chars)[j]);
+                } else {
+                    xw_put32(req + off + (size_t)j * 4U,
+                             ((const unsigned int *)chars)[j]);
+                }
+            }
+        }
+        off += xw_pad4((uint32_t)(nchars * glyph_bytes));
+    }
+    send_request(display, req, (uint32_t)total);
+    free(req);
 }
 
 void XRenderCompositeText8(Display *display, int op, Picture src, Picture dst,
                            _Xconst XRenderPictFormat *mask_format, int src_x, int src_y,
                            int x_dst, int y_dst, _Xconst XGlyphElt8 *glyphs, int nglyphs)
 {
-    (void)display;
-    (void)op;
-    (void)src;
-    (void)dst;
     (void)mask_format;
-    (void)src_x;
-    (void)src_y;
     (void)x_dst;
     (void)y_dst;
-    (void)glyphs;
-    (void)nglyphs;
+    x_render_composite_text(display, X11_RENDER_COMPOSITE_TEXT8, 1, op, src, dst,
+                            src_x, src_y, glyphs, nglyphs);
 }
 
 void XRenderCompositeText16(Display *display, int op, Picture src, Picture dst,
                             _Xconst XRenderPictFormat *mask_format, int src_x, int src_y,
                             int x_dst, int y_dst, _Xconst XGlyphElt16 *glyphs, int nglyphs)
 {
-    (void)display;
-    (void)op;
-    (void)src;
-    (void)dst;
     (void)mask_format;
-    (void)src_x;
-    (void)src_y;
     (void)x_dst;
     (void)y_dst;
-    (void)glyphs;
-    (void)nglyphs;
+    x_render_composite_text(display, X11_RENDER_COMPOSITE_TEXT16, 2, op, src, dst,
+                            src_x, src_y, glyphs, nglyphs);
 }
 
 void XRenderCompositeText32(Display *display, int op, Picture src, Picture dst,
                             _Xconst XRenderPictFormat *mask_format, int src_x, int src_y,
                             int x_dst, int y_dst, _Xconst XGlyphElt32 *glyphs, int nglyphs)
 {
-    (void)display;
-    (void)op;
-    (void)src;
-    (void)dst;
     (void)mask_format;
-    (void)src_x;
-    (void)src_y;
     (void)x_dst;
     (void)y_dst;
-    (void)glyphs;
-    (void)nglyphs;
+    x_render_composite_text(display, X11_RENDER_COMPOSITE_TEXT32, 4, op, src, dst,
+                            src_x, src_y, glyphs, nglyphs);
 }
 
 void XRenderCompositeTrapezoids(Display *display, int op, Picture src, Picture dst,

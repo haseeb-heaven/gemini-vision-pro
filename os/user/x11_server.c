@@ -1105,11 +1105,11 @@ struct x11_render_picture {
     uint16_t alpha;
 };
 
-static struct x11_render_picture rpics[16];
+static struct x11_render_picture rpics[128];
 
 static struct x11_render_picture *rpic_at(uint32_t id)
 {
-    for (int i = 0; i < 16; i++) {
+    for (int i = 0; i < 128; i++) {
         if (rpics[i].used && rpics[i].id == id)
             return &rpics[i];
     }
@@ -1118,7 +1118,7 @@ static struct x11_render_picture *rpic_at(uint32_t id)
 
 static struct x11_render_picture *rpic_alloc(int client, uint32_t pid)
 {
-    for (int i = 0; i < 16; i++) {
+    for (int i = 0; i < 128; i++) {
         if (!rpics[i].used) {
             struct x11_render_picture *p = &rpics[i];
             memset(p, 0, sizeof(*p));
@@ -1127,6 +1127,93 @@ static struct x11_render_picture *rpic_alloc(int client, uint32_t pid)
             p->client = client;
             p->alpha = 0xffffU;
             return p;
+        }
+    }
+    return NULL;
+}
+
+#define X11_MAX_GLYPHSETS 16
+#define X11_MAX_GLYPHS_PER_SET 1024
+
+struct x11_glyph {
+    int used;
+    uint32_t gid;
+    int width;
+    int height;
+    int x;
+    int y;
+    int x_off;
+    int y_off;
+    int stride;
+    int bytes_per_pixel;
+    int nbytes;
+    uint8_t *data;
+};
+
+struct x11_glyphset {
+    int used;
+    uint32_t id;
+    int format;
+    struct x11_glyph glyphs[X11_MAX_GLYPHS_PER_SET];
+};
+
+static struct x11_glyphset glyphsets[X11_MAX_GLYPHSETS];
+
+static struct x11_glyphset *glyphset_at(uint32_t id)
+{
+    for (int i = 0; i < X11_MAX_GLYPHSETS; i++) {
+        if (glyphsets[i].used && glyphsets[i].id == id)
+            return &glyphsets[i];
+    }
+    return NULL;
+}
+
+static struct x11_glyphset *glyphset_alloc(uint32_t id, int format)
+{
+    struct x11_glyphset *gs = glyphset_at(id);
+    if (gs != NULL)
+        return gs;
+    for (int i = 0; i < X11_MAX_GLYPHSETS; i++) {
+        if (!glyphsets[i].used) {
+            gs = &glyphsets[i];
+            memset(gs, 0, sizeof(*gs));
+            gs->used = 1;
+            gs->id = id;
+            gs->format = format;
+            return gs;
+        }
+    }
+    return NULL;
+}
+
+static struct x11_glyph *glyph_at(struct x11_glyphset *gs, uint32_t gid)
+{
+    if (gs == NULL)
+        return NULL;
+    for (int i = 0; i < X11_MAX_GLYPHS_PER_SET; i++) {
+        if (gs->glyphs[i].used && gs->glyphs[i].gid == gid)
+            return &gs->glyphs[i];
+    }
+    return NULL;
+}
+
+static struct x11_glyph *glyph_alloc(struct x11_glyphset *gs, uint32_t gid)
+{
+    struct x11_glyph *g = glyph_at(gs, gid);
+    if (g != NULL) {
+        free(g->data);
+        memset(g, 0, sizeof(*g));
+        g->used = 1;
+        g->gid = gid;
+        return g;
+    }
+    for (int i = 0; i < X11_MAX_GLYPHS_PER_SET; i++) {
+        if (!gs->glyphs[i].used) {
+            g = &gs->glyphs[i];
+            memset(g, 0, sizeof(*g));
+            g->used = 1;
+            g->gid = gid;
+            return g;
         }
     }
     return NULL;
@@ -1363,6 +1450,158 @@ static void render_handle_fill_rectangles(int c, const uint8_t *req, uint32_t le
     }
 }
 
+static void render_handle_create_glyphset(int c, const uint8_t *req)
+{
+    (void)c;
+    glyphset_alloc(xw_u32(req + 4), (int)xw_u32(req + 8));
+}
+
+static void render_handle_free_glyphset(int c, const uint8_t *req)
+{
+    struct x11_glyphset *gs = glyphset_at(xw_u32(req + 4));
+    (void)c;
+    if (gs == NULL)
+        return;
+    for (int i = 0; i < X11_MAX_GLYPHS_PER_SET; i++) {
+        if (gs->glyphs[i].data != NULL)
+            free(gs->glyphs[i].data);
+    }
+    memset(gs, 0, sizeof(*gs));
+}
+
+static void render_handle_add_glyph(int c, const uint8_t *req, uint32_t len)
+{
+    uint32_t gsid = xw_u32(req + 4);
+    uint32_t gid = xw_u32(req + 8);
+    uint32_t nbytes = xw_u32(req + 24);
+    struct x11_glyphset *gs = glyphset_at(gsid);
+    struct x11_glyph *g;
+    int bpp;
+
+    (void)c;
+    if (gs == NULL || 28U + nbytes > len)
+        return;
+    g = glyph_alloc(gs, gid);
+    if (g == NULL)
+        return;
+    bpp = (gs->format == 2U) ? 4 : 1;
+    g->width = (int)xw_u16(req + 12);
+    g->height = (int)xw_u16(req + 14);
+    g->x = (int)xw_i16(req + 16);
+    g->y = (int)xw_i16(req + 18);
+    g->x_off = (int)xw_i16(req + 20);
+    g->y_off = (int)xw_i16(req + 22);
+    g->bytes_per_pixel = bpp;
+    g->nbytes = (int)nbytes;
+    g->stride = (g->height > 0) ? (int)(nbytes / (uint32_t)g->height) : (g->width * bpp);
+    g->data = (uint8_t *)malloc(nbytes > 0U ? nbytes : 1U);
+    if (g->data == NULL) {
+        g->used = 0;
+        return;
+    }
+    if (nbytes > 0U)
+        memcpy(g->data, req + 28, nbytes);
+}
+
+static void render_handle_composite_text(int c, const uint8_t *req, uint32_t len,
+                                         int glyph_bytes)
+{
+    struct x11_render_picture *dst = rpic_at(xw_u32(req + 12));
+    struct x11_render_picture *src = rpic_at(xw_u32(req + 8));
+    uint32_t nelt = xw_u32(req + 20);
+    uint32_t dw = 0, dh = 0;
+    uint8_t dd = 0;
+    uint32_t *dp;
+    uint32_t off = 24U;
+    int pen_x = 0;
+    int pen_y = 0;
+    uint32_t color = 0xff000000U;
+    uint32_t salpha = 0xffffU;
+
+    (void)c;
+    (void)len;
+    if (dst == NULL)
+        return;
+    if (src != NULL) {
+        if (src->solid)
+            color = src->color;
+        salpha = src->alpha;
+    }
+    dp = x11_drawable_pixels(dst->drawable, &dw, &dh, &dd);
+    if (dp == NULL)
+        return;
+
+    for (uint32_t e = 0; e < nelt; e++) {
+        uint32_t gsid;
+        int dx;
+        int dy;
+        uint32_t n;
+        uint32_t gbytes;
+        struct x11_glyphset *gs;
+
+        if (off + 12U > len)
+            break;
+        gsid = xw_u32(req + off);
+        dx = (int)xw_i16(req + off + 4);
+        dy = (int)xw_i16(req + off + 6);
+        n = xw_u32(req + off + 8);
+        off += 12U;
+        pen_x += dx;
+        pen_y += dy;
+        gbytes = (uint32_t)(n * (uint32_t)glyph_bytes);
+        if (off + gbytes > len)
+            break;
+        gs = glyphset_at(gsid);
+        for (uint32_t i = 0; i < n; i++) {
+            uint32_t gid = 0;
+            struct x11_glyph *g;
+            int gx;
+            int gy;
+
+            if (glyph_bytes == 1)
+                gid = (uint32_t)req[off + i];
+            else if (glyph_bytes == 2)
+                gid = (uint32_t)xw_u16(req + off + i * 2U);
+            else
+                gid = xw_u32(req + off + i * 4U);
+            g = glyph_at(gs, gid);
+            if (g == NULL)
+                continue;
+            gx = pen_x - g->x;
+            gy = pen_y - g->y;
+            for (int row = 0; row < g->height; row++) {
+                int py = gy + row;
+                const uint8_t *rp;
+                if (py < 0 || py >= (int)dh)
+                    continue;
+                rp = g->data + (size_t)row * (size_t)g->stride;
+                for (int col = 0; col < g->width; col++) {
+                    int px = gx + col;
+                    uint32_t mask;
+                    uint32_t a;
+                    struct render_blend bl;
+                    if (px < 0 || px >= (int)dw)
+                        continue;
+                    if (g->bytes_per_pixel == 1) {
+                        mask = rp[col];
+                    } else {
+                        mask = (uint32_t)rp[col * 4 + 3];
+                    }
+                    if (mask == 0U)
+                        continue;
+                    a = (mask * (salpha >> 8)) / 255U;
+                    bl.scolor = color;
+                    bl.a = a * 257U;
+                    render_blend_px(dp, dw, px, py, &bl);
+                }
+            }
+            pen_x += g->x_off;
+            pen_y += g->y_off;
+        }
+        off += xw_pad4(gbytes);
+    }
+}
+
 static void handle_render_req(int c, const uint8_t *req, uint32_t len)
 {
     uint8_t minor = req[1];
@@ -1391,6 +1630,24 @@ static void handle_render_req(int c, const uint8_t *req, uint32_t len)
         break;
     case X11_RENDER_FILL_RECTANGLES:
         render_handle_fill_rectangles(c, req, len);
+        break;
+    case X11_RENDER_CREATE_GLYPHSET:
+        render_handle_create_glyphset(c, req);
+        break;
+    case X11_RENDER_FREE_GLYPHSET:
+        render_handle_free_glyphset(c, req);
+        break;
+    case X11_RENDER_ADD_GLYPH:
+        render_handle_add_glyph(c, req, len);
+        break;
+    case X11_RENDER_COMPOSITE_TEXT8:
+        render_handle_composite_text(c, req, len, 1);
+        break;
+    case X11_RENDER_COMPOSITE_TEXT16:
+        render_handle_composite_text(c, req, len, 2);
+        break;
+    case X11_RENDER_COMPOSITE_TEXT32:
+        render_handle_composite_text(c, req, len, 4);
         break;
     default:
         break;

@@ -13,10 +13,98 @@
 #include <string.h>
 
 static GtkWidget *demo_area;
+static GtkWidget *demo_label;
+static int demo_draw_w;
+static int demo_draw_h;
+static int probe_attempts;
+
+static void probe_glyphs(Display *dpy, Window xid, int x, int y, int w, int h,
+                         const char *tag)
+{
+    XImage *img;
+    int xx;
+    int yy;
+    int hist[256];
+    int row_ink[256];
+    int ink = 0;
+    int levels = 0;
+    int rows = 0;
+    int thick_rows = 0;
+    int max_row = 0;
+    int bg = 0;
+    int best = -1;
+
+    if (w <= 0 || h <= 0 || w > 700 || h > 256)
+        return;
+    img = XGetImage(dpy, xid, x, y, (unsigned int)w, (unsigned int)h,
+                    AllPlanes, ZPixmap);
+    if (img == NULL) {
+        printf("REUNIX_GTK3_%s_FAIL xid=0x%lx x=%d y=%d w=%d h=%d\n",
+               tag, (unsigned long)xid, x, y, w, h);
+        return;
+    }
+    memset(hist, 0, sizeof(hist));
+    for (yy = 0; yy < h; yy++) {
+        for (xx = 0; xx < w; xx++) {
+            unsigned long px = XGetPixel(img, xx, yy);
+            unsigned int r = (unsigned int)((px >> 16) & 0xffUL);
+            unsigned int g = (unsigned int)((px >> 8) & 0xffUL);
+            unsigned int b = (unsigned int)(px & 0xffUL);
+            int lum = (int)((r * 30U + g * 59U + b * 11U) / 100U);
+            hist[lum & 0xff]++;
+        }
+    }
+    for (yy = 0; yy < 256; yy++) {
+        if (hist[yy] > best) {
+            best = hist[yy];
+            bg = yy;
+        }
+    }
+    memset(row_ink, 0, sizeof(row_ink));
+    for (yy = 0; yy < h; yy++) {
+        for (xx = 0; xx < w; xx++) {
+            unsigned long px = XGetPixel(img, xx, yy);
+            unsigned int r = (unsigned int)((px >> 16) & 0xffUL);
+            unsigned int g = (unsigned int)((px >> 8) & 0xffUL);
+            unsigned int b = (unsigned int)(px & 0xffUL);
+            int lum = (int)((r * 30U + g * 59U + b * 11U) / 100U);
+            int diff = lum - bg;
+            if (diff < 0)
+                diff = -diff;
+            if (diff > 32) {
+                int v = (lum * 255) / 255;
+                ink++;
+                row_ink[yy]++;
+                hist[v] |= 0x10000;
+            }
+        }
+    }
+    for (yy = 0; yy < 256; yy++) {
+        if ((hist[yy] & 0x10000) != 0)
+            levels++;
+    }
+    for (yy = 0; yy < h; yy++) {
+        if (row_ink[yy] > 0)
+            rows++;
+        if (row_ink[yy] > max_row)
+            max_row = row_ink[yy];
+    }
+    for (yy = 0; yy < h; yy++) {
+        if (max_row > 0 && row_ink[yy] >= 3 &&
+            row_ink[yy] * 4 >= max_row)
+            thick_rows++;
+    }
+    printf("REUNIX_GTK3_%s xid=0x%lx x=%d y=%d w=%d h=%d ink=%d levels=%d rows=%d thick_rows=%d max_row=%d bg=%d\n",
+           tag, (unsigned long)xid, x, y, w, h, ink, levels, rows,
+           thick_rows, max_row, bg);
+    XDestroyImage(img);
+}
 
 static gboolean demo_draw(GtkWidget *widget, cairo_t *cr, gpointer data)
 {
     (void)data;
+    demo_draw_w = gtk_widget_get_allocated_width(widget);
+    demo_draw_h = gtk_widget_get_allocated_height(widget);
     cairo_set_source_rgb(cr, 0.10, 0.32, 0.55);
     cairo_rectangle(cr, 0, 0, (double)gtk_widget_get_allocated_width(widget),
                     (double)gtk_widget_get_allocated_height(widget));
@@ -24,6 +112,18 @@ static gboolean demo_draw(GtkWidget *widget, cairo_t *cr, gpointer data)
     cairo_set_source_rgb(cr, 0.95, 0.75, 0.15);
     cairo_rectangle(cr, 12.0, 12.0, 120.0, 36.0);
     cairo_fill(cr);
+    {
+        PangoLayout *pl = pango_cairo_create_layout(cr);
+        PangoFontDescription *pfd =
+            pango_font_description_from_string("DejaVu Sans 14");
+        pango_layout_set_font_description(pl, pfd);
+        pango_layout_set_text(pl, "ReUnix demo text", -1);
+        cairo_set_source_rgb(cr, 1.0, 1.0, 1.0);
+        cairo_move_to(cr, 150.0, 14.0);
+        pango_cairo_show_layout(cr, pl);
+        pango_font_description_free(pfd);
+        g_object_unref(pl);
+    }
     printf("REUNIX_GTK3_DRAW area=%dx%d\n",
            gtk_widget_get_allocated_width(widget),
            gtk_widget_get_allocated_height(widget));
@@ -90,6 +190,14 @@ static gboolean demo_probe(gpointer data)
     unsigned int qn = 0;
     int st;
 
+    if ((demo_draw_w < 600 || demo_draw_h < 300) && probe_attempts < 16) {
+        probe_attempts++;
+        gtk_window_fullscreen(GTK_WINDOW(data));
+        if (demo_area != NULL)
+            gtk_widget_queue_draw(demo_area);
+        g_timeout_add(300, demo_probe, data);
+        return G_SOURCE_REMOVE;
+    }
     if (gw == NULL) {
         printf("REUNIX_GTK3_PIXELS_FAIL no-window\n");
         fflush(stdout);
@@ -104,10 +212,34 @@ static gboolean demo_probe(gpointer data)
            st, wa.map_state, wa.width, wa.height, wa.depth, wa.c_class);
     st = XQueryTree(dpy, DefaultRootWindow(dpy), &qroot, &qparent, &qkids, &qn);
     printf("REUNIX_GTK3_TREE st=%d n=%u\n", st, qn);
-    if (qkids != NULL)
+    if (qkids != NULL) {
+        unsigned int qi;
+        for (qi = 0; qi < qn; qi++) {
+            XWindowAttributes ca;
+            char *nm = NULL;
+            memset(&ca, 0, sizeof(ca));
+            XGetWindowAttributes(dpy, qkids[qi], &ca);
+            XFetchName(dpy, qkids[qi], &nm);
+            printf("REUNIX_GTK3_CHILD id=0x%lx map=%d %dx%d class=%d or=%d name=%s\n",
+                   (unsigned long)qkids[qi], ca.map_state, ca.width, ca.height,
+                   ca.c_class, ca.override_redirect, nm ? nm : "-");
+            if (nm != NULL)
+                XFree(nm);
+        }
         XFree(qkids);
+    }
 
     probe_region(dpy, xid, 0, 0, 120, 120, "PIXELS");
+
+    if (demo_label != NULL) {
+        int gw = wa.width;
+        int gh = wa.height;
+        if (gw > 400)
+            gw = 400;
+        if (gh > 32)
+            gh = 32;
+        probe_glyphs(dpy, xid, 0, 0, gw, gh, "GLYPHS");
+    }
 
     if (demo_area != NULL) {
         int ax = 0;
@@ -141,7 +273,7 @@ int main(int argc, char **argv)
     GtkWidget *button;
     GtkWidget *area;
     GdkScreen *screen;
-    int hold_ms = 2500;
+    int hold_ms = 8000;
     int i;
 
     gtk_init(&argc, &argv);
@@ -164,6 +296,12 @@ int main(int argc, char **argv)
     box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);
     gtk_container_set_border_width(GTK_CONTAINER(box), 12);
     label = gtk_label_new("Real GTK 3 on AT&T System V");
+    {
+        PangoFontDescription *fd = pango_font_description_from_string("DejaVu Sans 11");
+        gtk_widget_override_font(label, fd);
+        pango_font_description_free(fd);
+    }
+    demo_label = label;
     button = gtk_button_new_with_label("ReUnix");
     area = gtk_drawing_area_new();
     demo_area = area;

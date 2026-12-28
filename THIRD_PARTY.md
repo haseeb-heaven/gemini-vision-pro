@@ -31,6 +31,18 @@ These are tracked in `vendor/third_party/` so a clean checkout builds without a 
 
 Nuklear provenance and checksums are recorded in `vendor/third_party/nuklear/PROVENANCE.md`.
 
+## Bundled System V desktop fonts
+
+The System V image build and the GTK 3 harness ship a small open-licensed font
+set from DejaVu Fonts 2.37 under `tools/sysv/fonts/`:
+
+| File | Source | License |
+|---|---|---|
+| `DejaVuSans.ttf`, `DejaVuSans-Bold.ttf`, `DejaVuSansMono.ttf` | DejaVu Fonts 2.37 (Bitstream Vera / Arev derivatives) | `tools/sysv/fonts/LICENSE` (Bitstream Vera and Arev permissive licenses) |
+
+The accompanying `tools/sysv/fonts/fonts.conf` maps the generic sans-serif,
+serif and monospace families onto those faces.
+
 ## New ReUnix code
 
 New code in this repository is MIT-licensed unless a file says otherwise. The MIT license does not alter historical or third-party terms.

@@ -1,16 +1,15 @@
 # SVR4.2 GTK 3 dependency chain — build and guest evidence
 
-- **Date:** 2026-12-26
-- **Thread:** REUN-64 (ReUnix Modern — GTK 3 chain on AT&T System V)
-- **Target:** AT&T SVR4.2 (UnixWare 1.0), IA-32, 64 MiB guest memory cap
-- **Branch:** `feature/svr4-gtk3-chain`
+- **Date:** 2026-12-27
+- **Thread:** Make GTK 3 on ReUnix actually usable (issue #573)
+- **Target:** AT&T SVR4.2 (UnixWare 1.0), IA-32; demo harness 96/128 MiB, app harness 128 MiB
 - **Toolchain:** clang 23 (`i386-unknown-none-elf`, `-march=i486`), `ld.lld`,
   ReUnix freestanding C11 sysroot `build-x86/sysroot-s4` with the S4 syscall
   backend (`os/user/svr4/s4_syscalls.S`).
 
-Nothing in this document claims GTK 3 is bootable or complete. It records what
-cross-builds, what runs inside UnixWare 1.0, and the precise remaining
-blockers.
+GTK 3.24.38 now builds, starts and renders real DejaVu text on the ReUnix X11
+server inside UnixWare 1.0. The MATE component port tracked under issue #573
+is separate remaining work; nothing here claims MATE is complete.
 
 ## 1. Scope delivered
 
@@ -31,7 +30,9 @@ blockers.
 | user-space thread layer | ReUnix C11 | builds into `libpthread.a` | **PASS** 2 threads, mutex counter=200, TLS, join |
 | HarfBuzz | 8.3.0 | builds (`libharfbuzz.a`, minimal C++11 headers) | linked into Pango |
 | Pango | 1.42.4 | builds (`libpango-1.0.a`, `libpangoft2-1.0.a`, `libpangocairo-1.0.a`) | linked into GTK configure |
-| GTK 3 | 3.24.38 | configure passes; full toolkit compile still blocked on Xlib internals; the standalone GTK 3 demo links and runs (see §4.4) | demo window drawn on the ReUnix X11 server (text missing glyphs: no fonts in guest) |
+| GTK 3 | 3.24.38 | builds (`libgtk-3.a`, `libgdk-3.a`) | **PASS** real window/app, Pango text, glyph pixels, screenshots |
+| DejaVu fonts | 2.37 | bundled under `tools/sysv/fonts/` | **PASS** Fontconfig sees 3 faces, Pango/GTK render them |
+| XRender glyphs | ReUnix C11 | `XRenderCreateGlyphSet`/`AddGlyphs`/`CompositeText8/16/32` | **PASS** antialiased Cairo/Pango text in guest |
 | S4 STREAMS/TLI sockets | ReUnix C11 | builds into S4 `libc.a` | **PASS** two-process AF_UNIX stream connect/accept/send/recv |
 | S4 X11 RENDER server | ReUnix C11 | builds (`Xorg`) | **PASS** headless 800x600, SHAPE/RANDR 1.2/RENDER 0.11, RENDER fill |
 
@@ -149,33 +150,57 @@ Pango builds against the ReUnix HarfBuzz/FreeType/Fontconfig/Cairo chain and
 installs `libpango-1.0.a`, `libpangoft2-1.0.a`, `libpangocairo-1.0.a` plus
 pkg-config files.
 
-### 4.3 GTK 3.24.38 — configure passes, compile blocked
+### 4.3 GTK 3.24.38 — builds and runs with real text
 
-`meson setup` now passes all dependency checks (glib, gdk-pixbuf, atk, pango,
-harfbuzz, cairo-xlib, xrandr/xi/xcursor/xfixes/xdamage/xcomposite, epoxy).
-The compile stage is blocked on Xlib internals that GTK's X11 backend uses
-directly (`Xlibint.h`: `_XAsyncHandler`, `xReply`, `Display` internals for
-`gdkasync.c`, `XESetCloseDisplay`/`XAddExtension`) and on libepoxy's
-header/OS assumptions. ReUnix exposes only the public Xlib wire subset so far.
-Those Xlib internal entry points are the next step for a compiled GTK 3
-library; the runtime X11/RENDER server itself is now verified on S4.
+The Xlib internals and libepoxy assumptions noted in the earlier revision are
+resolved. `tools/w3/build-svr4-gtk.sh gtk` produces `gtk/libgtk-3.a`,
+`gdk/libgdk-3.a` and `gdk/x11/libgdk-x11.a`; `gtk-demo` links the real GTK
+demo and the ReUnix Notes app. `tests/sysv/run-w3-svr4-gtk3.sh` boots the
+demo full-screen (EWMH path) and verifies the mapped window, XGetImage pixels,
+and non-blank antialiased glyph rows. `tests/sysv/run-w3-svr4-gtk3-app.sh`
+runs the 700x470 ReUnix Notes app, verifies real glyph ink and a captured
+window screenshot, and exits 0.
 
-### 4.4 GTK 3.24.38 demo — runs fullscreen on the ReUnix X11 server
+The two fixes that made text visible were:
 
-Separate from the full GTK 3 library (which still stops on the Xlib internals
-listed above), a standalone GTK 3.24.38 demo program
-(`os/user/cmd_gtk3_demo.c`, built by `tools/w3/build-svr4-gtk.sh gtk-demo`)
-links against the static GTK/Pango/Cairo chain and runs inside the UnixWare 1.0
-guest on the ReUnix X11 server (`build-x86/svr4/Xorg`, RENDER-capable). The
-server gained `_NET_WM_STATE_FULLSCREEN` handling and an S4 VBE presenter
-(`os/user/svr4/s4_vbe_present.c`) so the fullscreen window reaches the guest
-VGA. Harness: `tests/sysv/run-w3-svr4-gtk3.sh` (9 checks, PR #569, merged;
-run recorded in Captain report REUN-77: 800x600x32, draw area 776x512).
+- **Font sizing/math**: the freestanding `sqrt` in `os/user/v7_libm.c` used a
+  wrong double-bit estimate, so Pango's Cairo context scale factor collapsed
+  to zero and every layout became 0x0. With the corrected estimate Pango
+  layouts have real pixel sizes and FreeType glyphs rasterise.
+- **XRender glyph path**: `XRenderCreateGlyphSet`, `XRenderAddGlyphs` and
+  `XRenderCompositeText8/16/32` were no-ops in `libX11`, so Cairo on an Xlib
+  surface dropped all text. They now upload A8/ARGB32 glyph images to the
+  server and blend them into the destination drawable. The X server's RENDER
+  picture table was also raised from 16 to 128 entries for widget-heavy apps.
 
-Known gaps, not claimed as working: text renders as missing-glyph boxes because
-the guest has no fonts or fontconfig cache installed; the full GTK 3 library
-still does not compile; no raw guest log for the demo is committed to the repo
-(it lives under untracked `build-x86/svr4/guest-gtk3`).
+The demo and app harnesses also set `ulimit -d unlimited` and `ulimit -v 98304`
+inside the guest. UnixWare's default `rlpath` for a login shell caps
+`RLIMIT_DATA`/memory at 16 MiB, which causes GTK's GLib allocation of 256 KiB to
+fail even though the VM has 128 MiB; with the limits raised both apps run.
+
+### 4.4 Fonts and System V image growth
+
+`tools/sysv/fonts/` carries DejaVu Fonts 2.37 (`DejaVuSans.ttf`,
+`DejaVuSans-Bold.ttf`, `DejaVuSansMono.ttf`, `fonts.conf`, `LICENSE`).
+`stage9-fetch.sh` stages them and `stage9-guest-build.sh` installs the TTFs
+under `/usr/share/fonts/reunix/` and `fonts.conf` as `/etc/fonts/fonts.conf`.
+The installed font payload is **1,804,249 bytes (1.72 MiB)** uncompressed
+(757,076 + 705,684 + 340,712 + 777 bytes), which is the expected direct rootfs
+growth in the System V image; the stage9 qcow2 itself was not rebuilt in this
+change, so no compressed-image delta is claimed here.
+
+### 4.5 libc allocator and getdents fixes
+
+- `os/user/v7_libc.c` / `os/user/v7_libm.c`: kept the address-ordered
+  coalescing allocator; a non-coalescing free-list variant was tried but
+  stalled GTK window creation on the SVR4.2 guest and was reverted. The `sqrt`
+  fix is in `os/user/v7_libm.c`.
+- `os/user/sysroot/include/dirent.h`, `posix_shim.c`, `v7_sys.h`,
+  `s4_syscalls.S`: added S4 `getdents` (syscall 81) and widened `d_name` so
+  Fontconfig can scan `/usr/share/fonts/reunix` and find the three faces.
+- `tools/w3/build-svr4-sysroot.sh`: rebuilds `posix_shim.c` with
+  `-DREUNIX_SVR4` so the S4 sysroot picks up the S4 directory and socket
+  bridge.
 
 ## 5. ReUnix sysroot/libc additions required by the chain
 
@@ -202,11 +227,18 @@ Added in this change set (all C11, freestanding, IA-32):
 
 ```sh
 tools/w3/fetch-sources.sh            # pins + verifies all tarballs
-tools/w3/build-svr4-gtk.sh all       # sysroot + working chain through Pango
-tools/w3/build-svr4-x11.sh           # S4 Xorg, x11wire, TLI socket probes
+tools/w3/build-svr4-gtk.sh all       # sysroot + chain through GTK 3/Pango
+tools/w3/build-svr4-gtk.sh gtk-demo  # build build-x86/svr4/gtk3demo + gtk3app
+tools/w3/build-svr4-x11.sh           # S4 Xorg (incl. RENDER glyphs) + probes
+tests/sysv/run-w3-svr4-gtk3.sh       # GTK demo full-screen, glyph pixels, screenshot
+tests/sysv/run-w3-svr4-gtk3-app.sh   # ReUnix Notes app, glyph pixels, screenshot
 tests/sysv/run-w3-svr4-gtk-chain.sh  # private UnixWare 1.0 guest, 64 MiB, own ports
 tests/sysv/run-w3-svr4-x11.sh        # TLI socket + S4 X11 RENDER guest tests
 ```
+
+The GTK 3 harness evidence is `docs/evidence/gtk3-demo-800x600.png` and
+`docs/screenshots/gtk3-reunix-app.png`; both are QEMU monitor `screendump`
+captures converted to PNG from the guest framebuffer.
 
 The guest runners use their own work directories and monitor/telnet ports and
 never touch other threads' VMs.

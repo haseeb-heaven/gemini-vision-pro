@@ -8,7 +8,7 @@ typedef struct __trueunix_dir DIR;
 
 struct dirent {
     ino_t d_ino;
-    char d_name[15];
+    char d_name[256];
 };
 
 DIR *opendir(const char *name);

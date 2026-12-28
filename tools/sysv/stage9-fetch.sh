@@ -39,6 +39,9 @@ PY
 cp "$SRC"/rd.h "$SRC"/rd_ui.h "$SRC"/rd_gfx.c "$SRC"/rd_apps.c "$SRC"/rd_suite.c "$SRC"/rd_suite2.c "$SRC"/rd_desktop.c "$TFTP"/
 cp "$SRC"/ftconfig.h "$SRC"/ftmodule.h "$TFTP"/
 cp "$HERE"/stage9-guest-build.sh "$HERE"/stage9-modern-session.sh "$TFTP"/
+# System V image font set (DejaVu, open-licensed) + fontconfig config.
+cp "$HERE"/fonts/DejaVuSans.ttf "$HERE"/fonts/DejaVuSans-Bold.ttf \
+   "$HERE"/fonts/DejaVuSansMono.ttf "$HERE"/fonts/fonts.conf "$TFTP"/
 
 cat <<EOF
 Stage 9 media staged in $TFTP.

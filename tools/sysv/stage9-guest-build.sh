@@ -10,9 +10,16 @@ ulimit -d unlimited
 [ -d /work/modern9 ] || mkdir /work/modern9
 cd /work/modern9 || exit 1
 
-for f in freetype-2.1.10.tar.gz rd.h rd_ui.h rd_gfx.c rd_apps.c rd_suite.c rd_suite2.c rd_desktop.c ftconfig.h ftmodule.h stage9-modern-session.sh; do
+for f in freetype-2.1.10.tar.gz rd.h rd_ui.h rd_gfx.c rd_apps.c rd_suite.c rd_suite2.c rd_desktop.c ftconfig.h ftmodule.h stage9-modern-session.sh DejaVuSans.ttf DejaVuSans-Bold.ttf DejaVuSansMono.ttf fonts.conf; do
     ( echo binary; echo "get $f"; echo quit ) | tftp $TFTP_HOST
 done
+
+# Install the bundled DejaVu font set and fontconfig config for Pango/GTK.
+mkdir -p /usr/share/fonts/reunix /etc/fonts /tmp/fonts-cache
+cp DejaVuSans.ttf DejaVuSans-Bold.ttf DejaVuSansMono.ttf /usr/share/fonts/reunix/
+chmod 644 /usr/share/fonts/reunix/DejaVuSans.ttf /usr/share/fonts/reunix/DejaVuSans-Bold.ttf /usr/share/fonts/reunix/DejaVuSansMono.ttf
+cp fonts.conf /etc/fonts/fonts.conf
+echo "REUNIX_FONTS_OK"
 
 rm -rf freetype ftcfg ftobj
 gzip -dc freetype-2.1.10.tar.gz | tar xf -
