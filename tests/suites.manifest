@@ -27,6 +27,7 @@ host-provenance|provenance|host|120|sh @ROOT@/tools/verify-provenance.sh||
 host-manifest-check|host|host|30|sh @ROOT@/tests/check-manifest.sh|MANIFEST_OK|
 host-inputs-manifest|provenance|host|30|sh @ROOT@/tools/verify-inputs.sh --manifest-only|INPUTS_MANIFEST_OK|
 host-coverage|coverage|coverage|900|sh @ROOT@/tests/coverage.sh --build-dir @ROOT@/build-cov||clang
+host-sysroot-regression|build|host|180|sh @ROOT@/tests/kernel/run-host-sysroot-regression.sh|SYSROOT_REGRESSION_OK|clang;ld.lld
 
 meta-kernel-build|build|meta|300|sh @ROOT@/tools/build-kernel.sh||host-tools;clang;ld.lld
 meta-image-build|build|meta|900|sh @ROOT@/tools/build-reunix-image.sh||materials;host-tools
