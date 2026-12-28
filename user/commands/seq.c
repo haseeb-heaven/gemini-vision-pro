@@ -74,7 +74,7 @@ int main(int argc, char **argv)
             fprintf(stderr, "seq: invalid integer\n");
             return 1;
         }
-        incr = (first <= last) ? 1 : -1;
+        incr = 1;
     } else if (rem == 3) {
         if (!parse_long_val(argv[argi], &first) || !parse_long_val(argv[argi + 1], &incr) ||
             !parse_long_val(argv[argi + 2], &last)) {

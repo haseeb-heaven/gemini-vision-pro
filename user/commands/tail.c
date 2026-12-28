@@ -36,18 +36,39 @@ static int tail_stream(FILE *fp, long lines)
     while ((ch = fgetc(fp)) != EOF) {
         if (length == (size_t)capacity) {
             size_t dropped = 0;
-            while (dropped < length && buffer[(head + dropped) % (size_t)capacity] != '\n') {
+            int found_newline = 0;
+            while (dropped < length) {
+                if (buffer[(head + dropped) % (size_t)capacity] == '\n') {
+                    found_newline = 1;
+                    break;
+                }
                 dropped++;
             }
-            if (dropped < length) {
+            if (found_newline) {
                 dropped++;
                 newlines--;
-            }
-            if (dropped == 0) {
+            } else if (capacity < 16L * 1024L * 1024L) {
+                long new_capacity = capacity * 2;
+                char *grown = (char *)malloc((size_t)new_capacity);
+                if (grown == NULL) {
+                    free(buffer);
+                    return 1;
+                }
+                for (size_t i = 0; i < length; i++) {
+                    grown[i] = buffer[(head + i) % (size_t)capacity];
+                }
+                free(buffer);
+                buffer = grown;
+                capacity = new_capacity;
+                head = 0;
+                dropped = 0;
+            } else {
                 dropped = 1;
             }
-            head = (head + dropped) % (size_t)capacity;
-            length -= dropped;
+            if (dropped > 0) {
+                head = (head + dropped) % (size_t)capacity;
+                length -= dropped;
+            }
         }
         buffer[(head + length) % (size_t)capacity] = (char)ch;
         length++;

@@ -80,9 +80,27 @@ tests for the ported commands, and QEMU runs inside ReUnix.
 | V10 `ipc/` | Uses V10 kernel IPC services (messages, semaphores, shared memory) absent from V7 | Deferred |
 | V10 `netfs/` | Remote filesystem over the V10 networking stack; ReUnix V7 has no network stack | Deferred |
 
+## Compatibility hardening (2026-12-28)
+
+The clean-room utilities were audited against POSIX behaviour and the real
+guest runtime. Real defects fixed in `user/commands/`:
+
+| Utility | Defect fixed |
+|---|---|
+| `grep` | An empty pattern matched nothing; ERE `{m,n}` and BRE `\{m,n\}` repetitions were treated as literals; POSIX character classes (`[[:digit:]]`, `[[:alpha:]]`, ...) were not recognised; `-x` and `-w` were missing |
+| `printf` | `%f`/`%e`/`%g` were emitted as literal text; precision (`.Ns`, `.*`) was ignored by the freestanding V7 libc; formatting is now performed in the utility itself, with float, precision, width and alternate-form support and no dependency on 64-bit helpers |
+| `seq` | Two-operand `seq FIRST LAST` auto-decremented when `FIRST > LAST`; POSIX uses increment 1, so it now prints nothing |
+| `tail` | A single line longer than the 32 KiB ring buffer was truncated; the buffer now grows up to 16 MiB |
+
+The six POSIX-only command sources (`env`, `locale`, `getconf`, `mkfifo`,
+`grep`, `od`) are now also built on the host so their behaviour is covered by
+CTest instead of only by a guest boot.
+
 ## Verification
 
-- **Host CTest**: `tests/commands/test_v10_commands.sh` (`v10-userland-commands`) verifies the utilities, pipes, exit codes and error cases; the test passed in the full 45/45 host run at `0affae33` (2026-12-27).
-- **Vendored V10 sources**: `(cd vendor/research-unix-v10/v10/cmd && shasum -a 256 -c ../MANIFEST.sha256)` — 41/41 OK (2026-12-27).
-- **IA-32 V7 image**: the vendored V10 commands are installed on partition `e` (`/usr/bin`) by `tools/build-reunix-image.sh`, then exercised in QEMU through a serial shell; the recorded transcript is in `docs/evidence/reunix-original-v10.md` (stored guest evidence).
+- **Host CTest**: `tests/commands/test_v10_commands.sh` (`v10-userland-commands`) verifies the utilities, pipes, exit codes and error cases; `tests/apps/test_userland_apps.sh` (`apps-userland-integration`) covers regex classes/braces, printf float/precision formatting, `seq` range direction, a 40 KB `tail` line and an application pipeline. Both pass on the re-run host build (2026-12-28).
+- **Application integration guest suite**: `tests/apps/run-qemu-apps-test.sh` (`apps-qemu`) boots the ReUnix Original image, runs the new utility behaviour through the preserved V7 shell, builds a C application on target with `cc` and `make`, runs it in a multi-stage pipeline, and verifies the UDE app catalog strings in `/usr/bin/ude`.
+- **Vendored V10 sources**: `(cd vendor/research-unix-v10/v10/cmd && shasum -a 256 -c ../MANIFEST.sha256)` — 41/41 OK.
+- **IA-32 image**: the vendored V10 commands are installed on partition `e` (`/usr/bin`) by `tools/build-reunix-image.sh`, then exercised in QEMU through a serial shell; the recorded transcript is in `docs/evidence/reunix-original-v10.md` (stored guest evidence).
+- **Provenance**: `sh tools/verify-provenance.sh` passes after the changes; no historical source tree was touched.
 - **OpenQodex**: local agent review of the change passes with no findings.
