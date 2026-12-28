@@ -538,6 +538,14 @@ bool ude_platform_spawn_shell(ude_process *process, const char *working_director
 
         v7_close(stdin_pipe[1]);
         v7_close(stdout_pipe[0]);
+        /* A spawned shell must not keep the session auth pipe open, or the
+         * session manager never sees EOF after the desktop exits. */
+        if (reunix_session_auth_fd >= 0) {
+            v7_close(reunix_session_auth_fd);
+        }
+        if (reunix_session_reply_fd >= 0) {
+            v7_close(reunix_session_reply_fd);
+        }
 
         v7_close(0);
         v7_dup(stdin_pipe[0]);
@@ -620,6 +628,12 @@ bool ude_platform_spawn_shell_pty(ude_process *process, const char *working_dire
         int slave;
 
         v7_close(master);
+        if (reunix_session_auth_fd >= 0) {
+            v7_close(reunix_session_auth_fd);
+        }
+        if (reunix_session_reply_fd >= 0) {
+            v7_close(reunix_session_reply_fd);
+        }
         snprintf(slave_path, sizeof(slave_path), "/dev/ptys%d", slot);
         slave = v7_open(slave_path, V7_O_RDWR);
         if (slave < 0) {

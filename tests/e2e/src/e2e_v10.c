@@ -361,6 +361,8 @@ int main(int argc, char **argv) { /* NOSONAR */
                   "workspace 1 -> 2 -> 1 via the taskbar switcher");
         e2e_logf(&ctx, "workspace diffs %.4f / %.4f", d, back);
     }
+    /* Let the workspace repaint settle before the lock reference shot. */
+    e2e_wait_stable(&ctx, "v10", 5000);
 
     /* ---- lock screen: wrong + right password ----------------------- */
     e2e_shot(&ctx, "v10", "pre-lock");
@@ -397,6 +399,9 @@ int main(int argc, char **argv) { /* NOSONAR */
             /* One click on Midnight Dark and a long poll: a retry would find
              * the theme already switched and read it as no change. */
             int before;
+            /* Wait for the Applications menu to finish closing so the first
+             * click on the modal settings window is not eaten dismissing it. */
+            e2e_wait_stable(&ctx, "v10", 4000);
             e2e_shot(&ctx, "v10", "pre-theme-0");
             before = shot_panel_luma(&ctx, "pre-theme-0");
             e2e_click(&ctx, 294, 181);
