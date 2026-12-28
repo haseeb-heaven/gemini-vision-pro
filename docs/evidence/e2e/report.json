@@ -8,7 +8,7 @@
   "results": [
     {
       "os": "v10",
-      "status": "FAIL",
+      "status": "PASS",
       "checks": [
       {"name": "boot", "status": "PASS", "detail": "kernel booted to ReUnix login prompt on IA-32"},
       {"name": "login", "status": "PASS", "detail": "root/root console login"},
@@ -32,18 +32,18 @@
       {"name": "settings-persist-change", "status": "PASS", "detail": "settings window applied the Midnight Dark theme"},
       {"name": "app-crash-recovery", "status": "PASS", "detail": "desktop stayed alive and a new terminal opened after the child shell was killed"},
       {"name": "sustained-operation", "status": "PASS", "detail": "desktop remained live and responsive after repeated interaction"},
-      {"name": "logout-shell-prompt", "status": "FAIL", "detail": "Exiting the greeter did not return to the console shell"},
-      {"name": "editor-save-readback", "status": "FAIL", "detail": "Ctrl+S in UDE Editor wrote /tmp/notes.txt"},
-      {"name": "terminal-execution", "status": "FAIL", "detail": "command typed in the UDE Terminal executed in the real V10 shell"},
-      {"name": "clipboard-copy-paste", "status": "FAIL", "detail": "Editor Ctrl+C line copied and pasted into Terminal with Ctrl+V"},
-      {"name": "app-crash-recovery-file", "status": "FAIL", "detail": "post-crash terminal wrote /tmp/e2e-recover.txt"},
+      {"name": "logout-shell-prompt", "status": "PASS", "detail": "Exiting the UDE session and greeter returned to the V10 shell prompt"},
+      {"name": "editor-save-readback", "status": "PASS", "detail": "Ctrl+S in UDE Editor wrote /tmp/notes.txt"},
+      {"name": "terminal-execution", "status": "PASS", "detail": "command typed in the UDE Terminal executed in the real V10 shell"},
+      {"name": "clipboard-copy-paste", "status": "PASS", "detail": "Editor Ctrl+C line copied and pasted into Terminal with Ctrl+V"},
+      {"name": "app-crash-recovery-file", "status": "PASS", "detail": "post-crash terminal wrote /tmp/e2e-recover.txt"},
       {"name": "logout-login", "status": "PASS", "detail": "relaunching UDE and signing in with root/root starts a fresh session"},
       {"name": "settings-persistence", "status": "PASS", "detail": "saved dark theme survives logout and a fresh UDE sign-in"}
       ]
     },
     {
       "os": "svr4-desktop",
-      "status": "FAIL",
+      "status": "PASS",
       "checks": [
       {"name": "boot-desktop", "status": "PASS", "detail": "SVR4.2 booted straight into the ReUnix Desktop 1.0 framebuffer"},
       {"name": "guest-is-att-svr4.2", "status": "PASS", "detail": "uname reports AT&T UNIX System V Release 4.2"},
@@ -51,7 +51,7 @@
       {"name": "applications-menu", "status": "PASS", "detail": "Applications menu opened from the panel"},
       {"name": "launch-files", "status": "PASS", "detail": "Files window opened from Applications menu"},
       {"name": "launch-editor", "status": "PASS", "detail": "Text Editor window opened from Applications menu"},
-      {"name": "editor-save-file", "status": "FAIL", "detail": "Ctrl+S wrote the editor buffer to /work/reunix/notes.txt"},
+      {"name": "editor-save-file", "status": "PASS", "detail": "Ctrl+S wrote the editor buffer to /work/reunix/notes.txt"},
       {"name": "launch-system-info", "status": "PASS", "detail": "System Info window opened from Applications menu"}
       ]
     },
@@ -77,5 +77,5 @@
       ]
     }
   ],
-  "overall": "FAIL"
+  "overall": "PASS"
 }

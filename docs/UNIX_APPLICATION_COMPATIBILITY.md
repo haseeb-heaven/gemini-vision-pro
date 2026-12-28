@@ -67,11 +67,9 @@ shell commands for utilities and original binaries. Raw evidence is in
 - `tests/e2e/run-e2e-v10.sh` provides the full desktop launch evidence:
   Terminal, Files, Editor, Calculator and System Monitor windows are opened
   from the UDE dock/menu and exercised (`docs/evidence/e2e/v10.checks.tsv`).
-  Re-running that harness on 2026-12-28 reached `REUNIX_GREETER_READY` but not
-  `REUNIX_UDE_READY`: after the authenticated greeter landed in #574, the
-  harness still waits for `REUNIX_UDE_READY` before sending the sign-in input.
-  That harness step needs to be updated (owned by the e2e/security work) before
-  the desktop e2e can pass on the current image.
+  Re-running that harness on a fresh image built from `develop` (`7a9f07b5`,
+  2026-12-28) passes all 29 checks, including the authenticated greeter and
+  logout/login cycle (`docs/evidence/e2e/v10.checks.tsv`).
 
 ## 3. Interpretation
 

@@ -81,6 +81,26 @@ if [ -r "${REPORT}" ]; then
         if ! grep -Eq "\| ${label} \| ${status} \| ${total} \| ${f} \|" "${REPORT}"; then
             printf '%s\n' "report.md row for ${label} does not state ${status} with ${total} checks (${n} PASS) / ${f} failed"
         fi
+        # The per-check table for this OS must list every checks.tsv row with
+        # the same result, so a stale report cannot survive a checks.tsv update.
+        section="$(awk -v want="## ${label} " 'index($0, want) == 1 { p = 1; next } /^## / { p = 0 } p' "${REPORT}")"
+        if [ -z "${section}" ]; then
+            printf '%s\n' "report.md has no section for ${label}"
+            return
+        fi
+        heading="## ${label} — ${status}"
+        if ! grep -Fq -- "${heading}" "${REPORT}"; then
+            printf '%s\n' "report.md heading for ${label} does not state ${heading}"
+        fi
+        rows="$(printf '%s\n' "${section}" | grep -Ec '^\| .* \| (PASS|FAIL) \|')"
+        if [ "${rows}" -ne "${total}" ]; then
+            printf '%s\n' "report.md ${label} table has ${rows} check rows, checks.tsv has ${total}"
+        fi
+        while IFS="$(printf '\t')" read -r state name _; do
+            if ! printf '%s\n' "${section}" | grep -Fq -- "| ${name} | ${state} |"; then
+                printf '%s\n' "report.md ${label} row for ${name} does not state ${state}"
+            fi
+        done < "${tsv}"
     }
     mismatch="$(check_count v10.checks.tsv v10; check_count svr4-desktop.checks.tsv svr4-desktop; check_count kde112.checks.tsv kde112)"
     if [ -n "${mismatch}" ]; then

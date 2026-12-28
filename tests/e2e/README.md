@@ -120,19 +120,21 @@ Exit codes from `run-all.sh`: `0` all three images PASS, `1` any FAIL,
 `tests/e2e/run-all.sh --report-only` regenerates `report.md`/`report.json` from
 the existing `*.checks.tsv` files without booting the VMs again.
 
-## Latest run (2026-12-27, downloaded release assets)
+## Latest run (2026-12-28)
 
-Each runner verified the SHA-256 of the published release asset and booted that
-exact downloaded file.
+The System V runners verified the SHA-256 of the published release images and
+booted those exact downloaded files. The V10 runner booted a fresh image built
+from `develop` `7a9f07b5` with `tools/build-reunix-image.sh` (the release V10
+asset predates the authenticated greeter from #574).
 
 | Image | Result | Checks |
 | --- | --- | --- |
-| ReUnix Research Unix V10 + UDE (`v0.2.2-v10`) | PASS | 29/29 |
-| ReUnix Desktop 1.0 Preview (`v0.1.3-sysv-desktop`) | PASS | 8/8 |
-| KDE 1.1.2 (`v0.1.2-kde112`) | PASS | 15/15 |
+| ReUnix Research Unix V10 + UDE (fresh `develop` image) | PASS | 29/29 |
+| ReUnix Desktop 1.0 Preview (release `reunix-sysv-desktop-1.0.img`) | PASS | 8/8 |
+| KDE 1.1.2 (release `reunix-sysv-kde112.img`) | PASS | 15/15 |
 
-See `docs/evidence/releases/2026-12-27.md` for the per-artifact evidence
-record (image SHA-256, boot logs, e2e counts).
+See `docs/evidence/e2e/report.md` for the per-check record and
+`docs/evidence/releases/2026-12-28.md` for the per-artifact evidence.
 
 Individual runners can also be executed directly; exit codes are the same
 (`2` = BLOCKED, missing out-of-tree media).
