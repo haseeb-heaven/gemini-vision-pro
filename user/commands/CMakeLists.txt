@@ -45,6 +45,11 @@ set(REUNIX_POSIX_SINGLE_COMMANDS
     mkfifo
     grep
     od
+    cat
+    cp
+    mv
+    mkdir
+    touch
 )
 
 foreach(cmd IN LISTS REUNIX_POSIX_SINGLE_COMMANDS)

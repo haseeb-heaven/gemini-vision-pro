@@ -131,7 +131,7 @@ ls -la "$OUT/clear" "$OUT/uname" "$OUT/compress" "$OUT/elfhello" "$OUT/mmaptest"
 # Build the POSIX/SVR4 sysroot and the networking userland tools.
 SYSOBJ="$OUT/sysroot-obj"
 POSIX_OBJS="$RUNTIME_OBJS $OBJ/v7_realtime.o $SYSOBJ/posix_shim.o $SYSOBJ/v7_posix_extra.o $SYSOBJ/v7_dl.o $SYSOBJ/v7_pthread.o $SYSOBJ/v7_threads.o $SYSOBJ/setjmp_i386.o"
-for cmd in env locale getconf mkfifo grep od; do
+for cmd in env locale getconf mkfifo grep od cat cp mv mkdir touch; do
     ${CC} -I"$SYSINC" ${CFLAGS} -c "$ROOT/user/commands/${cmd}.c" -o "$OBJ/cmd_${cmd}.o"
     ${LD} -m elf_i386 -z norelro -T "$ROOT/os/user/linker.ld" -o "$OUT/${cmd}.elf" ${POSIX_OBJS} "$OBJ/cmd_${cmd}.o"
     "$ELF2AOUT" --magic 0407 "$OUT/${cmd}.elf" "$OUT/${cmd}"

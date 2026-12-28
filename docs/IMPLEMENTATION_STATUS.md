@@ -3,6 +3,7 @@
 Audited for issue #578 on 2026-12-27 against `develop` at commit `0affae33`;
 manifest and host test counts refreshed 2026-12-28 at `2ad831e4`; the
 userland command fixes and application tests were re-verified 2026-12-28 on
+`develop` 67217fb9, and the POSIX option fixes were added on a branch off
 `develop` 67217fb9.
 This replaces the 2026-12-25 baseline audit at `8e442b4` (kept in git history);
 that baseline predates the restored UDE desktop, the Research Unix V10 userland,
@@ -36,7 +37,7 @@ sh tests/check-manifest.sh
 | Step | Result |
 | --- | --- |
 | Host build | exit 0 |
-| Host tests | `100% tests passed out of 50` |
+| Host tests | `100% tests passed out of 51` |
 | Provenance | exit 0 — `Provenance OK: 377 TUHS V7 + 888 V7/x86 = 1265 historical files verified.` |
 | V10 vendored sources | 41/41 checksums OK in `vendor/research-unix-v10/v10/MANIFEST.sha256` |
 | Suite manifest | `MANIFEST_OK 79 entries; all QEMU scripts registered` |
@@ -57,7 +58,7 @@ sh tests/check-manifest.sh
 | **Upstream MATE** | NOT FUNCTIONAL | — | `docs/C_DESKTOP_EVALUATION.md`, `docs/MATE_BRINGUP_HANDOFF.md` | Blocked by GTK 2 floor on UnixWare 1.0; no MATE binary built or booted |
 | **POSIX conformance subset** | STORED GUEST EVIDENCE | `tests/conformance` | 117 PASS / 11 FAIL / 0 UNSUPPORTED of 128 (`docs/evidence/posix-conformance/results.json`) | Project-authored subset; 11 FAIL are preserved V7 `/bin/sh` probes; not certification |
 | **SUS / UNIX certification** | NOT CERTIFIED | — | `docs/TRUE_UNIX_CONFORMANCE_SCORECARD.md` | 0 of 4 mandatory areas demonstrated; no authorized suite run |
-| **Host tests** | VERIFIED (host) | 50 CTest targets | `ctest` 50/50 PASS | Includes `docs-evidence-consistency` and `apps-userland-integration` |
+| **Host tests** | VERIFIED (host) | 51 CTest targets | `ctest` 51/51 PASS | Includes `docs-evidence-consistency`, `apps-userland-integration` and `posix-options` |
 | **QEMU matrix (71 suites)** | NOT RE-VERIFIED on this commit | `tests/suites.manifest` | last full matrix 2026-12-25 at `e161830` (43 PASS / 1 FAIL, `kernel-dbus` intermittent) | Run `sh tools/verify-all.sh` with the V7/x86 materials kit |
 
 ## Known verification gaps at this commit

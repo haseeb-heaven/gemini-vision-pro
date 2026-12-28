@@ -41,6 +41,27 @@ All 17 commands named in issue #55 are implemented, plus `fmt`, `cpio`, `compres
 | `hoc` | Calculator: arithmetic, `^`, variables and assignment, `sqrt`/`abs`/`int`/`floor`, `print`, comparisons and `&&`/`||`, `if`/`else`, `while` and `{ }` blocks |
 | `mk` | Build tool: mkfile targets, prerequisites, tab recipes, `$VAR`/`${VAR}` macros, mtime rebuild checks, `-n` and `-f` |
 
+## POSIX option coverage (2026-12-28)
+
+The six option gaps reported by the expanded conformance run are implemented
+by clean-room C11 commands in `user/commands/` (the pristine historical sources
+under `vendor/` are untouched):
+
+| Utility | Option | Implementation |
+|---|---|---|
+| `cat` | `-u` | `user/commands/cat.c` writes through unbuffered and concatenates files or stdin |
+| `cp` | `-f` | `user/commands/cp.c` unlinks and retries the target when the forced open fails; directory targets and mode preservation supported |
+| `mv` | `-f` | `user/commands/mv.c` removes an existing non-directory target before the link/unlink rename shim and falls back to copy+remove |
+| `mkdir` | `-p` | `user/commands/mkdir.c` creates intermediate components, treats existing directories as success, and supports `-m` |
+| `mkfifo` | `-m MODE` | `user/commands/mkfifo.c` parses octal modes in `-m MODE` or `-mMODE` form and applies the exact permission bits |
+| `touch` | `-c` | `user/commands/touch.c` silently skips a missing file instead of creating or reporting an error; uses the V7 read/rewrite timestamp update |
+
+These commands are built for the host and for the IA-32 guest by
+`tools/build-v7-userland.sh`, installed into `/usr/bin` by
+`tools/build-reunix-image.sh`, and covered by `tests/apps/test_posix_options.sh`
+(CTest `posix-options`) and the `USERLAND_POSIX_OPTIONS` section of
+`tests/userland/guest-userland-tests.sh`.
+
 ## Libraries (`userland/v10/`)
 
 | V10 library | ReUnix location | Status |

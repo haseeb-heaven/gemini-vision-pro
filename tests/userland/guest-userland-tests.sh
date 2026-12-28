@@ -231,4 +231,30 @@ if test "$cc_rc" = "0" && cmp -s hello.out hello.exp; then echo PASS-dev-cc; els
 printf 'all: hello\n' > makefile
 make > make.out 2>&1
 if test "$?" = "0"; then echo PASS-dev-make; else echo FAIL-dev-make; fi
+echo "=== USERLAND_POSIX_OPTIONS ==="
+rm -rf /tmp/opt
+mkdir /tmp/opt
+cd /tmp/opt || exit 1
+printf 'one\ntwo\n' > in
+cat -u in > cat.out
+if cmp -s in cat.out; then echo PASS-cat-u; else echo FAIL-cat-u; fi
+printf 'replacement\n' > src
+printf 'old\n' > dst
+chmod 400 dst
+cp -f src dst
+if cmp -s src dst; then echo PASS-cp-f; else echo FAIL-cp-f; fi
+printf 'new\n' > m1
+printf 'old\n' > m2
+printf 'new\n' > m2.exp
+chmod 400 m2
+mv -f m1 m2
+if cmp -s m2 m2.exp; then echo PASS-mv-f; else echo FAIL-mv-f; fi
+mkdir -p a/b/c
+if test -d a/b/c; then echo PASS-mkdir-p; else echo FAIL-mkdir-p; fi
+mkfifo -m 600 f1
+ls -l f1 > f1.out
+if grep 'rw-------' f1.out > /dev/null; then echo PASS-mkfifo-m; else echo FAIL-mkfifo-m; cat f1.out; fi
+touch -c missing
+if test ! -f missing; then echo PASS-touch-c; else echo FAIL-touch-c; fi
+cd /tmp || exit 1
 echo "=== USERLAND_GUEST_END ==="
