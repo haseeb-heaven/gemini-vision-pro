@@ -4,4 +4,17 @@
 
 #include <X11/Xlib.h>
 
+Region XCreateRegion(void);
+int XDestroyRegion(Region r);
+int XEmptyRegion(Region r);
+int XEqualRegion(Region r1, Region r2);
+int XPointInRegion(Region r, int x, int y);
+int XClipBox(Region r, XRectangle *rect);
+int XIntersectRegion(Region r1, Region r2, Region res);
+int XUnionRegion(Region r1, Region r2, Region res);
+int XSubtractRegion(Region r1, Region r2, Region res);
+int XUnionRectWithRegion(XRectangle *rect, Region src, Region dest);
+int XOffsetRegion(Region r, int dx, int dy);
+int XXorRegion(Region r1, Region r2, Region res);
+
 #endif

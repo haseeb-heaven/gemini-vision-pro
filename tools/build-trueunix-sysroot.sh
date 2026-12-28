@@ -125,7 +125,7 @@ Name: GDK
 Description: True Unix GDK 3 library
 Version: 3.24.0-reunix
 Requires: pango cairo x11 glib-2.0
-Libs: -L\${libdir} -lgtk-3
+Libs: -L\${libdir} -lgdk-3 -lgdk-3
 Cflags: -I\${includedir}/gtk-3.0
 PCEOF
 cat > "$SYSROOT/usr/lib/pkgconfig/gtk+-3.0.pc" <<PCEOF
@@ -136,8 +136,8 @@ includedir=\${prefix}/include
 Name: GTK+
 Description: True Unix GTK+ 3 toolkit over X11/Cairo/Pango/GLib
 Version: 3.24.0-reunix
-Requires: gdk-3.0 gio-2.0 pangocairo cairo pango glib-2.0 x11 gdk-pixbuf-2.0
-Libs: -L\${libdir} -lgtk-3
+Requires: atk gdk-3.0 gio-2.0 pangocairo cairo pango glib-2.0 x11 gdk-pixbuf-2.0 libepoxy
+Libs: -L\${libdir} -lgtk-3 -lgdk-3 -latk-1.0 -latk-bridge-2.0 -lcairo-gobject -lpangocairo-1.0 -lpangoft2-1.0 -lpango-1.0 -lcairo -lgdk_pixbuf-2.0 -lgio-2.0 -lgmodule-2.0 -lgobject-2.0 -lglib-2.0 -lepoxy -lharfbuzz -lfribidi -lpixman-1 -lfreetype -lfontconfig -lexpat -lpcre2-8 -lffi -lintl -lcharset -lgnulib -lz
 Cflags: -I\${includedir}/gtk-3.0
 PCEOF
 cat > "$SYSROOT/usr/lib/pkgconfig/dconf.pc" <<PCEOF

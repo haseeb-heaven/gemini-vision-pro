@@ -133,6 +133,30 @@ Requires: glib-2.0 gobject-2.0 gmodule-no-export-2.0 gio-2.0
 Libs: -L${libdir} -lgdk_pixbuf-2.0
 Cflags: -I${includedir}/gdk-pixbuf-2.0
 PCEOF
+    cat > "$OVERLAY/usr/lib/pkgconfig/gtk+-3.0.pc" <<'PCEOF'
+prefix=/usr
+libdir=${prefix}/lib
+includedir=${prefix}/include
+
+Name: GTK+
+Description: True Unix GTK+ 3 toolkit over X11/Cairo/Pango/GLib
+Version: 3.24.0-reunix
+Requires: atk gdk-3.0 gio-2.0 pangocairo cairo pango glib-2.0 x11 gdk-pixbuf-2.0 libepoxy
+Libs: -L${libdir} -lgtk-3 -lgdk-3 -latk-1.0 -latk-bridge-2.0 -lcairo-gobject -lpangocairo-1.0 -lpangoft2-1.0 -lpango-1.0 -lcairo -lgdk_pixbuf-2.0 -lgio-2.0 -lgmodule-2.0 -lgobject-2.0 -lglib-2.0 -lepoxy -lharfbuzz -lfribidi -lpixman-1 -lfreetype -lfontconfig -lexpat -lpcre2-8 -lffi -lintl -lcharset -lgnulib -lz
+Cflags: -I${includedir}/gtk-3.0
+PCEOF
+    cat > "$OVERLAY/usr/lib/pkgconfig/libepoxy.pc" <<'PCEOF'
+prefix=/usr
+libdir=${prefix}/lib
+includedir=${prefix}/include/epoxy
+
+Name: epoxy
+Description: epoxy GL dispatch
+Version: 1.5.10
+Requires: glib-2.0
+Libs: -L${libdir} -lepoxy
+Cflags: -I${includedir}
+PCEOF
     cat > "$OVERLAY/usr/lib/pkgconfig/atk.pc" <<'PCEOF'
 prefix=/usr
 libdir=${prefix}/lib
@@ -647,6 +671,20 @@ build_gtk_demo() {
     build_gtk_guest gtk3app "$ROOT/os/user/cmd_gtk3_app.c"
 }
 
+normalize_pc() {
+    for pc in "$OVERLAY"/usr/lib/pkgconfig/*.pc; do
+        [ -f "$pc" ] || continue
+        python3 - "$pc" "$OVERLAY" "$ROOT" <<'PYEOF'
+import sys
+path, overlay, root = sys.argv[1], sys.argv[2], sys.argv[3]
+s = open(path).read()
+for p in (overlay, root + '/build-x86/w3-s4', root + '/build-x86/w3'):
+    s = s.replace(p + '/usr', '/usr').replace(p, '/usr')
+open(path, 'w').write(s)
+PYEOF
+    done
+}
+
 run_stage() {
     stage="$1"
     case "$stage" in
@@ -671,12 +709,14 @@ if [ "$MODE" = all ] || [ "$MODE" = chain ]; then
     sh "$ROOT/tools/w3/build-svr4-chain.sh" all > "$LOGS/base-chain.log" 2>&1
     write_cross
     write_pc_files
-    for stage in freetype expat fontconfig pixman glib cairo fribidi gdk-pixbuf atk harfbuzz pango; do
+    for stage in freetype expat fontconfig pixman glib cairo fribidi gdk-pixbuf atk harfbuzz pango gtk; do
         echo "== $stage"
         run_stage "$stage"
+        normalize_pc
     done
     exit 0
 fi
 
 write_pc_files
 run_stage "$MODE"
+normalize_pc

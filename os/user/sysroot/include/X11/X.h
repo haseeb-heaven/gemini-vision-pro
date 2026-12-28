@@ -18,14 +18,10 @@ typedef XID KeySym;
 typedef XID GContext;
 typedef XID Picture;
 typedef XID GlyphSet;
-typedef XID RROutput;
-typedef XID RRCrtc;
-typedef XID RRMode;
 typedef uint32_t Time;
 typedef int Bool;
 typedef int Status;
 typedef uint8_t KeyCode;
-typedef uint16_t Rotation;
 
 #ifndef True
 #define True 1
@@ -126,6 +122,41 @@ typedef uint16_t Rotation;
 #define AnyPropertyType 0L
 
 #define BadRequest 1
+#define BadValue 2
+#define BadWindow 3
+#define BadPixmap 4
+#define BadAtom 5
+#define BadCursor 6
+#define BadFont 7
+#define BadMatch 8
+#define BadDrawable 9
+#define BadAccess 10
+#define BadAlloc 11
+#define BadColormap 12
+#define BadGContext 13
+#define BadIDChoice 14
+#define BadName 15
+#define BadLength 16
+#define BadImplementation 17
+
+#define AnyModifier (1L << 15)
+#define AnyKey 0L
+#define AnyButton 0L
+
+#define AsyncPointer 0
+#define SyncPointer 1
+#define ReplayPointer 2
+#define AsyncKeyboard 3
+#define SyncKeyboard 4
+#define ReplayKeyboard 5
+#define AsyncBoth 6
+#define SyncBoth 7
+
+#define MappingModifier 0
+#define MappingKeyboard 1
+#define MappingPointer 2
+#define PropertyNewValue 0
+#define PropertyDelete 1
 
 #define RetainPermanent 1
 #define RetainTemporary 2

@@ -7,6 +7,59 @@
 #include <stddef.h>
 
 typedef char *XPointer;
+typedef struct {
+    short x;
+    short y;
+} XPoint;
+typedef struct {
+    short x1;
+    short y1;
+    short x2;
+    short y2;
+} XSegment;
+typedef struct {
+    short x;
+    short y;
+    unsigned short width;
+    unsigned short height;
+} XArc;
+typedef struct _XExtData {
+    int number;
+    struct _XExtData *next;
+    int (*free_private)(struct _XExtData *extension);
+    XPointer private_data;
+} XExtData;
+typedef struct _XRegion *Region;
+typedef struct {
+    short lbearing;
+    short rbearing;
+    short width;
+    short ascent;
+    short descent;
+    unsigned short attributes;
+} XCharStruct;
+typedef struct {
+    Atom name;
+    unsigned long card32;
+} XFontProp;
+typedef struct {
+    XExtData *ext_data;
+    Font fid;
+    unsigned int direction;
+    unsigned int min_char_or_byte2;
+    unsigned int max_char_or_byte2;
+    unsigned int min_byte1;
+    unsigned int max_byte1;
+    Bool all_chars_exist;
+    unsigned int default_char;
+    int n_properties;
+    XFontProp *properties;
+    XCharStruct min_bounds;
+    XCharStruct max_bounds;
+    XCharStruct *per_char;
+    int ascent;
+    int descent;
+} XFontStruct;
 #define NoSymbol 0L
 #define XNoMemory -1
 #define XLocaleNotSupported -2
@@ -294,7 +347,7 @@ typedef struct {
     unsigned long serial;
     Bool send_event;
     Display *display;
-    Window event;
+    Window parent;
     Window window;
 } XMapRequestEvent;
 
@@ -499,6 +552,7 @@ typedef struct {
     int c_class;
     int map_state;
     int override_redirect;
+    int win_gravity;
     long your_event_mask;
     long all_event_masks;
     Colormap colormap;
@@ -685,9 +739,6 @@ typedef struct {
 #define GrabFrozen 4
 #define GrabModeSync 0
 #define GrabModeAsync 1
-#define SyncPointer 0
-#define SyncKeyboard 1
-#define SyncBoth 2
 #define ClipByChildren 0
 #define IncludeInferiors 1
 #define DefaultScreen(dpy) XDefaultScreen(dpy)
@@ -797,7 +848,7 @@ int XGetWindowProperty(Display *display, Window w, Atom property,
                        unsigned long *nitems_return, unsigned long *bytes_after_return,
                        unsigned char **prop_return);
 int XDeleteProperty(Display *display, Window w, Atom property);
-int XListProperties(Display *display, Window w, int *nprops_return);
+Atom *XListProperties(Display *display, Window w, int *nprops_return);
 int XSetWMProtocols(Display *display, Window w, Atom *protocols, int count);
 int XSetWMNormalHints(Display *display, Window w, XSizeHints *hints);
 Status XGetWMNormalHints(Display *display, Window w, XSizeHints *hints, long *supplied_return);
@@ -861,6 +912,8 @@ int XDrawRectangle(Display *display, Drawable d, GC gc,
 int XDrawLine(Display *display, Drawable d, GC gc,
               int x1, int y1, int x2, int y2);
 int XDrawPoint(Display *display, Drawable d, GC gc, int x, int y);
+int XDrawSegments(Display *display, Drawable d, GC gc, XSegment *segments, int nsegments);
+XFontStruct *XQueryFont(Display *display, XID font_ID);
 int XDrawString(Display *display, Drawable d, GC gc,
                 int x, int y, const char *string, int length);
 int XDrawImageString(Display *display, Drawable d, GC gc,
@@ -915,6 +968,31 @@ KeySym XStringToKeysym(const char *string);
 int XLookupString(XKeyEvent *event_struct, char *buffer_return,
                   int bytes_buffer, KeySym *keysym_return, void *status_in_out);
 int XFree(void *data);
+int XFreeFontInfo(char **names, XFontStruct *free_info, int n_fonts);
+void *Xmalloc(size_t size);
+void *Xcalloc(size_t nmemb, size_t size);
+void *Xrealloc(void *ptr, size_t size);
+int Xfree(void *data);
+char *XDisplayName(const char *display);
+const char *XKeysymToString(KeySym keysym);
+int XSetFont(Display *display, GC gc, Font font);
+int XGetGCValues(Display *display, GC gc, unsigned long valuemask, XGCValues *values_return);
+int XFillRectangles(Display *display, Drawable d, GC gc, XRectangle *rectangles, int nrectangles);
+int XInstallColormap(Display *display, Colormap colormap);
+int XUninstallColormap(Display *display, Colormap colormap);
+XFontStruct *XLoadQueryFont(Display *display, const char *name);
+int XUnloadFont(Display *display, Font font);
+int XAddToSaveSet(Display *display, Window w);
+int XRemoveFromSaveSet(Display *display, Window w);
+int XAllowEvents(Display *display, int event_mode, Time time);
+int XChangeActivePointerGrab(Display *display, unsigned int event_mask, Cursor cursor, Time time);
+int XGrabButton(Display *display, unsigned int button, unsigned int modifiers,
+                Window grab_window, Bool owner_events, unsigned int event_mask,
+                int pointer_mode, int keyboard_mode, Window confine_to, Cursor cursor);
+int XUngrabButton(Display *display, unsigned int button, unsigned int modifiers, Window grab_window);
+int XWindowEvent(Display *display, Window w, long event_mask, XEvent *event_return);
+Bool XCheckWindowEvent(Display *display, Window w, long event_mask, XEvent *event_return);
+int XPutBackEvent(Display *display, XEvent *event);
 
 
 typedef struct {

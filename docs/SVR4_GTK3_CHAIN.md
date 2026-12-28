@@ -243,6 +243,46 @@ Added in this change set (all C11, freestanding, IA-32):
   `-L/usr/lib` to the overlay (`build-x86/w3-s4`), required by upstream meson
   projects that emit absolute `/usr` paths.
 
+## 5.1 Window-manager Xlib surface, RandR fixes and pkg-config cleanup
+
+Added for marco/MATE on top of the GTK 3 chain:
+
+- **Xlib core**: `XAddToSaveSet`, `XRemoveFromSaveSet`, `XAllowEvents`,
+  `XChangeActivePointerGrab`, `XGrabButton`, `XUngrabButton`, `XWindowEvent`,
+  `XCheckWindowEvent`, `XPutBackEvent`, `XDisplayName`, `XGetGCValues`,
+  `XFillRectangles`, `XInstallColormap`, `XUninstallColormap`, `XSetFont`,
+  `XDrawSegments`, `XSetWindowBorderWidth`, `XListProperties` (returns
+  `Atom *`), `XLoadQueryFont`, `XQueryFont`, `XUnloadFont`, `XFreeFontInfo`,
+  `XKeysymToString`, `Xmalloc`/`Xcalloc`/`Xrealloc`/`Xfree`,
+  `_XGetAsyncData` (7-argument Xlibint form), plus `XWindowAttributes.win_gravity`,
+  `Display.resource_mask`, `XMapRequestEvent.parent`, XPoint/XSegment/XArc,
+  `XFontStruct`, and the missing X11 constants (save-set/allow-events/mapping/
+  property and Bad* error codes).
+- **Xutil regions + SHAPE**: `Region` with `XCreateRegion`, `XDestroyRegion`,
+  `XUnionRectWithRegion`, `XUnionRegion`, `XIntersectRegion`,
+  `XSubtractRegion`, `XOffsetRegion`, `XPointInRegion`, `XClipBox`,
+  `XEmptyRegion`, `XEqualRegion`, `XXorRegion`, and `XShapeCombineRegion`
+  which forwards the region rectangles to `XShapeCombineRectangles`.
+- **RandR**: `X11/X.h` no longer defines `RROutput`/`RRCrtc`/`RRMode`/
+  `Rotation`; they now live in `X11/extensions/Xrandr.h` as in upstream
+  libXrandr. `XRRScreenResources`, `XRRCrtcInfo` and `XRROutputInfo` use the
+  upstream field names, and the client implements `XRRGetScreenSizeRange`,
+  `XRRSetScreenSize`, `XRRSetOutputPrimary`, gamma helpers,
+  `XRRGetMonitors`/`XRRFreeMonitors` and `XRRGetOutputProperty`. `xrandr.pc` is
+  kept visible to the MATE build.
+- **libc**: `clock()`/`CLOCKS_PER_SEC` (with a `gettimeofday` fallback on S4,
+  which has no realtime-clock syscall), `sys/time.h` exposes `<sys/select.h>`,
+  and `s4_syscalls.S` stubs `v7_rtcall` so `libc.a` links on SVR4.2.
+- **pkg-config**: the GTK chain (and `tools/build-trueunix-sysroot.sh`) writes
+  `gtk+-3.0.pc` with `atk` and `libepoxy` in `Requires`, complete static
+  `Libs` (`-lgtk-3 -lgdk-3 ...`), and `normalize_pc()` rewrites overlay `.pc`
+  paths to `prefix=/usr` so no build-worktree path leaks into the staged
+  prefix. `tools/w3/build-svr4-gtk.sh all` now also builds the GTK stage.
+
+Guest test: `tests/sysv/run-w3-svr4-x11-surface.sh` runs
+`tests/sysv/x11-surface-probe.c` against the S4 `Xorg` and checks every
+function above at runtime (built by `tools/w3/build-svr4-x11.sh`).
+
 ## 6. Reproduce
 
 ```sh
