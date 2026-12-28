@@ -14,22 +14,55 @@
 
 static int menu_is_open;
 
+/* The bottom-right corner of the Applications card is only covered by the
+ * menu itself; the wallpaper there is (63, 0, 127) in the VGA256 palette. */
+static int menu_visible(e2e *ctx) {
+    char path[E2E_PATH_CAP];
+    e2e_ppm ppm;
+    int open = 0;
+    if (!e2e_screendump(ctx, "svr4-menu-probe", NULL)) {
+        return 0;
+    }
+    snprintf(path, sizeof(path), "%s/svr4-menu-probe.ppm", ctx->workdir);
+    if (e2e_ppm_load(path, &ppm)) {
+        if (ppm.width > 350 && ppm.height > 960) {
+            const unsigned char *p =
+                ppm.pixels + ((size_t)960 * (size_t)ppm.width + 350) * 3;
+            int dr = (int)p[0] - 63;
+            int dg = (int)p[1];
+            int db = (int)p[2] - 127;
+            open = (dr * dr + dg * dg + db * db) > 900;
+        }
+        e2e_ppm_free(&ppm);
+    }
+    return open;
+}
+
 static int open_menu_verified(e2e *ctx) {
     char pre[64];
-    if (menu_is_open) return 1;
+    if (menu_is_open && menu_visible(ctx)) return 1;
+    menu_is_open = 0;
     for (int attempt = 0; attempt < 3; attempt++) {
-        snprintf(pre, sizeof(pre), "premenu-%d", attempt);
-        e2e_shot(ctx, "svr4", pre);
-        e2e_click(ctx, 173, 17);
-        /* The Applications dropdown covers a wide area: require a large
-         * framebuffer delta so a hover highlight is not mistaken for the
-         * open menu. */
-        if (e2e_wait_shot_diff(ctx, "svr4", pre, "menu", 0.05, 8000) >= 0.05) {
-            e2e_sleep_ms(500);
+        if (!menu_visible(ctx)) {
+            snprintf(pre, sizeof(pre), "premenu-%d", attempt);
+            e2e_shot(ctx, "svr4", pre);
+            e2e_click(ctx, 173, 17);
+            /* The Applications dropdown covers a wide area: require a large
+             * framebuffer delta so a hover highlight is not mistaken for the
+             * open menu. */
+            e2e_wait_shot_diff(ctx, "svr4", pre, "menu", 0.05, 8000);
+        }
+        /* The released desktop maps the menu with a solid background before
+         * its first card paint; wait for the framebuffer to settle so the
+         * item click is not queued behind a menu repaint. */
+        e2e_wait_stable(ctx, "svr4", 8000);
+        if (menu_visible(ctx)) {
             e2e_shot(ctx, "svr4", "menu");
             menu_is_open = 1;
             return 1;
         }
+        e2e_click(ctx, 1200, 60);
+        e2e_sleep_ms(400);
     }
     return 0;
 }
@@ -39,6 +72,43 @@ static void close_menu_verified(e2e *ctx) {
     e2e_click(ctx, 173, 17);
     e2e_sleep_ms(500);
     menu_is_open = 0;
+}
+
+static int shot_pixel_changed(e2e *ctx, const char *ref, const char *name, int x, int y) {
+    char pa[E2E_PATH_CAP];
+    char pb[E2E_PATH_CAP];
+    e2e_ppm a;
+    e2e_ppm b;
+    int changed = 0;
+    if (!e2e_ppm_load(e2e_shot_path(ctx, "svr4", ref, pa, sizeof(pa)), &a)) {
+        return 0;
+    }
+    if (!e2e_ppm_load(e2e_shot_path(ctx, "svr4", name, pb, sizeof(pb)), &b)) {
+        e2e_ppm_free(&a);
+        return 0;
+    }
+    if (x >= 0 && y >= 0 && x < a.width && y < a.height && x < b.width && y < b.height) {
+        const unsigned char *p = a.pixels + ((size_t)y * (size_t)a.width + (size_t)x) * 3;
+        const unsigned char *q = b.pixels + ((size_t)y * (size_t)b.width + (size_t)x) * 3;
+        int dr = (int)p[0] - (int)q[0];
+        int dg = (int)p[1] - (int)q[1];
+        int db = (int)p[2] - (int)q[2];
+        changed = (dr * dr + dg * dg + db * db) > 900;
+    }
+    e2e_ppm_free(&a);
+    e2e_ppm_free(&b);
+    return changed;
+}
+
+static int wait_editor_window(e2e *ctx) {
+    for (int waited = 0; waited < 8000; waited += 250) {
+        e2e_sleep_ms(250);
+        e2e_shot(ctx, "svr4", "editor");
+        if (shot_pixel_changed(ctx, "menu", "editor", 880, 250)) {
+            return 1;
+        }
+    }
+    return 0;
 }
 
 static int launch_menu_item(e2e *ctx, int item_y, const char *out_name) {
@@ -154,19 +224,35 @@ int main(int argc, char **argv) { /* NOSONAR */
         int menu_ok = open_menu_verified(&ctx);
         e2e_check(&ctx, "applications-menu", menu_ok,
                   "Applications menu opened from the panel");
+        if (menu_ok) close_menu_verified(&ctx);
     }
     e2e_check(&ctx, "launch-files", launch_menu_item(&ctx, 113, "files"),
               "Files window opened from Applications menu");
     /* Start from a clean notes file so editor-save-file proves this run's save. */
     e2e_telnet_shell(&ctx, "rm -f /work/reunix/notes.txt", out, sizeof(out), 15000);
-    e2e_check(&ctx, "launch-editor", launch_menu_item(&ctx, 169, "editor"),
-              "Text Editor window opened from Applications menu");
+    {
+        int editor_ok = 0;
+        for (int attempt = 0; attempt < 3 && !editor_ok; attempt++) {
+            if (launch_menu_item(&ctx, 169, "editor")) {
+                editor_ok = wait_editor_window(&ctx);
+            }
+            if (!editor_ok) {
+                e2e_click(&ctx, 1200, 60);
+                e2e_sleep_ms(400);
+                menu_is_open = 0;
+            }
+        }
+        e2e_check(&ctx, "launch-editor", editor_ok,
+                  "Text Editor window opened from Applications menu");
+    }
 
     /* Type into the editor and Ctrl+S, then verify the file on disk. */
     {
         int saved = 0;
         for (int attempt = 0; attempt < 3; attempt++) {
-            e2e_click(&ctx, 600, 350);
+            /* (880, 250) belongs to the Text Editor only; the Files window
+             * ends at x=820, so a late editor paint cannot be missed. */
+            e2e_click(&ctx, 880, 250);
             e2e_sleep_ms(600);
             e2e_type(&ctx, "e2e-svr4-editor-ok");
             e2e_sleep_ms(400);
@@ -189,7 +275,7 @@ int main(int argc, char **argv) { /* NOSONAR */
                   "Ctrl+S wrote the editor buffer to /work/reunix/notes.txt");
     }
 
-    e2e_check(&ctx, "launch-system-info", launch_menu_item(&ctx, 273, "info"),
+    e2e_check(&ctx, "launch-system-info", launch_menu_item(&ctx, 845, "info"),
               "System Info window opened from Applications menu");
 
     e2e_telnet_shell(&ctx, "ps -ef | egrep 'uname|reunix-desktop' | grep -v grep", out,
