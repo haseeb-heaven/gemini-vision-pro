@@ -195,6 +195,9 @@ typedef struct { /* NOSONAR */
     int focus;
     int menu_open;
     int menu_hover;
+    int menu_hover_dirty;
+    int menu_cache_ready;
+    int menu_baked_hover;
     int menu_btn_x;
     int menu_btn_y;
     int menu_btn_w;

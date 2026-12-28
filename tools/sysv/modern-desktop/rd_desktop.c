@@ -98,6 +98,14 @@ static int ignore_xerr(Display *d, XErrorEvent *e)
     return 0;
 }
 
+static unsigned long bg_pixel(const RApp *a)
+{
+    int bin = ((RD_R(C_BG_DARK) >> 3) << 10) |
+              ((RD_G(C_BG_DARK) >> 3) << 5) |
+              (RD_B(C_BG_DARK) >> 3);
+    return a->pal_pix[a->lut[bin]];
+}
+
 /* 16x16 arrow pointer, white arrow with a black outline (hot spot 0,0). */
 static const char pointer_bits[32] = {
     (char)0x80, 0x00, (char)0xc0, 0x00, (char)0xa0, 0x00, (char)0x90, 0x00,
@@ -479,22 +487,34 @@ void rd_draw_menu(Desktop *dt)
         }
     }
     rd_present(a, dt->menu_win, c);
+    dt->menu_cache_ready = 1;
+    dt->menu_baked_hover = dt->menu_hover;
 }
 
 static void show_menu(Desktop *dt)
 {
     dt->menu_open = 1;
     dt->menu_hover = -1;
+    dt->menu_hover_dirty = 0;
     XMoveWindow(dt->g.dpy, dt->menu_win, 8, RD_PANEL_H + 2);
     XMapRaised(dt->g.dpy, dt->menu_win);
     XSync(dt->g.dpy, False);
-    rd_draw_menu(dt);
+    if (dt->menu_cache_ready && dt->menu_baked_hover == dt->menu_hover) {
+        rd_present(&dt->g, dt->menu_win, &dt->menu_cv);
+    } else {
+        rd_draw_menu(dt);
+    }
 }
 
 static void hide_menu(Desktop *dt)
 {
     if (!dt->menu_open) return;
     dt->menu_open = 0;
+    if (dt->menu_hover != -1) {
+        dt->menu_hover = -1;
+        dt->menu_hover_dirty = 1;
+    }
+    if (dt->menu_baked_hover != -1) dt->menu_hover_dirty = 1;
     XUnmapWindow(dt->g.dpy, dt->menu_win);
     XFlush(dt->g.dpy);
 }
@@ -519,7 +539,7 @@ static void setup_frame(Desktop *dt, int idx, int cw, int ch, int x, int y)
     w->x = x;
     w->y = y;
     memset(&swa, 0, sizeof(swa));
-    swa.background_pixel = C_BG_DARK;
+    swa.background_pixel = bg_pixel(&dt->g);
     swa.event_mask = ExposureMask | ButtonPressMask | ButtonReleaseMask | PointerMotionMask |
                      SubstructureNotifyMask | EnterWindowMask | LeaveWindowMask | FocusChangeMask;
     mask = CWBackPixel | CWEventMask;
@@ -748,7 +768,7 @@ static int create_internal(Desktop *dt, int app, const char *title, int cw, int 
     w->ch = ch;
     cv_init(&w->cv, cw, ch);
     memset(&swa, 0, sizeof(swa));
-    swa.background_pixel = C_BG_DARK;
+    swa.background_pixel = bg_pixel(&dt->g);
     swa.event_mask = ExposureMask | KeyPressMask | ButtonPressMask | ButtonReleaseMask |
                      PointerMotionMask | StructureNotifyMask;
     mask = CWBackPixel | CWEventMask;
@@ -989,7 +1009,7 @@ static void create_windows(Desktop *dt)
 
     memset(&swa, 0, sizeof(swa));
     swa.override_redirect = True;
-    swa.background_pixel = C_BG_DARK;
+    swa.background_pixel = bg_pixel(&dt->g);
     swa.event_mask = ExposureMask | ButtonPressMask | PointerMotionMask | LeaveWindowMask;
     mask = CWOverrideRedirect | CWBackPixel | CWEventMask;
     dt->desktop_win = XCreateWindow(dpy, dt->g.root, 0, 0, (unsigned int)dt->W, (unsigned int)dt->H, 0,
@@ -1257,7 +1277,7 @@ static void handle_motion(Desktop *dt, XMotionEvent *ev) /* NOSONAR */
             int i = (ev->y - 54) / 52;
             if (i >= 0 && i < rd_menu_visible_count(dt)) h = i;
         }
-        if (h != dt->menu_hover) { dt->menu_hover = h; rd_draw_menu(dt); }
+        if (h != dt->menu_hover) { dt->menu_hover = h; dt->menu_hover_dirty = 1; }
     }
 }
 
@@ -1365,7 +1385,7 @@ void rd_notify(Desktop *dt, const char *text)
         unsigned long mask;
         memset(&swa, 0, sizeof(swa));
         swa.override_redirect = True;
-        swa.background_pixel = C_BG_DARK;
+        swa.background_pixel = bg_pixel(&dt->g);
         mask = CWOverrideRedirect | CWBackPixel;
         dt->notif_win = XCreateWindow(dpy, dt->g.root, dt->W - 380, RD_PANEL_H + 10, 360, 52, 0,
                                       CopyFromParent, InputOutput, CopyFromParent, mask, &swa);
@@ -1501,7 +1521,13 @@ static void handle_event(Desktop *dt, XEvent *ev) /* NOSONAR */
         if (ev->xexpose.window == dt->desktop_win) rd_present(&dt->g, dt->desktop_win, &dt->desktop_cv);
         else if (ev->xexpose.window == dt->panel_win) rd_draw_panel(dt);
         else if (ev->xexpose.window == dt->dock_win) rd_draw_dock(dt);
-        else if (ev->xexpose.window == dt->menu_win) rd_draw_menu(dt);
+        else if (ev->xexpose.window == dt->menu_win) {
+            if (dt->menu_cache_ready && dt->menu_baked_hover == dt->menu_hover) {
+                rd_present(&dt->g, dt->menu_win, &dt->menu_cv);
+            } else {
+                rd_draw_menu(dt);
+            }
+        }
         else {
             int idx = find_frame(dt, ev->xexpose.window);
             if (idx >= 0) draw_titlebar(dt, idx);
@@ -1600,7 +1626,7 @@ static void handle_event(Desktop *dt, XEvent *ev) /* NOSONAR */
     case LeaveNotify:
         if (ev->xcrossing.window == dt->panel_win && dt->panel_hover != -2) { dt->panel_hover = -2; rd_draw_panel(dt); }
         if (ev->xcrossing.window == dt->dock_win && dt->dock_hover != -1) { dt->dock_hover = -1; rd_draw_dock(dt); }
-        if (ev->xcrossing.window == dt->menu_win && dt->menu_hover != -1) { dt->menu_hover = -1; rd_draw_menu(dt); }
+        if (ev->xcrossing.window == dt->menu_win && dt->menu_hover != -1) { dt->menu_hover = -1; dt->menu_hover_dirty = 1; }
         break;
     default:
         break;
@@ -1665,6 +1691,10 @@ static void event_loop(Desktop *dt)
             XNextEvent(a->dpy, &ev);
             handle_event(dt, &ev);
         }
+        if (dt->menu_hover_dirty) {
+            dt->menu_hover_dirty = 0;
+            if (dt->menu_open || dt->menu_baked_hover != -1) rd_draw_menu(dt);
+        }
         tick_clock(dt);
         app_term_poll(dt);
     }
@@ -1694,6 +1724,7 @@ int main(int argc, char **argv)
     rd_settings_load(dt);
     rd_menu_load(dt);
     create_windows(dt);
+    rd_draw_menu(dt);
     install_key_grabs(dt);
     draw_desktop(dt);
     rd_draw_panel(dt);
