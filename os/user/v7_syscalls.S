@@ -65,6 +65,9 @@ V7_SYSCALL v7_ipccall, 70
 V7_SYSCALL v7_readlink, 71
 V7_SYSCALL v7_lstat, 72
 V7_SYSCALL v7_stime, 25
+V7_SYSCALL v7_alarm, 27
+V7_SYSCALL v7_pause, 29
+V7_SYSCALL v7_utime, 30
 V7_SYSCALL v7_w5sys, 73
 V7_SYSCALL v7_umask, 60
 V7_SYSCALL v7_thrtick, 74

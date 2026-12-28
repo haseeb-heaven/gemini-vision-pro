@@ -1,8 +1,8 @@
 # True Unix Conformance Scorecard
 
-Assessment date: 2026-12-27. Repository `haseeb-heaven/reunix`, branch
-`develop`, verified on `feature/conformance-shell-triage` at commit `c37d8e8b`
-(developed from `develop` `7c86e5f1`). The three scores below are
+Assessment date: 2026-12-28. Repository `haseeb-heaven/reunix`, branch
+`feature/agent-b-posix-conformance` based on `develop` `67217fb9`, with the
+expanded POSIX conformance work in this branch. The three scores below are
 **independent** and are not combined into a single percentage.
 
 ## A. Historical authenticity
@@ -36,43 +36,49 @@ Measured by `tests/conformance/` running C11 probes in the actual ReUnix guest
 
 | Metric | Value |
 | --- | ---: |
-| Total probes | 137 |
-| PASS | **137** |
-| FAIL | **0** |
-| UNSUPPORTED | **0** |
+| Total probes | 284 |
+| PASS | **272** |
+| FAIL | **6** |
+| UNSUPPORTED | **6** |
 | NOT_RUN | **0** (all declared probes produced a result or build classification) |
-| Pass rate (PASS / all probes) | 100.00% |
-| Pass rate (PASS / (PASS + FAIL)) | 100.00% |
+| Pass rate (PASS / all probes) | 95.77% |
+| Pass rate (PASS / (PASS + FAIL)) | 97.84% |
 
-All 137 probes pass on the combined integration tree. The designated POSIX shell
-is the ReUnix plain-C11 shell at `/usr/bin/posix-sh`; the preserved Research
-Unix V7 Bourne shell remains `/bin/sh` and its historical V7 behaviours are
-tested directly by `historical.v7_sh`, not counted as failures. The per-probe
+The expanded suite measures 284 probes across POSIX APIs, error semantics,
+utility options and edge cases. The 6 FAIL results are kernel interface gaps
+(poll POLLHUP on closed writer, AF_UNIX SOCK_DGRAM socketpair, negative-pgid
+kill, WNOHANG wait, and PTY termios/job-control ioctls); the 6 UNSUPPORTED
+results are historical V10 utility options (`cat -u`, `cp -f`, `mv -f`,
+`mkdir -p`, `mkfifo` mode operand, `touch -c`). The designated POSIX shell is
+the ReUnix plain-C11 shell at `/usr/bin/posix-sh`; the preserved Research Unix
+V7 Bourne shell remains `/bin/sh` and its historical V7 behaviours are tested
+directly by `historical.v7_sh`, not counted as failures. The per-probe
 classification is in `POSIX_CONFORMANCE_MATRIX.md`.
 
 Per-category PASS / FAIL / UNSUPPORTED:
 
 | Category | PASS | FAIL | UNSUPPORTED |
 | --- | ---: | ---: | ---: |
-| process | 8 | 0 | 0 |
-| filesystem | 11 | 0 | 0 |
+| process | 19 | 2 | 0 |
+| filesystem | 25 | 0 | 0 |
 | memory | 5 | 0 | 0 |
-| threads | 6 | 0 | 0 |
-| ipc | 6 | 0 | 0 |
+| threads | 14 | 0 | 0 |
+| ipc | 16 | 2 | 0 |
 | networking | 4 | 0 | 0 |
-| terminal | 4 | 0 | 0 |
-| shell | 34 | 0 | 0 |
-| utilities | 38 | 0 | 0 |
-| sus (selected areas) | 9 | 0 | 0 |
+| terminal | 5 | 2 | 0 |
+| shell | 80 | 0 | 0 |
+| utilities | 73 | 0 | 6 |
+| sus (selected areas) | 19 | 0 | 0 |
 | xsi | 1 | 0 | 0 |
 | historical | 10 | 0 | 0 |
 | applications | 1 | 0 | 0 |
 
 **Caveats:** this is a project-authored subset, not VSX-PCTS2016/VSC-PCTS2016;
 it does not cover every mandatory POSIX interface or error semantics;
-UNSUPPORTED results are conformance gaps and are not treated as passes; the
-guest is a root single-user environment so permission enforcement and full
-networking were not exercised.
+UNSUPPORTED and FAIL results are conformance gaps and are not treated as
+passes; the guest is a root single-user environment so permission enforcement
+and full networking were not exercised. The six kernel gaps and six historical
+utility option gaps are explicit and remain open across ownership boundaries.
 
 ## C. SUS / UNIX readiness
 
@@ -81,10 +87,10 @@ POSIX.1-2017 constituent standards, see `CERTIFICATION_TARGET.md`):
 
 | Requirement area | Demonstrated? | Notes |
 | --- | --- | --- |
-| Internationalised System Calls and Libraries Extended V4 | **Not demonstrated** | Probed system-interface subsets all pass (process, filesystem, memory, threads, IPC, networking, terminal, sus, xsi), but this is a core subset only; many mandatory interfaces and semantics were not exercised and no authorized suite ran |
-| Commands and Utilities V5 | **Not demonstrated** | Utilities probes 38/38 PASS; shell probes 34/34 PASS against the ReUnix POSIX shell `/usr/bin/posix-sh`, while the preserved V7 `/bin/sh` remains historical `/bin/sh` |
+| Internationalised System Calls and Libraries Extended V4 | **Not demonstrated** | Most probed system-interface subsets pass (272/284 overall), but six kernel interface gaps remain (poll POLLHUP, AF_UNIX SOCK_DGRAM socketpair, negative-pgid kill, WNOHANG wait, PTY termios/job-control ioctls), this is a core subset only, many mandatory interfaces and semantics were not exercised, and no authorized suite ran |
+| Commands and Utilities V5 | **Not demonstrated** | Utilities probes 73 PASS and 6 UNSUPPORTED historical option gaps (`cat -u`, `cp -f`, `mv -f`, `mkdir -p`, `mkfifo` mode operand, `touch -c`); shell probes 80/80 PASS against the ReUnix POSIX shell `/usr/bin/posix-sh`, while the preserved V7 `/bin/sh` remains historical `/bin/sh` |
 | C Language V2 | **No** | Guest has only K&R V7 `/bin/cc` (rejects ISO `const`; no `<stdint.h>`); no validated ISO C compiler or report — see `C_COMPILER_ON_TARGET.md` |
-| Internationalised Terminal Interfaces V2 | **Not demonstrated** | termios, `posix_openpt`, and job-control probes pass over the V7 PTY driver; no terminal database or full terminal-interface validation |
+| Internationalised Terminal Interfaces V2 | **Not demonstrated** | Some `posix_openpt` and terminal probes pass, but `terminal.termios_roundtrip` and `terminal.isatty_pty` fail with ENOTTY on the PTY slave (kernel pty termios/job-control ioctl gap); no terminal database or full terminal-interface validation |
 | Optional RBAC | Not assessed | Not present |
 | Authorized test suite executed | **No** | No VSX-PCTS2016, VSC-PCTS2016, or Northwood run |
 | Certification status | **Not certified** | No TMLA, no Conformance Statement, no product registration |
@@ -98,5 +104,5 @@ certification.
 | Score | Status |
 | --- | --- |
 | A. Historical authenticity | Strong, verifiable V7 / V7x86 provenance; modern additions clearly separated |
-| B. POSIX conformance | 137/137 probes PASS (100.00%); 0 FAIL; 0 UNSUPPORTED — partial subset, not conformant |
+| B. POSIX conformance | 272/284 probes PASS (95.77%); 6 FAIL; 6 UNSUPPORTED — partial subset, not conformant |
 | C. SUS/UNIX readiness | Not conformant; not certified; 0 of 4 mandatory areas demonstrated |

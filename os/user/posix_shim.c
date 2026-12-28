@@ -59,6 +59,7 @@ struct reunix_sock_state {
     int nonblock;
     int rcvtimeo_ms;
     int sndtimeo_ms;
+    int family;
 };
 static struct reunix_sock_state reunix_socks[REUNIX_SOCK_FD_MAX];
 
@@ -79,6 +80,40 @@ static void reunix_sock_reset(int fd)
         st->rcvtimeo_ms = -1;
         st->sndtimeo_ms = -1;
     }
+}
+
+#define REUNIX_FD_MAX 64
+static unsigned int reunix_fd_status[REUNIX_FD_MAX];
+static unsigned char reunix_fd_cloexec[REUNIX_FD_MAX];
+static char reunix_fd_path[REUNIX_FD_MAX][128];
+
+static void reunix_fd_forget(int fd)
+{
+    if (fd >= 0 && fd < REUNIX_FD_MAX) {
+        reunix_fd_status[fd] = 0;
+        reunix_fd_cloexec[fd] = 0;
+        reunix_fd_path[fd][0] = 0;
+    }
+}
+
+static int reunix_fd_wait(int fd, short events)
+{
+    struct pollfd pfd;
+    int r;
+
+    if (fd < 0 || fd >= REUNIX_FD_MAX || (reunix_fd_status[fd] & O_NONBLOCK) == 0)
+        return 0;
+    pfd.fd = fd;
+    pfd.events = events;
+    pfd.revents = 0;
+    r = poll(&pfd, 1, 0);
+    if (r < 0)
+        return 0;
+    if (r == 0 || (pfd.revents & (events | POLLHUP | POLLERR | POLLNVAL)) == 0) {
+        errno = EAGAIN;
+        return -1;
+    }
+    return 0;
 }
 
 static int reunix_sock_precheck(int fd, short events)
@@ -385,23 +420,39 @@ static int sync_err(int ret)
 
 ssize_t read(int fd, void *buf, size_t count)
 {
+    if (reunix_fd_wait(fd, POLLIN) != 0)
+        return -1;
     return (ssize_t)sync_err(v7_read(fd, buf, count));
 }
 
 ssize_t write(int fd, const void *buf, size_t count)
 {
+    if (fd >= 0 && fd < REUNIX_FD_MAX && (reunix_fd_status[fd] & O_APPEND) != 0)
+        v7_lseek(fd, 0, SEEK_END);
+    if (reunix_fd_wait(fd, POLLOUT) != 0)
+        return -1;
     return (ssize_t)sync_err(v7_write(fd, buf, count));
 }
 
 int close(int fd)
 {
     reunix_sock_reset(fd);
+    reunix_fd_forget(fd);
     return sync_err(v7_close(fd));
 }
 
 off_t lseek(int fd, off_t offset, int whence)
 {
-    int32_t r = v7_lseek(fd, (int32_t)offset, whence);
+    int32_t r;
+    if (whence != SEEK_SET && whence != SEEK_CUR && whence != SEEK_END) {
+        errno = EINVAL;
+        return -1;
+    }
+    if (whence == SEEK_SET && offset < 0) {
+        errno = EINVAL;
+        return -1;
+    }
+    r = v7_lseek(fd, (int32_t)offset, whence);
     if (r < 0)
         errno = v7_errno;
     return (off_t)r;
@@ -411,13 +462,38 @@ int open(const char *pathname, int flags, ...)
 {
     int acc = flags & O_ACCMODE;
     int fd;
+    mode_t mode = 0666;
 
     if (flags & O_CREAT) {
-        mode_t mode = 0644;
         va_list ap;
         va_start(ap, flags);
         mode = (mode_t)va_arg(ap, unsigned int);
         va_end(ap);
+    }
+    if (flags & O_TRUNC) {
+        if (flags & O_EXCL) {
+            int probe = v7_open(pathname, acc);
+            if (probe >= 0) {
+                v7_close(probe);
+                errno = EEXIST;
+                return -1;
+            }
+            if (v7_errno != ENOENT && !(flags & O_CREAT)) {
+                errno = v7_errno;
+                return -1;
+            }
+        } else if (!(flags & O_CREAT)) {
+            int probe = v7_open(pathname, acc);
+            if (probe < 0)
+                return sync_err(probe);
+            v7_close(probe);
+        }
+        fd = v7_creat(pathname, (int)mode);
+        if (fd >= 0 && acc != O_WRONLY) {
+            v7_close(fd);
+            fd = v7_open(pathname, acc);
+        }
+    } else if (flags & O_CREAT) {
         if (flags & O_EXCL) {
             fd = v7_open(pathname, acc);
             if (fd >= 0) {
@@ -436,8 +512,21 @@ int open(const char *pathname, int flags, ...)
     } else {
         fd = v7_open(pathname, acc);
     }
-    if (fd >= 0 && (flags & O_APPEND))
-        v7_lseek(fd, 0, SEEK_END);
+    if (fd >= 0) {
+        if (fd < REUNIX_FD_MAX) {
+            unsigned int status = 0;
+            if (flags & O_APPEND)
+                status |= O_APPEND;
+            if (flags & O_NONBLOCK)
+                status |= O_NONBLOCK;
+            reunix_fd_status[fd] = status;
+            reunix_fd_cloexec[fd] = (flags & O_CLOEXEC) ? 1 : 0;
+            strncpy(reunix_fd_path[fd], pathname, sizeof(reunix_fd_path[fd]) - 1);
+            reunix_fd_path[fd][sizeof(reunix_fd_path[fd]) - 1] = 0;
+        }
+        if (flags & O_APPEND)
+            v7_lseek(fd, 0, SEEK_END);
+    }
     return sync_err(fd);
 }
 
@@ -446,9 +535,30 @@ int creat(const char *pathname, mode_t mode)
     return sync_err(v7_creat(pathname, (int)mode));
 }
 
+static pid_t reunix_known_ppid = 1;
+
 pid_t fork(void)
 {
-    return (pid_t)sync_err(v7_fork());
+    pid_t parent = (pid_t)v7_getpid();
+    pid_t r = (pid_t)sync_err(v7_fork());
+    if (r == 0)
+        reunix_known_ppid = parent;
+    return r;
+}
+
+pid_t getppid(void)
+{
+    return reunix_known_ppid;
+}
+
+mode_t umask(mode_t mask)
+{
+    int r = v7_umask((int)mask);
+    if (r < 0) {
+        errno = v7_errno;
+        return (mode_t)-1;
+    }
+    return (mode_t)r;
 }
 
 pid_t getpid(void)
@@ -530,11 +640,28 @@ int chdir(const char *path)
 
 int unlink(const char *pathname)
 {
+    struct stat st;
+    if (pathname == NULL) {
+        errno = EFAULT;
+        return -1;
+    }
+    if (stat(pathname, &st) == 0 && S_ISDIR(st.st_mode)) {
+        errno = EISDIR;
+        return -1;
+    }
     return sync_err(v7_unlink(pathname));
 }
 
 int execve(const char *pathname, char *const argv[], char *const envp[])
 {
+    int fd;
+    for (fd = 0; fd < REUNIX_FD_MAX; fd++) {
+        if (reunix_fd_cloexec[fd]) {
+            v7_close(fd);
+            reunix_fd_cloexec[fd] = 0;
+            reunix_fd_status[fd] = 0;
+        }
+    }
     return sync_err(v7_execve(pathname, argv, envp));
 }
 
@@ -630,8 +757,100 @@ int chmod(const char *path, mode_t mode)
 
 int fchmod(int fd, mode_t mode)
 {
-    (void)fd;
-    (void)mode;
+    if (fd < 0 || fd >= REUNIX_FD_MAX || reunix_fd_path[fd][0] == 0) {
+        errno = EBADF;
+        return -1;
+    }
+    return sync_err(v7_chmod(reunix_fd_path[fd], (int)mode));
+}
+
+int ftruncate(int fd, off_t length)
+{
+    struct stat st;
+    off_t saved;
+    char tmpl[] = "/tmp/.ftrXXXXXX";
+    int tmp = -1;
+    int in;
+    int out;
+    int created;
+    const char *path;
+    char buf[512];
+    off_t remaining;
+    char zero = 0;
+
+    if (length < 0) {
+        errno = EINVAL;
+        return -1;
+    }
+    if (fstat(fd, &st) < 0)
+        return -1;
+    if (length == st.st_size)
+        return 0;
+    if ((st.st_mode & 0170000) != 0100000) {
+        errno = EINVAL;
+        return -1;
+    }
+    saved = lseek(fd, 0, SEEK_CUR);
+    if (length > st.st_size) {
+        if (v7_lseek(fd, (int32_t)(length - 1), SEEK_SET) != length - 1)
+            return -1;
+        if (v7_write(fd, &zero, 1) != 1)
+            return -1;
+        v7_lseek(fd, (int32_t)saved, SEEK_SET);
+        return 0;
+    }
+    if (fd < 0 || fd >= REUNIX_FD_MAX || reunix_fd_path[fd][0] == 0) {
+        errno = ENOSYS;
+        return -1;
+    }
+    path = reunix_fd_path[fd];
+    in = open(path, O_RDONLY);
+    if (in < 0)
+        return -1;
+    tmp = mkstemp(tmpl);
+    if (tmp < 0) {
+        close(in);
+        return -1;
+    }
+    remaining = length;
+    while (remaining > 0) {
+        size_t want = (size_t)(remaining > (off_t)sizeof(buf) ? (off_t)sizeof(buf) : remaining);
+        ssize_t n = read(in, buf, want);
+        if (n <= 0)
+            break;
+        if (v7_write(tmp, buf, (size_t)n) != n) {
+            close(in);
+            close(tmp);
+            unlink(tmpl);
+            return -1;
+        }
+        remaining -= n;
+    }
+    close(in);
+    created = v7_creat(path, (int)(st.st_mode & 0777));
+    if (created < 0) {
+        close(tmp);
+        unlink(tmpl);
+        errno = v7_errno;
+        return -1;
+    }
+    out = created;
+    v7_lseek(tmp, 0, SEEK_SET);
+    for (;;) {
+        ssize_t n = v7_read(tmp, buf, sizeof(buf));
+        if (n <= 0)
+            break;
+        if (v7_write(out, buf, (size_t)n) != n) {
+            close(out);
+            close(tmp);
+            unlink(tmpl);
+            return -1;
+        }
+    }
+    close(out);
+    close(tmp);
+    unlink(tmpl);
+    v7_lseek(fd, (int32_t)saved, SEEK_SET);
     return 0;
 }
 
@@ -766,8 +985,13 @@ int socket(int domain, int type, int protocol)
     req.a1 = type;
     req.a2 = protocol;
     fd = sync_err(v7_socketcall(&req));
-    if (fd >= 0)
+    if (fd >= 0) {
+        struct reunix_sock_state *st;
         reunix_sock_reset(fd);
+        st = reunix_sock_state(fd);
+        if (st != NULL)
+            st->family = domain;
+    }
     return fd;
 }
 
@@ -784,8 +1008,16 @@ int socketpair(int domain, int type, int protocol, int sv[2])
     req.out_fds = fds;
     r = sync_err(v7_socketcall(&req));
     if (r == 0 && sv != NULL) {
+        int k;
         sv[0] = fds[0];
         sv[1] = fds[1];
+        for (k = 0; k < 2; k++) {
+            struct reunix_sock_state *st;
+            reunix_sock_reset(fds[k]);
+            st = reunix_sock_state(fds[k]);
+            if (st != NULL)
+                st->family = domain;
+        }
     }
     return r;
 }
@@ -797,7 +1029,12 @@ int bind(int sockfd, const struct sockaddr *addr, socklen_t addrlen)
     req.a0 = sockfd;
     if (copy_sockaddr_path(&req, addr, addrlen) < 0)
         return -1;
-    return sync_err(v7_socketcall(&req));
+    {
+        int r = sync_err(v7_socketcall(&req));
+        if (r < 0 && (errno == EEXIST || errno == EBUSY))
+            errno = EADDRINUSE;
+        return r;
+    }
 }
 
 int listen(int sockfd, int backlog)
@@ -821,8 +1058,14 @@ int accept(int sockfd, struct sockaddr *addr, socklen_t *addrlen)
     init_sock_req(&req, V7_SOCKOP_ACCEPT);
     req.a0 = sockfd;
     fd = sync_err(v7_socketcall(&req));
-    if (fd >= 0)
+    if (fd >= 0) {
+        struct reunix_sock_state *st;
+        struct reunix_sock_state *src = reunix_sock_state(sockfd);
         reunix_sock_reset(fd);
+        st = reunix_sock_state(fd);
+        if (st != NULL)
+            st->family = (src != NULL && src->family != 0) ? src->family : AF_UNIX;
+    }
     return fd;
 }
 
@@ -844,7 +1087,12 @@ int connect(int sockfd, const struct sockaddr *addr, socklen_t addrlen)
     req.a0 = sockfd;
     if (copy_sockaddr_path(&req, addr, addrlen) < 0)
         return -1;
-    return sync_err(v7_socketcall(&req));
+    {
+        int r = sync_err(v7_socketcall(&req));
+        if (r < 0 && (errno == EEXIST || errno == EBUSY))
+            errno = EADDRINUSE;
+        return r;
+    }
 }
 
 ssize_t send(int sockfd, const void *buf, size_t len, int flags)
@@ -1216,6 +1464,15 @@ void *pthread_getspecific(pthread_key_t key)
     return v7_tls_get(key);
 }
 
+int killpg(pid_t pgrp, int sig)
+{
+    if (pgrp <= 0) {
+        errno = EINVAL;
+        return -1;
+    }
+    return kill(-pgrp, sig);
+}
+
 int kill(pid_t pid, int sig)
 {
     return sync_err(v7_kill((int)pid, sig));
@@ -1276,6 +1533,17 @@ int mkdir(const char *path, mode_t mode)
 
 int rmdir(const char *path)
 {
+    struct stat st;
+    if (path == NULL) {
+        errno = EFAULT;
+        return -1;
+    }
+    if (lstat(path, &st) < 0)
+        return -1;
+    if (!S_ISDIR(st.st_mode)) {
+        errno = ENOTDIR;
+        return -1;
+    }
     return sync_err(v7_unlink(path));
 }
 
@@ -1435,19 +1703,42 @@ int access(const char *pathname, int mode)
 
 int dup2(int oldfd, int newfd)
 {
-    if (newfd < 0)
-        return sync_err(-1);
+    int r;
+    if (newfd < 0) {
+        errno = EBADF;
+        return -1;
+    }
     if (oldfd == newfd)
         return newfd;
-    return sync_err(v7_dup2(oldfd, newfd));
+    r = sync_err(v7_dup2(oldfd, newfd));
+    if (r >= 0 && newfd < REUNIX_FD_MAX && oldfd >= 0 && oldfd < REUNIX_FD_MAX) {
+        reunix_fd_status[newfd] = reunix_fd_status[oldfd];
+        reunix_fd_cloexec[newfd] = 0;
+    }
+    return r;
 }
 
 int rename(const char *oldpath, const char *newpath)
 {
+    struct stat st;
+    if (oldpath == NULL || newpath == NULL) {
+        errno = EFAULT;
+        return -1;
+    }
+    if (lstat(oldpath, &st) < 0)
+        return -1;
+    if (lstat(newpath, &st) == 0) {
+        if (stat(newpath, &st) == 0 && S_ISDIR(st.st_mode)) {
+            errno = EISDIR;
+            return -1;
+        }
+        if (v7_unlink(newpath) < 0)
+            return sync_err(-1);
+    }
     if (v7_link(oldpath, newpath) < 0)
-        return -1;
+        return sync_err(-1);
     if (v7_unlink(oldpath) < 0)
-        return -1;
+        return sync_err(-1);
     return 0;
 }
 
@@ -1542,6 +1833,14 @@ int closedir(DIR *dirp)
     free(dirp);
     return 0;
 }
+
+void rewinddir(DIR *directory)
+{
+    if (directory == NULL)
+        return;
+    v7_lseek(directory->fd, 0, SEEK_SET);
+}
+
 
 /* ---- environment mutation ---- */
 
@@ -2040,15 +2339,40 @@ int fcntl(int fd, int cmd, ...)
     va_start(ap, cmd);
     arg = va_arg(ap, int);
     va_end(ap);
-    if (cmd == F_SETFL && st != NULL) {
-        if (!st->inited)
-            reunix_sock_reset(fd);
-        st->nonblock = (arg & O_NONBLOCK) != 0;
+    if (fd < 0 || fd >= REUNIX_FD_MAX) {
+        errno = EBADF;
+        return -1;
+    }
+    if (cmd == F_GETFD)
+        return reunix_fd_cloexec[fd] ? FD_CLOEXEC : 0;
+    if (cmd == F_SETFD) {
+        reunix_fd_cloexec[fd] = (arg & FD_CLOEXEC) ? 1 : 0;
+        return 0;
+    }
+    if (cmd == F_GETFL) {
+        int fl = (int)reunix_fd_status[fd];
+        if (st != NULL && st->inited && st->nonblock)
+            fl |= O_NONBLOCK;
+        return fl;
+    }
+    if (cmd == F_SETFL) {
+        reunix_fd_status[fd] = (unsigned int)(arg & (O_APPEND | O_NONBLOCK));
+        if (st != NULL) {
+            if (!st->inited)
+                reunix_sock_reset(fd);
+            st->nonblock = (arg & O_NONBLOCK) != 0;
+        }
+        return 0;
+    }
+    if (cmd == F_DUPFD || cmd == F_DUPFD_CLOEXEC) {
+        r = sync_err(v7_fcntl(fd, F_DUPFD, arg));
+        if (r >= 0 && r < REUNIX_FD_MAX) {
+            reunix_fd_status[r] = reunix_fd_status[fd];
+            reunix_fd_cloexec[r] = (cmd == F_DUPFD_CLOEXEC) ? 1 : 0;
+        }
+        return r;
     }
     r = sync_err(v7_fcntl(fd, cmd, arg));
-    if (cmd == F_GETFL && r >= 0 && st != NULL && st->inited &&
-        st->nonblock)
-        r |= O_NONBLOCK;
     return r;
 }
 
@@ -2274,6 +2598,7 @@ struct v7_iocb {
     char ioc_kill;
     int ioc_flags;
 };
+
 
 int tcgetattr(int fd, struct termios *termios_p)
 {
