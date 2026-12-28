@@ -60,6 +60,7 @@ struct reunix_sock_state {
     int rcvtimeo_ms;
     int sndtimeo_ms;
     int family;
+    int connected;
 };
 static struct reunix_sock_state reunix_socks[REUNIX_SOCK_FD_MAX];
 
@@ -1009,8 +1010,10 @@ int socketpair(int domain, int type, int protocol, int sv[2])
             struct reunix_sock_state *st;
             reunix_sock_reset(fds[k]);
             st = reunix_sock_state(fds[k]);
-            if (st != NULL)
+            if (st != NULL) {
                 st->family = domain;
+                st->connected = 1;
+            }
         }
     }
     return r;
@@ -1057,8 +1060,10 @@ int accept(int sockfd, struct sockaddr *addr, socklen_t *addrlen)
         struct reunix_sock_state *src = reunix_sock_state(sockfd);
         reunix_sock_reset(fd);
         st = reunix_sock_state(fd);
-        if (st != NULL)
+        if (st != NULL) {
             st->family = (src != NULL && src->family != 0) ? src->family : AF_UNIX;
+            st->connected = 1;
+        }
     }
     return fd;
 }
@@ -1085,6 +1090,8 @@ int connect(int sockfd, const struct sockaddr *addr, socklen_t addrlen)
         int r = sync_err(v7_socketcall(&req));
         if (r < 0 && (errno == EEXIST || errno == EBUSY))
             errno = EADDRINUSE;
+        if (r == 0 && st != NULL)
+            st->connected = 1;
         return r;
     }
 }
@@ -2593,6 +2600,15 @@ struct v7_iocb {
     int ioc_flags;
 };
 
+
+int reunix_sock_anon_connected(int sockfd, int peer)
+{
+    struct reunix_sock_state *st = reunix_sock_state(sockfd);
+
+    if (st == NULL || !st->inited || st->family != AF_UNIX)
+        return 0;
+    return !peer || st->connected;
+}
 
 int reunix_sockaddr_from_state(int sockfd, struct sockaddr *addr,
     socklen_t *addrlen)

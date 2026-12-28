@@ -615,7 +615,7 @@ void ssig(void)
 		u.u_error = EINVAL;
 		return;
 	}
-	u.u_r.r_val1 = u.u_signal[a];
+	u.u_r.r_val1 = u.u_signal[a] & ~SIGDISPATCH;
 	u.u_signal[a] = uap->fun;
 	u.u_procp->p_sig &= ~(1<<(a-1));
 }

@@ -93,6 +93,15 @@ static void sig_handler(void)
     sig_seen++;
 }
 
+static volatile int arg_sig_seen;
+static volatile int arg_sig_value;
+
+static void arg_sig_handler(int sig)
+{
+    arg_sig_value = sig;
+    arg_sig_seen++;
+}
+
 static void child_fault(int kind)
 {
     v7_chdir("/tmp");
@@ -227,6 +236,19 @@ int main(void)
         pass("signal-handler-delivery");
     else
         fail("signal-handler-delivery", sig_seen, 1);
+
+    arg_sig_seen = 0;
+    arg_sig_value = 0;
+    if (v7_signal(2, (int)&arg_sig_handler) < 0) {
+        fail("signal-dispatch-signo", -1, 0);
+    } else {
+        raw_kill(v7_getpid(), 2);
+        if (arg_sig_seen == 1 && arg_sig_value == 2)
+            pass("signal-dispatch-signo");
+        else
+            fail("signal-dispatch-signo",
+                arg_sig_seen * 10 + arg_sig_value, 12);
+    }
 
     expect_signal("divide-error-sigfpt", 0, 8);
     expect_signal("invalid-opcode-sigins", 1, 4);

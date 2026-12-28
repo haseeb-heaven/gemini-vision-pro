@@ -73,6 +73,7 @@ v7_signal:
 2:
     mov %ecx, v7_sig_handlers(,%eax,4)
     mov $v7_sig_dispatch, %ecx
+    or $0x40000000, %ecx
 1:
     mov %ecx, 8(%esp)
     mov $48, %eax
@@ -80,11 +81,15 @@ v7_signal:
     jc cerror
     ret
 
+/* Kernel passes the signal number on the stack for flagged dispatchers.
+ * Handlers installed through the raw syscall get the historical frame
+ * with only a return address so their plain ret restores the stack. */
 v7_sig_dispatch:
+    pushf
     push %edx
     push %ecx
     push %eax
-    mov 16(%esp), %eax
+    mov 20(%esp), %eax
     mov v7_sig_handlers(,%eax,4), %ecx
     test %ecx, %ecx
     jz 1f
@@ -95,6 +100,7 @@ v7_sig_dispatch:
     pop %eax
     pop %ecx
     pop %edx
+    popf
     ret $4
 V7_SYSCALL v7_getpgrp, 64
 V7_SYSCALL v7_setpgid, 65

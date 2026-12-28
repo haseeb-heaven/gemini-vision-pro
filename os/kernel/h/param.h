@@ -49,6 +49,8 @@
  */
 
 #define	NSIG	17
+/* ReUnix: libc signal dispatcher passes the signal number on the stack. */
+#define	SIGDISPATCH	0x40000000
 
 #define	SIGHUP	1	/* hangup */
 #define	SIGINT	2	/* interrupt (rubout) */

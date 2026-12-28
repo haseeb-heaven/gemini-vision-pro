@@ -66,7 +66,7 @@ unsigned physaddr(unsigned addr);
 /* machdep.c */
 void startup(void);
 void clkstart(void);
-void sendsig(caddr_t p, int signo);
+void sendsig(caddr_t p, int signo, int arg);
 void readrtc(void);
 int getrtc(int addr);
 int inrtc(int addr);

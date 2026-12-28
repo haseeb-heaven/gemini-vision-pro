@@ -1504,6 +1504,7 @@ struct hostent *gethostbyname(const char *name)
 
 extern int reunix_sockaddr_from_state(int sockfd, struct sockaddr *addr,
     socklen_t *addrlen);
+extern int reunix_sock_anon_connected(int sockfd, int peer);
 
 static int reunix_getname_impl(int sockfd, struct sockaddr *addr,
     socklen_t *addrlen, int peer)
@@ -1522,9 +1523,18 @@ static int reunix_getname_impl(int sockfd, struct sockaddr *addr,
     req.a0 = sockfd;
     r = v7_socketcall(&req);
     if (r < 0) {
-        if (reunix_sockaddr_from_state(sockfd, addr, addrlen) == 0)
-            return 0;
-        errno = ENOTSOCK;
+        int err = v7_errno;
+
+        if (err == ENOTCONN) {
+            /* The kernel does not name unnamed AF_UNIX sockets. */
+            if (reunix_sock_anon_connected(sockfd, peer) &&
+                reunix_sockaddr_from_state(sockfd, addr, addrlen) == 0)
+                return 0;
+            errno = ENOTCONN;
+            return -1;
+        }
+        errno = (err == EINVAL || err == EBADF || err == 0) ?
+            ENOTSOCK : err;
         return -1;
     }
     req.path[sizeof(req.path) - 1] = '\0';

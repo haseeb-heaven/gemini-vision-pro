@@ -128,15 +128,21 @@ void clkstart(void)
 /*
  * Let a process handle a signal by simulating a call
  */
-void sendsig(caddr_t p, int signo)
+void sendsig(caddr_t p, int signo, int arg)
 {
 	register unsigned n;
 
-	/* Enter the handler with the signal number as its first argument. */
-	n = u.u_ar0[ESP] - 8;
+	/*
+	 * Historical handlers expect only a return address on the stack and
+	 * return with a plain ret, so the stack pointer must be restored by
+	 * that ret.  The libc dispatcher takes the signal number as a cdecl
+	 * argument and cleans it with ret $4.
+	 */
+	n = u.u_ar0[ESP] - (arg ? 8 : 4);
 	grow(n);
 	suword((caddr_t)n, u.u_ar0[EIP]);
-	suword((caddr_t)(n + 4), signo);
+	if (arg)
+		suword((caddr_t)(n + 4), signo);
 	u.u_ar0[ESP] = n;
 	u.u_ar0[EFL] &= ~TBIT;
 	u.u_ar0[EIP] = (int)p;
