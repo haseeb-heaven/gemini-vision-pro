@@ -7,54 +7,55 @@
 #include <stdlib.h>
 #include <string.h>
 
+static void print_string(const char *buf, unsigned long offset,
+                         bool show_offset, int radix)
+{
+    if (show_offset) {
+        if (radix == 10) {
+            printf("%7lu %s\n", offset, buf);
+        } else if (radix == 16) {
+            printf("%7lx %s\n", offset, buf);
+        } else {
+            printf("%7lo %s\n", offset, buf);
+        }
+    } else {
+        puts(buf);
+    }
+}
+
 static void scan_strings(FILE *fp, int min_len, bool show_offset, int radix)
 {
     char buf[4096];
+    unsigned char chunk[4096];
     int blen = 0;
     unsigned long offset = 0;
     unsigned long start_off = 0;
-    int ch;
+    size_t got;
 
-    while ((ch = fgetc(fp)) != EOF) {
-        if ((ch >= 0x20 && ch <= 0x7e) || ch == '\t') {
-            if (blen == 0) {
-                start_off = offset;
-            }
-            if (blen + 1 < (int)sizeof(buf)) {
-                buf[blen++] = (char)ch;
-            }
-        } else {
-            if (blen >= min_len) {
-                buf[blen] = '\0';
-                if (show_offset) {
-                    if (radix == 10) {
-                        printf("%7lu %s\n", start_off, buf);
-                    } else if (radix == 16) {
-                        printf("%7lx %s\n", start_off, buf);
-                    } else {
-                        printf("%7lo %s\n", start_off, buf);
-                    }
-                } else {
-                    puts(buf);
+    while ((got = fread(chunk, 1, sizeof(chunk), fp)) > 0) {
+        size_t k;
+        for (k = 0; k < got; k++) {
+            int ch = chunk[k];
+            if ((ch >= 0x20 && ch <= 0x7e) || ch == '\t') {
+                if (blen == 0) {
+                    start_off = offset;
                 }
+                if (blen + 1 < (int)sizeof(buf)) {
+                    buf[blen++] = (char)ch;
+                }
+            } else {
+                if (blen >= min_len) {
+                    buf[blen] = '\0';
+                    print_string(buf, start_off, show_offset, radix);
+                }
+                blen = 0;
             }
-            blen = 0;
+            offset++;
         }
-        offset++;
     }
     if (blen >= min_len) {
         buf[blen] = '\0';
-        if (show_offset) {
-            if (radix == 10) {
-                printf("%7lu %s\n", start_off, buf);
-            } else if (radix == 16) {
-                printf("%7lx %s\n", start_off, buf);
-            } else {
-                printf("%7lo %s\n", start_off, buf);
-            }
-        } else {
-            puts(buf);
-        }
+        print_string(buf, start_off, show_offset, radix);
     }
 }
 

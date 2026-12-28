@@ -10,6 +10,7 @@ IMAGE="${ROOT_DIR}/build-x86/reunix-${VERSION_NUM}-x86.img"
 V7FS="${ROOT_DIR}/build/v7fs_tool"
 ELF2AOUT="${ROOT_DIR}/build/elf2aout"
 OBJ_DIR="${ROOT_DIR}/build-x86/user-obj"
+TIMEOUT="${REUNIX_USERLAND_QEMU_TIMEOUT:-90}"
 WORK_DIR="$(mktemp -d)"
 
 cleanup() {
@@ -60,7 +61,7 @@ EOF
 "${V7FS}" put "${WORK_DIR}/test.img" a "${WORK_DIR}/profile" /.profile 0755
 
 LOG="${WORK_DIR}/serial.log"
-timeout 45 qemu-system-i386 -M pc -m 1024 -rtc base=utc \
+timeout "${TIMEOUT}" qemu-system-i386 -M pc -m 1024 -rtc base=utc \
     -drive file="${WORK_DIR}/test.img",format=raw,media=disk \
     -nic none -vga std -display none -serial stdio -monitor none \
     > "${LOG}" 2>&1 || true

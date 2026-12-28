@@ -1,10 +1,14 @@
 # UNIX Application Compatibility
 
-Assessment date: 2026-12-27. Scope: what real software builds and runs
+Assessment date: 2026-12-27; userland re-verified 2026-12-28 against
+`develop` 67217fb9. Scope: what real software builds and runs
 unmodified, with compatibility patches, or fails on the ReUnix Original
 (Research Unix V7/V10) IA-32 guest at commit `c37d8e8b` (`develop` `7c86e5f1`
 plus conformance fixes; image SHA-256
 `40b9c85162e553d46cb745b38f90bb554037b716e8a03f155dbad9912c6e7921`).
+The 2026-12-28 re-verification rebuilt the ReUnix Original image from develop,
+ran the userland and application integration tests, and fixed the utility
+defects listed in section 2a.
 
 Method: probes were cross-compiled with the in-repo sysroot compiler
 (`build-x86/sysroot/bin/i386-trueunix-cc`, clang targeting
@@ -41,6 +45,28 @@ shell commands for utilities and original binaries. Raw evidence is in
 | `od` | PASS — ReUnix clean-room C11 `od` handles valid input |
 | `getconf`, `locale`, `mkfifo`, `env` | PASS — present in the image |
 | POSIX shell /bin/sh | The preserved V7 Bourne shell passes 17/28 shell probes and fails 11 POSIX-only syntax probes (deliberate V7 behaviour — see `POSIX_CONFORMANCE_MATRIX.md`) |
+| `grep` regex features | PASS — empty pattern, ERE `{m,n}` and BRE `\{m,n\}` repetition, POSIX `[[:class:]]`, `-x`, `-w` (2026-12-28) |
+| `printf` formatting | PASS — `%d %s %c %o %x %X`, widths, precision and `%f %e %g` are formatted by the utility itself because the freestanding V7 libc has no precision or float conversions (2026-12-28) |
+| `seq`, `tail` edge cases | PASS — two-operand `seq FIRST LAST` uses increment 1 and prints nothing when `FIRST > LAST`; `tail` keeps lines longer than its 32 KiB ring buffer (2026-12-28) |
+
+## 2a. Application integration evidence (2026-12-28)
+
+- `tests/apps/test_userland_apps.sh` (CTest `apps-userland-integration`) runs
+  the host-built clean-room commands as applications: regex filtering of a log,
+  multi-stage `grep | cut | sort | uniq -c | sort -rn | head | expand` pipeline,
+  `xargs` driving `printf`, float and precision formatting, and long-line
+  `tail`. It passes.
+- `tests/apps/run-qemu-apps-test.sh` (suite `apps-qemu`) boots the ReUnix
+  Original image, repeats the utility checks in the preserved V7 shell, builds
+  a C word-count application on target with `cc` and `make`, runs it in the
+  log-analysis pipeline, and confirms the UDE binary and its compiled-in
+  application labels (`Terminal`, `Calculator`, `System Monitor`) are present.
+  The result of each run is recorded in the CTest/suite report; a suite is only
+  counted as PASS when the guest emits every marker. The recorded guest
+  transcript is in `docs/evidence/userland/apps-qemu.txt`.
+- `tests/e2e/run-e2e-v10.sh` provides the full desktop launch evidence:
+  Terminal, Files, Editor, Calculator and System Monitor windows are opened
+  from the UDE dock/menu and exercised (`docs/evidence/e2e/v10.checks.tsv`).
 
 ## 3. Interpretation
 
@@ -51,10 +77,13 @@ shell commands for utilities and original binaries. Raw evidence is in
   PTY, job control, pthreads, realtime clock, wide characters, dynamic
   loading) now compile and run against the sysroot (0 UNSUPPORTED probes).
 - **What does not run:** POSIX shell scripts relying on syntax missing from the
-  preserved V7 `/bin/sh`, external networking (the AF_INET stack is
-  loopback-only and no NIC/DNS stack is exercised in this image run), and full
-  locale/iconv databases. The broader upstream application corpus is still not
-  compiled and executed; the present result is an honest engineering
-  measurement of the probe suite, not a claim of broad application
-  compatibility. The SysV track separately runs genuine AT&T SVR4.2 userland
-  where KDE 1.1.2 and Xfce 3.8 were already verified.
+  preserved V7 `/bin/sh`, full locale/iconv databases, and applications that
+  need features the kernel stack deliberately omits (IPv4 fragmentation and
+  reassembly, TCP congestion control, out-of-order reassembly; see
+  `NETWORKING.md`). External networking over the emulated NE2000 NIC, DNS and
+  DHCP is implemented and covered by the `networking-*` QEMU suites, so the
+  earlier loopback-only limitation no longer applies. The broader upstream
+  application corpus is still not compiled and executed; the present result is
+  an honest engineering measurement of the probe suite, not a claim of broad
+  application compatibility. The SysV track separately runs genuine AT&T
+  SVR4.2 userland where KDE 1.1.2 and Xfce 3.8 were already verified.

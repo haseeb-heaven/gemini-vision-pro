@@ -1,0 +1,31 @@
+Thompson-Ritchie Kernel -- ReUnix
+mem = 1042524 KiB (detected=1048060 KiB, usable=1042524 KiB, reserved=5536 KiB)
+REUNIX_RTC_OK utc=1798428237
+REUNIX_ROOTFS_OK
+REUNIX_INTEGRITY_OK files=6
+REUNIX_INIT_OK
+=== APPS_GUEST_BEGIN ===
+PASS-apps-grep-ere-brace
+PASS-apps-grep-bre-brace
+PASS-apps-grep-posix-class
+PASS-apps-grep-word
+PASS-apps-grep-empty-pattern
+PASS-apps-printf-float
+PASS-apps-printf-precision
+PASS-apps-seq-no-decrement
+=== APPS_BUILD_AND_RUN ===
+PASS-apps-cc
+PASS-apps-run
+PASS-apps-make
+=== APPS_PIPELINE ===
+PASS-apps-pipeline
+=== APPS_DESKTOP_CATALOG ===
+PASS-apps-ude-binary
+
+PASS-apps-catalog-terminal
+
+PASS-apps-catalog-calculator
+
+PASS-apps-catalog-monitor
+=== APPS_GUEST_END ===
+qemu-system-i386: terminating on signal 15 from pid 75458 (<unknown process>)

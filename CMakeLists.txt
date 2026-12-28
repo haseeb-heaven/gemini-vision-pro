@@ -136,6 +136,9 @@ add_test(NAME reunix-accounts
 add_test(NAME v10-userland-commands
     COMMAND /bin/sh "${CMAKE_SOURCE_DIR}/tests/commands/test_v10_commands.sh"
             "${CMAKE_BINARY_DIR}/user/commands")
+add_test(NAME apps-userland-integration
+    COMMAND /bin/sh "${CMAKE_SOURCE_DIR}/tests/apps/test_userland_apps.sh"
+            "${CMAKE_BINARY_DIR}/user/commands")
 add_test(NAME docs-evidence-consistency
     COMMAND /bin/sh "${CMAKE_SOURCE_DIR}/tests/tools/test_doc_evidence.sh")
 
