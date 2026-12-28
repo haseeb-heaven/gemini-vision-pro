@@ -2453,6 +2453,11 @@ int semctl(int semid, int semnum, int cmd, ...)
 
 /* ---- resource limits ---- */
 
+#ifdef REUNIX_SVR4
+extern int v7_getrlimit(int resource, void *rlim);
+extern int v7_setrlimit(int resource, void *rlim);
+#endif
+
 int getrlimit(int resource, struct rlimit *rlim)
 {
     struct w5_req req;
@@ -2462,6 +2467,13 @@ int getrlimit(int resource, struct rlimit *rlim)
         errno = EFAULT;
         return -1;
     }
+#ifdef REUNIX_SVR4
+    if (v7_getrlimit(resource, rlim) < 0) {
+        errno = v7_errno != 0 ? v7_errno : EINVAL;
+        return -1;
+    }
+    return 0;
+#endif
     switch (resource) {
     case RLIMIT_NOFILE: id = W5_RLIMIT_NOFILE; break;
     case RLIMIT_NPROC:  id = W5_RLIMIT_NPROC; break;
@@ -2491,6 +2503,13 @@ int setrlimit(int resource, const struct rlimit *rlim)
         errno = EFAULT;
         return -1;
     }
+#ifdef REUNIX_SVR4
+    if (v7_setrlimit(resource, (void *)rlim) < 0) {
+        errno = v7_errno != 0 ? v7_errno : EINVAL;
+        return -1;
+    }
+    return 0;
+#endif
     switch (resource) {
     case RLIMIT_NOFILE: id = W5_RLIMIT_NOFILE; break;
     case RLIMIT_NPROC:  id = W5_RLIMIT_NPROC; break;

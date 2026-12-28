@@ -45,8 +45,12 @@ manifest, isolated patch series, build script and guest evidence.
   ReUnix GTK 3 chain and **runs in the UnixWare 1.0 QEMU guest**
   (`REUNIX_MATE_DESKTOP_OK`, `W3_S4_RC=0`).
 - Upstream `mate-menus` 1.28.1 builds as a static archive.
-- `marco` configures but compiling it is blocked on Xlib and libc functions
-  that ReUnix does not provide yet; the remaining components each block on a
-  missing upstream dependency (`dbus-glib-1`, `libxklavier`, `ice`/`sm`,
+- `marco` 1.28.2 now builds as a static 32-bit binary and launches in the
+  UnixWare 1.0 guest against the ReUnix X server, including external-WM
+  `SubstructureRedirect` handling and ICCCM `MapRequest` delivery, verified by
+  `tests/sysv/run-w3-svr4-marco.sh`. Full client reparenting/display under
+  marco is still being finished; the other components each block on a missing
+  upstream dependency (`dbus-glib-1`, `libxklavier`, `ice`/`sm`,
   `libmarco-private`, `gail-3.0`, `gtksourceview-4`/`libpeas`, `vte-2.91`).
-  No component beyond `mate-desktop` is claimed functional on the guest.
+  No component beyond `mate-desktop` and `marco` launch is claimed functional
+  on the guest.

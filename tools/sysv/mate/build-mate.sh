@@ -182,6 +182,20 @@ build_marco() {
     fi
     mkdir -p "$ROOT/build-x86/svr4"
     cp "$WORK/work/$name-build/src/marco" "$ROOT/build-x86/svr4/marco"
+    if command -v glib-compile-schemas >/dev/null 2>&1; then
+        rm -rf "$WORK/work/$name-schemas"
+        mkdir -p "$WORK/work/$name-schemas"
+        cp "$WORK/work/$name"/src/*.gschema.xml "$WORK/work/$name-schemas/"
+        cp "$WORK/work/mate-desktop-1.28.3"/schemas/*.gschema.xml "$WORK/work/$name-schemas/" 2>/dev/null || true
+        if [ ! -d "$WORK/work/mate-settings-daemon-1.28.0" ]; then
+            tar xJf "$SOURCES/mate-settings-daemon-1.28.0.tar.xz" -C "$WORK/work"
+        fi
+        for f in "$WORK/work/mate-settings-daemon-1.28.0"/data/*.gschema.xml.in; do
+            cp "$f" "$WORK/work/$name-schemas/$(basename "$f" .in)"
+        done
+        glib-compile-schemas "$WORK/work/$name-schemas"
+        cp "$WORK/work/$name-schemas/gschemas.compiled" "$ROOT/build-x86/svr4/gschemas.compiled"
+    fi
     llvm-strip "$ROOT/build-x86/svr4/marco" 2>/dev/null || true
     echo "built marco 1.28.2 ($ROOT/build-x86/svr4/marco)"
 }

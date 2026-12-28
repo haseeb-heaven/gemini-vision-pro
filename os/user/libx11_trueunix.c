@@ -1699,8 +1699,8 @@ static void convert_event(Display *d, const uint8_t *p, XEvent *ev)
         ev->xexpose.count = xw_u16(p + 16);
         break;
     case MapRequest:
-        ev->xmaprequest.parent = (Window)xw_u32(p + 4);
-        ev->xmaprequest.window = (Window)xw_u32(p + 8);
+        ev->xmaprequest.parent = (Window)xw_u32(p + 8);
+        ev->xmaprequest.window = (Window)xw_u32(p + 12);
         break;
     case MapNotify:
         ev->xmap.event = (Window)xw_u32(p + 4);
