@@ -55,9 +55,13 @@ done < /tmp/ps.out
 sleep 1
 /Xorg > /tmp/xorg.log 2>&1 &
 sleep 2
-/gtk3app --hold 12000 &
+rm -f /tmp/gtk3app-probed
+/gtk3app --hold 30000 &
 app_pid=$!
-sleep 7
+while [ ! -f /tmp/gtk3app-probed ]; do
+    sleep 1
+done
+sleep 2
 echo CAPTURE_APP_WINDOWED
 wait $app_pid
 echo W3_S4_RC=0
@@ -96,6 +100,7 @@ check_marker 'REUNIX_GTK3_APP_SHOWN title=ReUnix Notes' REUNIX_GTK3_APP_SHOWN
 check_marker 'REUNIX_GTK3_APP_ATTR st=1 map=2 700x470' 'REUNIX_GTK3_APP_ATTR 700x470'
 check_marker 'REUNIX_GTK3_APP_TEXT .*ink=[1-9][0-9]* levels=[1-9][0-9]* rows=[1-9][0-9]*' 'REUNIX_GTK3_APP_TEXT glyphs'
 check_marker 'REUNIX_GTK3_APP_STATS_DRAW w=[1-9][0-9]* h=[1-9][0-9]*' REUNIX_GTK3_APP_STATS_DRAW
+check_marker 'REUNIX_GTK3_APP_DRAWN' REUNIX_GTK3_APP_DRAWN
 check_marker 'REUNIX_GTK3_APP_OK' REUNIX_GTK3_APP_OK
 check_marker 'SCREENDUMP .*gtk3-reunix-app.png' SCREENDUMP-windowed
 check_marker 'W3_S4_RC=0' W3_S4_RC=0

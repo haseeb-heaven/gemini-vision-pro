@@ -81,7 +81,7 @@ static int reply_discard(Display *d, uint32_t extra)
     uint8_t discard[64];
     while (extra > 0U) {
         uint32_t chunk = extra < sizeof(discard) ? extra : (uint32_t)sizeof(discard);
-        if (x_read_exact(d->fd, discard, chunk, 4000) < 0)
+        if (x_read_exact(d->fd, discard, chunk, 15000) < 0)
             return -1;
         extra -= chunk;
     }
@@ -108,7 +108,7 @@ static int consume_reply_packet(Display *d, uint32_t seq, uint8_t *pkt, uint8_t 
     }
     if (want && out != NULL && out_cap >= 32U + extra) {
         memcpy(out, pkt, 32);
-        return x_read_exact(d->fd, out + 32, extra, 4000) < 0 ? -1 : 0;
+        return x_read_exact(d->fd, out + 32, extra, 15000) < 0 ? -1 : 0;
     }
     if (reply_discard(d, extra) < 0)
         return -1;
@@ -121,7 +121,7 @@ static int wait_reply(Display *d, uint32_t seq, uint8_t *out, uint32_t out_cap)
         uint8_t pkt[32];
         int r;
 
-        if (x_read_exact(d->fd, pkt, 32, 4000) < 0)
+        if (x_read_exact(d->fd, pkt, 32, 15000) < 0)
             return -1;
         r = consume_reply_packet(d, seq, pkt, out, out_cap);
         if (r != 1)

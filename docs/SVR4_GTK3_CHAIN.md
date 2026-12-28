@@ -202,6 +202,26 @@ change, so no compressed-image delta is claimed here.
   `-DREUNIX_SVR4` so the S4 sysroot picks up the S4 directory and socket
   bridge.
 
+### 4.6 ReUnix Notes content paint timing and window manager path
+
+The server-side window pixels and the composited back buffer both receive the
+full GTK frame (menu bar, toolbar, document sidebar, text view, status bar).
+The blank client area was a timing artifact of the app harness, not a missing
+X request or drawable format: the guest starts slowly, so the fixed 4.5 s probe
+and 7 s screenshot timer could fire while GTK was still preparing its first
+frame, after which the server had only the black window background to show.
+The app now reports `REUNIX_GTK3_APP_DRAWN` from its first post-paint frame,
+schedules the pixel probe 1.2 s later, writes `/tmp/gtk3app-probed` once the
+probe has completed, and the guest script waits for that marker before
+capturing the screenshot. Xlib's synchronous reply wait now allows 15 s on the
+host-slow guest instead of 4 s.
+
+The window chrome around the app and the bottom taskbar both come from the
+display server's built-in ICCCM-style window manager (`os/user/x11_wm.c` and
+`os/user/x11_draw.c`); no separate desktop or window-manager process runs in
+the GTK harness. That built-in ReUnix window manager is the desktop recorded
+for the windowed app screenshot.
+
 ## 5. ReUnix sysroot/libc additions required by the chain
 
 Added in this change set (all C11, freestanding, IA-32):
