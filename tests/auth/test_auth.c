@@ -8,6 +8,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <time.h>
 #include <unistd.h>
 
 #include <v7_auth.h>
@@ -357,6 +358,111 @@ static void test_group_membership(void)
     (void)rmdir(root);
 }
 
+static void test_lockout_and_aging(void)
+{
+    char root[256];
+    char passwd[300];
+    char shadow[300];
+    struct reunix_account account;
+    struct reunix_shadow_status status;
+    int now = (int)time(NULL);
+    int locked = 0;
+    int retry = 0;
+    int i;
+    FILE *fp;
+
+    snprintf(root, sizeof(root), "reunix-auth-lockout-XXXXXX");
+    expect(mkdtemp(root) != NULL, "mkdtemp lockout root");
+    snprintf(passwd, sizeof(passwd), "%s/passwd", root);
+    snprintf(shadow, sizeof(shadow), "%s/shadow", root);
+    fp = fopen(passwd, "w");
+    expect(fp != NULL, "write lockout passwd");
+    if (fp != NULL) {
+        fputs("carol:x:1002:1002:Carol:/home/carol:/bin/sh\n", fp);
+        fclose(fp);
+    }
+    setenv("REUNIX_ETC", root, 1);
+    expect(reunix_set_password("carol", "carolpw") == 0, "set carol password");
+    expect(reunix_find_account("carol", &account) == 1, "find carol");
+    expect(reunix_shadow_status("carol", &status) == 1, "read carol shadow status");
+    expect(status.min_days == 0 && status.max_days == REUNIX_AUTH_MAX_DAYS &&
+           status.fail_count == 0 && status.lock_until == 0,
+           "default aging and no lockout");
+    expect(status.last_change == now / 86400, "password change day recorded");
+    expect(reunix_password_expired("carol", now) == 0, "fresh password not expired");
+    expect(reunix_password_change_allowed("carol", now) == 1,
+           "no minimum age allows immediate change");
+
+    for (i = 0; i < REUNIX_AUTH_MAX_FAILS - 1; i++) {
+        locked = 0;
+        expect(reunix_login_record_failure("carol", now, &locked) == 1 &&
+               locked == 0, "failure below threshold keeps account open");
+    }
+    locked = 0;
+    expect(reunix_login_record_failure("carol", now, &locked) == 1 &&
+           locked == 1, "threshold failure locks account");
+    expect(reunix_login_is_locked("carol", now, &retry) == 1 &&
+           retry == REUNIX_AUTH_LOCK_SECONDS, "locked account reports retry");
+    expect(reunix_check_login("carol", "carolpw") == 1,
+           "lockout is enforced by login policy, not hash verification");
+    expect(reunix_login_is_locked("carol", now + REUNIX_AUTH_LOCK_SECONDS + 1,
+                                  &retry) == 0, "lock expires after window");
+    locked = 0;
+    expect(reunix_login_record_failure("carol",
+                                       now + REUNIX_AUTH_LOCK_SECONDS + 1,
+                                       &locked) == 1 && locked == 0,
+           "expired lock resets failure count");
+    (void)reunix_login_clear_failures("carol");
+    expect(reunix_shadow_status("carol", &status) == 1 &&
+           status.fail_count == 0 && status.lock_until == 0,
+           "clear failures resets lockout state");
+    expect(reunix_login_clear_failures("carol") == 0,
+           "clear failures is a no-op when clean");
+
+    expect(reunix_shadow_set_aging("carol", 1, 30) == 0, "set aging policy");
+    expect(reunix_shadow_set_aging("carol", 5, 2) == -1, "min above max rejected");
+    expect(reunix_shadow_set_aging("carol", -1, 2) == -1, "negative min rejected");
+    expect(reunix_shadow_set_aging("carol", 1, 200000) == -1, "huge max rejected");
+    expect(reunix_shadow_status("carol", &status) == 1 &&
+           status.min_days == 1 && status.max_days == 30, "aging policy stored");
+    expect(reunix_password_expired("carol", now) == 0, "password within max age");
+    expect(reunix_password_expired("carol", now + 30 * 86400) == 1,
+           "password expires at max age");
+    expect(reunix_password_change_allowed("carol", now) == 0,
+           "minimum age blocks immediate change");
+    expect(reunix_password_change_allowed("carol", now + 2 * 86400) == 1,
+           "minimum age elapses after min days");
+    expect(reunix_shadow_expire("carol") == 0, "expire password");
+    expect(reunix_password_expired("carol", now) == 1,
+           "expired password requires change");
+    expect(reunix_set_password("carol", "carolpw2") == 0,
+           "password change after expiry");
+    expect(reunix_password_expired("carol", now) == 0,
+           "password change clears expiry");
+
+    locked = 0;
+    expect(reunix_login_record_failure("ghost", now, &locked) == 0,
+           "unknown account does not create shadow state");
+    {
+        char line[256];
+        int found = 0;
+
+        fp = fopen(shadow, "r");
+        if (fp != NULL) {
+            while (fgets(line, sizeof(line), fp) != NULL) {
+                if (strncmp(line, "ghost:", 6) == 0) {
+                    found = 1;
+                }
+            }
+            fclose(fp);
+        }
+        expect(!found, "unknown account shadow entry not created");
+    }
+    (void)unlink(shadow);
+    (void)unlink(passwd);
+    (void)rmdir(root);
+}
+
 static void test_hash_fuzz(void)
 {
     const unsigned char salt[REUNIX_AUTH_SALT_BYTES] = {
@@ -431,6 +537,7 @@ int main(void)
     test_account_edges();
     test_account_management();
     test_group_membership();
+    test_lockout_and_aging();
     test_hash_fuzz();
     if (failures != 0) {
         fprintf(stderr, "FAIL auth tests: %d failures\n", failures);

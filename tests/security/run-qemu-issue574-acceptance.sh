@@ -48,22 +48,42 @@ CFLAGS="-target i386-unknown-none-elf -march=i386 -m32 -std=c11 -Os -ffreestandi
     -fno-builtin -fno-stack-protector -fno-pic -fno-pie -nostdinc -Wall -Wextra \
     -DREUNIX_V7_TARGET -I${ROOT_DIR}/os/user/include -I${ROOT_DIR}/include"
 
+clang -target i386-unknown-none-elf -march=i386 -m32 \
+    -c "${ROOT_DIR}/tests/security/fuzz/syscall_raw.S" \
+    -o "${WORK_DIR}/syscall_raw.o"
+
 build_guest() {
     src="$1"
     name="$2"
     clang ${CFLAGS} -c "${ROOT_DIR}/tests/security/${src}" -o "${WORK_DIR}/${name}.o"
     ld.lld -m elf_i386 -T "${ROOT_DIR}/os/user/linker.ld" -o "${WORK_DIR}/${name}.elf" \
         "${OBJ_DIR}/v7_crt0.o" "${OBJ_DIR}/v7_syscalls.o" \
-        "${OBJ_DIR}/v7_libc.o" "${OBJ_DIR}/v7_locale.o" "${WORK_DIR}/${name}.o"
+        "${OBJ_DIR}/v7_libc.o" "${OBJ_DIR}/v7_locale.o" \
+        "${WORK_DIR}/syscall_raw.o" "${WORK_DIR}/${name}.o"
     "${ELF2AOUT}" --magic 0407 "${WORK_DIR}/${name}.elf" "${WORK_DIR}/${name}"
 }
 
 build_guest sec_issue574.c sec_issue574
 build_guest sec_probe.c sec_probe
 
+build_guest_auth() {
+    src="$1"
+    name="$2"
+    clang ${CFLAGS} -I"${ROOT_DIR}/os/user/libauth" -c "${ROOT_DIR}/tests/auth/${src}" \
+        -o "${WORK_DIR}/${name}.o"
+    ld.lld -m elf_i386 -T "${ROOT_DIR}/os/user/linker.ld" -o "${WORK_DIR}/${name}.elf" \
+        "${OBJ_DIR}/v7_crt0.o" "${OBJ_DIR}/v7_syscalls.o" \
+        "${OBJ_DIR}/v7_libc.o" "${OBJ_DIR}/v7_locale.o" \
+        "${OBJ_DIR}/v7_auth.o" "${WORK_DIR}/${name}.o"
+    "${ELF2AOUT}" --magic 0407 "${WORK_DIR}/${name}.elf" "${WORK_DIR}/${name}"
+}
+
+build_guest_auth auth_parity.c auth_parity
+
 cp "${IMAGE}" "${WORK_DIR}/test.img"
 "${V7FS}" put "${WORK_DIR}/test.img" a "${WORK_DIR}/sec_issue574" /bin/sec_issue574 0755
 "${V7FS}" put "${WORK_DIR}/test.img" a "${WORK_DIR}/sec_probe" /bin/sec_probe 0755
+"${V7FS}" put "${WORK_DIR}/test.img" a "${WORK_DIR}/auth_parity" /bin/auth_parity 0755
 "${V7FS}" mknod "${WORK_DIR}/test.img" a /dev/sr0 020666 3 0
 printf '%s\n' \
     'PATH=/usr/bin:/bin' \
@@ -77,9 +97,11 @@ LOG="${WORK_DIR}/serial.log"
     sleep 12
     printf '/bin/sec_issue574\n'
     sleep 20
+    printf '/bin/auth_parity\n'
+    sleep 6
     printf 'echo ISSUE574_SHELL_ALIVE\n'
     sleep 3
-) | timeout 110 qemu-system-i386 -M pc -m 1024 -rtc base=utc \
+) | timeout 125 qemu-system-i386 -M pc -m 1024 -rtc base=utc \
         -drive file="${WORK_DIR}/test.img",format=raw,media=disk \
         -vga std -display none -serial stdio -monitor none > "${LOG}" 2>&1 || true
 
@@ -92,6 +114,9 @@ fail_with_log() {
 
 if ! grep -q "ISSUE574 ACCEPTANCE PASSED" "${LOG}"; then
     fail_with_log "guest security suite did not complete"
+fi
+if ! grep -q "AUTH PARITY PASSED" "${LOG}"; then
+    fail_with_log "guest auth parity suite did not complete"
 fi
 if grep -q "^FAIL " "${LOG}"; then
     fail_with_log "guest security suite reported FAIL lines"

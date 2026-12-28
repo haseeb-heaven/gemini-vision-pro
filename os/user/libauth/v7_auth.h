@@ -8,6 +8,9 @@
 #define REUNIX_AUTH_ROUNDS 5000
 #define REUNIX_AUTH_SALT_BYTES 12
 #define REUNIX_AUTH_HASH_BYTES 32
+#define REUNIX_AUTH_MAX_FAILS 5
+#define REUNIX_AUTH_LOCK_SECONDS 300
+#define REUNIX_AUTH_MAX_DAYS 99999
 
 #define REUNIX_ACCOUNT_NAME_MAX 32
 #define REUNIX_ACCOUNT_PATH_MAX 64
@@ -44,6 +47,26 @@ int reunix_find_account_uid(int uid, struct reunix_account *out);
 int reunix_get_shadow_hash(const char *name, char *out, size_t capacity);
 int reunix_set_shadow_hash(const char *name, const char *hash);
 int reunix_remove_shadow_entry(const char *name);
+
+/* Extended /etc/shadow entry state: aging (days) plus login throttling. */
+struct reunix_shadow_status {
+    int last_change;
+    int min_days;
+    int max_days;
+    int warn_days;
+    int fail_count;
+    int lock_until;
+};
+
+/* Reads the extended fields of an existing shadow entry. 1 = found. */
+int reunix_shadow_status(const char *name, struct reunix_shadow_status *out);
+int reunix_shadow_set_aging(const char *name, int min_days, int max_days);
+int reunix_shadow_expire(const char *name);
+int reunix_password_expired(const char *name, int now);
+int reunix_password_change_allowed(const char *name, int now);
+int reunix_login_is_locked(const char *name, int now, int *retry_after);
+int reunix_login_record_failure(const char *name, int now, int *locked);
+int reunix_login_clear_failures(const char *name);
 
 /* 1 = accepted, 0 = rejected (missing account, locked, wrong password). */
 int reunix_check_login(const char *name, const char *password);

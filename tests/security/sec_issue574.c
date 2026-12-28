@@ -9,6 +9,10 @@
 #include <string.h>
 
 #include <v7_sys.h>
+#include "reunix/v7_devices.h"
+#include "reunix/w5_services.h"
+
+long raw_syscall4(long num, long a0, long a1, long a2, long a3);
 
 #define K_EPERM 1
 #define K_ENOENT 2
@@ -19,6 +23,7 @@
 #define K_EEXIST 17
 #define K_ENOTDIR 20
 #define K_EINVAL 22
+#define K_ENOTTY 25
 #define K_ELOOP 40
 
 #define GRP_FILE "/tmp/s574_grpfile"
@@ -649,6 +654,168 @@ static void test_fs_names(void)
     (void)v7_unlink("/tmp/s574_reg");
 }
 
+/* ---- privileged syscalls, symlink chroot escape, ioctl validation ---- */
+
+static void child_privileged_syscalls(void)
+{
+    struct w5_req wreq;
+    int ts[2];
+
+    ts[0] = 0;
+    ts[1] = 0;
+    expect_true(v7_setgid(TEST_UID) == 0 && v7_setuid(TEST_UID) == 0,
+                "priv: drop to test uid");
+    expect_errno(v7_chroot("/tmp"), K_EPERM, "priv: chroot denied");
+    expect_errno(v7_mount("/dev/hd0e", "/tmp", 0), K_EPERM,
+                 "priv: mount denied");
+    expect_errno(v7_umount("/dev/hd0e"), K_EPERM, "priv: umount denied");
+    expect_errno(v7_stime(0), K_EPERM, "priv: stime denied");
+    expect_errno(v7_mknod("/tmp/s574_mknod", 0020644, (1 << 8) | 2), K_EPERM,
+                 "priv: mknod denied");
+    expect_errno(raw_syscall4(52, 0, 0, 0, 0), K_EPERM,
+                 "priv: sysphys denied");
+    expect_errno(raw_syscall4(53, 1, 0, 0, 0), K_EPERM,
+                 "priv: syslock denied");
+    expect_errno(v7_rtcall(2, 0, (int)(long)ts, 0, 0, 0), K_EPERM,
+                 "priv: clock_settime denied");
+    memset(&wreq, 0, sizeof(wreq));
+    wreq.op = W5_OP_POWER;
+    wreq.a0 = W5_POWER_OFF;
+    expect_errno(v7_w5sys(&wreq), K_EPERM, "priv: power off denied");
+    wreq.op = W5_OP_POWER;
+    wreq.a0 = W5_POWER_RESET;
+    expect_errno(v7_w5sys(&wreq), K_EPERM, "priv: reset denied");
+    expect_errno(v7_link("/tmp/s574_pwlink", "/tmp/s574_pwhard"), K_EPERM,
+                 "priv: hardlink via symlink to protected file denied");
+    expect_errno(v7_chmod("/tmp/s574_pwlink", 0666), K_EPERM,
+                 "priv: chmod via symlink to protected file denied");
+    expect_errno(v7_chown("/tmp/s574_pwlink", TEST_UID, TEST_UID), K_EPERM,
+                 "priv: chown via symlink denied");
+}
+
+static void test_privileged_syscalls(void)
+{
+    (void)v7_unlink("/tmp/s574_pwlink");
+    (void)v7_unlink("/tmp/s574_pwhard");
+    (void)v7_unlink("/tmp/s574_mknod");
+    expect_true(v7_symlink("/etc/passwd", "/tmp/s574_pwlink") == 0,
+                "priv: create symlink to protected file");
+    expect_true(run_child(child_privileged_syscalls) == 0,
+                "priv: non-root privileged syscalls child");
+    (void)v7_unlink("/tmp/s574_pwlink");
+    (void)v7_unlink("/tmp/s574_pwhard");
+    (void)v7_unlink("/tmp/s574_mknod");
+}
+
+static void child_chroot_symlink(void)
+{
+    char buffer[8];
+    int fd;
+    int n;
+
+    expect_true(v7_chroot("/tmp/s574jail") == 0, "jail: chroot");
+    expect_true(v7_chdir("/") == 0, "jail: chdir to jail root");
+    fd = v7_open("/abs", V7_O_RDONLY);
+    expect_errno(fd, K_ENOENT, "jail: absolute symlink cannot escape chroot");
+    if (fd >= 0) {
+        v7_close(fd);
+    }
+    fd = v7_open("/rel", V7_O_RDONLY);
+    expect_errno(fd, K_ENOENT, "jail: relative symlink cannot escape chroot");
+    if (fd >= 0) {
+        v7_close(fd);
+    }
+    fd = v7_open("/good", V7_O_RDONLY);
+    n = fd >= 0 ? v7_read(fd, buffer, sizeof(buffer)) : -1;
+    if (fd >= 0) {
+        v7_close(fd);
+    }
+    expect_true(n == 6 && memcmp(buffer, "JAILOK", 6) == 0,
+                "jail: in-jail absolute symlink resolves");
+}
+
+static void test_chroot_symlink(void)
+{
+    (void)v7_unlink("/tmp/s574jail/abs");
+    (void)v7_unlink("/tmp/s574jail/rel");
+    (void)v7_unlink("/tmp/s574jail/good");
+    (void)v7_unlink("/tmp/s574jail/inner");
+    if (v7_mknod("/tmp/s574jail", V7_S_IFDIR | 0755, 0) < 0) {
+        expect_true(v7_errno == K_EEXIST, "jail: create jail directory");
+    }
+    expect_true(write_text("/tmp/s574jail/inner", "JAILOK", 0644) == 0,
+                "jail: create inner file");
+    expect_true(v7_symlink("/etc/passwd", "/tmp/s574jail/abs") == 0,
+                "jail: create absolute escape symlink");
+    expect_true(v7_symlink("../../etc/passwd", "/tmp/s574jail/rel") == 0,
+                "jail: create relative escape symlink");
+    expect_true(v7_symlink("/inner", "/tmp/s574jail/good") == 0,
+                "jail: create in-jail symlink");
+    expect_true(run_child(child_chroot_symlink) == 0,
+                "jail: chroot symlink confinement child");
+}
+
+static void test_kernel_attack_surface(void)
+{
+    int scratch[16];
+    int bad_gid[1];
+    int fd;
+    struct reunix_fb_info info;
+    struct reunix_fb_blit blit;
+
+    /* profil: the clock handler increments slots in kernel mode, so the
+     * buffer must stay inside the 64 MiB user window. */
+    expect_errno(raw_syscall4(44, 0x80000000L, 4096, 0, 1), K_EINVAL,
+                 "profil: kernel buffer rejected");
+    expect_errno(raw_syscall4(44, 0x3fffff0L, 32, 0, 1), K_EINVAL,
+                 "profil: buffer crossing user window rejected");
+    expect_errno(raw_syscall4(44, 8, 0, 0, 1), K_EINVAL,
+                 "profil: zero size with scale rejected");
+    expect_true(raw_syscall4(44, (long)scratch, 64, 0, 0x10000L) == 0,
+                "profil: valid user buffer accepted");
+    (void)raw_syscall4(44, 0, 0, 0, 0);
+
+    /* Syscall argument range checks for 16-bit kernel credentials. */
+    bad_gid[0] = 70000;
+    expect_errno(v7_setgroups(1, bad_gid), K_EINVAL,
+                 "groups: gid above 16-bit range rejected");
+    expect_errno(v7_setuid(-1), K_EINVAL, "setuid: negative uid rejected");
+    expect_errno(v7_setgid(70000), K_EINVAL,
+                 "setgid: gid above 16-bit range rejected");
+
+    /* Device ioctl argument validation. */
+    fd = v7_open("/dev/ptym0", V7_O_RDWR);
+    if (fd < 0) {
+        fail("ioctl: open pty master", fd, v7_errno);
+    } else {
+        expect_errno(v7_ioctl(fd, V7_TIOCGWINSZ, (void *)0xdeadbeefU),
+                     K_EFAULT, "pty: GETWINSZ bad pointer EFAULT");
+        expect_errno(v7_ioctl(fd, 0x7fff, NULL), K_ENOTTY,
+                     "pty: unknown ioctl ENOTTY");
+        v7_close(fd);
+    }
+    fd = v7_open("/dev/fb0", V7_O_RDWR);
+    if (fd < 0) {
+        fail("ioctl: open fb0", fd, v7_errno);
+    } else {
+        expect_errno(v7_ioctl(fd, REUNIX_FB_IOCTL_GET_PROCS,
+                              (void *)0xdeadbeefU),
+                     K_EFAULT, "fb: GET_PROCS bad pointer EFAULT");
+        expect_errno(v7_ioctl(fd, REUNIX_FB_IOCTL_GET_MOUNTS,
+                              (void *)0xdeadbeefU),
+                     K_EFAULT, "fb: GET_MOUNTS bad pointer EFAULT");
+        expect_errno(v7_ioctl(fd, 0x7fff, NULL), K_ENOTTY,
+                     "fb: unknown ioctl ENOTTY");
+        memset(&blit, 0, sizeof(blit));
+        expect_errno(v7_ioctl(fd, REUNIX_FB_IOCTL_BLIT_RECT, &blit),
+                     K_EINVAL, "fb: BLIT_RECT zero dimensions rejected");
+        expect_true(v7_ioctl(fd, REUNIX_FB_IOCTL_GET_INFO, &info) == 0 &&
+                        info.width > 0 && info.height > 0,
+                    "fb: GET_INFO valid");
+        v7_close(fd);
+    }
+}
+
 /* ---- syscall argument fuzz ---- */
 
 static unsigned int fuzz_state = 0x5740f00dU;
@@ -803,6 +970,12 @@ int main(void)
     test_elf();
     stage("fs-names");
     test_fs_names();
+    stage("privileged");
+    test_privileged_syscalls();
+    stage("chroot-symlink");
+    test_chroot_symlink();
+    stage("attack-surface");
+    test_kernel_attack_surface();
     stage("syscall-fuzz");
     test_syscall_fuzz();
     stage("network-fuzz");
