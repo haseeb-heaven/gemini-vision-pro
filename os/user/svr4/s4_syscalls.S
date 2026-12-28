@@ -176,6 +176,9 @@ S4_UNSUPPORTED v7_setprio
 /* The V7/ReUnix W5 multiplex syscall has no SVR4.2 counterpart. */
 S4_UNSUPPORTED v7_w5sys
 
+/* SVR4.2 has no realtime clock syscall; clock_gettime() falls back to gettimeofday(). */
+S4_UNSUPPORTED v7_rtcall
+
 S4_SYSCALL v7_sync, 36
 /* No SVR4.2 thread tick scheduler: user-space threads run cooperatively. */
 S4_UNSUPPORTED v7_thrtick

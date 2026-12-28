@@ -9,6 +9,7 @@
 #include <signal.h>
 #include <stddef.h>
 #include <time.h>
+#include <sys/time.h>
 #include "v7_sys.h"
 
 static int rt_call(int op, int a0, int a1, int a2, int a3, int a4)
@@ -26,7 +27,18 @@ int clock_gettime(int clk_id, struct timespec *tp)
         errno = EFAULT;
         return -1;
     }
-    return rt_call(V7_RT_CLOCK_GETTIME, clk_id, (int)(size_t)tp, 0, 0, 0) < 0 ? -1 : 0;
+    if (rt_call(V7_RT_CLOCK_GETTIME, clk_id, (int)(size_t)tp, 0, 0, 0) == 0)
+        return 0;
+    if (clk_id == CLOCK_REALTIME || clk_id == CLOCK_MONOTONIC) {
+        struct timeval tv;
+
+        if (gettimeofday(&tv, NULL) == 0) {
+            tp->tv_sec = tv.tv_sec;
+            tp->tv_nsec = (int32_t)tv.tv_usec * 1000;
+            return 0;
+        }
+    }
+    return -1;
 }
 
 int clock_settime(int clk_id, const struct timespec *tp)
@@ -41,6 +53,22 @@ int clock_settime(int clk_id, const struct timespec *tp)
 int clock_getres(int clk_id, struct timespec *res)
 {
     return rt_call(V7_RT_CLOCK_GETRES, clk_id, (int)(size_t)res, 0, 0, 0) < 0 ? -1 : 0;
+}
+
+clock_t clock(void)
+{
+    struct timespec ts;
+
+    if (clock_gettime(CLOCK_PROCESS_CPUTIME_ID, &ts) == 0)
+        return (clock_t)(ts.tv_sec * CLOCKS_PER_SEC +
+                         ts.tv_nsec / (1000000000L / CLOCKS_PER_SEC));
+    {
+        struct timeval tv;
+        if (gettimeofday(&tv, NULL) == 0)
+            return (clock_t)(tv.tv_sec * CLOCKS_PER_SEC +
+                             (tv.tv_usec * CLOCKS_PER_SEC) / 1000000L);
+    }
+    return (clock_t)0;
 }
 
 int nanosleep(const struct timespec *request, struct timespec *remaining)

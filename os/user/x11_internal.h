@@ -25,6 +25,8 @@
 #define X11_TITLE_H 22
 #define X11_BTN_SIZE 16
 #define X11_PANEL_H 28
+
+extern int x11_external_wm;
 #define X11_WORKSPACES 4
 
 struct x11_point {

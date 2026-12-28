@@ -17,6 +17,8 @@ static int32_t drag_last_x = 0;
 static int32_t drag_last_y = 0;
 static uint32_t mouse_prev_buttons = 0U;
 
+int x11_external_wm = 0;
+
 uint32_t x11_now_sec(void)
 {
     int32_t t = v7_time(NULL);
@@ -197,6 +199,8 @@ static int parse_cw_values(struct x11_window *w, uint32_t mask, const uint8_t *v
         NEED(4);
         w->event_mask = xw_u32(v + off);
         w->all_event_mask |= w->event_mask;
+        if (w->is_root && (w->event_mask & X11_MASK_SUBSTRUCTURE_REDIRECT) != 0U)
+            x11_external_wm = 1;
         off += 4;
     }
     if (mask & X11_CW_DONT_PROPAGATE) {
@@ -304,7 +308,7 @@ struct x11_window *x11_create_window(const struct x11_win_create *cr)
     }
     create_window_pixels(win);
     if (cr->parent == X11_ROOT_WINDOW && !win->override_redirect &&
-        create_frame_for(win) == NULL) {
+        !x11_external_wm && create_frame_for(win) == NULL) {
         x11_free_pixels(win->pixels, win->w, win->h, win->pixels_mmapped);
         win->used = 0;
         return NULL;
@@ -505,6 +509,17 @@ void x11_map_window(struct x11_window *w)
         x11_send_map_notify(w, 0);
         send_expose(w);
         x11_focus_set(w->id, 1);
+        return;
+    }
+    if (x11_external_wm && w->parent == X11_ROOT_WINDOW && w->frame_id == 0U &&
+        !w->override_redirect) {
+        uint8_t ev[32];
+        memset(ev, 0, sizeof(ev));
+        ev[0] = X11_EV_MAP_REQUEST;
+        xw_put32(ev + 4, X11_ROOT_WINDOW);
+        xw_put32(ev + 8, X11_ROOT_WINDOW);
+        xw_put32(ev + 12, w->id);
+        x11_emit_event(X11_ROOT_WINDOW, ev, X11_MASK_SUBSTRUCTURE_REDIRECT);
         return;
     }
     w->mapped = 1;

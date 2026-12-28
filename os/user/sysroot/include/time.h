@@ -44,6 +44,8 @@ struct itimerspec {
     struct timespec it_value;
 };
 
+#define CLOCKS_PER_SEC 1000000L
+clock_t clock(void);
 int clock_gettime(int clk_id, struct timespec *tp);
 int clock_getres(int clk_id, struct timespec *res);
 int clock_settime(int clk_id, const struct timespec *tp);

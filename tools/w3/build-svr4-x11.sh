@@ -23,6 +23,8 @@ for unit in x11_server x11_wm x11_draw cmd_xorg cmd_x11wire cmd_w3_s4sockd cmd_w
         clang $CFLAGS -std=c11 -Os -c "$ROOT/os/user/$unit.c" -o "$OBJ/$unit.o"
 done
 clang $CFLAGS -std=c11 -Os -c "$ROOT/os/user/svr4/s4_vbe_present.c" -o "$OBJ/s4_vbe_present.o"
+clang $CFLAGS -std=c11 -Os -c "$ROOT/tests/sysv/x11-surface-probe.c" -o "$OBJ/x11surface.o"
+clang $CFLAGS -std=c11 -Os -c "$ROOT/tests/sysv/catbig.c" -o "$OBJ/catbig.o"
 clang $CFLAGS -c "$ROOT/os/user/svr4/s4_vbe_sysi86.S" -o "$OBJ/s4_vbe_sysi86.o"
 
 build_one() {
@@ -35,12 +37,14 @@ mkdir -p "$OUT"
 build_one Xorg "$OBJ/cmd_xorg.o" "$OBJ/x11_server.o" "$OBJ/x11_wm.o" "$OBJ/x11_draw.o" \
     "$OBJ/s4_vbe_present.o" "$OBJ/s4_vbe_sysi86.o"
 build_one x11wire "$OBJ/cmd_x11wire.o"
+build_one x11surface "$OBJ/x11surface.o" "$SYSROOT/usr/lib/libX11.a"
+build_one catbig "$OBJ/catbig.o"
 build_one w3s4sockd "$OBJ/cmd_w3_s4sockd.o"
 build_one w3s4sockc "$OBJ/cmd_w3_s4sockc.o"
 
 if [ -n "$TFTP_DIR" ]; then
     mkdir -p "$TFTP_DIR"
-    for f in Xorg x11wire w3s4sockd w3s4sockc; do
+    for f in Xorg x11wire x11surface catbig w3s4sockd w3s4sockc; do
         cp "$OUT/$f" "$TFTP_DIR/$f"
     done
 fi

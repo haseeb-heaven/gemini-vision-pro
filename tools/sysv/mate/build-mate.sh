@@ -50,7 +50,7 @@ needs_exe_wrapper = true
 ipc_rmid_deferred_release = false
 
 [built-in options]
-c_args = ['-Os', '-ffunction-sections', '-fdata-sections', '-DGLIB_VERSION_2_84=0x025400']
+c_args = ['-Os', '-ffunction-sections', '-fdata-sections', '-fno-asynchronous-unwind-tables', '-fno-unwind-tables', '-DGLIB_VERSION_2_84=0x025400']
 cpp_args = ['-Os', '-ffunction-sections', '-fdata-sections', '-DGLIB_VERSION_2_84=0x025400']
 EOF
 }
@@ -94,9 +94,8 @@ stage_overlay() {
         [ -f "$pc" ] || continue
         sed -i.bak -e "s#$W3#$PREFIX#g" "$pc" && rm -f "$pc.bak"
     done
-    # ReUnix Xrandr is a RandR 1.0 client header subset; both mate-desktop and
-    # marco treat RandR 1.3 as optional, so hide xrandr.pc for the MATE build.
-    rm -f "$PREFIX/usr/lib/pkgconfig/xrandr.pc"
+    # ReUnix libXrandr covers the RandR 1.0/1.2 client subset used by
+    # mate-desktop and marco; keep xrandr.pc so both build the RandR path.
     # The sysroot gtk+-3.0.pc omits ATK/epoxy from Requires; the real upstream
     # GTK 3 headers include atk/atk.h and epoxy/gl.h unconditionally.
     cp "$ROOT/tools/sysv/mate/pkgconfig/gtk+-3.0.pc" "$PREFIX/usr/lib/pkgconfig/gtk+-3.0.pc"
@@ -122,9 +121,12 @@ build_mate_desktop() {
         echo "BLOCKED mate-desktop: library build failed, see $LOGS/mate-desktop-build.log" >&2
         return 1
     fi
-    mkdir -p "$PREFIX/usr/include/mate-desktop-2.0/mate-desktop"
+    mkdir -p "$PREFIX/usr/include/mate-desktop-2.0/mate-desktop" \
+             "$PREFIX/usr/include/mate-desktop-2.0/libmate-desktop"
     cp "$WORK/work/$name"/libmate-desktop/*.h "$PREFIX/usr/include/mate-desktop-2.0/mate-desktop/"
     cp "$WORK/work/$name-build"/libmate-desktop/mate-desktop.h "$PREFIX/usr/include/mate-desktop-2.0/mate-desktop/"
+    cp "$WORK/work/$name"/libmate-desktop/*.h "$PREFIX/usr/include/mate-desktop-2.0/libmate-desktop/"
+    cp "$WORK/work/$name-build"/libmate-desktop/mate-desktop.h "$PREFIX/usr/include/mate-desktop-2.0/libmate-desktop/"
     cp "$WORK/work/$name-build"/libmate-desktop/libmate-desktop-2.a "$PREFIX/usr/lib/"
     cp "$ROOT/tools/sysv/mate/pkgconfig/mate-desktop-2.0.pc" "$PREFIX/usr/lib/pkgconfig/"
     cp "$WORK/work/$name"/COPYING "$WORK/work/$name"/COPYING.LIB "$PREFIX/usr/lib/" 2>/dev/null || true
@@ -164,19 +166,38 @@ build_marco() {
     if ! REUNIX_W3_PREFIX="$PREFIX" REUNIX_SYSROOT="$SYSROOT" \
             meson setup "$WORK/work/$name-build" "$WORK/work/$name" \
             --cross-file "$WORK/cross.txt" -Ddefault_library=static \
+            -Dbuildtype=release -Doptimization=s -Db_lto=true \
             -Dxsync=false -Dcompositor=false -Dxinerama=false \
+            -Dverbose-mode=false -Dsm=false -Dstartup-notification=false -Drender=false \
             > "$LOGS/marco-setup.log" 2>&1; then
         echo "BLOCKED marco: meson setup failed, see $LOGS/marco-setup.log" >&2
         return 1
     fi
     if ! (cd "$WORK/work/$name-build" && REUNIX_W3_PREFIX="$PREFIX" REUNIX_SYSROOT="$SYSROOT" \
-            ninja -k 0) > "$LOGS/marco-build.log" 2>&1; then
+            REUNIX_LD_GC=1 ninja src/marco) > "$LOGS/marco-build.log" 2>&1; then
         echo "BLOCKED marco: compile needs Xlib/libc surface absent in ReUnix:"
         grep -oE "undeclared function '[A-Za-z_0-9]+'|undeclared identifier '[A-Za-z_0-9]+'" \
             "$LOGS/marco-build.log" | sort -u | head -30
         return 1
     fi
-    echo "built marco 1.28.2"
+    mkdir -p "$ROOT/build-x86/svr4"
+    cp "$WORK/work/$name-build/src/marco" "$ROOT/build-x86/svr4/marco"
+    if command -v glib-compile-schemas >/dev/null 2>&1; then
+        rm -rf "$WORK/work/$name-schemas"
+        mkdir -p "$WORK/work/$name-schemas"
+        cp "$WORK/work/$name"/src/*.gschema.xml "$WORK/work/$name-schemas/"
+        cp "$WORK/work/mate-desktop-1.28.3"/schemas/*.gschema.xml "$WORK/work/$name-schemas/" 2>/dev/null || true
+        if [ ! -d "$WORK/work/mate-settings-daemon-1.28.0" ]; then
+            tar xJf "$SOURCES/mate-settings-daemon-1.28.0.tar.xz" -C "$WORK/work"
+        fi
+        for f in "$WORK/work/mate-settings-daemon-1.28.0"/data/*.gschema.xml.in; do
+            cp "$f" "$WORK/work/$name-schemas/$(basename "$f" .in)"
+        done
+        glib-compile-schemas "$WORK/work/$name-schemas"
+        cp "$WORK/work/$name-schemas/gschemas.compiled" "$ROOT/build-x86/svr4/gschemas.compiled"
+    fi
+    llvm-strip "$ROOT/build-x86/svr4/marco" 2>/dev/null || true
+    echo "built marco 1.28.2 ($ROOT/build-x86/svr4/marco)"
 }
 
 build_probe() {

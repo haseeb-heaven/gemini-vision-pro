@@ -543,7 +543,7 @@ void x11_render_all(void)
         else
             render_unmanaged_window(dst, w);
     }
-    if (!x11_fullscreen_window_mapped())
+    if (!x11_fullscreen_window_mapped() && !x11_external_wm)
         render_panel(dst);
     draw_cursor(dst);
     fb_present();

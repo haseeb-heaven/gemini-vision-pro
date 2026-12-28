@@ -35,4 +35,6 @@ int utimes(const char *path, const struct timeval times[2]);
         } \
     } while (0)
 
+#include <sys/select.h>
+
 #endif

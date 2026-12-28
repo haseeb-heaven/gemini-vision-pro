@@ -5,6 +5,11 @@
 
 #include <X11/Xlib.h>
 
+typedef XID RROutput;
+typedef XID RRCrtc;
+typedef XID RRMode;
+typedef uint16_t Rotation;
+
 #define RR_Rotate_0  1
 #define RR_Rotate_90 2
 #define RR_Rotate_180 4
@@ -55,25 +60,57 @@ typedef struct {
     unsigned int height;
     RRMode mode;
     Rotation rotation;
-    Rotation rotations;
-    int nOutput;
+    int noutput;
     RROutput *outputs;
-    int nPossibleOutput;
+    Rotation rotations;
+    int npossible;
     RROutput *possible;
 } XRRCrtcInfo;
 
 typedef struct {
     Time timestamp;
     Time configTimestamp;
-    int nCrtc;
+    int ncrtc;
     RRCrtc *crtcs;
-    int nOutput;
-    RROutput *outputs;
-    int nMode;
-    XRRModeInfo *modes;
     int noutput;
+    RROutput *outputs;
     int nmode;
+    XRRModeInfo *modes;
 } XRRScreenResources;
+
+typedef struct {
+    int size;
+    unsigned short *red;
+    unsigned short *green;
+    unsigned short *blue;
+} XRRCrtcGamma;
+
+typedef struct {
+    int type;
+    unsigned long serial;
+    Bool send_event;
+    Display *display;
+    Window window;
+    Window root;
+    Time timestamp;
+    Time config_timestamp;
+    SizeID size_index;
+    SubpixelOrder subpixel_order;
+    Rotation rotation;
+    int width;
+    int height;
+    int mwidth;
+    int mheight;
+} XRRScreenChangeNotifyEvent;
+
+typedef struct {
+    int type;
+    unsigned long serial;
+    Bool send_event;
+    Display *display;
+    Window window;
+    int subtype;
+} XRRNotifyEvent;
 
 Bool XRRQueryExtension(Display *display, int *event_base_return, int *error_base_return);
 Status XRRQueryVersion(Display *display, int *major_version_return, int *minor_version_return);
@@ -100,6 +137,13 @@ Status XRRSetCrtcConfig(Display *display, XRRScreenResources *resources, RRCrtc 
                         RROutput *outputs, int noutputs);
 
 
+#define RRSetConfigSuccess 0
+#define RRSetConfigInvalidConfigTime 1
+#define RRSetConfigInvalidTime 2
+#define RRSetConfigFailed 3
+#define RR_Reflect_X 1
+#define RR_Reflect_Y 2
+
 #define RRScreenChangeNotify 0
 #define RRNotify 1
 #define RRNumberEvents 2
@@ -112,19 +156,21 @@ Status XRRSetCrtcConfig(Display *display, XRRScreenResources *resources, RRCrtc 
 #define RR_UnknownConnection 2
 
 typedef struct {
+    Time timestamp;
+    RRCrtc crtc;
     char *name;
     int nameLen;
-    int mm_width;
-    int mm_height;
+    unsigned long mm_width;
+    unsigned long mm_height;
     unsigned char connection;
     SubpixelOrder subpixel_order;
     int ncrtc;
     RRCrtc *crtcs;
     int nclone;
-    int noutput;
+    RRCrtc *clones;
+    int nmode;
     int npreferred;
-    RROutput *outputs;
-    RRCrtc crtc;
+    RRMode *modes;
 } XRROutputInfo;
 
 typedef struct {
@@ -152,4 +198,14 @@ Status XRRGetOutputProperty(Display *display, RROutput output, Atom property,
                             unsigned char **prop_return);
 void XRRSelectInput(Display *display, Window window, int mask);
 Bool XRRUpdateConfiguration(XEvent *event);
+Status XRRGetScreenSizeRange(Display *display, Window window, int *minWidth, int *minHeight,
+                             int *maxWidth, int *maxHeight);
+void XRRSetScreenSize(Display *display, Window window, int width, int height,
+                      int mmWidth, int mmHeight);
+void XRRSetOutputPrimary(Display *display, Window window, RROutput output);
+XRRCrtcGamma *XRRAllocGamma(int size);
+void XRRFreeGamma(XRRCrtcGamma *gamma);
+int XRRGetCrtcGammaSize(Display *display, RRCrtc crtc);
+XRRCrtcGamma *XRRGetCrtcGamma(Display *display, RRCrtc crtc);
+void XRRSetCrtcGamma(Display *display, RRCrtc crtc, XRRCrtcGamma *gamma);
 #endif

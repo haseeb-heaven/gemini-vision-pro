@@ -3,6 +3,7 @@
 #ifndef _TRUEUNIX_X11_XLIBINT_H
 #define _TRUEUNIX_X11_XLIBINT_H
 #include <X11/Xlib.h>
+#include <X11/Xmd.h>
 #include <stdint.h>
 
 #define X_Error 0
@@ -278,6 +279,7 @@ typedef struct {
 } XRunixQueue;
 
 struct _XDisplay {
+    unsigned long resource_mask;
     unsigned long last_request_read;
     unsigned long request;
     _XAsyncHandler *async_handlers;
@@ -296,6 +298,7 @@ struct _XDisplay {
 
 Bool _XReply(Display *dpy, xReply *rep, int extra, Bool discard);
 char *_XGetAsyncReply(Display *dpy, char *replbuf, xReply *rep, char *buf, int len, int extra, Bool discard);
+char *_XGetAsyncData(Display *dpy, char *data, char *buf, int len, int skip, int datalen, int netbytes);
 void _XEatData(Display *dpy, unsigned long n);
 void _XRead32(Display *dpy, long *data, long len);
 void _XDeqAsyncHandler(Display *dpy, _XAsyncHandler *handler);

@@ -1,0 +1,11 @@
+--- a/src/meson.build
++++ b/src/meson.build
+@@ -12,7 +12,7 @@
+   subdir : 'marco-1/marco-private'
+ )
+ 
+-libmarco = shared_library(
++libmarco = library(
+   'marco-private',
+   sources : [
+     'core/async-getprop.c',

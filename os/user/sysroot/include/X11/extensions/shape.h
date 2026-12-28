@@ -37,6 +37,8 @@ Status XShapeQueryVersion(Display *display, int *major_version, int *minor_versi
 void XShapeCombineRectangles(Display *display, Window dest, int dest_kind,
                              int x_off, int y_off, XRectangle *rects, int n_rects,
                              int op, int ordering);
+void XShapeCombineRegion(Display *display, Window dest, int dest_kind,
+                         int x_off, int y_off, Region region, int op);
 void XShapeCombineMask(Display *display, Window dest, int dest_kind,
                        int x_off, int y_off, Pixmap src, int op);
 void XShapeCombineShape(Display *display, Window dest, int dest_kind,

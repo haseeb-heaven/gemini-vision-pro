@@ -40,7 +40,7 @@ sh tests/sysv/run-w3-svr4-mate.sh
 | --- | --- | --- | --- | --- |
 | mate-desktop | 1.28.3 | PASS | **PASS** (`libmate-desktop-2.a`, 32-bit ELF) | **PASS** (`REUNIX_MATE_DESKTOP_OK`, `W3_S4_RC=0`) |
 | mate-menus | 1.28.1 | PASS | **PASS** (`libmate-menu.a`) | not run yet |
-| marco | 1.28.2 | PASS (with patch series) | **BLOCKED** — missing ReUnix Xlib/libc surface | not run |
+| marco | 1.28.2 | PASS (with patch series) | **PASS** (`libmarco-private.a`, static 32-bit `marco`) | **PASS (launch + lifecycle)** — `MARCO_STARTED`, `MARCO_ALIVE_EARLY`, `REUNIX_GTK3_APP_OK`, `MARCO_ALIVE_LATE`, `W3_S4_RC=0` via `tests/sysv/run-w3-svr4-marco.sh` |
 | mate-session-manager | 1.28.2 | **BLOCKED** — needs `dbus-glib-1` | — | — |
 | mate-settings-daemon | 1.28.0 | **BLOCKED** — needs `libxklavier` (after gthread fix) | — | — |
 | mate-panel | 1.28.8 | **BLOCKED** — needs `ice`, `sm` (X Session Management) | — | — |
@@ -63,25 +63,37 @@ The probe is a static 32-bit ELF executable linking upstream
 It parses a `.desktop` entry with upstream `mate_desktop_item_new_from_string`
 and reads its attributes inside the SVR4 guest.
 
+Marco guest evidence (`tests/sysv/run-w3-svr4-marco.sh`, UnixWare 1.0, 320 MiB):
+
+```
+MARCO_STARTED
+MARCO_ALIVE_EARLY
+REUNIX_GTK3_APP_OK
+MARCO_ALIVE_LATE
+W3_S4_RC=0
+```
+
 ## 3. What blocks each component
 
-- **marco (window manager):** configures after the port patches; compile stops
-  with 14 failing translation units. Required Xlib/sysroot APIs that ReUnix does
-  not provide yet:
-  - Xlib core: `XAddToSaveSet`, `XRemoveFromSaveSet`, `XAllowEvents`,
-    `XChangeActivePointerGrab`, `XGrabButton`, `XUngrabButton`, `XWindowEvent`,
-    `XPutBackEvent`, `XDisplayName`, `XGetGCValues`, `XFillRectangles`,
-    `XInstallColormap`, `XUninstallColormap`, `XLoadQueryFont`, `XUnloadFont`,
-    `XFreeFontInfo`, `XKeysymToString`.
-  - Xutil/Shape: `XCreateRegion`, `XDestroyRegion`, `XSubtractRegion`,
-    `XUnionRectWithRegion`, `XShapeCombineRegion`, `Region`, `XFontStruct`,
-    `font_info`.
-  - Xlib internals: `Xmalloc`, `Xcalloc`, `_XGetAsyncData`, `CARD32`.
-  - Constants/macros: `AnyModifier`, `AsyncPointer`, `AsyncKeyboard`,
-    `ReplayPointer`, `ReplayKeyboard`, `MappingKeyboard`, `MappingModifier`,
-    `PropertyNewValue`, `PropertyDelete`, `BadAlloc`, `BadAccess`,
-    `BadImplementation`.
-  - libc: `select`/`fd_set`/`FD_SET`/`FD_ZERO`, `clock`/`CLOCKS_PER_SEC`.
+- **marco (window manager):** builds as a static 32-bit ELF (`marco` 1.28.2)
+  including `libmarco-private.a` (patched to `library()` in
+  `0002-build-libmarco-private-as-static-archive.patch` because ReUnix has no
+  dynamic loader), and runs in the guest as an external X11 window manager.
+  The ReUnix X server now detects root `SubstructureRedirectMask` selection,
+  suppresses the built-in WM, and delivers ICCCM `MapRequest` events. Remaining
+  gap for full management: `marco` creates its frame window on `MapRequest`
+  but does not yet reparent/map the client window, so the client stays
+  unmapped; the guest test currently verifies launch, lifecycle, and clean
+  co-existence with the GTK 3 app. The Xlib/libc surface it needed is now implemented in
+  `os/user/libx11_trueunix.c` and the sysroot headers: save-set, button grabs,
+  allow-events, `XWindowEvent`/`XPutBackEvent`, `XGetGCValues`,
+  `XFillRectangles`, colormap install, fonts (`XLoadQueryFont`, `XQueryFont`,
+  `XUnloadFont`, `XFreeFontInfo`), keysym names, Xutil regions
+  (`XCreateRegion`/`XUnionRectWithRegion`/`XIntersectRegion`/`XSubtractRegion`
+  /`XPointInRegion`/`XClipBox`), `XShapeCombineRegion`, `Xmalloc`/`Xcalloc`
+  /`Xrealloc`/`Xfree`, `_XGetAsyncData`, `XDrawSegments`,
+  `XSetWindowBorderWidth`, `XListProperties`, `XWindowAttributes.win_gravity`,
+  `Display.resource_mask`, plus `select`/`fd_set` and `clock`/`CLOCKS_PER_SEC`.
 - **mate-session-manager:** `pkg-config dbus-glib-1` missing (ReUnix has
   `libdbus` only, no GLib D-Bus bindings module).
 - **mate-settings-daemon:** `gthread-2.0.pc` was missing (GThread is part of the
@@ -98,19 +110,22 @@ and reads its attributes inside the SVR4 guest.
 
 Shared-file needs reported to the platform owners (not edited here):
 
-1. `tools/w3/build-svr4-gtk.sh` / sysroot `gtk+-3.0.pc` omits `atk` and
-   `libepoxy` from `Requires`, although GTK 3 headers include `atk/atk.h` and
-   epoxy unconditionally. The MATE build script stages corrected `.pc` files
-   under `tools/sysv/mate/pkgconfig/`; the GTK chain should emit them itself.
-2. Overlay `.pc` files copied from a GTK build embed the absolute build worktree
-   in include/lib paths; the MATE build script rewrites them to the staged
-   prefix.
-3. ReUnix `libX11` / `X11/X.h` needs the Xlib surface listed above before marco
-   or any window manager can compile; `X11/X.h` also defines `RROutput`,
-   `RRCrtc`, `RRMode`, `Rotation` unconditionally (port patch 0001 for
-   mate-desktop accounts for that).
-4. ReUnix Xrandr is a RandR 1.0 client subset; mate-desktop and marco treat
-   RandR 1.3 as optional, so the MATE build hides `xrandr.pc`.
+1. **Done in this branch:** `tools/w3/build-svr4-gtk.sh` and
+   `tools/build-trueunix-sysroot.sh` now write `gtk+-3.0.pc` with `atk` and
+   `libepoxy` in `Requires` and complete static link flags (`-lgtk-3 -lgdk-3
+   ...`). `tools/sysv/mate/pkgconfig/gtk+-3.0.pc` is kept in sync.
+2. **Done in this branch:** overlay `.pc` files no longer embed build-worktree
+   paths; `normalize_pc()` in `tools/w3/build-svr4-gtk.sh` rewrites them to
+   `prefix=/usr` after every stage.
+3. **Done in this branch:** `X11/X.h` no longer defines `RROutput`, `RRCrtc`,
+   `RRMode` or `Rotation`; those live in `X11/extensions/Xrandr.h` like
+   upstream libXrandr. The full Xlib surface marco needed is implemented.
+4. **Done in this branch:** the Xrandr header/implementation covers the RandR
+   1.0–1.2 client subset used by mate-desktop/marco (`XRRScreenResources`,
+   `XRRCrtcInfo`, `XRROutputInfo` field names match upstream, plus
+   `XRRGetScreenSizeRange`, `XRRSetScreenSize`, `XRRSetOutputPrimary`,
+   gamma helpers, `XRRGetMonitors`). `xrandr.pc` stays visible to the MATE
+   build so mate-desktop compiles its RandR path (`HAVE_RANDR`).
 
 ## 4. Patch series (all documented upstream behavior changes)
 

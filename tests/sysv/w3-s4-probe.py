@@ -287,7 +287,7 @@ def main():
             print(text)
         else:
             print('\n'.join(line for line in text.splitlines()
-                            if 'REUNIX_' in line or 'W3_' in line or
+                            if 'REUNIX_' in line or 'W3_' in line or 'MARCO_' in line or
                             'SCREENDUMP' in line or line.startswith('FAIL')))
         return 0 if args.expect in text else 1
     finally:
