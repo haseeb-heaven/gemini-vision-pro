@@ -22,13 +22,23 @@ static int checks;
 static struct net_stack A, B;
 static net_u32 sim_now = 1000;
 static int drop_data_once;
+static int drop_data_count;
+static int drop_all_a_to_b;
 
 static int wire_a_to_b(void *ctx, const net_u8 *f, int len)
 {
 	(void)ctx;
+	if (drop_all_a_to_b)
+		return len;
 	if (drop_data_once && len > 54 && net_get16(f + 12) == NET_ETH_IPV4 &&
 	    f[23] == NET_IPPROTO_TCP && len > 14 + 20 + 20 + 4) {
 		drop_data_once = 0;
+		return len;
+	}
+	if (drop_data_count > 0 && len > 54 &&
+	    net_get16(f + 12) == NET_ETH_IPV4 &&
+	    f[23] == NET_IPPROTO_TCP && len > 14 + 20 + 20 + 4) {
+		drop_data_count--;
 		return len;
 	}
 	return net_stack_input(&B, f, len, sim_now);
@@ -355,11 +365,12 @@ static void test_malformed_extended(void)
 	net_stack_input(&A, frame, 14 + 20, sim_now);
 	CHECK(A.stats.ip_drop > drops, "bad IPv4 header checksum dropped");
 
-	/* Fragmented datagrams are dropped without reassembly. */
+	/* A lone non-final fragment is held, not delivered, and a malformed
+	 * fragment (length not a multiple of 8) is dropped and counted. */
 	{
 		int pos = 14;
 		net_u8 *ip = frame + pos;
-		int total = 20 + 8;
+		int total = 20 + 12;
 
 		memset(frame, 0, sizeof(frame));
 		memcpy(frame, mac_a, 6);
@@ -379,7 +390,7 @@ static void test_malformed_extended(void)
 		net_put16(ip + 26, 0);
 		drops = A.stats.ip_drop;
 		net_stack_input(&A, frame, 14 + total, sim_now);
-		CHECK(A.stats.ip_drop > drops, "fragmented IPv4 datagram dropped");
+		CHECK(A.stats.ip_drop > drops, "malformed IPv4 fragment dropped");
 	}
 
 	/* Truncated UDP length field. */
@@ -445,6 +456,173 @@ static void test_malformed_extended(void)
 		CHECK(net_send_ip(&local, bcast, NET_IPPROTO_UDP,
 		    (const net_u8 *)"x", 1, sim_now) >= 0,
 		    "broadcast send works after interface up");
+	}
+}
+
+static int build_udp_seg(net_u8 *seg, const net_u8 *srcip,
+    const net_u8 *dstip, net_u16 sport, net_u16 dport, const net_u8 *data,
+    int dlen)
+{
+	net_u8 ph[12];
+	net_u16 s;
+
+	net_put16(seg, sport);
+	net_put16(seg + 2, dport);
+	net_put16(seg + 4, (net_u16)(8 + dlen));
+	net_put16(seg + 6, 0);
+	memcpy(seg + 8, data, dlen);
+	memcpy(ph, srcip, 4);
+	memcpy(ph + 4, dstip, 4);
+	ph[8] = 0;
+	ph[9] = NET_IPPROTO_UDP;
+	net_put16(ph + 10, (net_u16)(8 + dlen));
+	s = net_csum_add(0, ph, 12);
+	s = net_csum_add(s, seg, 8 + dlen);
+	s = net_csum_finish(s);
+	if (s == 0)
+		s = 0xffff;
+	net_put16(seg + 6, s);
+	return 8 + dlen;
+}
+
+static void build_frag_frame(net_u8 *frame, const net_u8 *srcip,
+    const net_u8 *dstip, net_u16 id, net_u8 proto, int foff, int more,
+    const net_u8 *payload, int plen)
+{
+	net_u8 *ip = frame + 14;
+
+	memset(frame, 0, 14 + 20 + plen);
+	memcpy(frame, mac_b, 6);
+	memcpy(frame + 6, mac_a, 6);
+	net_put16(frame + 12, NET_ETH_IPV4);
+	ip[0] = 0x45;
+	net_put16(ip + 2, (net_u16)(20 + plen));
+	net_put16(ip + 4, id);
+	net_put16(ip + 6, (net_u16)((more ? 0x2000U : 0U) |
+	    (net_u16)((foff >> 3) & 0x1fff)));
+	ip[8] = 64;
+	ip[9] = proto;
+	memcpy(ip + 12, srcip, 4);
+	memcpy(ip + 16, dstip, 4);
+	net_put16(ip + 10, net_csum(ip, 20));
+	memcpy(ip + 20, payload, plen);
+}
+
+static void test_fragmentation(void)
+{
+	net_u8 seg[128];
+	net_u8 frame[256];
+	net_u8 src[4];
+	net_u16 sport = 0;
+	net_u8 buf[128];
+	net_u8 data[100];
+	net_u32 fails;
+	net_u32 drops;
+	net_u32 tx;
+	int ub;
+	int n;
+	int i;
+
+	ub = net_udp_alloc(&B);
+	CHECK(ub >= 0 && net_udp_bind(&B, ub, 7000) == 7000,
+	    "fragment test UDP socket bound");
+	for (i = 0; i < 100; i++)
+		data[i] = (net_u8)(i ^ 0x5a);
+	n = build_udp_seg(seg, ip_a, ip_b, 5001, 7000, data, 100);
+	CHECK(n == 108, "fragment test UDP segment built");
+
+	/* Out-of-order fragments reassemble into one datagram. */
+	build_frag_frame(frame, ip_a, ip_b, 0x4242, NET_IPPROTO_UDP, 48, 0,
+	    seg + 48, 60);
+	net_stack_input(&B, frame, 14 + 20 + 60, sim_now);
+	CHECK(net_udp_recv(&B, ub, src, &sport, buf, sizeof(buf)) == -1,
+	    "incomplete datagram not delivered");
+	build_frag_frame(frame, ip_a, ip_b, 0x4242, NET_IPPROTO_UDP, 0, 1,
+	    seg, 48);
+	net_stack_input(&B, frame, 14 + 20 + 48, sim_now);
+	n = net_udp_recv(&B, ub, src, &sport, buf, sizeof(buf));
+	CHECK(n == 100 && memcmp(buf, data, 100) == 0,
+	    "out-of-order UDP fragments reassembled");
+	CHECK(sport == 5001 && memcmp(src, ip_a, 4) == 0,
+	    "reassembled UDP source metadata preserved");
+	CHECK(B.stats.ip_reasm_ok >= 1, "reassembly success counted");
+
+	/* Overlapping fragments discard the whole datagram. */
+	build_frag_frame(frame, ip_a, ip_b, 0x4243, NET_IPPROTO_UDP, 0, 1,
+	    seg, 48);
+	net_stack_input(&B, frame, 14 + 20 + 48, sim_now);
+	fails = B.stats.ip_reasm_fail;
+	net_stack_input(&B, frame, 14 + 20 + 48, sim_now);
+	CHECK(B.stats.ip_reasm_fail > fails, "overlapping fragment rejected");
+	build_frag_frame(frame, ip_a, ip_b, 0x4243, NET_IPPROTO_UDP, 48, 0,
+	    seg + 48, 60);
+	net_stack_input(&B, frame, 14 + 20 + 60, sim_now);
+	CHECK(net_udp_recv(&B, ub, src, &sport, buf, sizeof(buf)) == -1,
+	    "datagram with overlapping fragment never delivered");
+
+	/* Non-final fragment length must be a multiple of 8. */
+	build_frag_frame(frame, ip_a, ip_b, 0x4245, NET_IPPROTO_UDP, 0, 1,
+	    seg, 20);
+	drops = B.stats.ip_drop;
+	net_stack_input(&B, frame, 14 + 20 + 20, sim_now);
+	CHECK(B.stats.ip_drop > drops, "misaligned fragment dropped");
+
+	/* A stalled reassembly slot expires. */
+	build_frag_frame(frame, ip_a, ip_b, 0x4244, NET_IPPROTO_UDP, 0, 1,
+	    seg, 48);
+	net_stack_input(&B, frame, 14 + 20 + 48, sim_now);
+	sim_now += NET_REASM_TTL_MS + 1000;
+	net_stack_tick(&B, sim_now);
+	build_frag_frame(frame, ip_a, ip_b, 0x4244, NET_IPPROTO_UDP, 48, 0,
+	    seg + 48, 60);
+	net_stack_input(&B, frame, 14 + 20 + 60, sim_now);
+	CHECK(net_udp_recv(&B, ub, src, &sport, buf, sizeof(buf)) == -1,
+	    "expired reassembly slot did not complete");
+
+	/* Reassembly slots are bounded. */
+	for (i = 0; i < NET_REASM_SLOTS; i++) {
+		build_frag_frame(frame, ip_a, ip_b, (net_u16)(0x5100 + i),
+		    NET_IPPROTO_UDP, 0, 1, seg, 48);
+		net_stack_input(&B, frame, 14 + 20 + 48, sim_now);
+	}
+	fails = B.stats.ip_reasm_fail;
+	build_frag_frame(frame, ip_a, ip_b, 0x5200, NET_IPPROTO_UDP, 0, 1,
+	    seg, 48);
+	net_stack_input(&B, frame, 14 + 20 + 48, sim_now);
+	CHECK(B.stats.ip_reasm_fail > fails,
+	    "reassembly slot exhaustion drops new fragment");
+	sim_now += NET_REASM_TTL_MS + 1000;
+	net_stack_tick(&B, sim_now);
+	net_udp_free(&B, ub);
+
+	/* Transmit fragmentation: an 1800-byte raw payload crosses the wire in
+	 * two fragments and arrives reassembled. */
+	{
+		static net_u8 big[1800];
+		static net_u8 got[1800];
+		int ra, rb;
+		net_u16 c;
+
+		ra = net_raw_alloc(&A, NET_IPPROTO_ICMP);
+		rb = net_raw_alloc(&B, NET_IPPROTO_ICMP);
+		CHECK(ra >= 0 && rb >= 0, "raw sockets for fragmentation test");
+		for (i = 0; i < (int)sizeof(big); i++)
+			big[i] = (net_u8)(i * 31 + 7);
+		big[0] = 0;
+		big[1] = 0;
+		net_put16(big + 2, 0);
+		c = net_csum(big, (int)sizeof(big));
+		net_put16(big + 2, c);
+		tx = A.stats.ip_frag_tx;
+		n = net_raw_send(&A, ra, ip_b, big, (int)sizeof(big), sim_now);
+		CHECK(n >= 0, "large raw send fragmented without error");
+		CHECK(A.stats.ip_frag_tx > tx, "transmit fragmentation counted");
+		n = net_raw_recv(&B, rb, src, got, (int)sizeof(got));
+		CHECK(n == NET_RAW_QMAX && memcmp(got, big, NET_RAW_QMAX) == 0,
+		    "fragmented raw payload reassembled on peer");
+		CHECK(B.stats.ip_reasm_ok >= 2, "large datagram reassembly counted");
+		net_raw_free(&A, ra);
+		net_raw_free(&B, rb);
 	}
 }
 
@@ -537,6 +715,92 @@ static void test_resources(void)
 	}
 }
 
+static void test_tcp_multi_and_retrans(void)
+{
+	int lb;
+	int ca[3];
+	int srv[3];
+	int i;
+	int j;
+	net_u8 msg[3][32];
+	net_u8 got[64];
+	int n;
+
+	lb = net_tcp_alloc(&B);
+	CHECK(lb >= 0 && net_tcp_bind(&B, lb, ip_b, 8081) == 0 &&
+	    net_tcp_listen(&B, lb) == 0, "multi-socket listener ready");
+	for (i = 0; i < 3; i++) {
+		ca[i] = net_tcp_alloc(&A);
+		snprintf((char *)msg[i], sizeof(msg[i]), "client-%d", i);
+		CHECK(ca[i] >= 0, "multi-socket client pcb");
+		CHECK(net_tcp_connect(&A, ca[i], ip_b, 8081, sim_now) == 0,
+		    "multi-socket connect");
+		srv[i] = net_tcp_accept(&B, lb);
+		CHECK(srv[i] >= 0 &&
+		    net_tcp_state(&B, srv[i]) == NET_TCP_ESTABLISHED,
+		    "multi-socket accept");
+	}
+	for (i = 0; i < 3; i++) {
+		int len = (int)strlen((char *)msg[i]);
+
+		n = net_tcp_send(&A, ca[i], msg[i], len, sim_now);
+		CHECK(n == len, "multi-socket send");
+	}
+	for (i = 0; i < 3; i++) {
+		n = net_tcp_recv(&B, srv[i], got, sizeof(got));
+		CHECK(n == (int)strlen((char *)msg[i]) &&
+		    memcmp(got, msg[i], (size_t)n) == 0,
+		    "multi-socket streams stay isolated");
+	}
+	for (i = 0; i < 3; i++) {
+		net_tcp_free(&A, ca[i]);
+		net_tcp_free(&B, srv[i]);
+	}
+	/* Multiple losses: retransmit until the peer receives the segment. */
+	{
+		int c = net_tcp_alloc(&A);
+		int s = -1;
+
+		CHECK(c >= 0 && net_tcp_connect(&A, c, ip_b, 8081, sim_now) == 0,
+		    "retransmit client connect");
+		s = net_tcp_accept(&B, lb);
+		CHECK(s >= 0, "retransmit server accept");
+		drop_data_count = 3;
+		n = net_tcp_send(&A, c, (const net_u8 *)"LOSSY-DATA", 10, sim_now);
+		CHECK(n == 10, "lossy send buffered");
+		n = -1;
+		for (j = 0; j < 8 && n <= 0; j++) {
+			n = net_tcp_recv(&B, s, got, sizeof(got));
+			if (n > 0)
+				break;
+			sim_now += 4000;
+			net_stack_tick(&A, sim_now);
+		}
+		CHECK(n == 10 && memcmp(got, "LOSSY-DATA", 10) == 0,
+		    "repeated loss recovered by retransmission");
+		CHECK(A.stats.tcp_retrans >= 3, "retransmissions counted");
+		net_tcp_free(&A, c);
+		net_tcp_free(&B, s);
+	}
+	/* Unreachable peer: SYN retries exhaust and the pcb closes. */
+	{
+		int c = net_tcp_alloc(&A);
+
+		drop_all_a_to_b = 1;
+		CHECK(c >= 0 && net_tcp_connect(&A, c, ip_b, 8082, sim_now) == 0,
+		    "unreachable connect starts");
+		for (j = 0; j < 12 && net_tcp_state(&A, c) != NET_TCP_CLOSED; j++) {
+			sim_now += 20000;
+			net_stack_tick(&A, sim_now);
+		}
+		CHECK(net_tcp_state(&A, c) == NET_TCP_CLOSED,
+		    "SYN retry limit returns pcb to CLOSED");
+		drop_all_a_to_b = 0;
+		net_tcp_free(&A, c);
+	}
+	net_tcp_free(&B, lb);
+}
+
 static void test_tcp_refused(void)
 {
 	int ca = net_tcp_alloc(&A);
@@ -570,7 +834,9 @@ int main(void)
 	test_tcp();
 	test_malformed();
 	test_malformed_extended();
+	test_fragmentation();
 	test_resources();
+	test_tcp_multi_and_retrans();
 	test_tcp_refused();
 
 	if (failures) {

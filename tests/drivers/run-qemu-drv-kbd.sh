@@ -54,6 +54,8 @@ sleep 1
 drivers_qmp "${WORK}/qmp.sock" '{"execute":"send-key","arguments":{"keys":[{"type":"qcode","data":"shift"},{"type":"qcode","data":"b"}]}}'
 sleep 1
 drivers_qmp "${WORK}/qmp.sock" '{"execute":"send-key","arguments":{"keys":[{"type":"qcode","data":"ctrl"},{"type":"qcode","data":"d"}]}}'
+sleep 1
+drivers_qmp "${WORK}/qmp.sock" '{"execute":"send-key","arguments":{"keys":[{"type":"qcode","data":"up"}]}}'
 drivers_wait_log "${WORK}/raw.log" "KBD_STORM_READY" 20 || true
 i=0
 : > "${WORK}/storm.json"

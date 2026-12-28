@@ -32,6 +32,12 @@ struct dhcp_offer {
     int have_dns;
     int have_server;
     int msg_type;
+    unsigned int lease_sec;
+    unsigned int t1_sec;
+    unsigned int t2_sec;
+    int have_lease;
+    int have_t1;
+    int have_t2;
 };
 
 static unsigned int make_xid(void)
@@ -67,9 +73,9 @@ static unsigned char *put_opt(unsigned char *p, unsigned char code,
 
 static int build_msg(unsigned char *pkt, unsigned int xid,
     const unsigned char mac[6], unsigned char msg_type,
-    const struct dhcp_offer *offer)
+    const struct dhcp_offer *offer, const unsigned char *ciaddr)
 {
-    unsigned char params[3] = { 1, 3, 6 };
+    unsigned char params[4] = { 1, 3, 6, 51 };
     unsigned char tmp[4];
     unsigned char *p;
 
@@ -81,8 +87,12 @@ static int build_msg(unsigned char *pkt, unsigned int xid,
     pkt[5] = (unsigned char)(xid >> 16);
     pkt[6] = (unsigned char)(xid >> 8);
     pkt[7] = (unsigned char)xid;
-    pkt[10] = 0x80;
-    pkt[11] = 0x00;
+    if (ciaddr != NULL) {
+        memcpy(pkt + 12, ciaddr, 4);
+    } else {
+        pkt[10] = 0x80;
+        pkt[11] = 0x00;
+    }
     memcpy(pkt + 28, mac, 6);
     pkt[236] = DHCP_MAGIC0;
     pkt[237] = DHCP_MAGIC1;
@@ -92,7 +102,7 @@ static int build_msg(unsigned char *pkt, unsigned int xid,
     tmp[0] = msg_type;
     p = put_opt(p, 53, 1, tmp);
     p = put_opt(p, 55, 3, params);
-    if (msg_type == 3 && offer != NULL) {
+    if (msg_type == 3 && offer != NULL && ciaddr == NULL) {
         p = put_opt(p, 50, 4, offer->yiaddr);
         if (offer->have_server)
             p = put_opt(p, 54, 4, offer->server);
@@ -147,6 +157,21 @@ static int parse_msg(const unsigned char *pkt, int len, unsigned int xid,
         } else if (code == 54 && olen >= 4) {
             memcpy(out->server, data, 4);
             out->have_server = 1;
+        } else if (code == 51 && olen >= 4) {
+            out->lease_sec = ((unsigned int)data[0] << 24) |
+                ((unsigned int)data[1] << 16) |
+                ((unsigned int)data[2] << 8) | (unsigned int)data[3];
+            out->have_lease = 1;
+        } else if (code == 58 && olen >= 4) {
+            out->t1_sec = ((unsigned int)data[0] << 24) |
+                ((unsigned int)data[1] << 16) |
+                ((unsigned int)data[2] << 8) | (unsigned int)data[3];
+            out->have_t1 = 1;
+        } else if (code == 59 && olen >= 4) {
+            out->t2_sec = ((unsigned int)data[0] << 24) |
+                ((unsigned int)data[1] << 16) |
+                ((unsigned int)data[2] << 8) | (unsigned int)data[3];
+            out->have_t2 = 1;
         }
         pos += olen;
     }
@@ -201,22 +226,78 @@ static void fmt_ip(char *buf, int cap, const unsigned char ip[4])
     snprintf(buf, (size_t)cap, "%u.%u.%u.%u", ip[0], ip[1], ip[2], ip[3]);
 }
 
+static int send_pkt_to(int fd, const unsigned char *pkt, int len,
+    const unsigned char ip[4])
+{
+    struct sockaddr_in dst;
+
+    memset(&dst, 0, sizeof(dst));
+    dst.sin_family = AF_INET;
+    dst.sin_port = htons(67);
+    dst.sin_addr.s_addr = htonl(((unsigned int)ip[0] << 24) |
+        ((unsigned int)ip[1] << 16) | ((unsigned int)ip[2] << 8) |
+        (unsigned int)ip[3]);
+    return sendto(fd, pkt, (size_t)len, 0, (const struct sockaddr *)&dst,
+        sizeof(dst)) == len ? 0 : -1;
+}
+
+static int renew_lease(const unsigned char mac[6], const unsigned char ip[4],
+    const unsigned char server[4], struct dhcp_offer *out)
+{
+    struct sockaddr_in local;
+    unsigned int xid;
+    unsigned char pkt[300];
+    int fd;
+    int len;
+    int attempt;
+
+    fd = socket(AF_INET, SOCK_DGRAM, 0);
+    if (fd < 0)
+        return -1;
+    memset(&local, 0, sizeof(local));
+    local.sin_family = AF_INET;
+    local.sin_port = htons(68);
+    memcpy(&local.sin_addr, ip, 4);
+    if (bind(fd, (const struct sockaddr *)&local, sizeof(local)) < 0) {
+        close(fd);
+        return -1;
+    }
+    for (attempt = 0; attempt < 2; attempt++) {
+        xid = make_xid();
+        len = build_msg(pkt, xid, mac, 3, NULL, ip);
+        if (send_pkt_to(fd, pkt, len, server) < 0)
+            continue;
+        if (recv_reply(fd, xid, 5, out, 4000) == 0) {
+            close(fd);
+            return 0;
+        }
+    }
+    close(fd);
+    return -1;
+}
+
 int main(int argc, char **argv)
 {
     struct v7_netconf conf;
     struct dhcp_offer offer;
     struct dhcp_offer ack;
+    struct dhcp_offer rack;
     struct sockaddr_in local;
     unsigned int xid;
     unsigned char pkt[300];
+    unsigned char server_ip[4];
     char a[20], m[20], g[20], d[20], s[20];
     int fd;
     int len;
     int one = 1;
     int attempt;
+    int renew = 0;
+    int i;
 
-    (void)argc;
-    (void)argv;
+    for (i = 1; i < argc; i++) {
+        if (strcmp(argv[i], "--renew") == 0 || strcmp(argv[i], "-r") == 0)
+            renew = 1;
+    }
     memset(&conf, 0, sizeof(conf));
     if (netconf_op(0, &conf) < 0) {
         printf("DHCP_FAIL netconf read errno=%d\n", v7_errno);
@@ -244,7 +325,7 @@ int main(int argc, char **argv)
     }
     xid = make_xid();
     for (attempt = 0; attempt < 2; attempt++) {
-        len = build_msg(pkt, xid, conf.mac, 1, NULL);
+        len = build_msg(pkt, xid, conf.mac, 1, NULL, NULL);
         if (send_pkt(fd, pkt, len) < 0) {
             printf("DHCP_FAIL send discover errno=%d\n", errno);
             close(fd);
@@ -259,7 +340,7 @@ int main(int argc, char **argv)
         close(fd);
         return 1;
     }
-    len = build_msg(pkt, xid, conf.mac, 3, &offer);
+    len = build_msg(pkt, xid, conf.mac, 3, &offer, NULL);
     if (send_pkt(fd, pkt, len) < 0) {
         printf("DHCP_FAIL send request errno=%d\n", errno);
         close(fd);
@@ -318,8 +399,37 @@ int main(int argc, char **argv)
         s[0] = '?';
         s[1] = '\0';
     }
-    printf("DHCP_LEASE address=%s netmask=%s gateway=%s dns=%s server=%s\n",
-        a, m, g, d, s);
+    printf("DHCP_LEASE address=%s netmask=%s gateway=%s dns=%s server=%s lease=%u\n",
+        a, m, g, d, s, ack.have_lease ? ack.lease_sec : 0U);
     printf("REUNIX_DHCP_OK\n");
+    if (renew) {
+        if (ack.have_server)
+            memcpy(server_ip, ack.server, 4);
+        else if (offer.have_server)
+            memcpy(server_ip, offer.server, 4);
+        else
+            memcpy(server_ip, conf.gw, 4);
+        if (renew_lease(conf.mac, conf.ip, server_ip, &rack) < 0) {
+            printf("DHCP_FAIL renew\n");
+            return 1;
+        }
+        if (rack.yiaddr[0] || rack.yiaddr[1] || rack.yiaddr[2] ||
+            rack.yiaddr[3])
+            memcpy(conf.ip, rack.yiaddr, 4);
+        if (rack.have_mask)
+            memcpy(conf.mask, rack.mask, 4);
+        if (rack.have_gw)
+            memcpy(conf.gw, rack.gw, 4);
+        if (netconf_op(1, &conf) < 0) {
+            printf("DHCP_FAIL renew netconf errno=%d\n", v7_errno);
+            return 1;
+        }
+        fmt_ip(a, (int)sizeof(a), conf.ip);
+        fmt_ip(m, (int)sizeof(m), conf.mask);
+        fmt_ip(g, (int)sizeof(g), conf.gw);
+        printf("DHCP_RENEW address=%s netmask=%s gateway=%s lease=%u\n",
+            a, m, g, rack.have_lease ? rack.lease_sec : 0U);
+        printf("REUNIX_DHCP_RENEW_OK\n");
+    }
     return 0;
 }

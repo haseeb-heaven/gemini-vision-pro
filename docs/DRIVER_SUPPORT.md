@@ -142,7 +142,7 @@ issue #575.
 | Device | Test | Result and raw evidence |
 |---|---|---|
 | Framebuffer `/dev/fb0` | `tests/drivers/run-qemu-drv-fb.sh` (`drv_fb.c`) | `FBINFO rc=0 width=1280 height=720 pitch=5120 bpp=32 phys=0xfd000000`; blit 64x64 and clip at negative origin return 0; bad user pointer `0x3ffffff0` → `errno=14` (EFAULT) on both `GET_INFO` and `BLIT_RECT`; `BLIT_RECT` with width 0 → `errno=22` (EINVAL); `write()` of 4 bytes returns 4; `GET_MEM_INFO` reports 4096-byte pages; `GET_TIME_INFO rtc_valid=1`; `GET_CPU_STAT hz=60`; `WAIT_TICK 180 ticks elapsed=3 s`; second-process open/close keeps the fb usable. **Pixel format**: u32 `0x00123456` blitted at (10,10) reads back from a QMP `screendump` PPM as `18 52 86` (RGB `0x12,0x34,0x56`), i.e. 32-bit `0x00RRGGBB` little-endian. |
-| Keyboard `/dev/kbd` | `tests/drivers/run-qemu-drv-kbd.sh` (`drv_kbd.c`) | QMP `send-key`: `a` → `sc=30 ascii=97 pressed=1 mods=0`, release `sc=30 ascii=0 pressed=0 mods=0`; `shift+b` → `sc=48 ascii=66 pressed=1 mods=1`, release `sc=48 ascii=0 pressed=0 mods=1`; `ctrl+d` → `sc=32 ascii=4 pressed=1 mods=2`, release `sc=32 ascii=0 pressed=0 mods=2`; **interrupt storm**: 400 raw QMP key events while not reading → `KBD_STORM count=127` (ring bounded at 127 entries, no crash); `REUNIX_DRV_KBD_OK`. |
+| Keyboard `/dev/kbd` | `tests/drivers/run-qemu-drv-kbd.sh` (`drv_kbd.c`) | QMP `send-key`: `a` → `sc=30 ascii=97 pressed=1 mods=0`, release `sc=30 ascii=0 pressed=0 mods=0`; `shift+b` → `sc=48 ascii=66 pressed=1 mods=1`, release `sc=48 ascii=0 pressed=0 mods=1`; `ctrl+d` → `sc=32 ascii=4 pressed=1 mods=2`, release `sc=32 ascii=0 pressed=0 mods=2`; **E0 extended scan**: `up` → `sc=72(as 0x48) ascii=0 pressed=1 mods=0`, release `pressed=0`; **LED ioctl**: `REUNIX_KBD_IOCTL_SET_LEDS 3` → `GET_LEDS=3`, out-of-range 8 → `EINVAL`, unknown ioctl → `ENOTTY` (`KBD_LEDS ok`); **interrupt storm**: 400 raw QMP key events while not reading → `KBD_STORM count=127` (ring bounded at 127 entries, no crash); `REUNIX_DRV_KBD_OK`. |
 | Mouse `/dev/mouse` | `tests/drivers/run-qemu-drv-mouse.sh` (`drv_mouse.c`) | QMP `input-send-event`: rel (x=40,y=20) → `dx=40 dy=20 btn=0 wheel=0`; `wheel-up` → `dx=0 dy=0 btn=0 wheel=-1`; left button down → `btn=1`; up → `btn=0`; **interrupt storm**: 100 motion events while not reading → `MOUSE_STORM count=8 sum_dx=71` (queue stays bounded, motion preserved, no crash); `REUNIX_DRV_MOUSE_OK`. |
 | RTC | `tests/drivers/run-qemu-drv-rtc.sh` | Boot with `-rtc base=2024-02-29T12:34:56` produces `REUNIX_RTC_OK utc=1709210096` in the serial log (leap-day BCD decode, century register, UTC epoch). |
 | RTC boundaries | `tests/drivers/run-qemu-drv-rtc-edge.sh` | `-rtc base=1970-01-01T00:00:00` → `REUNIX_RTC_OK utc=0`; 1999-12-31 rollover → `utc=946684790` (in range); 2038-01-19T03:14:00 → `utc=2147483640` (≤ INT32_MAX); 2038-01-19T03:14:10 → `REUNIX_RTC_INVALID (range)` instead of wrapping `time` negative. |
@@ -264,8 +264,11 @@ Not present in the kernel at all (confirmed by inspection of
   enumeration beyond the Bochs VGA scan in `dev_fb.c`.
 - Multiplexer (`mx1`/`mx2`) and packet (`pk*`) drivers present in the
   read-only historical tree only.
-- No PS/2 keyboard LED feedback test, no break/parity/E0 extended-scancode
-  test, no RTC alarm/periodic interrupt, no hardware flow control (RTS/CTS).
+- No PS/2 break/parity error injection, no RTC alarm/periodic interrupt,
+  no hardware flow control (RTS/CTS). Keyboard LED commands are exercised
+  through the driver ioctl and PS/2 0xED handshake; E0 extended scan codes
+  (arrows/navigation/keypad Enter/Slash) are decoded for `/dev/kbd` and the
+  text console.
 
 Present but **not exercised** by any test in this workstream (do not treat as
 supported):
