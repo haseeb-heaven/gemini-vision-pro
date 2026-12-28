@@ -194,6 +194,7 @@ typedef struct Var {
     char *name;
     char *value;
     int exported;
+    int readonly;
     struct Var *next;
 } Var;
 
@@ -229,6 +230,7 @@ static void var_set_keep_export(const char *name, const char *value)
     v->name = xstrdup(name);
     v->value = copy;
     v->exported = 0;
+    v->readonly = 0;
     v->next = g_vars;
     g_vars = v;
 }
@@ -243,6 +245,12 @@ static void var_set_exported_flag(const char *name, int exported)
     if (v != NULL) {
         v->exported = exported;
     }
+}
+
+static int var_is_readonly(const char *name)
+{
+    Var *v = var_find(name);
+    return v != NULL && v->readonly;
 }
 
 static void var_unset(const char *name)
@@ -348,6 +356,31 @@ static int func_depth = 0;
 static int exit_trap_running = 0;
 static int exit_trap_done = 0;
 static char *traps[32];
+static int getopts_offset = 0;
+static int getopts_last_ind = -1;
+static volatile int trap_pending[32];
+static int trap_running = 0;
+static unsigned int trap_installed_mask = 0;
+
+static void shell_signal_handler(int sig)
+{
+    int s;
+    int self = (int)(size_t)&shell_signal_handler;
+    int found = 0;
+    (void)sig;
+    for (s = 1; s < 32; s++) {
+        if ((trap_installed_mask & (1u << s)) == 0)
+            continue;
+        int old = v7_signal(s, self);
+        if (old == 0) {
+            trap_pending[s] = 1;
+            v7_signal(s, self);
+            found = 1;
+        }
+    }
+    if (!found && sig > 0 && sig < 32)
+        trap_pending[sig] = 1;
+}
 
 /* ------------------------------------------------------------------ */
 /* lexer                                                               */
@@ -1654,6 +1687,9 @@ static Node *parse_program(Parser *p)
 
 /* forward declarations for evaluation */
 static int exec_node(Node *n, int ignore_e);
+static int eval_in_current(const char *text, size_t len);
+static void shell_exit(int status);
+static void run_pending_traps(void);
 static int eval_text(const char *text, size_t len);
 static char *expand_to_string(const char *raw);
 
@@ -1758,10 +1794,16 @@ static char *param_value_special(const char *name, int *is_set, int *is_null)
     } else if (strcmp(name, "@") == 0 || strcmp(name, "*") == 0) {
         Buf b;
         int i;
+        char sep = ' ';
+        if (strcmp(name, "*") == 0) {
+            const char *ifs = var_get("IFS");
+            if (ifs != NULL)
+                sep = ifs[0] != '\0' ? ifs[0] : ' ';
+        }
         buf_init(&b);
         for (i = 0; i < pos_count; i++) {
             if (i > 0) {
-                buf_putc(&b, ' ');
+                buf_putc(&b, sep);
             }
             buf_puts(&b, pos_params[i]);
         }
@@ -2638,6 +2680,10 @@ static void expand_dollar(const char *s, size_t end, size_t *ip, QStr *qs, int q
         memcpy(name, s + i + 1, n);
         name[n] = '\0';
         val = param_value(name, &set, &is_null);
+        if (!set && opt_nounset) {
+            err_printf("sh: %s: parameter not set\n", name);
+            shell_exit(1);
+        }
         qs_put_value(qs, val, quoted);
         *ip = p;
         return;
@@ -2651,6 +2697,10 @@ static void expand_dollar(const char *s, size_t end, size_t *ip, QStr *qs, int q
         name[0] = c;
         name[1] = '\0';
         val = param_value(name, &set, &is_null);
+        if (!set && opt_nounset && c >= '0' && c <= '9') {
+            err_printf("sh: %s: parameter not set\n", name);
+            shell_exit(1);
+        }
         qs_put_value(qs, val, quoted);
         *ip = i + 2;
         return;
@@ -2944,20 +2994,32 @@ static void expand_word_to_fields(const char *raw, StrVec *out)
     FieldVec fv;
     int i;
 
-    qs_init(&qs);
-    expand_segment(raw, len, &ip, &qs, 0);
     fv.items = NULL;
     fv.len = 0;
     fv.cap = 0;
-    split_qstr(&qs, &fv);
+    if (strcmp(raw, "\"$@\"") == 0) {
+        int k;
+        for (k = 0; k < pos_count; k++) {
+            size_t n = strlen(pos_params[k]);
+            char *fs = (char *)xmalloc(n + 1);
+            unsigned char *fq = (unsigned char *)xmalloc(n + 1);
+            memcpy(fs, pos_params[k], n + 1);
+            memset(fq, 1, n + 1);
+            fv_push(&fv, fs, fq, n);
+        }
+    } else {
+        qs_init(&qs);
+        expand_segment(raw, len, &ip, &qs, 0);
+        split_qstr(&qs, &fv);
+        free(qs.s);
+        free(qs.q);
+    }
     for (i = 0; i < fv.len; i++) {
         glob_field(&fv.items[i], out);
         free(fv.items[i].s);
         free(fv.items[i].q);
     }
     free(fv.items);
-    free(qs.s);
-    free(qs.q);
 }
 
 static char *expand_heredoc(const char *body)
@@ -3409,9 +3471,9 @@ static int is_builtin_name(const char *name)
 {
     static const char *const list[] = {
         ":", ".", "source", "break", "cd", "command", "continue", "echo",
-        "eval", "exec", "exit", "export", "false", "kill", "local", "printf",
-        "pwd", "read", "return", "set", "shift", "test", "[", "trap", "true",
-        "type", "umask", "unset", "wait", NULL
+        "eval", "exec", "exit", "export", "false", "getopts", "kill", "local",
+        "printf", "pwd", "read", "readonly", "return", "set", "shift", "test",
+        "[", "trap", "true", "type", "umask", "unset", "wait", NULL
     };
     int i;
     for (i = 0; list[i] != NULL; i++) {
@@ -3784,7 +3846,7 @@ static int builtin_test(int argc, char **argv)
     return test_or(&t) ? 0 : 1;
 }
 
-static int shell_read_fd(int fd, Buf *line)
+static int shell_read_fd(int fd, Buf *line, int raw)
 {
     int got = 0;
     buf_init(line);
@@ -3795,7 +3857,7 @@ static int shell_read_fd(int fd, Buf *line)
             break;
         }
         got = 1;
-        if (c == '\\') {
+        if (c == '\\' && !raw) {
             char nx;
             int n2 = v7_read(fd, &nx, 1);
             if (n2 <= 0) {
@@ -3827,11 +3889,25 @@ static int builtin_read(int argc, char **argv)
     int start = 1;
     int nvars;
     int i;
+    int raw = 0;
 
-    while (start < argc && argv[start][0] == '-' && argv[start][1] == '\0') {
-        start++;
+    while (start < argc && argv[start][0] == '-') {
+        if (strcmp(argv[start], "--") == 0) {
+            start++;
+            break;
+        }
+        if (strcmp(argv[start], "-r") == 0) {
+            raw = 1;
+            start++;
+            continue;
+        }
+        if (argv[start][1] == '\0') {
+            start++;
+            continue;
+        }
+        break;
     }
-    if (shell_read_fd(0, &line) != 0) {
+    if (shell_read_fd(0, &line, raw) != 0) {
         free(line.data);
         return 1;
     }
@@ -4045,6 +4121,7 @@ static int builtin_unset(int argc, char **argv)
 {
     int i = 1;
     int funcs = 0;
+    int status = 0;
     if (i < argc && strcmp(argv[i], "-f") == 0) {
         funcs = 1;
         i++;
@@ -4053,10 +4130,15 @@ static int builtin_unset(int argc, char **argv)
         if (funcs) {
             func_remove(argv[i]);
         } else {
-            var_unset(argv[i]);
+            if (var_is_readonly(argv[i])) {
+                err_printf("sh: unset: %s: is read only\n", argv[i]);
+                status = 1;
+            } else {
+                var_unset(argv[i]);
+            }
         }
     }
-    return 0;
+    return status;
 }
 
 static int builtin_umask(int argc, char **argv)
@@ -4223,6 +4305,18 @@ static void trap_set(int sig, const char *action)
     }
     if (action != NULL && strcmp(action, "-") != 0) {
         traps[sig] = xstrdup(action);
+        if (sig > 0) {
+            if (action[0] == '\0') {
+                trap_installed_mask &= ~(1u << sig);
+                v7_signal(sig, 1);
+            } else {
+                trap_installed_mask |= (1u << sig);
+                v7_signal(sig, (int)(size_t)&shell_signal_handler);
+            }
+        }
+    } else if (sig > 0) {
+        trap_installed_mask &= ~(1u << sig);
+        v7_signal(sig, 0);
     }
 }
 
@@ -4471,6 +4565,94 @@ static int builtin_kill(int argc, char **argv)
     return 0;
 }
 
+typedef struct LocalSave {
+    char *name;
+    char *value;
+    int existed;
+    int exported;
+    int readonly;
+    struct LocalSave *next;
+} LocalSave;
+
+static LocalSave *local_saves = NULL;
+static LocalSave *local_marks[64];
+static int local_mark_sp = 0;
+
+static int local_already_saved(const char *name)
+{
+    LocalSave *stop = local_mark_sp > 0 ? local_marks[local_mark_sp - 1] : NULL;
+    LocalSave *s = local_saves;
+    while (s != stop) {
+        if (strcmp(s->name, name) == 0)
+            return 1;
+        s = s->next;
+    }
+    return 0;
+}
+
+static void local_save_var(const char *name)
+{
+    LocalSave *s;
+    Var *v;
+    if (local_already_saved(name))
+        return;
+    v = var_find(name);
+    s = (LocalSave *)xmalloc(sizeof(LocalSave));
+    s->name = xstrdup(name);
+    if (v != NULL) {
+        s->existed = 1;
+        s->value = xstrdup(v->value != NULL ? v->value : "");
+        s->exported = v->exported;
+        s->readonly = v->readonly;
+    } else {
+        s->existed = 0;
+        s->value = NULL;
+        s->exported = 0;
+        s->readonly = 0;
+    }
+    s->next = local_saves;
+    local_saves = s;
+}
+
+static void local_push_frame(void)
+{
+    if (local_mark_sp < 64)
+        local_marks[local_mark_sp] = local_saves;
+    local_mark_sp++;
+}
+
+static void local_pop_frame(void)
+{
+    LocalSave *mark;
+    if (local_mark_sp <= 0)
+        return;
+    local_mark_sp--;
+    mark = local_mark_sp < 64 ? local_marks[local_mark_sp] : NULL;
+    while (local_saves != mark) {
+        LocalSave *s = local_saves;
+        local_saves = s->next;
+        if (s->existed) {
+            Var *v = var_find(s->name);
+            if (v == NULL) {
+                var_set_keep_export(s->name, s->value != NULL ? s->value : "");
+                v = var_find(s->name);
+            } else {
+                free(v->value);
+                v->value = xstrdup(s->value != NULL ? s->value : "");
+            }
+            if (v != NULL) {
+                v->exported = s->exported;
+                v->readonly = s->readonly;
+            }
+        } else {
+            var_unset(s->name);
+        }
+        free(s->name);
+        free(s->value);
+        free(s);
+    }
+}
+
 static int builtin_local(int argc, char **argv)
 {
     int i;
@@ -4478,11 +4660,154 @@ static int builtin_local(int argc, char **argv)
         const char *eq = strchr(argv[i], '=');
         if (eq != NULL) {
             char *name = xstrndup(argv[i], (size_t)(eq - argv[i]));
+            local_save_var(name);
             var_set_keep_export(name, eq + 1);
             free(name);
         } else {
+            local_save_var(argv[i]);
             var_set_keep_export(argv[i], "");
         }
+    }
+    return 0;
+}
+
+static int builtin_readonly(int argc, char **argv)
+{
+    int i;
+    for (i = 1; i < argc; i++) {
+        const char *arg = argv[i];
+        const char *eq;
+        if (arg[0] == '-') {
+            continue;
+        }
+        eq = strchr(arg, '=');
+        if (eq != NULL) {
+            char *name = xstrndup(arg, (size_t)(eq - arg));
+            var_set_keep_export(name, eq + 1);
+            Var *v = var_find(name);
+            if (v != NULL) v->readonly = 1;
+            free(name);
+        } else {
+            Var *v = var_find(arg);
+            if (v == NULL) {
+                var_set_keep_export(arg, "");
+                v = var_find(arg);
+            }
+            if (v != NULL) v->readonly = 1;
+        }
+    }
+    return 0;
+}
+
+static int builtin_getopts(int argc, char **argv)
+{
+    const char *optstr;
+    const char *name;
+    char **args;
+    int nargs;
+    const char *ind_s;
+    long ind = 1;
+    int silent = 0;
+    int pos;
+    const char *arg;
+    char optch;
+    const char *spec;
+    char value[2];
+
+    if (argc < 3) {
+        return 2;
+    }
+    optstr = argv[1];
+    name = argv[2];
+    if (argc > 3) {
+        args = argv + 3;
+        nargs = argc - 3;
+    } else {
+        args = pos_params;
+        nargs = pos_count;
+    }
+    ind_s = var_get("OPTIND");
+    if (ind_s != NULL) {
+        if (!parse_long_dec(ind_s, &ind) || ind < 1)
+            ind = 1;
+    }
+    if (ind != getopts_last_ind) {
+        getopts_offset = 0;
+        getopts_last_ind = (int)ind;
+    }
+    if (optstr[0] == ':') {
+        silent = 1;
+        optstr++;
+    }
+    if (ind - 1 >= nargs) {
+        var_set_keep_export(name, "?");
+        return 1;
+    }
+    arg = args[ind - 1];
+    if (getopts_offset == 0) {
+        if (arg[0] != '-' || arg[1] == '\0') {
+            var_set_keep_export(name, "?");
+            return 1;
+        }
+        if (strcmp(arg, "--") == 0) {
+            char b[16];
+            snprintf(b, sizeof(b), "%ld", ind + 1);
+            var_set_keep_export("OPTIND", b);
+            var_set_keep_export(name, "?");
+            return 1;
+        }
+        getopts_offset = 1;
+    }
+    optch = arg[getopts_offset++];
+    pos = getopts_offset;
+    if (arg[pos] == '\0') {
+        long next = ind + 1;
+        char b[16];
+        snprintf(b, sizeof(b), "%ld", next);
+        var_set_keep_export("OPTIND", b);
+        getopts_offset = 0;
+        getopts_last_ind = (int)next;
+    }
+    value[0] = optch;
+    value[1] = '\0';
+    spec = strchr(optstr, optch);
+    if (spec == NULL || optch == ':') {
+        var_set_keep_export(name, "?");
+        var_unset("OPTARG");
+        return 0;
+    }
+    if (spec[1] == ':') {
+        const char *rest = arg + pos;
+        var_set_keep_export(name, value);
+        if (*rest != '\0') {
+            long next = ind + 1;
+            char b[16];
+            var_set_keep_export("OPTARG", rest);
+            snprintf(b, sizeof(b), "%ld", next);
+            var_set_keep_export("OPTIND", b);
+            getopts_offset = 0;
+            getopts_last_ind = (int)next;
+        } else if (ind < nargs) {
+            long next = ind + 2;
+            char b[16];
+            var_set_keep_export("OPTARG", args[ind]);
+            snprintf(b, sizeof(b), "%ld", next);
+            var_set_keep_export("OPTIND", b);
+            getopts_offset = 0;
+            getopts_last_ind = (int)next;
+        } else {
+            var_unset("OPTARG");
+            if (silent) {
+                var_set_keep_export(name, ":");
+                var_set_keep_export("OPTARG", value);
+            } else {
+                var_set_keep_export(name, "?");
+                err_printf("sh: getopts: option requires an argument -- %c\n", optch);
+            }
+        }
+    } else {
+        var_unset("OPTARG");
+        var_set_keep_export(name, value);
     }
     return 0;
 }
@@ -4524,6 +4849,8 @@ static int run_builtin(int argc, char **argv)
     if (strcmp(name, "exec") == 0) return builtin_exec(argc, argv);
     if (strcmp(name, "kill") == 0) return builtin_kill(argc, argv);
     if (strcmp(name, "local") == 0) return builtin_local(argc, argv);
+    if (strcmp(name, "readonly") == 0) return builtin_readonly(argc, argv);
+    if (strcmp(name, "getopts") == 0) return builtin_getopts(argc, argv);
     return 0;
 }
 
@@ -4543,10 +4870,12 @@ static int call_function(Func *f, char **fargs, int nfargs, int ignore_e)
     return_flag = 0;
     return_status = 0;
     func_depth++;
+    local_push_frame();
     st = exec_node(f->body, ignore_e);
     if (return_flag) {
         st = return_status;
     }
+    local_pop_frame();
     func_depth--;
     return_flag = saved_return_flag;
     return_status = saved_return_status;
@@ -4592,13 +4921,19 @@ static int exec_simple(SimpleCmd *sc, int ignore_e)
             restore_fds(&save);
             status = 1;
         } else {
+            status = 0;
             for (i = 0; i < nassigns; i++) {
+                if (var_is_readonly(assigns[i].name)) {
+                    err_printf("sh: %s: is read only\n", assigns[i].name);
+                    status = 1;
+                    break;
+                }
                 var_set_keep_export(assigns[i].name, assigns[i].value);
             }
             restore_fds(&save);
-            status = 0;
             /* assignment status is that of the last command substitution */
-            status = last_status;
+            if (status == 0)
+                status = last_status;
         }
         return status;
     }
@@ -4953,8 +5288,11 @@ static int exec_node(Node *n, int ignore_e)
         return 0;
     }
     switch (n->kind) {
-    case NK_SIMPLE:
-        return exec_simple(n->simple, ignore_e);
+    case NK_SIMPLE: {
+        int st = exec_simple(n->simple, ignore_e);
+        run_pending_traps();
+        return st;
+    }
     case NK_LIST:
         return exec_list(n, ignore_e);
     case NK_AND:
@@ -4989,6 +5327,24 @@ static int exec_node(Node *n, int ignore_e)
     default:
         return 0;
     }
+}
+
+static void run_pending_traps(void)
+{
+    int sig;
+    if (trap_running)
+        return;
+    trap_running = 1;
+    for (sig = 1; sig < 32; sig++) {
+        if (trap_pending[sig] && traps[sig] != NULL) {
+            char *t = xstrdup(traps[sig]);
+            trap_pending[sig] = 0;
+            if (t[0] != '\0')
+                eval_in_current(t, strlen(t));
+            free(t);
+        }
+    }
+    trap_running = 0;
 }
 
 static int eval_in_current(const char *text, size_t len)

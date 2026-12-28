@@ -547,20 +547,90 @@ int fsync(int fd)
     return 0;
 }
 
-int ftruncate(int fd, off_t length)
-{
-    (void)fd;
-    (void)length;
-    errno = ENOSYS;
-    return -1;
-}
 
 int truncate(const char *path, off_t length)
 {
-    (void)path;
-    (void)length;
-    errno = ENOSYS;
-    return -1;
+    struct stat st;
+    char tmpl[] = "/tmp/.trncXXXXXX";
+    int tmp = -1;
+    int in;
+    int out;
+    char buf[512];
+    off_t remaining;
+    char zero = 0;
+
+    if (path == NULL) {
+        errno = EFAULT;
+        return -1;
+    }
+    if (length < 0) {
+        errno = EINVAL;
+        return -1;
+    }
+    if (stat(path, &st) < 0)
+        return -1;
+    if (length == st.st_size)
+        return 0;
+    if (length > st.st_size) {
+        out = open(path, O_WRONLY);
+        if (out < 0)
+            return -1;
+        if (lseek(out, length - 1, SEEK_SET) != length - 1) {
+            close(out);
+            return -1;
+        }
+        if (write(out, &zero, 1) != 1) {
+            close(out);
+            return -1;
+        }
+        close(out);
+        return 0;
+    }
+    in = open(path, O_RDONLY);
+    if (in < 0)
+        return -1;
+    tmp = mkstemp(tmpl);
+    if (tmp < 0) {
+        close(in);
+        return -1;
+    }
+    remaining = length;
+    while (remaining > 0) {
+        size_t want = (size_t)(remaining > (off_t)sizeof(buf) ? (off_t)sizeof(buf) : remaining);
+        ssize_t n = read(in, buf, want);
+        if (n <= 0)
+            break;
+        if (write(tmp, buf, (size_t)n) != n) {
+            close(in);
+            close(tmp);
+            unlink(tmpl);
+            return -1;
+        }
+        remaining -= n;
+    }
+    close(in);
+    out = creat(path, (mode_t)(st.st_mode & 0777));
+    if (out < 0) {
+        close(tmp);
+        unlink(tmpl);
+        return -1;
+    }
+    lseek(tmp, 0, SEEK_SET);
+    for (;;) {
+        ssize_t n = read(tmp, buf, sizeof(buf));
+        if (n <= 0)
+            break;
+        if (write(out, buf, (size_t)n) != n) {
+            close(out);
+            close(tmp);
+            unlink(tmpl);
+            return -1;
+        }
+    }
+    close(out);
+    close(tmp);
+    unlink(tmpl);
+    return 0;
 }
 
 long pathconf(const char *path, int name)
@@ -891,11 +961,6 @@ int atexit(void (*function)(void))
     return 0;
 }
 
-void rewinddir(DIR *directory)
-{
-    (void)directory;
-}
-
 int strcasecmp(const char *left, const char *right)
 {
     while (*left != '\0' && *right != '\0') {
@@ -1009,10 +1074,45 @@ intmax_t imaxabs(intmax_t value)
 
 int utime(const char *path, const struct utimbuf *times)
 {
-    (void)path;
-    (void)times;
-    errno = ENOSYS;
-    return -1;
+    int32_t tv[2];
+    int r;
+
+    if (path == NULL) {
+        errno = EFAULT;
+        return -1;
+    }
+    if (times != NULL) {
+        tv[0] = (int32_t)times->actime;
+        tv[1] = (int32_t)times->modtime;
+    } else {
+        int32_t now = v7_time(NULL);
+        tv[0] = now;
+        tv[1] = now;
+    }
+    r = v7_utime(path, tv);
+    if (r < 0) {
+        errno = v7_errno;
+        return -1;
+    }
+    return 0;
+}
+
+unsigned int alarm(unsigned int seconds)
+{
+    int r = v7_alarm((int)seconds);
+    if (r < 0) {
+        errno = v7_errno;
+        return 0;
+    }
+    return (unsigned int)r;
+}
+
+int pause(void)
+{
+    int r = v7_pause();
+    if (r < 0)
+        errno = v7_errno;
+    return r;
 }
 
 int pthread_rwlock_tryrdlock(pthread_rwlock_t *rwlock)
@@ -1069,11 +1169,6 @@ int fscanf(FILE *stream, const char *format, ...)
 
 #include <sys/uio.h>
 #include <sys/stat.h>
-
-pid_t getppid(void)
-{
-    return 1;
-}
 
 uid_t geteuid(void)
 {
@@ -1136,38 +1231,113 @@ ssize_t writev(int fd, const struct iovec *iov, int iov_count)
     return total;
 }
 
+static void reunix_fill_statvfs(struct statvfs *result)
+{
+    memset(result, 0, sizeof(*result));
+    result->f_bsize = 512;
+    result->f_frsize = 512;
+    result->f_blocks = 65536;
+    result->f_bfree = 32768;
+    result->f_bavail = 32768;
+    result->f_files = 4096;
+    result->f_ffree = 2048;
+    result->f_favail = 2048;
+    result->f_fsid = 1;
+    result->f_namemax = 14;
+}
+
 int statvfs(const char *path, struct statvfs *result)
 {
-    (void)path;
-    if (result == NULL)
+    struct stat st;
+    if (path == NULL || result == NULL) {
+        errno = EFAULT;
         return -1;
-    memset(result, 0, sizeof(*result));
-    result->f_bsize = 4096;
-    result->f_frsize = 4096;
-    result->f_namemax = 14;
+    }
+    if (stat(path, &st) < 0)
+        return -1;
+    reunix_fill_statvfs(result);
     return 0;
 }
 
 int fstatvfs(int fd, struct statvfs *result)
 {
-    (void)fd;
-    return statvfs("", result);
+    struct stat st;
+    if (result == NULL) {
+        errno = EFAULT;
+        return -1;
+    }
+    if (fstat(fd, &st) < 0)
+        return -1;
+    reunix_fill_statvfs(result);
+    return 0;
 }
 
 ssize_t sendmsg(int sockfd, const struct msghdr *msg, int flags)
 {
-    (void)msg;
-    (void)flags;
-    return send(sockfd, NULL, 0, 0);
+    size_t total = 0;
+    size_t offset = 0;
+    char *flat;
+    size_t i;
+    ssize_t r;
+
+    if (msg == NULL) {
+        errno = EFAULT;
+        return -1;
+    }
+    for (i = 0; i < (size_t)msg->msg_iovlen; i++)
+        total += msg->msg_iov[i].iov_len;
+    if (total == 0)
+        return send(sockfd, "", 0, flags);
+    flat = (char *)malloc(total);
+    if (flat == NULL) {
+        errno = ENOMEM;
+        return -1;
+    }
+    for (i = 0; i < (size_t)msg->msg_iovlen; i++) {
+        memcpy(flat + offset, msg->msg_iov[i].iov_base, msg->msg_iov[i].iov_len);
+        offset += msg->msg_iov[i].iov_len;
+    }
+    r = send(sockfd, flat, total, flags);
+    free(flat);
+    return r;
 }
 
 ssize_t recvmsg(int sockfd, struct msghdr *msg, int flags)
 {
-    (void)sockfd;
-    (void)msg;
-    (void)flags;
-    errno = ENOSYS;
-    return -1;
+    size_t total = 0;
+    size_t copied = 0;
+    char *flat;
+    size_t i;
+    ssize_t r;
+
+    if (msg == NULL) {
+        errno = EFAULT;
+        return -1;
+    }
+    for (i = 0; i < (size_t)msg->msg_iovlen; i++)
+        total += msg->msg_iov[i].iov_len;
+    if (total == 0) {
+        msg->msg_flags = 0;
+        return 0;
+    }
+    flat = (char *)malloc(total);
+    if (flat == NULL) {
+        errno = ENOMEM;
+        return -1;
+    }
+    r = recv(sockfd, flat, total, flags);
+    if (r > 0) {
+        for (i = 0; i < (size_t)msg->msg_iovlen && copied < (size_t)r; i++) {
+            size_t take = msg->msg_iov[i].iov_len;
+            if (take > (size_t)r - copied)
+                take = (size_t)r - copied;
+            memcpy(msg->msg_iov[i].iov_base, flat + copied, take);
+            copied += take;
+        }
+        msg->msg_flags = 0;
+    }
+    free(flat);
+    return r;
 }
 
 const struct in6_addr in6addr_any = IN6ADDR_ANY_INIT;
@@ -1332,6 +1502,9 @@ struct hostent *gethostbyname(const char *name)
     return &dns_hostent;
 }
 
+extern int reunix_sockaddr_from_state(int sockfd, struct sockaddr *addr,
+    socklen_t *addrlen);
+
 static int reunix_getname_impl(int sockfd, struct sockaddr *addr,
     socklen_t *addrlen, int peer)
 {
@@ -1349,7 +1522,9 @@ static int reunix_getname_impl(int sockfd, struct sockaddr *addr,
     req.a0 = sockfd;
     r = v7_socketcall(&req);
     if (r < 0) {
-        errno = v7_errno;
+        if (reunix_sockaddr_from_state(sockfd, addr, addrlen) == 0)
+            return 0;
+        errno = ENOTSOCK;
         return -1;
     }
     req.path[sizeof(req.path) - 1] = '\0';

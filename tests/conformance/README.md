@@ -27,7 +27,9 @@ tests/conformance/
 │   └── applications/      application-level C11 probe
 ├── guest/                 shell probes executed by the preserved V7 /bin/sh
 │   ├── shell_posix.sh     ReUnix POSIX shell probes (/usr/bin/posix-sh)
+│   ├── shell_posix_more.sh  extended POSIX shell semantics probes
 │   ├── utilities.sh
+│   ├── utilities_more.sh  POSIX utility option probes
 │   └── historical.sh      historical V7 /bin/sh and V7 tools
 ├── runner/
 │   ├── run-conformance.sh host driver: build, inject, boot, parse, report

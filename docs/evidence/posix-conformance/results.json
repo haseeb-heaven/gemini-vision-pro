@@ -1,20 +1,20 @@
 {
-  "generated_at": "2026-12-28T00:05:31Z",
+  "generated_at": "2026-12-28T04:35:04Z",
   "meta": {
-    "commit": "505e7ff926de4a441b1713b64551903aed93fed2",
+    "commit": "e5993ba88dc2df7c29c645d6fb0452c366f5a3cf",
     "image": "build-x86/reunix-v10-0.2.2-x86.img",
-    "image_sha256": "a45b8b708807131aeded20882f88559960fd8b6afb61d24ded5ae7235c31b5bb",
+    "image_sha256": "804e17bf2735e41a53f655c66ceed7d3c662587b17a24ab8e5c8e1b7a7a33b95",
     "qemu": "QEMU emulator version 11.2.0",
     "target": "ReUnix IA-32 V7 guest (QEMU pc, 1024 MiB, headless serial)",
     "suite": "tests/conformance (reunix-conformance-1)"
   },
   "summary": {
-    "total": 137,
-    "pass": 137,
-    "fail": 0,
-    "unsupported": 0,
+    "total": 284,
+    "pass": 272,
+    "fail": 6,
+    "unsupported": 6,
     "not_run": 0,
-    "pass_rate_percent": 100.0
+    "pass_rate_percent": 95.77
   },
   "categories": {
     "applications": {
@@ -24,14 +24,14 @@
       "NOT_RUN": 0
     },
     "filesystem": {
-      "PASS": 11,
+      "PASS": 25,
       "FAIL": 0,
       "UNSUPPORTED": 0,
       "NOT_RUN": 0
     },
     "ipc": {
-      "PASS": 6,
-      "FAIL": 0,
+      "PASS": 16,
+      "FAIL": 2,
       "UNSUPPORTED": 0,
       "NOT_RUN": 0
     },
@@ -48,25 +48,25 @@
       "NOT_RUN": 0
     },
     "process": {
-      "PASS": 8,
-      "FAIL": 0,
+      "PASS": 19,
+      "FAIL": 2,
       "UNSUPPORTED": 0,
       "NOT_RUN": 0
     },
     "sus": {
-      "PASS": 9,
+      "PASS": 19,
       "FAIL": 0,
       "UNSUPPORTED": 0,
       "NOT_RUN": 0
     },
     "terminal": {
-      "PASS": 4,
-      "FAIL": 0,
+      "PASS": 5,
+      "FAIL": 2,
       "UNSUPPORTED": 0,
       "NOT_RUN": 0
     },
     "threads": {
-      "PASS": 6,
+      "PASS": 14,
       "FAIL": 0,
       "UNSUPPORTED": 0,
       "NOT_RUN": 0
@@ -78,15 +78,15 @@
       "NOT_RUN": 0
     },
     "shell": {
-      "PASS": 34,
+      "PASS": 80,
       "FAIL": 0,
       "UNSUPPORTED": 0,
       "NOT_RUN": 0
     },
     "utilities": {
-      "PASS": 38,
+      "PASS": 73,
       "FAIL": 0,
-      "UNSUPPORTED": 0,
+      "UNSUPPORTED": 6,
       "NOT_RUN": 0
     },
     "historical": {
@@ -105,6 +105,18 @@
       "detail": "binary exit 0"
     },
     {
+      "id": "filesystem.chdir_errors",
+      "category": "filesystem",
+      "status": "PASS",
+      "detail": "binary exit 0"
+    },
+    {
+      "id": "filesystem.chmod_fchmod",
+      "category": "filesystem",
+      "status": "PASS",
+      "detail": "binary exit 0"
+    },
+    {
       "id": "filesystem.chmod_stat",
       "category": "filesystem",
       "status": "PASS",
@@ -117,7 +129,19 @@
       "detail": "binary exit 0"
     },
     {
+      "id": "filesystem.dir_stream",
+      "category": "filesystem",
+      "status": "PASS",
+      "detail": "binary exit 0"
+    },
+    {
       "id": "filesystem.dup2",
+      "category": "filesystem",
+      "status": "PASS",
+      "detail": "binary exit 0"
+    },
+    {
+      "id": "filesystem.error_semantics",
       "category": "filesystem",
       "status": "PASS",
       "detail": "binary exit 0"
@@ -147,7 +171,37 @@
       "detail": "binary exit 0"
     },
     {
+      "id": "filesystem.link_errors",
+      "category": "filesystem",
+      "status": "PASS",
+      "detail": "binary exit 0"
+    },
+    {
+      "id": "filesystem.mkdir_errno",
+      "category": "filesystem",
+      "status": "PASS",
+      "detail": "binary exit 0"
+    },
+    {
+      "id": "filesystem.open_trunc",
+      "category": "filesystem",
+      "status": "PASS",
+      "detail": "binary exit 0"
+    },
+    {
+      "id": "filesystem.path_errors",
+      "category": "filesystem",
+      "status": "PASS",
+      "detail": "binary exit 0"
+    },
+    {
       "id": "filesystem.path_semantics",
+      "category": "filesystem",
+      "status": "PASS",
+      "detail": "binary exit 0"
+    },
+    {
+      "id": "filesystem.rename_sem",
       "category": "filesystem",
       "status": "PASS",
       "detail": "binary exit 0"
@@ -165,13 +219,67 @@
       "detail": "binary exit 0"
     },
     {
+      "id": "filesystem.statvfs_basic",
+      "category": "filesystem",
+      "status": "PASS",
+      "detail": "binary exit 0"
+    },
+    {
       "id": "filesystem.symlink",
       "category": "filesystem",
       "status": "PASS",
       "detail": "binary exit 0"
     },
     {
+      "id": "filesystem.symlink_loop",
+      "category": "filesystem",
+      "status": "PASS",
+      "detail": "binary exit 0"
+    },
+    {
+      "id": "filesystem.truncate_sem",
+      "category": "filesystem",
+      "status": "PASS",
+      "detail": "binary exit 0"
+    },
+    {
+      "id": "filesystem.utime_test",
+      "category": "filesystem",
+      "status": "PASS",
+      "detail": "binary exit 0"
+    },
+    {
+      "id": "filesystem.write_read_only",
+      "category": "filesystem",
+      "status": "PASS",
+      "detail": "binary exit 0"
+    },
+    {
       "id": "ipc.pipe_io",
+      "category": "ipc",
+      "status": "PASS",
+      "detail": "binary exit 0"
+    },
+    {
+      "id": "ipc.pipe_nonblock",
+      "category": "ipc",
+      "status": "PASS",
+      "detail": "binary exit 0"
+    },
+    {
+      "id": "ipc.pipe_sigpipe",
+      "category": "ipc",
+      "status": "PASS",
+      "detail": "binary exit 0"
+    },
+    {
+      "id": "ipc.poll_hup",
+      "category": "ipc",
+      "status": "FAIL",
+      "detail": "FAIL poll closed writer -> POLLHUP (errno=0)"
+    },
+    {
+      "id": "ipc.poll_out",
       "category": "ipc",
       "status": "PASS",
       "detail": "binary exit 0"
@@ -189,7 +297,49 @@
       "detail": "binary exit 0"
     },
     {
+      "id": "ipc.select_ready",
+      "category": "ipc",
+      "status": "PASS",
+      "detail": "binary exit 0"
+    },
+    {
+      "id": "ipc.sendmsg_iovec",
+      "category": "ipc",
+      "status": "PASS",
+      "detail": "binary exit 0"
+    },
+    {
+      "id": "ipc.socket_errors",
+      "category": "ipc",
+      "status": "PASS",
+      "detail": "binary exit 0"
+    },
+    {
+      "id": "ipc.sockname_pair",
+      "category": "ipc",
+      "status": "PASS",
+      "detail": "binary exit 0"
+    },
+    {
       "id": "ipc.sysv_ipc",
+      "category": "ipc",
+      "status": "PASS",
+      "detail": "binary exit 0"
+    },
+    {
+      "id": "ipc.sysv_msg_roundtrip",
+      "category": "ipc",
+      "status": "PASS",
+      "detail": "binary exit 0"
+    },
+    {
+      "id": "ipc.sysv_sem_ops",
+      "category": "ipc",
+      "status": "PASS",
+      "detail": "binary exit 0"
+    },
+    {
+      "id": "ipc.sysv_shm_shared",
       "category": "ipc",
       "status": "PASS",
       "detail": "binary exit 0"
@@ -199,6 +349,12 @@
       "category": "ipc",
       "status": "PASS",
       "detail": "binary exit 0"
+    },
+    {
+      "id": "ipc.unix_dgram_pair",
+      "category": "ipc",
+      "status": "FAIL",
+      "detail": "FAIL socketpair DGRAM (errno=22)"
     },
     {
       "id": "ipc.unix_socketpair",
@@ -261,6 +417,18 @@
       "detail": "binary exit 0"
     },
     {
+      "id": "process.alarm_signal",
+      "category": "process",
+      "status": "PASS",
+      "detail": "binary exit 0"
+    },
+    {
+      "id": "process.dup_fcntl",
+      "category": "process",
+      "status": "PASS",
+      "detail": "binary exit 0"
+    },
+    {
       "id": "process.env_getenv",
       "category": "process",
       "status": "PASS",
@@ -273,7 +441,25 @@
       "detail": "binary exit 0"
     },
     {
+      "id": "process.env_semantics",
+      "category": "process",
+      "status": "PASS",
+      "detail": "binary exit 0"
+    },
+    {
+      "id": "process.exec_errors",
+      "category": "process",
+      "status": "PASS",
+      "detail": "binary exit 0"
+    },
+    {
       "id": "process.execve",
+      "category": "process",
+      "status": "PASS",
+      "detail": "binary exit 0"
+    },
+    {
+      "id": "process.fd_cloexec",
       "category": "process",
       "status": "PASS",
       "detail": "binary exit 0"
@@ -297,7 +483,37 @@
       "detail": "binary exit 0"
     },
     {
+      "id": "process.pgid_negkill",
+      "category": "process",
+      "status": "FAIL",
+      "detail": "FAIL kill negative pgid (errno=3)"
+    },
+    {
       "id": "process.pgroups_sessions",
+      "category": "process",
+      "status": "PASS",
+      "detail": "binary exit 0"
+    },
+    {
+      "id": "process.setsid_session",
+      "category": "process",
+      "status": "PASS",
+      "detail": "binary exit 0"
+    },
+    {
+      "id": "process.sig_cross",
+      "category": "process",
+      "status": "PASS",
+      "detail": "binary exit 0"
+    },
+    {
+      "id": "process.sig_ignore",
+      "category": "process",
+      "status": "PASS",
+      "detail": "binary exit 0"
+    },
+    {
+      "id": "process.sig_mask_pending",
       "category": "process",
       "status": "PASS",
       "detail": "binary exit 0"
@@ -309,7 +525,55 @@
       "detail": "binary exit 0"
     },
     {
+      "id": "process.umask_create",
+      "category": "process",
+      "status": "PASS",
+      "detail": "binary exit 0"
+    },
+    {
+      "id": "process.wait_any",
+      "category": "process",
+      "status": "PASS",
+      "detail": "binary exit 0"
+    },
+    {
+      "id": "process.wait_nohang",
+      "category": "process",
+      "status": "FAIL",
+      "detail": "FAIL waitpid WNOHANG on live child returns 0 (errno=0)"
+    },
+    {
       "id": "sus.c99_stdint",
+      "category": "sus",
+      "status": "PASS",
+      "detail": "binary exit 0"
+    },
+    {
+      "id": "sus.clock_abstime",
+      "category": "sus",
+      "status": "PASS",
+      "detail": "binary exit 0"
+    },
+    {
+      "id": "sus.clock_monotonic",
+      "category": "sus",
+      "status": "PASS",
+      "detail": "binary exit 0"
+    },
+    {
+      "id": "sus.ctype_locale",
+      "category": "sus",
+      "status": "PASS",
+      "detail": "binary exit 0"
+    },
+    {
+      "id": "sus.dl_errors",
+      "category": "sus",
+      "status": "PASS",
+      "detail": "binary exit 0"
+    },
+    {
+      "id": "sus.dl_flags",
       "category": "sus",
       "status": "PASS",
       "detail": "binary exit 0"
@@ -333,7 +597,19 @@
       "detail": "binary exit 0"
     },
     {
+      "id": "sus.locale_conv",
+      "category": "sus",
+      "status": "PASS",
+      "detail": "binary exit 0"
+    },
+    {
       "id": "sus.locale_data",
+      "category": "sus",
+      "status": "PASS",
+      "detail": "binary exit 0"
+    },
+    {
+      "id": "sus.nanosleep_sem",
       "category": "sus",
       "status": "PASS",
       "detail": "binary exit 0"
@@ -351,6 +627,24 @@
       "detail": "binary exit 0"
     },
     {
+      "id": "sus.time_epoch",
+      "category": "sus",
+      "status": "PASS",
+      "detail": "binary exit 0"
+    },
+    {
+      "id": "sus.timer_one_shot",
+      "category": "sus",
+      "status": "PASS",
+      "detail": "binary exit 0"
+    },
+    {
+      "id": "sus.timer_sigev_none",
+      "category": "sus",
+      "status": "PASS",
+      "detail": "binary exit 0"
+    },
+    {
       "id": "sus.unistd_access",
       "category": "sus",
       "status": "PASS",
@@ -361,6 +655,12 @@
       "category": "sus",
       "status": "PASS",
       "detail": "binary exit 0"
+    },
+    {
+      "id": "terminal.isatty_pty",
+      "category": "terminal",
+      "status": "FAIL",
+      "detail": "FAIL tcsetpgrp pty (errno=25)"
     },
     {
       "id": "terminal.job_control",
@@ -381,10 +681,22 @@
       "detail": "binary exit 0"
     },
     {
+      "id": "terminal.pty_open_data",
+      "category": "terminal",
+      "status": "PASS",
+      "detail": "binary exit 0"
+    },
+    {
       "id": "terminal.termios_api",
       "category": "terminal",
       "status": "PASS",
       "detail": "binary exit 0"
+    },
+    {
+      "id": "terminal.termios_roundtrip",
+      "category": "terminal",
+      "status": "FAIL",
+      "detail": "FAIL tcgetattr pty slave (errno=25)"
     },
     {
       "id": "threads.condvar",
@@ -399,13 +711,61 @@
       "detail": "binary exit 0"
     },
     {
+      "id": "threads.pthread_attr_sem",
+      "category": "threads",
+      "status": "PASS",
+      "detail": "binary exit 0"
+    },
+    {
+      "id": "threads.pthread_cond_timed",
+      "category": "threads",
+      "status": "PASS",
+      "detail": "binary exit 0"
+    },
+    {
       "id": "threads.pthread_create",
       "category": "threads",
       "status": "PASS",
       "detail": "binary exit 0"
     },
     {
+      "id": "threads.pthread_key_del",
+      "category": "threads",
+      "status": "PASS",
+      "detail": "binary exit 0"
+    },
+    {
       "id": "threads.pthread_preempt",
+      "category": "threads",
+      "status": "PASS",
+      "detail": "binary exit 0"
+    },
+    {
+      "id": "threads.pthread_recursive",
+      "category": "threads",
+      "status": "PASS",
+      "detail": "binary exit 0"
+    },
+    {
+      "id": "threads.pthread_return",
+      "category": "threads",
+      "status": "PASS",
+      "detail": "binary exit 0"
+    },
+    {
+      "id": "threads.pthread_rwlock_try",
+      "category": "threads",
+      "status": "PASS",
+      "detail": "binary exit 0"
+    },
+    {
+      "id": "threads.pthread_self_once",
+      "category": "threads",
+      "status": "PASS",
+      "detail": "binary exit 0"
+    },
+    {
+      "id": "threads.pthread_trylock",
       "category": "threads",
       "status": "PASS",
       "detail": "binary exit 0"
@@ -628,6 +988,282 @@
     },
     {
       "id": "shell.subshell_isolation",
+      "category": "shell",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "shell.until_loop",
+      "category": "shell",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "shell.for_positional",
+      "category": "shell",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "shell.dollar_at_spaces",
+      "category": "shell",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "shell.dollar_star_ifs",
+      "category": "shell",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "shell.ifs_splitting",
+      "category": "shell",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "shell.param_alt",
+      "category": "shell",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "shell.param_remove_largest_prefix",
+      "category": "shell",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "shell.param_remove_largest_suffix",
+      "category": "shell",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "shell.param_error",
+      "category": "shell",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "shell.read_raw",
+      "category": "shell",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "shell.read_rest",
+      "category": "shell",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "shell.read_eof",
+      "category": "shell",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "shell.printf_width",
+      "category": "shell",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "shell.printf_strings",
+      "category": "shell",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "shell.command_not_found",
+      "category": "shell",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "shell.background_wait",
+      "category": "shell",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "shell.wait_status",
+      "category": "shell",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "shell.trap_term",
+      "category": "shell",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "shell.nounset",
+      "category": "shell",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "shell.shift_overflow",
+      "category": "shell",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "shell.set_clear",
+      "category": "shell",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "shell.arithmetic_precedence",
+      "category": "shell",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "shell.arithmetic_compare",
+      "category": "shell",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "shell.case_alternation",
+      "category": "shell",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "shell.for_list",
+      "category": "shell",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "shell.brace_group_env",
+      "category": "shell",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "shell.subshell_exit",
+      "category": "shell",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "shell.noclobber_override",
+      "category": "shell",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "shell.export_unset",
+      "category": "shell",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "shell.local_scope",
+      "category": "shell",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "shell.function_status",
+      "category": "shell",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "shell.stderr_redirect",
+      "category": "shell",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "shell.quoted_heredoc",
+      "category": "shell",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "shell.glob_bracket",
+      "category": "shell",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "shell.cmdsub_strip_newlines",
+      "category": "shell",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "shell.cd_home",
+      "category": "shell",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "shell.pwd_builtin",
+      "category": "shell",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "shell.colon_status",
+      "category": "shell",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "shell.exit_default_status",
+      "category": "shell",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "shell.command_bypass_function",
+      "category": "shell",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "shell.getopts_short",
+      "category": "shell",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "shell.readonly_guard",
+      "category": "shell",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "shell.test_file_ops",
+      "category": "shell",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "shell.pipeline_negate",
+      "category": "shell",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "shell.and_or_shortcircuit",
+      "category": "shell",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "shell.while_break_continue",
       "category": "shell",
       "status": "PASS",
       "detail": ""
@@ -856,6 +1492,252 @@
     },
     {
       "id": "utilities.env",
+      "category": "utilities",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "utilities.cat_u",
+      "category": "utilities",
+      "status": "UNSUPPORTED",
+      "detail": ""
+    },
+    {
+      "id": "utilities.cp_f",
+      "category": "utilities",
+      "status": "UNSUPPORTED",
+      "detail": ""
+    },
+    {
+      "id": "utilities.mv_f",
+      "category": "utilities",
+      "status": "UNSUPPORTED",
+      "detail": ""
+    },
+    {
+      "id": "utilities.rm_f",
+      "category": "utilities",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "utilities.mkdir_p",
+      "category": "utilities",
+      "status": "UNSUPPORTED",
+      "detail": ""
+    },
+    {
+      "id": "utilities.ln_f",
+      "category": "utilities",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "utilities.ln_s",
+      "category": "utilities",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "utilities.chmod_mode",
+      "category": "utilities",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "utilities.expr_ops",
+      "category": "utilities",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "utilities.wc_flags",
+      "category": "utilities",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "utilities.head_tail_n",
+      "category": "utilities",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "utilities.tail_c",
+      "category": "utilities",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "utilities.sort_nr",
+      "category": "utilities",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "utilities.uniq_c",
+      "category": "utilities",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "utilities.uniq_d",
+      "category": "utilities",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "utilities.tr_d",
+      "category": "utilities",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "utilities.tr_s",
+      "category": "utilities",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "utilities.cut_options",
+      "category": "utilities",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "utilities.paste_sd",
+      "category": "utilities",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "utilities.sed_n_p",
+      "category": "utilities",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "utilities.sed_global",
+      "category": "utilities",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "utilities.grep_c_v",
+      "category": "utilities",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "utilities.grep_nix",
+      "category": "utilities",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "utilities.grep_q",
+      "category": "utilities",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "utilities.grep_fixed",
+      "category": "utilities",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "utilities.find_type",
+      "category": "utilities",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "utilities.xargs_n",
+      "category": "utilities",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "utilities.basename_suffix",
+      "category": "utilities",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "utilities.date_format",
+      "category": "utilities",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "utilities.id_flags",
+      "category": "utilities",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "utilities.getconf_value",
+      "category": "utilities",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "utilities.mkfifo_mode",
+      "category": "utilities",
+      "status": "UNSUPPORTED",
+      "detail": ""
+    },
+    {
+      "id": "utilities.tee_a",
+      "category": "utilities",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "utilities.touch_c",
+      "category": "utilities",
+      "status": "UNSUPPORTED",
+      "detail": ""
+    },
+    {
+      "id": "utilities.printf_s",
+      "category": "utilities",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "utilities.awk_field_sep",
+      "category": "utilities",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "utilities.cmp_s",
+      "category": "utilities",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "utilities.diff_q",
+      "category": "utilities",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "utilities.od_flags",
+      "category": "utilities",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "utilities.sleep_zero",
+      "category": "utilities",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "utilities.env_i",
       "category": "utilities",
       "status": "PASS",
       "detail": ""

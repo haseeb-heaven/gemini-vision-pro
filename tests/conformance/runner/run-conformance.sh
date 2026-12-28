@@ -111,7 +111,9 @@ done
     echo 'echo "===CONF_GUEST_BEGIN==="'
     cat "$WORK/guest_cmds.txt"
     echo '/bin/sh /cgsh.sh'
+    echo '/bin/sh /cgsh2.sh'
     echo '/bin/sh /cgut.sh'
+    echo '/bin/sh /cgut2.sh'
     echo '/bin/sh /cghi.sh'
     echo 'echo "===CONF_GUEST_END==="'
 } > "$WORK/cg.sh"
@@ -132,7 +134,9 @@ while read -r bin id cat; do
 done < "$WORK/compiled.txt"
 "$V7FS" put "$IMGCOPY" a "$WORK/cg.sh" /cg.sh 0755 >/dev/null
 "$V7FS" put "$IMGCOPY" a tests/conformance/guest/shell_posix.sh /cgsh.sh 0755 >/dev/null
+"$V7FS" put "$IMGCOPY" a tests/conformance/guest/shell_posix_more.sh /cgsh2.sh 0755 >/dev/null
 "$V7FS" put "$IMGCOPY" a tests/conformance/guest/utilities.sh /cgut.sh 0755 >/dev/null
+"$V7FS" put "$IMGCOPY" a tests/conformance/guest/utilities_more.sh /cgut2.sh 0755 >/dev/null
 "$V7FS" put "$IMGCOPY" a tests/conformance/guest/historical.sh /cghi.sh 0755 >/dev/null
 "$V7FS" put "$IMGCOPY" a "$WORK/profile" /.profile 0755 >/dev/null
 "$V7FS" mknod "$IMGCOPY" a /dev/sr0 020666 3 0 >/dev/null
@@ -204,8 +208,8 @@ done < "$WORK/compiled.txt"
 awk -F '\t' '$1=="RES" { split($2, a, "."); printf "%s\t%s\t%s\t%s\n", $2, a[1], $3, $4 }' "$WORK/parsed.tsv" >> "$TSV"
 
 # Shell/utility/historical tests declared in scripts but never executed.
-for script in tests/conformance/guest/shell_posix.sh tests/conformance/guest/utilities.sh tests/conformance/guest/historical.sh; do
-    grep -o 'CONF_RESULT [a-z0-9_.]*' "$script" | awk '{print $2}' | sort -u | while read -r sid; do
+for script in tests/conformance/guest/shell_posix.sh tests/conformance/guest/shell_posix_more.sh tests/conformance/guest/utilities.sh tests/conformance/guest/utilities_more.sh tests/conformance/guest/historical.sh; do
+    grep -o 'CONF_RESULT [A-Za-z0-9_.]*' "$script" | awk '{print $2}' | sort -u | while read -r sid; do
         if ! grep -q "^${sid}	" "$TSV"; then
             catname=$(awk -F '\t' -v s="$sid" 'BEGIN{print s}' | cut -d. -f1)
             printf '%s\t%s\tNOT_RUN\tscript did not report a result\n' "$sid" "$catname" >> "$TSV"

@@ -1,8 +1,10 @@
 {
-  "commit": "505e7ff926de4a441b1713b64551903aed93fed2",
+  "commit": "d0342d012edcced9555d70d8647ad7d5348a2d24",
   "image": "build-x86/reunix-v10-0.2.2-x86.img",
-  "image_sha256": "a45b8b708807131aeded20882f88559960fd8b6afb61d24ded5ae7235c31b5bb",
+  "image_sha256": "804e17bf2735e41a53f655c66ceed7d3c662587b17a24ab8e5c8e1b7a7a33b95",
   "qemu": "QEMU emulator version 11.2.0",
   "target": "ReUnix IA-32 V7 guest (QEMU pc, 1024 MiB, headless serial)",
-  "suite": "tests/conformance (reunix-conformance-1)"
+  "suite": "tests/conformance (reunix-conformance-1)",
+  "branch": "feature/agent-b-posix-conformance",
+  "date": "2026-12-28"
 }

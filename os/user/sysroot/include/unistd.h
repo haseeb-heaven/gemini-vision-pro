@@ -18,6 +18,10 @@
 #define R_OK 4
 
 int access(const char *pathname, int mode);
+unsigned int alarm(unsigned int seconds);
+int pause(void);
+mode_t umask(mode_t mask);
+char *ttyname(int fd);
 
 ssize_t read(int fd, void *buf, size_t count);
 ssize_t write(int fd, const void *buf, size_t count);
