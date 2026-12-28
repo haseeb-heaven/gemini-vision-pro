@@ -807,3 +807,10 @@ matching `tools/build-reunix-image.sh`. Tests: host CTest and
 - Device access: `/dev/fb0`, `/dev/mouse`, `/dev/kbd` are created `0600` by `tools/build-reunix-image.sh`; `REUNIX_FB_IOCTL_SET_MODE` requires superuser.
 - IPC authorization: System V-style shared memory, message and semaphore objects in `os/kernel/reunix/posix_ext.c` now carry owner uid/gid and mode, enforced by `ipc_permitted()` and `ipc_owner_or_root()`; negative message sizes are rejected.
 - Tests and regression results: host `ctest` 44/44; `tests/security/run-qemu-issue574-acceptance.sh` PASS (92 PASS lines); `tests/auth/run-qemu-auth-acceptance.sh` PASS; `tests/security/run-qemu-graphical-session.sh` PASS; `tests/security/run-qemu-integrity.sh` PASS (clean, tampered binary, forged signature).
+
+## Post-merge regression fixes: signal handler ABI and socket name errors
+
+- Historical files changed: `os/kernel/sys/machdep.c`, `os/kernel/sys/sig.c`, `os/kernel/sys/sys4.c`, `os/kernel/h/param.h`, `os/kernel/h/kproto.h` (downstream ReUnix copies; `vendor/` untouched).
+- Signal delivery: `sendsig()` restores the historical stack frame (return address only) for handlers installed through the raw `signal` syscall so their plain `ret` restores ESP. Handlers installed through the libc dispatcher are marked with a `SIGDISPATCH` flag in the kernel's `u_signal` slot and receive the signal number on the stack, with the dispatcher preserving EFLAGS and registers and cleaning the argument with `ret $4`.
+- Socket names: the libc `getsockname`/`getpeername` wrapper no longer converts kernel errors to success; it propagates `ENOTCONN` for connected/targetless socket states while still synthesizing unnamed `AF_UNIX` names from libc state.
+- Classification: downstream ReUnix bug fixes; preserves historical V7 handler calling convention.

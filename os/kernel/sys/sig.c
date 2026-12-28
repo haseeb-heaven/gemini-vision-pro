@@ -156,10 +156,14 @@ void psig(void)
 		return;
 	rp->p_sig &= ~(1<<(n-1));
 	if((p=u.u_signal[n]) != 0) {
+		int arg = (p & SIGDISPATCH) != 0;
+
+		if (arg)
+			p &= ~SIGDISPATCH;
 		u.u_error = 0;
 		if(n != SIGINS && n != SIGTRC && n != 16)
 			u.u_signal[n] = 0;
-		sendsig((caddr_t)p, n);
+		sendsig((caddr_t)p, n, arg);
 		return;
 	}
 	switch(n) {

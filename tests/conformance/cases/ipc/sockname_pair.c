@@ -24,5 +24,19 @@ int main(void)
                "getpeername non-socket -> ENOTSOCK");
     close(sv[0]);
     close(sv[1]);
+
+    {
+        int u = socket(AF_INET, SOCK_DGRAM, 0);
+
+        CONF_CHECK(u >= 0, "unconnected udp socket");
+        if (u >= 0) {
+            len = sizeof(addr);
+            errno = 0;
+            CONF_CHECK(getpeername(u, (struct sockaddr *)&addr, &len) == -1 &&
+                       errno == ENOTCONN,
+                       "getpeername unconnected udp -> ENOTCONN");
+            close(u);
+        }
+    }
     return conf_finish();
 }
