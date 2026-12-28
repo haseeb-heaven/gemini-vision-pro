@@ -35,6 +35,28 @@ foreach(cmd IN LISTS REUNIX_V10_SINGLE_COMMANDS)
     target_compile_options(cmd_${cmd} PRIVATE -Wall -Wextra -Wpedantic -Werror)
 endforeach()
 
+set(REUNIX_POSIX_SINGLE_COMMANDS
+    env
+    locale
+    getconf
+    mkfifo
+    grep
+    od
+    cat
+    cp
+    mv
+    mkdir
+    touch
+)
+
+foreach(cmd IN LISTS REUNIX_POSIX_SINGLE_COMMANDS)
+    add_executable(cmd_${cmd} ${cmd}.c)
+    set_target_properties(cmd_${cmd} PROPERTIES OUTPUT_NAME ${cmd})
+    target_compile_features(cmd_${cmd} PRIVATE c_std_11)
+    target_compile_definitions(cmd_${cmd} PRIVATE _POSIX_C_SOURCE=200809L)
+    target_compile_options(cmd_${cmd} PRIVATE -Wall -Wextra -Wpedantic -Werror)
+endforeach()
+
 add_library(v10_termlib STATIC
     ${CMAKE_SOURCE_DIR}/userland/v10/libtermlib/termlib.c
 )

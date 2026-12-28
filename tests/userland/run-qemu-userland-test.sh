@@ -83,7 +83,8 @@ for marker in PASS-shell-pipeline PASS-shell-redirection PASS-shell-backquote \
     PASS-cut-f PASS-xargs-i PASS-seq-w PASS-printf-flags PASS-tput-clear \
     PASS-tput-cup PASS-compress PASS-zcat-alias PASS-cpio-t PASS-mk PASS-hoc \
     PASS-strings PASS-useradd PASS-userdel PASS-libc-summary PASS-elf32-exec \
-    PASS-dev-cc PASS-dev-make; do
+    PASS-dev-cc PASS-dev-make PASS-cat-u PASS-cp-f PASS-mv-f PASS-mkdir-p \
+    PASS-mkfifo-m PASS-touch-c; do
     if ! grep -q "${marker}" "${LOG}"; then
         echo "FAIL userland-qemu: missing ${marker}" >&2
         tr -d '\000' < "${LOG}" | tail -20 >&2
