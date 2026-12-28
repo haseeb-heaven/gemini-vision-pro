@@ -1,8 +1,9 @@
 Thompson-Ritchie Kernel -- ReUnix
-mem = 1042524 KiB (detected=1048060 KiB, usable=1042524 KiB, reserved=5536 KiB)
-REUNIX_RTC_OK utc=1798429623
+mem = 1042516 KiB (detected=1048060 KiB, usable=1042516 KiB, reserved=5544 KiB)
+REUNIX_RTC_OK utc=1798431830
 REUNIX_ROOTFS_OK
 REUNIX_INTEGRITY_OK files=6
+REUNIX_INTEGRITY_DIGEST 82d7a9d27c80a41a49ce2486d04a08c8e456b1aeba989213bed83260bf506a9d
 REUNIX_INIT_OK
 ===CONF_GUEST_BEGIN===
 CONF_BEGIN applications.conf_wc
@@ -1152,4 +1153,4 @@ CONF_RESULT historical.v7_ar PASS
 CONF_RESULT historical.v7_csh PASS
 === CONF_HISTORICAL_END ===
 ===CONF_GUEST_END===
-qemu-system-i386: terminating on signal 15 from pid 40899 (<unknown process>)
+qemu-system-i386: terminating on signal 15 from pid 38388 (<unknown process>)

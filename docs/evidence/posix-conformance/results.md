@@ -4,9 +4,9 @@ Engineering test-suite measurement only; not an official Open Group certificatio
 
 | Field | Value |
 | --- | --- |
-| commit | 67217fb9b8f1800d68b6a47af4512f9a83788e5c |
+| commit | e5993ba88dc2df7c29c645d6fb0452c366f5a3cf |
 | image | build-x86/reunix-v10-0.2.2-x86.img |
-| image_sha256 | 575c66362f066f973e58a46f3d1f3a06f970337211d74d16015ddc087417b6eb |
+| image_sha256 | 804e17bf2735e41a53f655c66ceed7d3c662587b17a24ab8e5c8e1b7a7a33b95 |
 | qemu | QEMU emulator version 11.2.0 |
 | target | ReUnix IA-32 V7 guest (QEMU pc, 1024 MiB, headless serial) |
 | suite | tests/conformance (reunix-conformance-1) |

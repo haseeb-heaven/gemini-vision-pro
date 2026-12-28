@@ -1502,6 +1502,9 @@ struct hostent *gethostbyname(const char *name)
     return &dns_hostent;
 }
 
+extern int reunix_sockaddr_from_state(int sockfd, struct sockaddr *addr,
+    socklen_t *addrlen);
+
 static int reunix_getname_impl(int sockfd, struct sockaddr *addr,
     socklen_t *addrlen, int peer)
 {
@@ -1519,7 +1522,9 @@ static int reunix_getname_impl(int sockfd, struct sockaddr *addr,
     req.a0 = sockfd;
     r = v7_socketcall(&req);
     if (r < 0) {
-        errno = v7_errno;
+        if (reunix_sockaddr_from_state(sockfd, addr, addrlen) == 0)
+            return 0;
+        errno = ENOTSOCK;
         return -1;
     }
     req.path[sizeof(req.path) - 1] = '\0';

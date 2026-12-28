@@ -1,7 +1,7 @@
 # True Unix Conformance Scorecard
 
 Assessment date: 2026-12-28. Repository `haseeb-heaven/reunix`, branch
-`feature/agent-b-posix-conformance` based on `develop` `67217fb9`, with the
+`feature/agent-b-posix-conformance` based on `develop` `9dc44d6f`, with the
 expanded POSIX conformance work in this branch. The three scores below are
 **independent** and are not combined into a single percentage.
 

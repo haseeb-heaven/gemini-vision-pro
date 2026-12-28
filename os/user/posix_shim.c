@@ -2600,6 +2600,25 @@ struct v7_iocb {
 };
 
 
+int reunix_sockaddr_from_state(int sockfd, struct sockaddr *addr,
+    socklen_t *addrlen)
+{
+    struct reunix_sock_state *st = reunix_sock_state(sockfd);
+    struct sockaddr_un un;
+    if (st == NULL || !st->inited || st->family == 0)
+        return -1;
+    if (addr == NULL || addrlen == NULL)
+        return -1;
+    memset(&un, 0, sizeof(un));
+    un.sun_family = (sa_family_t)st->family;
+    if ((size_t)*addrlen > sizeof(un))
+        *addrlen = (socklen_t)sizeof(un);
+    memcpy(addr, &un, (size_t)*addrlen);
+    if (*addrlen < (socklen_t)sizeof(sa_family_t))
+        *addrlen = (socklen_t)sizeof(sa_family_t);
+    return 0;
+}
+
 int tcgetattr(int fd, struct termios *termios_p)
 {
     struct v7_iocb iocb;
