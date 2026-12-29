@@ -839,3 +839,19 @@ matching `tools/build-reunix-image.sh`. Tests: host CTest and
   MATE session/panel build modes.
 - Test evidence: `tests/sysv/run-w3-svr4-mate-session.sh` (see
   `docs/SVR4_MATE_PORT.md` section 5) in a real UnixWare 1.0 guest.
+
+## Issue #573: clean-tree S4 MATE dependency compatibility (2026-12-29)
+
+- `os/user/sysroot/include/sys/select.h`: `fd_set` keeps its 128-byte layout
+  and adds `fds_bits` / `__fds_bits` aliases for upstream xorgproto configure.
+- `os/user/sysroot/include/unistd.h`: added `_PC_*` pathconf constants.
+- `os/user/sysroot/include/syslog.h`, `os/user/v7_posix_extra.c`: added
+  `vsyslog` and routed `syslog` through it.
+- New `os/user/sysroot/include/netinet/ip.h`: minimal IPv4 header for upstream
+  dbus tools.
+- `tools/w3/i386-reunix-pkg-config`: also searches `usr/share/pkgconfig`.
+- `tools/sysv/mate/build-mate-deps.sh`, `build-mate.sh`: build from an empty
+  dependency directory and fresh prefix, build libegg before mate-session, copy
+  mate-menus `.pc` metadata, and skip non-cross-buildable upstream tools in
+  dbus-glib/libwnck. Added patches `libwnck/0002`, `libwnck/0003` and
+  `mate-session-manager/0002`. Guest test re-verified (all PASS).

@@ -221,3 +221,29 @@ and session bus are up; the session binary itself is alive for the whole test.
 - `os/user/svr4/s4_syscalls.S`: added `v7_pause` stub.
 - `tools/build-trueunix-sysroot.sh`: `libm.a` stub and libXext/libXrender
   archives; `tools/w3/build-svr4-gtk.sh`: GLib `.pc` dependency fixes.
+
+### Clean-tree reproducibility fixes (2026-12-29)
+
+- `tools/sysv/mate/build-mate-deps.sh all` now succeeds from an empty dependency
+  work directory and a fresh MATE overlay prefix:
+  - xorgproto is installed into a staging directory; its `pkg-config` files
+    are copied, while only headers absent from the S4 sysroot are installed so
+    the ReUnix X11 headers are not shadowed.
+  - The S4 `fd_set` exposes `bits`, `fds_bits`, and `__fds_bits` aliases in an
+    anonymous union, satisfying xorgproto's configure probe without changing
+    the 128-byte ABI. `unistd.h` adds the missing `_PC_*` pathconf constants,
+    `syslog.h`/`v7_posix_extra.c` add `vsyslog`, and `netinet/ip.h` is added
+    for dbus tools.
+  - The `i386-reunix-pkg-config` wrapper also searches `usr/share/pkgconfig`
+    (where xtrans and several upstream `.pc` files install).
+  - dbus-glib builds `dbus-gmain` first and skips its non-cross-buildable
+    examples; the host-generated `dbus-glib-bindings.h` is built cleanly with
+    host clang in the MATE work directory.
+  - libsoup disables the cross-host TLS check (`-Dtls_check=false`); libwnck
+    builds as a static archive with tools/tests skipped (no libXi dependency).
+- `tools/sysv/mate/build-mate.sh mate-session-manager` now builds
+  `mate-submodules/libegg` before `mate-session`, installs the mate-menus
+  `.pc`/headers for `mate-panel`, and applies the GL test dependency patch
+  (`xcomposite/gl/epoxy` → `glib-2.0/libepoxy`) so the clean tree configures.
+- `sh tools/sysv/mate/build-mate.sh session` completes from this clean state,
+  and the guest test still produces all PASS and the MATE screenshot.

@@ -25,7 +25,7 @@ PATCHDIR="$ROOT/tools/sysv/mate/patches"
 export LDFLAGS="-L/opt/homebrew/opt/llvm/lib"
 export CPPFLAGS="-I/opt/homebrew/opt/llvm/include"
 export CC AR=llvm-ar RANLIB=llvm-ranlib PKG_CONFIG
-export PKG_CONFIG_PATH="$PREFIX/usr/lib/pkgconfig:$SYSROOT/usr/lib/pkgconfig"
+export PKG_CONFIG_PATH="$PREFIX/usr/lib/pkgconfig:$PREFIX/usr/share/pkgconfig:$SYSROOT/usr/lib/pkgconfig:$SYSROOT/usr/share/pkgconfig"
 export REUNIX_W3_PREFIX="$PREFIX"
 export REUNIX_SYSROOT="$SYSROOT"
 export ITSTOOL=true XMLLINT=true
@@ -44,7 +44,7 @@ extract_dir() {
         case "$archive" in
             *.tar.xz) tar xJf "$SOURCES/$archive" -C "$DEPS_WORK" ;;
             *.tar.gz) tar xzf "$SOURCES/$archive" -C "$DEPS_WORK" ;;
-            *.zip) unzip -q "$SOURCES/$archive" -d "$DEPS_WORK" && mv "$DEPS_WORK/$(basename "$archive" .zip)" "$dest" ;;
+            *.zip) unzip -q "$SOURCES/$archive" -d "$DEPS_WORK" ;;
             *) echo "unsupported archive $archive" >&2; exit 1 ;;
         esac
     fi
@@ -102,7 +102,32 @@ autotools_build() {
 
 build_xorgproto() {
     extract_dir xorgproto-2024.1 xorgproto-2024.1.tar.xz
-    autotools_build "$DEPS_WORK/xorgproto-2024.1"
+    dir="$DEPS_WORK/xorgproto-2024.1"
+    stage="$DEPS_WORK/xorgproto-stage"
+    rm -rf "$stage"
+    (cd "$dir" && ./configure --host=i386-pc-sysv4 --prefix=/usr > configure.log 2>&1 \
+        && make -j4 > build.log 2>&1 \
+        && make install DESTDIR="$stage" > install.log 2>&1)
+    # Keep the proto headers out of the component prefix: ReUnix ships its own
+    # X11 headers in the S4 sysroot and the upstream X.h/extension headers would
+    # shadow them. Only the xorg-macros metadata is needed by the libraries.
+    for pcdir in "$stage/usr/lib/pkgconfig" "$stage/usr/share/pkgconfig"; do
+        [ -d "$pcdir" ] && cp "$pcdir/"*.pc "$PREFIX/usr/lib/pkgconfig/"
+    done
+    # ReUnix ships its own X11 headers in the S4 sysroot; install only the
+    # handful of upstream proto headers the sysroot does not already provide,
+    # so X.h and the patched extension headers are never shadowed.
+    (cd "$stage/usr/include" && find . -type f) | while read -r rel; do
+        rel=${rel#./}
+        if [ ! -e "$SYSROOT/usr/include/$rel" ]; then
+            mkdir -p "$PREFIX/usr/include/$(dirname "$rel")"
+            cp "$stage/usr/include/$rel" "$PREFIX/usr/include/$rel"
+        fi
+    done
+    if [ -f "$stage/usr/share/aclocal/xorg-macros.m4" ]; then
+        mkdir -p "$PREFIX/usr/share/aclocal"
+        cp "$stage/usr/share/aclocal/xorg-macros.m4" "$PREFIX/usr/share/aclocal/"
+    fi
 }
 
 build_xtrans() {
@@ -153,14 +178,19 @@ EOF
 
 build_dbus() {
     extract_dir dbus-1.14.10 dbus-1.14.10.tar.xz
-    apply_patches dbus "$DEPS_WORK/dbus-1.14.10"
-    autotools_build "$DEPS_WORK/dbus-1.14.10" \
+    dir="$DEPS_WORK/dbus-1.14.10"
+    apply_patches dbus "$dir"
+    (cd "$dir" && ./configure --host=i386-pc-sysv4 --prefix=/usr \
         --disable-shared --enable-static --disable-nls \
         --disable-doxygen-docs --disable-xml-docs --disable-tests \
         --disable-systemd --disable-selinux --disable-apparmor --disable-libaudit \
         --disable-console-owner-file --disable-launchd --disable-x11-autolaunch \
         --with-session-socket-dir=/tmp --with-system-pid-file=/var/run/dbus.pid \
-        --with-system-socket=/var/run/dbus/system_bus_socket
+        --with-system-socket=/var/run/dbus/system_bus_socket \
+        > configure.log 2>&1 \
+        && cp dbus/*.h "$SYSROOT/usr/include/dbus/" \
+        && make -j4 > build.log 2>&1 \
+        && make install DESTDIR="$PREFIX" > install.log 2>&1)
 }
 
 build_dbus_glib() {
@@ -169,17 +199,32 @@ build_dbus_glib() {
     (cd "$dir" && ./configure --host=i386-pc-sysv4 --prefix=/usr --disable-shared --enable-static \
         --disable-nls --disable-gtk-doc --disable-gtk-doc-html --with-xml=expat \
         GLIB_GENMARSHAL=/opt/homebrew/bin/glib-genmarshal > configure.log 2>&1 \
-        && make -C dbus -j4 > build.log 2>&1 \
-        && make -C dbus install DESTDIR="$PREFIX" > install.log 2>&1)
+        && make -C dbus-gmain -j4 > gmain-build.log 2>&1 \
+        && make -C dbus SUBDIRS=. -j4 > build.log 2>&1 \
+        && make -C dbus SUBDIRS=. install DESTDIR="$PREFIX" > install.log 2>&1)
     header="$PREFIX/usr/include/dbus-1.0/dbus/dbus-glib-bindings.h"
     if [ ! -f "$header" ]; then
         hostdir="$WORK/dbus-glib-host"
         if [ ! -x "$hostdir/dbus/dbus-binding-tool" ]; then
             rm -rf "$hostdir"
-            cp -R "$dir" "$hostdir"
-            (cd "$hostdir" && ./configure --disable-gtk-doc --disable-gtk-doc-html --with-xml=expat > configure.log 2>&1 \
-                && make -C dbus -j4 > build.log 2>&1 \
-                && make -C tools dbus-glib-bindings.h > bindings.log 2>&1)
+            mkdir -p "$hostdir"
+            tar xzf "$SOURCES/dbus-glib-0.112.tar.gz" -C "$hostdir" --strip-components=1
+            (cd "$hostdir" && env -u LDFLAGS -u CPPFLAGS -u PKG_CONFIG_PATH \
+                -u REUNIX_W3_PREFIX -u REUNIX_SYSROOT \
+                CC=clang AR=ar RANLIB=ranlib PKG_CONFIG=/opt/homebrew/bin/pkg-config \
+                ./configure --disable-gtk-doc --disable-gtk-doc-html --with-xml=expat > configure.log 2>&1 \
+                && env -u LDFLAGS -u CPPFLAGS -u PKG_CONFIG_PATH \
+                -u REUNIX_W3_PREFIX -u REUNIX_SYSROOT \
+                CC=clang AR=ar RANLIB=ranlib PKG_CONFIG=/opt/homebrew/bin/pkg-config \
+                make -C dbus-gmain -j4 > gmain-build.log 2>&1 \
+                && env -u LDFLAGS -u CPPFLAGS -u PKG_CONFIG_PATH \
+                -u REUNIX_W3_PREFIX -u REUNIX_SYSROOT \
+                CC=clang AR=ar RANLIB=ranlib PKG_CONFIG=/opt/homebrew/bin/pkg-config \
+                make -C dbus dbus-binding-tool -j4 > build.log 2>&1 \
+                && env -u LDFLAGS -u CPPFLAGS -u PKG_CONFIG_PATH \
+                -u REUNIX_W3_PREFIX -u REUNIX_SYSROOT \
+                CC=clang AR=ar RANLIB=ranlib PKG_CONFIG=/opt/homebrew/bin/pkg-config \
+                make -C tools dbus-glib-bindings.h > bindings.log 2>&1)
         fi
         cp "$hostdir/tools/dbus-glib-bindings.h" "$header"
     fi
@@ -194,7 +239,7 @@ build_libsoup() {
     meson setup "$dir/build-i386" "$dir" --cross-file "$DEPS_WORK/cross.txt" \
         -Ddefault_library=static --buildtype=debug -Dprefix=/usr -Dlibdir=lib \
         -Dintrospection=disabled -Dvapi=disabled -Dgtk_doc=false -Dtests=false \
-        -Dsysprof=disabled > "$dir/meson-setup.log" 2>&1
+        -Dtls_check=false -Dsysprof=disabled > "$dir/meson-setup.log" 2>&1
     (cd "$dir/build-i386" && ninja -j4 > meson-build.log 2>&1 \
         && DESTDIR="$PREFIX" meson install > meson-install.log 2>&1)
 }

@@ -6,7 +6,7 @@
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
 OVERLAY="${REUNIX_W3_PREFIX:-$ROOT/build-x86/w3}"
 SYSROOT="${REUNIX_SYSROOT:-$ROOT/build-x86/sysroot}"
-export PKG_CONFIG_LIBDIR="$OVERLAY/usr/lib/pkgconfig:$SYSROOT/usr/lib/pkgconfig"
+export PKG_CONFIG_LIBDIR="$OVERLAY/usr/lib/pkgconfig:$OVERLAY/usr/share/pkgconfig:$SYSROOT/usr/lib/pkgconfig:$SYSROOT/usr/share/pkgconfig"
 unset PKG_CONFIG_PATH
 out=$(/opt/homebrew/bin/pkg-config "$@") || exit $?
 printf '%s\n' "$out" | sed -e "s|-I/usr/|-I$OVERLAY/usr/|g" -e "s|-L/usr/lib|-L$OVERLAY/usr/lib|g"

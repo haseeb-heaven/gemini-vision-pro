@@ -6,7 +6,11 @@
 #include <sys/time.h>
 
 typedef struct {
-    unsigned int bits[32];
+    union {
+        unsigned int bits[32];
+        unsigned int fds_bits[32];
+        unsigned int __fds_bits[32];
+    };
 } fd_set;
 
 #define FD_ZERO(set) do { unsigned int _i; for (_i = 0; _i < 32U; _i++) (set)->bits[_i] = 0U; } while (0)

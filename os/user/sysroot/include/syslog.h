@@ -39,7 +39,9 @@
 #define LOG_PERROR 0x20
 
 void openlog(const char *ident, int option, int facility);
+#include <stdarg.h>
 void syslog(int priority, const char *format, ...);
+void vsyslog(int priority, const char *format, va_list args);
 void closelog(void);
 
 #endif

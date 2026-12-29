@@ -153,9 +153,11 @@ build_mate_menus() {
         echo "BLOCKED mate-menus: build failed, see $LOGS/mate-menus-build.log" >&2
         return 1
     fi
-    mkdir -p "$PREFIX/usr/include/mate-menu"
+    mkdir -p "$PREFIX/usr/include/mate-menu" "$PREFIX/usr/include/mate-menus"
     cp "$WORK/work/$name"/libmenu/*.h "$PREFIX/usr/include/mate-menu/" 2>/dev/null || true
+    cp "$WORK/work/$name"/libmenu/*.h "$PREFIX/usr/include/mate-menus/" 2>/dev/null || true
     cp "$WORK/work/$name-build"/libmenu/.libs/libmate-menu.a "$PREFIX/usr/lib/"
+    cp "$WORK/work/$name-build"/libmenu/libmate-menu.pc "$PREFIX/usr/lib/pkgconfig/" 2>/dev/null || true
     cp "$WORK/work/$name"/COPYING "$WORK/work/$name"/COPYING.LIB "$PREFIX/usr/lib/" 2>/dev/null || true
     echo "built mate-menus 1.28.1 (libmate-menu.a)"
 }
@@ -216,6 +218,8 @@ build_mate_session_manager() {
             --disable-nls --disable-schemas-compile --without-libcanberra \
             --without-systemd --without-elogind --disable-docbook-docs \
             > "$LOGS/mate-session-configure.log" 2>&1 && \
+            REUNIX_W3_PREFIX="$PREFIX" REUNIX_SYSROOT="$SYSROOT" \
+            make -C mate-submodules/libegg -j4 > "$LOGS/mate-libegg-build.log" 2>&1 && \
             REUNIX_W3_PREFIX="$PREFIX" REUNIX_SYSROOT="$SYSROOT" \
             make -C mate-session -j4 > "$LOGS/mate-session-build.log" 2>&1); then
         echo "BLOCKED mate-session: build failed, see $LOGS/mate-session-build.log" >&2

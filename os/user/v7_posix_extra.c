@@ -1955,16 +1955,21 @@ void openlog(const char *ident, int option, int facility)
         reunix_syslog_ident = ident;
 }
 
+void vsyslog(int priority, const char *format, va_list args)
+{
+    (void)priority;
+    fprintf(stderr, "%s: ", reunix_syslog_ident);
+    vfprintf(stderr, format, args);
+    fputc('\n', stderr);
+}
+
 void syslog(int priority, const char *format, ...)
 {
     va_list args;
 
-    (void)priority;
-    fprintf(stderr, "%s: ", reunix_syslog_ident);
     va_start(args, format);
-    vfprintf(stderr, format, args);
+    vsyslog(priority, format, args);
     va_end(args);
-    fputc('\n', stderr);
 }
 
 void closelog(void)
