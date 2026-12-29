@@ -327,6 +327,7 @@ case "$MODE" in
         build_mate_session_manager
         build_mate_panel
         build_schemas
+        sh "$ROOT/tools/sysv/mate/build-appearance.sh" all > "$LOGS/mate-appearance.log" 2>&1
         ;;
     all)
         stage_overlay
