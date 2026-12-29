@@ -16,6 +16,7 @@ struct x11_atom_entry {
 static struct x11_atom_entry atoms[X11_MAX_ATOMS];
 static int atom_count = 0;
 static int atoms_initialised = 0;
+static uint32_t next_atom_id = 1U;
 
 static const char *const predefined_atom_names[] = {
     "PRIMARY", "SECONDARY", "ARC", "ATOM", "BITMAP", "CARDINAL", "COLORMAP",
@@ -45,6 +46,7 @@ static void atoms_init(void)
         atoms[atom_count].name[sizeof(atoms[atom_count].name) - 1U] = '\0';
         atom_count++;
     }
+    next_atom_id = (uint32_t)atom_count + 1U;
 }
 
 uint32_t x11_atom_intern(const char *name, int only_if_exists)
@@ -67,7 +69,7 @@ uint32_t x11_atom_intern(const char *name, int only_if_exists)
         n = sizeof(clean) - 1U;
     memcpy(clean, name, n);
     clean[n] = '\0';
-    atoms[atom_count].id = (uint32_t)(62 + atom_count - (int)(sizeof(predefined_atom_names) / sizeof(predefined_atom_names[0])) + 1);
+    atoms[atom_count].id = next_atom_id++;
     strncpy(atoms[atom_count].name, clean, sizeof(atoms[atom_count].name) - 1U);
     atoms[atom_count].name[sizeof(atoms[atom_count].name) - 1U] = '\0';
     atom_count++;
@@ -86,23 +88,72 @@ const char *x11_atom_name(uint32_t atom)
 
 /* ---------- reply plumbing ---------- */
 
-static void server_sock_send_all(int fd, const void *buf, uint32_t len)
+static int server_sock_try_send(int fd, const void *buf, uint32_t len)
 {
-    const uint8_t *p = (const uint8_t *)buf;
-    uint32_t off = 0;
-    while (off < len) {
-        struct v7_sock_req req;
-        int n;
-        memset(&req, 0, sizeof(req));
-        req.op = V7_SOCKOP_SEND;
-        req.a0 = fd;
-        req.a1 = (int32_t)(len - off);
-        req.buf = (void *)(p + off); /* NOSONAR: kernel socket ABI takes void* */
-        n = v7_socketcall(&req);
-        if (n <= 0)
+    struct v7_sock_req req;
+    memset(&req, 0, sizeof(req));
+    req.op = V7_SOCKOP_SEND;
+    req.a0 = fd;
+    req.a1 = (int32_t)len;
+    req.buf = (void *)buf; /* NOSONAR: kernel socket ABI takes void* */
+    return v7_socketcall(&req);
+}
+
+static void client_queue_append(int client, const uint8_t *data, uint32_t len)
+{
+    struct x11_client *cl = &x11_clients[client];
+    uint32_t need = cl->outlen + len;
+    if (need > cl->outcap) {
+        uint32_t cap = cl->outcap ? cl->outcap : 256U;
+        uint8_t *nb;
+        while (cap < need)
+            cap *= 2U;
+        nb = (uint8_t *)realloc(cl->outbuf, cap);
+        if (nb == NULL) {
+            x11_drop_client(client);
             return;
-        off += (uint32_t)n;
+        }
+        cl->outbuf = nb;
+        cl->outcap = cap;
     }
+    memcpy(cl->outbuf + cl->outlen, data, len);
+    cl->outlen += len;
+}
+
+static void client_flush(int client)
+{
+    struct x11_client *cl;
+    if (client < 0 || client >= X11_MAX_CLIENTS || !x11_clients[client].used)
+        return;
+    cl = &x11_clients[client];
+    while (cl->outlen > 0U) {
+        int n = server_sock_try_send(cl->fd, cl->outbuf, cl->outlen);
+        if (n <= 0)
+            break;
+        if ((uint32_t)n >= cl->outlen) {
+            cl->outlen = 0U;
+            break;
+        }
+        memmove(cl->outbuf, cl->outbuf + n, cl->outlen - (uint32_t)n);
+        cl->outlen -= (uint32_t)n;
+    }
+}
+
+static void client_write(int client, const uint8_t *data, uint32_t len)
+{
+    struct x11_client *cl;
+    int n;
+    uint32_t sent = 0;
+    if (client < 0 || client >= X11_MAX_CLIENTS || !x11_clients[client].used)
+        return;
+    cl = &x11_clients[client];
+    if (cl->outlen == 0U) {
+        n = server_sock_try_send(cl->fd, data, len);
+        if (n > 0)
+            sent = (uint32_t)n;
+    }
+    if (sent < len)
+        client_queue_append(client, data + sent, len - sent);
 }
 
 static void emit_to_client(int client, const uint8_t ev[32])
@@ -112,7 +163,7 @@ static void emit_to_client(int client, const uint8_t ev[32])
         return;
     memcpy(out, ev, 32);
     xw_put16(out + 2, (uint16_t)x11_clients[client].seq);
-    server_sock_send_all(x11_clients[client].fd, out, 32U);
+    client_write(client, out, 32U);
 }
 
 void x11_send_reply_raw(int client, const uint8_t *buf)
@@ -122,7 +173,7 @@ void x11_send_reply_raw(int client, const uint8_t *buf)
         return;
     memcpy(out, buf, 32);
     xw_put16(out + 2, (uint16_t)x11_clients[client].seq);
-    server_sock_send_all(x11_clients[client].fd, out, 32U);
+    client_write(client, out, 32U);
 }
 
 void x11_send_reply(int client, const uint8_t *buf, uint32_t len)
@@ -135,15 +186,15 @@ void x11_send_reply(int client, const uint8_t *buf, uint32_t len)
         uint8_t hdr[32];
         memcpy(hdr, buf, 32);
         xw_put16(hdr + 2, (uint16_t)x11_clients[client].seq);
-        server_sock_send_all(x11_clients[client].fd, hdr, 32U);
-        server_sock_send_all(x11_clients[client].fd, buf + 32, len - 32U);
+        client_write(client, hdr, 32U);
+        client_write(client, buf + 32, len - 32U);
         return;
     }
     for (int i = 0; i < len; i++)
         tmp[i] = buf[i];
     if (len >= 4U)
         xw_put16(tmp + 2, (uint16_t)x11_clients[client].seq);
-    server_sock_send_all(x11_clients[client].fd, tmp, len);
+    client_write(client, tmp, len);
 }
 
 /* ---------- properties ---------- */
@@ -191,8 +242,11 @@ int x11_set_property(const struct x11_prop_set *ps)
     if (format != 8U && format != 16U && format != 32U)
         return -1;
     if (nbytes == 0U) {
-        int r = x11_delete_property(win_id, atom, notify);
-        return r;
+        if (x11_find_prop(win_id, atom) != NULL)
+            return x11_delete_property(win_id, atom, notify);
+        if (notify)
+            property_notify(win_id, atom, 0);
+        return 0;
     }
     p = x11_find_prop(win_id, atom);
     if (p == NULL) {
@@ -420,7 +474,7 @@ static void send_setup_failure(int client, const char *reason)
     xw_put16(buf + 4, 0U);
     xw_put16(buf + 6, (uint16_t)((total - 8U) / 4U));
     memcpy(buf + 8, reason, rl);
-    server_sock_send_all(x11_clients[client].fd, buf, total);
+    client_write(client, buf, total);
 }
 
 static void send_setup_success(int client)
@@ -492,7 +546,7 @@ static void send_setup_success(int client)
     off += 72U;
 
     xw_put16(buf + 6, (uint16_t)((off - 40U) / 4U));
-    server_sock_send_all(x11_clients[client].fd, buf, off);
+    client_write(client, buf, off);
 }
 
 void x11_drop_client(int client)
@@ -505,6 +559,8 @@ void x11_drop_client(int client)
         v7_close(x11_clients[client].fd);
     if (x11_clients[client].inbuf != NULL)
         free(x11_clients[client].inbuf);
+    if (x11_clients[client].outbuf != NULL)
+        free(x11_clients[client].outbuf);
     memset(&x11_clients[client], 0, sizeof(x11_clients[client]));
     x11_clients[client].fd = -1;
     (void)i;
@@ -1999,7 +2055,7 @@ static void dispatch_win_create(int c, const uint8_t *req, uint32_t len, uint8_t
         if (w == NULL)
             x11_send_error(c, X11_ERR_WINDOW, (uint16_t)seq, xw_u32(req + 4), op, 0);
         else
-            x11_apply_window_attrs(w, xw_u32(req + 8), req + 12);
+            x11_apply_window_attrs(w, c, xw_u32(req + 8), req + 12);
         break;
     }
     case X11_OP_GET_WINDOW_ATTRS: {
@@ -2022,7 +2078,8 @@ static void dispatch_win_create(int c, const uint8_t *req, uint32_t len, uint8_t
         rep[27] = w->override_redirect ? 1U : 0U;
         xw_put32(rep + 28, w->colormap ? w->colormap : X11_DEFAULT_COLORMAP);
         xw_put32(rep + 32, w->all_event_mask);
-        xw_put32(rep + 36, w->event_mask);
+        xw_put32(rep + 36, (c >= 0 && c < X11_MAX_CLIENTS) ?
+                           w->client_masks[c] : w->event_mask);
         xw_put16(rep + 40, (uint16_t)w->do_not_propagate);
         x11_send_reply(c, rep, 44U);
         break;
@@ -2035,7 +2092,7 @@ static void dispatch_win_create(int c, const uint8_t *req, uint32_t len, uint8_t
     }
 }
 
-static void dispatch_win_change(int, const uint8_t *req, uint32_t len, uint8_t op, uint32_t seq)
+static void dispatch_win_change(int c, const uint8_t *req, uint32_t len, uint8_t op, uint32_t seq)
 {
     (void)len;
     (void)seq;
@@ -2052,13 +2109,9 @@ static void dispatch_win_change(int, const uint8_t *req, uint32_t len, uint8_t o
         break;
     case X11_OP_REPARENT_WINDOW: {
         struct x11_window *w = x11_window_at(xw_u32(req + 4));
-        uint32_t np = xw_u32(req + 8);
-        if (w != NULL && np != 0U && x11_window_at(np) != NULL && w->frame_id == 0U) {
-            w->parent = np;
-            w->x = xw_i16(req + 12);
-            w->y = xw_i16(req + 14);
-            x11_send_configure_notify(w);
-        }
+        if (w != NULL && w->frame_id == 0U)
+            x11_reparent_window(w, xw_u32(req + 8), xw_i16(req + 12),
+                                xw_i16(req + 14), c);
         break;
     }
     default:
@@ -2066,7 +2119,7 @@ static void dispatch_win_change(int, const uint8_t *req, uint32_t len, uint8_t o
     }
 }
 
-static void dispatch_win_mapops(int, const uint8_t *req, uint32_t len, uint8_t op, uint32_t seq)
+static void dispatch_win_mapops(int c, const uint8_t *req, uint32_t len, uint8_t op, uint32_t seq)
 {
     (void)len;
     (void)seq;
@@ -2074,14 +2127,14 @@ static void dispatch_win_mapops(int, const uint8_t *req, uint32_t len, uint8_t o
     case X11_OP_MAP_WINDOW: {
         struct x11_window *w = x11_window_at(xw_u32(req + 4));
         if (w != NULL)
-            x11_map_window(w);
+            x11_map_window(w, c);
         break;
     }
     case X11_OP_MAP_SUBWINDOWS: {
         uint32_t parent = xw_u32(req + 4);
         for (int i = 0; i < X11_MAX_WINDOWS; i++) {
             if (x11_windows[i].used && x11_windows[i].parent == parent)
-                x11_map_window(&x11_windows[i]);
+                x11_map_window(&x11_windows[i], c);
         }
         break;
     }
@@ -2111,8 +2164,11 @@ static void dispatch_win_props(int c, const uint8_t *req, uint32_t len, uint8_t 
     switch (op) {
     case X11_OP_CONFIGURE_WINDOW: {
         struct x11_window *w = x11_window_at(xw_u32(req + 4));
-        if (w != NULL)
-            x11_configure_window(w, xw_u16(req + 8), req + 12);
+        if (w != NULL) {
+            uint32_t cmask = xw_u16(req + 8);
+            if (!x11_configure_request_redirect(w, c, cmask, req + 12))
+                x11_configure_window(w, cmask, req + 12);
+        }
         break;
     }
     case X11_OP_CIRCULATE_WINDOW: {
@@ -2272,7 +2328,6 @@ static void dispatch_atom_props(int c, const uint8_t *req, uint32_t len, uint8_t
         if (p == NULL || (req_type != 0U && p->type != req_type)) {
             memset(rep, 0, sizeof(rep));
             rep[0] = 1;
-            xw_put32(rep + 8, req_type != 0U ? req_type : 0U);
             x11_send_reply_raw(c, rep);
             if (del && p != NULL)
                 x11_delete_property(win_id, prop, 1);
@@ -2357,8 +2412,17 @@ static void send_event_request(int c, const uint8_t *req, uint32_t len)
         return;
     }
     w = x11_window_at(dest);
-    if (w != NULL && w->client >= 0 && (mask == 0U || (w->event_mask & mask) != 0U))
-        emit_to_client(w->client, ev);
+    if (w != NULL) {
+        if (mask == 0U) {
+            if (w->client >= 0)
+                emit_to_client(w->client, ev);
+        } else {
+            for (int i = 0; i < X11_MAX_CLIENTS; i++) {
+                if (x11_clients[i].used && (w->client_masks[i] & mask) != 0U)
+                    emit_to_client(i, ev);
+            }
+        }
+    }
 }
 
 static void dispatch_sel(int c, const uint8_t *req, uint32_t len, uint8_t op, uint32_t seq)
@@ -2412,6 +2476,7 @@ static void dispatch_input(int c, const uint8_t *req, uint32_t len, uint8_t op, 
     case X11_OP_ALLOW_EVENTS:
     case X11_OP_GRAB_SERVER:
     case X11_OP_UNGRAB_SERVER:
+        break;
     case X11_OP_GRAB_KEYBOARD: {
         uint8_t rep[32];
         memset(rep, 0, sizeof(rep));
@@ -3110,9 +3175,17 @@ static void server_tick(int srv_fd)
     int map_idx[X11_MAX_CLIENTS + 1];
     uint32_t nfds = 0;
 
+    for (int i = 0; i < X11_MAX_CLIENTS; i++) {
+        if (x11_clients[i].used)
+            client_flush(i);
+    }
     build_poll_set(srv_fd, pfds, map_idx, &nfds);
     if (v7_poll(pfds, nfds, 40) > 0)
         handle_poll_events(srv_fd, pfds, map_idx, nfds);
+    for (int i = 0; i < X11_MAX_CLIENTS; i++) {
+        if (x11_clients[i].used)
+            client_flush(i);
+    }
     x11_input_poll();
     x11_render_all();
 }

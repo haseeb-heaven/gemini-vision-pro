@@ -107,6 +107,7 @@ struct x11_window {
     uint32_t border_pixel;
     uint32_t event_mask;
     uint32_t all_event_mask;
+    uint32_t client_masks[X11_MAX_CLIENTS];
     uint32_t do_not_propagate;
     uint32_t colormap;
     uint32_t *pixels;
@@ -162,6 +163,9 @@ struct x11_client {
     int setup_done;
     uint32_t resource_base;
     uint32_t resource_mask;
+    uint8_t *outbuf;
+    uint32_t outlen;
+    uint32_t outcap;
 };
 
 struct x11_selection {
@@ -217,13 +221,21 @@ void x11_mark_window_exposed(struct x11_window *w);
 /* wm.c */
 uint32_t x11_now_sec(void);
 void x11_emit_event(uint32_t win_id, const uint8_t ev[32], uint32_t mask);
+void x11_emit_event_except(uint32_t win_id, const uint8_t ev[32], uint32_t mask,
+                           int except_client);
+int x11_other_client_mask(const struct x11_window *w, uint32_t mask, int requester);
 void x11_send_event_to_client(int client, const uint8_t ev[32]);
 void x11_send_error(int client, uint8_t code, uint16_t seq, uint32_t bad_value,
                     uint8_t major, uint16_t minor);
 struct x11_window *x11_create_window(const struct x11_win_create *cr);
 int x11_configure_window(struct x11_window *w, uint32_t mask, const uint8_t *values);
-int x11_apply_window_attrs(struct x11_window *w, uint32_t mask, const uint8_t *values);
-void x11_map_window(struct x11_window *w);
+int x11_configure_request_redirect(struct x11_window *w, int requester,
+                                   uint32_t mask, const uint8_t *values);
+int x11_apply_window_attrs(struct x11_window *w, int client, uint32_t mask,
+                           const uint8_t *values);
+void x11_map_window(struct x11_window *w, int requester);
+void x11_reparent_window(struct x11_window *w, uint32_t new_parent,
+                         int16_t x, int16_t y, int requester);
 void x11_unmap_window(struct x11_window *w);
 void x11_destroy_window(uint32_t id, int notify);
 void x11_destroy_client_resources(int client);

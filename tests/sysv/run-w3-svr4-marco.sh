@@ -18,7 +18,21 @@ TELNET_PORT="${REUNIX_SVR4_TELNET_PORT:-26701}"
 log="$WORK/marco.log"
 RC=0
 
-for f in Xorg marco gtk3app catbig gschemas.compiled theme.xml; do
+if [ ! -f "$OUT/Xorg" ] || [ ! -f "$OUT/marco-wm-probe" ] || [ ! -f "$OUT/catbig" ]; then
+    echo "building SVR4 X11 server and probes"
+    sh "$ROOT/tools/w3/build-svr4-x11.sh"
+fi
+if [ ! -f "$OUT/gtk3app" ]; then
+    echo "building GTK 3 chain and demo app"
+    sh "$ROOT/tools/w3/build-svr4-gtk.sh" all
+    sh "$ROOT/tools/w3/build-svr4-gtk.sh" gtk-demo
+fi
+if [ ! -f "$OUT/marco" ] || [ ! -f "$OUT/theme.xml" ] || [ ! -f "$OUT/gschemas.compiled" ]; then
+    echo "building marco window manager"
+    sh "$ROOT/tools/sysv/mate/build-mate.sh" marco
+fi
+
+for f in Xorg marco gtk3app marco-wm-probe catbig gschemas.compiled theme.xml; do
     if [ ! -f "$OUT/$f" ]; then
         echo "FAIL $f: $OUT/$f not built (run tools/sysv/mate/build-mate.sh marco and tools/w3/build-svr4-gtk.sh gtk-demo)" >&2
         exit 1
@@ -75,25 +89,35 @@ marco_pid=$!
 sleep 4
 echo MARCO_STARTED
 if kill -0 $marco_pid 2>/dev/null; then echo MARCO_ALIVE_EARLY; else echo MARCO_DIED_EARLY; cat /tmp/marco.log; fi
-rm -f /tmp/gtk3app-probed
-/gtk3app --hold 40000 &
+rm -f /tmp/gtk3app-probed /tmp/gtk3app-painted
+/gtk3app --hold 100000 &
 app_pid=$!
 n=0
 while [ ! -f /tmp/gtk3app-probed ] && [ $n -lt 120 ]; do
     sleep 1
     n=`expr $n + 1`
 done
-sleep 4
+n=0
+while [ ! -f /tmp/gtk3app-painted ] && [ $n -lt 60 ]; do
+    sleep 1
+    n=`expr $n + 1`
+done
+sleep 2
 echo CAPTURE_MARCO_SCREEN
 if kill -0 $marco_pid 2>/dev/null; then echo MARCO_ALIVE_LATE; else echo MARCO_DIED; fi
 cat /tmp/marco.log
 if kill -0 $xorg_pid 2>/dev/null; then echo XORG_ALIVE; else echo XORG_DIED; fi
 cat /tmp/xorg.log
+chmod +x /p
+/p > /tmp/probe.log 2>&1
+cat /tmp/probe.log
+if kill -0 $xorg_pid 2>/dev/null; then echo XORG_ALIVE_AFTER; else echo XORG_DIED_AFTER; cat /tmp/xorg.log; fi
+if kill -0 $marco_pid 2>/dev/null; then echo MARCO_ALIVE_AFTER; else echo MARCO_DIED_AFTER; fi
 wait $app_pid
 echo W3_S4_RC=0
 RUNEOF
 
-set -- --upload "$OUT/Xorg=X" --upload "$PARTS/run-marco.sh=rm.sh" \
+set -- --upload "$OUT/Xorg=X" --upload "$OUT/marco-wm-probe=p" --upload "$PARTS/run-marco.sh=rm.sh" \
        --upload "$FONTS/fonts.conf=f.conf" \
        --upload "$FONTS/DejaVuSans.ttf=f.ttf" \
        --upload "$OUT/catbig=cb" --upload "$OUT/gschemas.compiled=gs" \
@@ -125,10 +149,46 @@ check_marker 'MARCO_ALIVE_EARLY' MARCO_ALIVE_EARLY
 check_marker 'REUNIX_GTK3_APP_OK' REUNIX_GTK3_APP_OK
 check_marker 'MARCO_ALIVE_LATE' MARCO_ALIVE_LATE
 check_marker 'SCREENDUMP .*marco-wm.png' SCREENDUMP-marco
+check_marker 'MARCO_PROBE_PASS FOUND' PROBE_FOUND
+check_marker 'MARCO_PROBE_PASS REPARENTED' PROBE_REPARENTED
+check_marker 'MARCO_PROBE_PASS VIEWABLE' PROBE_VIEWABLE
+check_marker 'MARCO_PROBE_PASS DECORATED_GEOMETRY' PROBE_DECORATED
+check_marker 'MARCO_PROBE_PASS TITLEBAR_PIXELS' PROBE_TITLEBAR_PIXELS
+check_marker 'MARCO_PROBE_PASS MOVE' PROBE_MOVE
+check_marker 'MARCO_PROBE_PASS RESIZE' PROBE_RESIZE
+check_marker 'MARCO_PROBE_PASS CLIENT_PIXELS' PROBE_CLIENT_PIXELS
+check_marker 'MARCO_PROBE_PASS ICONIFY' PROBE_ICONIFY
+check_marker 'MARCO_PROBE_PASS RESTORE' PROBE_RESTORE
+check_marker 'MARCO_PROBE_PASS CLOSE' PROBE_CLOSE
+check_marker 'MARCO_PROBE_OK' MARCO_PROBE_OK
 check_marker 'W3_S4_RC=0' W3_S4_RC=0
 
 if [ ! -s "$SHOT" ]; then
     echo "FAIL screenshot missing: $SHOT" >&2
+    RC=1
+fi
+PPM="${SHOT%.png}.ppm"
+if [ -s "$PPM" ] && python3 - "$PPM" <<'HOSTPX'
+import sys
+data = open(sys.argv[1], 'rb').read()
+head = data.split(b'\n', 3)
+w, h = map(int, head[1].split())
+px = head[3]
+bright = 0
+desktop = 0
+for i in range(0, w * h * 3, 3):
+    r, g, b = px[i], px[i+1], px[i+2]
+    lum = (r * 30 + g * 59 + b * 11) // 100
+    if lum > 200:
+        bright += 1
+    if 15 <= r <= 60 and 20 <= g <= 65 and 25 <= b <= 75:
+        desktop += 1
+sys.exit(0 if bright > 5000 and desktop > 1000 else 1)
+HOSTPX
+then
+    echo "PASS PIXELS-marco"
+else
+    echo "FAIL PIXELS-marco: framebuffer lacks decorated window content" >&2
     RC=1
 fi
 if [ "$RC" != 0 ]; then

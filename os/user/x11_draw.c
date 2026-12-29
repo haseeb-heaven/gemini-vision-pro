@@ -138,6 +138,12 @@ uint32_t *x11_drawable_pixels(uint32_t id, uint32_t *w, uint32_t *h, uint8_t *de
 {
     struct x11_window *win = x11_window_at(id);
     struct x11_pixmap *pm;
+    if (id == X11_ROOT_WINDOW && backbuf != NULL) {
+        if (w != NULL) *w = x11_screen_width;
+        if (h != NULL) *h = x11_screen_height;
+        if (depth != NULL) *depth = 24U;
+        return backbuf;
+    }
     if (win != NULL) {
         if (w != NULL) *w = win->w;
         if (h != NULL) *h = win->h;
@@ -376,16 +382,82 @@ static void render_frame_window(struct x11_surface dst, const struct x11_window 
     blit_content(dst, ox, oy, &csrc, clip, nclip);
 }
 
-static void render_unmanaged_window(struct x11_surface dst, const struct x11_window *w)
+static void render_window_pixels(struct x11_surface dst, const struct x11_window *w,
+                                 int ax, int ay,
+                                 int cx0, int cy0, int cx1, int cy1)
 {
-    struct x11_rect clip[X11_MAX_SHAPE_RECTS];
-    struct x11_surface src;
-    int nclip = 0;
     if (w->pixels == NULL)
         return;
-    nclip = make_clip(w, w->x, w->y, clip);
-    src = x11_surface_make(w->pixels, w->w, w->h);
-    blit_content(dst, w->x, w->y, &src, clip, nclip);
+    for (int y = 0; y < (int)w->h; y++) {
+        int ty = ay + y;
+        if (ty < cy0 || ty >= cy1 || ty < 0 || ty >= (int)dst.h)
+            continue;
+        for (int x = 0; x < (int)w->w; x++) {
+            int tx = ax + x;
+            if (tx < cx0 || tx >= cx1 || tx < 0 || tx >= (int)dst.w)
+                continue;
+            if (w->n_shape_bounding > 0 &&
+                !in_rect_list(w->shape_bounding, w->n_shape_bounding, x, y))
+                continue;
+            dst.pixels[(uint32_t)ty * dst.w + (uint32_t)tx] =
+                w->pixels[(uint32_t)y * w->w + (uint32_t)x] | 0xff000000U;
+        }
+    }
+}
+
+static void render_tree_child(struct x11_surface dst, struct x11_window *w,
+                              int ax, int ay,
+                              int clipx0, int clipy0, int clipx1, int clipy1)
+{
+    int cx0;
+    int cy0;
+    int cx1;
+    int cy1;
+    int kids[X11_MAX_WINDOWS];
+    int nkids = 0;
+
+    if (!w->used || !w->mapped)
+        return;
+    if (w->is_frame) {
+        render_frame_window(dst, w);
+        return;
+    }
+    cx0 = ax;
+    cy0 = ay;
+    cx1 = ax + (int)w->w;
+    cy1 = ay + (int)w->h;
+    if (cx0 < clipx0) cx0 = clipx0;
+    if (cy0 < clipy0) cy0 = clipy0;
+    if (cx1 > clipx1) cx1 = clipx1;
+    if (cy1 > clipy1) cy1 = clipy1;
+    if (cx0 >= cx1 || cy0 >= cy1)
+        return;
+    render_window_pixels(dst, w, ax, ay, cx0, cy0, cx1, cy1);
+    for (int i = 0; i < X11_MAX_WINDOWS; i++) {
+        struct x11_window *c = &x11_windows[i];
+        if (c->used && c->mapped && c->parent == w->id && !c->is_root)
+            kids[nkids++] = i;
+    }
+    for (int i = 0; i < nkids - 1; i++) {
+        for (int j = i + 1; j < nkids; j++) {
+            if (x11_windows[kids[j]].z < x11_windows[kids[i]].z) {
+                int tmp = kids[i];
+                kids[i] = kids[j];
+                kids[j] = tmp;
+            }
+        }
+    }
+    for (int i = 0; i < nkids; i++) {
+        struct x11_window *c = &x11_windows[kids[i]];
+        render_tree_child(dst, c, ax + (int)c->x, ay + (int)c->y,
+                          cx0, cy0, cx1, cy1);
+    }
+}
+
+static void render_unmanaged_window(struct x11_surface dst, struct x11_window *w)
+{
+    render_tree_child(dst, w, (int)w->x, (int)w->y, 0, 0,
+                      (int)dst.w, (int)dst.h);
 }
 
 static void sort_window_order(int *order, int count)
