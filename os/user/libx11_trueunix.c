@@ -5720,3 +5720,27 @@ int XkbGetState(Display *display, unsigned int deviceSpec, void *state_return)
         memset(state_return, 0, 64);
     return 0;
 }
+
+Bool XkbSelectEvents(Display *display, unsigned int deviceID, unsigned int affect, unsigned int values)
+{
+    (void)display; (void)deviceID; (void)affect; (void)values;
+    return False;
+}
+
+Bool XkbChangeEnabledControls(Display *display, unsigned int deviceSpec, unsigned int affect, unsigned int values)
+{
+    (void)display; (void)deviceSpec; (void)affect; (void)values;
+    return False;
+}
+
+KeySym XkbKeycodeToKeysym(Display *display, KeyCode kc, int group, int level)
+{
+    (void)display; (void)kc; (void)group; (void)level;
+    return NoSymbol;
+}
+
+Bool XkbForceDeviceBell(Display *display, int deviceSpec, int bellClass, int bellID, int percent)
+{
+    (void)display; (void)deviceSpec; (void)bellClass; (void)bellID; (void)percent;
+    return False;
+}
