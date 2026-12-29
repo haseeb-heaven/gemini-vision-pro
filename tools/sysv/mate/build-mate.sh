@@ -116,6 +116,11 @@ stage_overlay() {
     cp "$ROOT/tools/sysv/mate/pkgconfig/gthread-2.0.pc" "$PREFIX/usr/lib/pkgconfig/gthread-2.0.pc"
     cp "$ROOT/tools/sysv/mate/pkgconfig/gmodule-export-2.0.pc" "$PREFIX/usr/lib/pkgconfig/gmodule-export-2.0.pc"
     cp "$ROOT/tools/sysv/mate/pkgconfig/gdk-x11-3.0.pc" "$PREFIX/usr/lib/pkgconfig/gdk-x11-3.0.pc"
+    cp "$ROOT/tools/sysv/mate/pkgconfig/gail-3.0.pc" "$PREFIX/usr/lib/pkgconfig/gail-3.0.pc"
+    if [ -d "$W3/upstream/gtk-3.24.38/libgail-util" ]; then
+        mkdir -p "$PREFIX/usr/include/libgail-util"
+        cp "$W3/upstream/gtk-3.24.38/libgail-util"/*.h "$PREFIX/usr/include/libgail-util/"
+    fi
     if [ -f "$PREFIX/usr/include/glib-2.0/glib/gvariant.h" ] && \
             ! grep -q g_variant_builder_init_static "$PREFIX/usr/include/glib-2.0/glib/gvariant.h"; then
         printf '\n#ifndef g_variant_builder_init_static\n#define g_variant_builder_init_static g_variant_builder_init\n#endif\n' \

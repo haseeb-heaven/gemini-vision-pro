@@ -1,0 +1,10 @@
+prefix=/usr
+libdir=${prefix}/lib
+includedir=${prefix}/include
+
+Name: gail
+Description: GAIL accessibility (provided by GTK 3 on ReUnix)
+Version: 3.24.0
+Requires: gtk+-3.0 atk
+Libs:
+Cflags:

@@ -21,4 +21,5 @@ void setgrent(void);
 void endgrent(void);
 struct group *getgrent(void);
 
+int getgroups(int size, gid_t list[]);
 #endif
