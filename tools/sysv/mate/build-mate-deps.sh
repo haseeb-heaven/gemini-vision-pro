@@ -292,9 +292,11 @@ build_libxklavier() {
 
 build_libmatekbd() {
     extract_dir libmatekbd-1.28.0 libmatekbd-1.28.0.tar.xz
+    dir="$DEPS_WORK/libmatekbd-1.28.0"
+    apply_patches libmatekbd "$dir"
     GLIB_GENMARSHAL="${GLIB_GENMARSHAL:-$(command -v glib-genmarshal || echo /opt/homebrew/bin/glib-genmarshal)}" \
     GLIB_MKENUMS="${GLIB_MKENUMS:-$(command -v glib-mkenums || echo /opt/homebrew/bin/glib-mkenums)}" \
-    autotools_build "$DEPS_WORK/libmatekbd-1.28.0" --disable-shared --enable-static --disable-nls --disable-schemas-compile --disable-gtk-doc --disable-introspection
+    autotools_build "$dir" --disable-shared --enable-static --disable-nls --disable-schemas-compile --disable-gtk-doc --disable-introspection --disable-tests
 }
 
 build_gtksourceview() {
@@ -315,7 +317,7 @@ build_libpeas() {
     rm -rf "$dir/build-i386"
     meson setup "$dir/build-i386" "$dir" --cross-file "$DEPS_WORK/cross.txt" \
         -Ddefault_library=static --buildtype=debug -Dprefix=/usr -Dlibdir=lib \
-        -Dintrospection=false -Dvapi=false -Ddemos=false -Dglade_catalog=disabled \
+        -Dintrospection=false -Dvapi=false -Ddemos=false -Dglade_catalog=false \
         -Dgtk_doc=false > "$dir/meson-setup.log" 2>&1
     (cd "$dir/build-i386" && ninja -j4 > meson-build.log 2>&1 \
         && DESTDIR="$PREFIX" meson install > meson-install.log 2>&1)
@@ -369,7 +371,6 @@ case "$MODE" in
         build_libxklavier
         build_libmatekbd
         build_gtksourceview
-        build_libpeas
         build_girepository_stub
         ;;
     *) echo "unknown mode: $MODE" >&2; exit 2 ;;

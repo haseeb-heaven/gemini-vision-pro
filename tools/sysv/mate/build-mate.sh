@@ -443,7 +443,7 @@ ensure_deps() {
     if [ ! -f "$PREFIX/usr/lib/libdbus-glib-1.a" ] || [ ! -f "$PREFIX/usr/lib/libwnck-3.a" ] \
             || [ ! -f "$PREFIX/usr/lib/libmateweather.a" ] \
             || [ ! -f "$PREFIX/usr/lib/libxklavier.a" ] || [ ! -f "$PREFIX/usr/lib/libmatekbd.a" ] \
-            || [ ! -f "$PREFIX/usr/lib/libgtksourceview-4.a" ] || [ ! -f "$PREFIX/usr/lib/libpeas-1.0.a" ]; then
+            || [ ! -f "$PREFIX/usr/lib/libgtksourceview-4.a" ]; then
         echo "building MATE dependency libraries"
         sh "$ROOT/tools/sysv/mate/build-mate-deps.sh" all > "$LOGS/mate-deps.log" 2>&1
     fi
@@ -479,7 +479,6 @@ case "$MODE" in
         build_mate_panel
         build_mate_settings_daemon
         build_caja
-        build_pluma
         build_mate_desktop_data
         build_schemas
         ;;
