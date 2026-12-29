@@ -199,7 +199,7 @@ capture_cmd() {
     before_lines=$(wc -l < "$Q_RAW" | tr -d ' ')
     shell_cmd "$1"
     tail -n +"$((before_lines + 1))" "$Q_RAW" | tr -d '\000\015' |
-        grep -vF -- "${LAST_MARKER}" > "$2"
+        grep -vF -- "${LAST_MARKER}" > "$2" || true
 }
 
 stop_qemu() {
