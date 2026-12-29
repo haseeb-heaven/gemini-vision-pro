@@ -58,14 +58,62 @@ static int x_read_exact(int fd, void *buf, uint32_t len, int timeout_ms)
         pfd.fd = fd;
         pfd.events = POLLIN;
         pfd.revents = 0;
-        if (poll(&pfd, 1, timeout_ms) <= 0)
+        if (poll(&pfd, 1, timeout_ms) <= 0) {
             return -1;
+        }
         n = recv(fd, p + off, len - off, 0);
         if (n <= 0)
             return -1;
         off += (uint32_t)n;
     }
     return 0;
+}
+
+static void *x_error_handler_fn = NULL;
+
+static void x_dispatch_error(Display *d, const uint8_t pkt[32])
+{
+    typedef int (*handler_type)(Display *, XErrorEvent *);
+    handler_type fn = (handler_type)x_error_handler_fn;
+    XErrorEvent err;
+
+    if (fn == NULL)
+        return;
+    memset(&err, 0, sizeof(err));
+    err.display = d;
+    err.resourceid = (XID)xw_u32(pkt + 4);
+    err.serial = (unsigned long)xw_u16(pkt + 2);
+    err.error_code = pkt[1];
+    err.request_code = pkt[10];
+    err.minor_code = (unsigned char)xw_u16(pkt + 8);
+    fn(d, &err);
+}
+
+static Bool x_async_dispatch(Display *d, const uint8_t pkt[32], const uint8_t *extra_data, uint32_t extra_bytes)
+{
+    _XAsyncHandler *h;
+    uint8_t *buf;
+    uint32_t total;
+    Bool handled = 0;
+
+    if (d->async_handlers == NULL)
+        return 0;
+    total = 32U + extra_bytes;
+    buf = (uint8_t *)malloc(total);
+    if (buf == NULL)
+        return 0;
+    memcpy(buf, pkt, 32U);
+    if (extra_bytes > 0U && extra_data != NULL)
+        memcpy(buf + 32, extra_data, extra_bytes);
+    for (h = d->async_handlers; h != NULL; h = h->next) {
+        if (h->handler != NULL &&
+            h->handler(d, (xReply *)pkt, (char *)buf, (int)total, h->data)) {
+            handled = 1;
+            break;
+        }
+    }
+    free(buf);
+    return handled;
 }
 
 static void push_event(Display *d, const uint8_t pkt[32])
@@ -94,14 +142,49 @@ static int consume_reply_packet(Display *d, uint32_t seq, uint8_t *pkt, uint8_t 
     uint32_t extra;
     int want;
 
-    if (pkt[0] == 0)
-        return xw_u16(pkt + 2) == (uint16_t)seq ? -2 : 1;
-    if (pkt[0] != 1) {
+    if (pkt[0] > 1U) {
         push_event(d, pkt);
         return 1;
     }
     want = xw_u16(pkt + 2) == (uint16_t)seq;
-    extra = xw_u32(pkt + 4) * 4U;
+    extra = (pkt[0] == 1U) ? xw_u32(pkt + 4) * 4U : 0U;
+    d->last_request_read = (unsigned long)xw_u16(pkt + 2);
+
+    if (d->async_handlers != NULL) {
+        uint8_t *ebuf = NULL;
+        Bool handled;
+
+        if (extra > 0U) {
+            ebuf = (uint8_t *)malloc(extra);
+            if (ebuf == NULL || x_read_exact(d->fd, ebuf, extra, 15000) < 0) {
+                free(ebuf);
+                return -1;
+            }
+        }
+        handled = x_async_dispatch(d, pkt, ebuf, extra);
+        if (handled) {
+            free(ebuf);
+            return 1;
+        }
+        if (pkt[0] == 0U) {
+            free(ebuf);
+            x_dispatch_error(d, pkt);
+            return want ? -2 : 1;
+        }
+        if (want && out != NULL && out_cap >= 32U + extra) {
+            memcpy(out, pkt, 32U);
+            if (extra > 0U)
+                memcpy(out + 32, ebuf, extra);
+            free(ebuf);
+            return 0;
+        }
+        free(ebuf);
+        return want ? -3 : 1;
+    }
+    if (pkt[0] == 0U) {
+        x_dispatch_error(d, pkt);
+        return want ? -2 : 1;
+    }
     if (want && extra == 0U) {
         if (out != NULL && out_cap >= 32U)
             memcpy(out, pkt, 32);
@@ -122,8 +205,9 @@ static int wait_reply(Display *d, uint32_t seq, uint8_t *out, uint32_t out_cap)
         uint8_t pkt[32];
         int r;
 
-        if (x_read_exact(d->fd, pkt, 32, 15000) < 0)
+        if (x_read_exact(d->fd, pkt, 32, 15000) < 0) {
             return -1;
+        }
         r = consume_reply_packet(d, seq, pkt, out, out_cap);
         if (r != 1)
             return r;
@@ -543,7 +627,7 @@ int XSetWMNormalHints(Display *display, Window w, XSizeHints *hints)
     uint32_t data[18];
     memset(data, 0, sizeof(data));
     if (hints != NULL) {
-        data[0] = (uint32_t)0x3f;
+        data[0] = (uint32_t)hints->flags;
         data[1] = (uint32_t)hints->x;
         data[2] = (uint32_t)hints->y;
         data[3] = (uint32_t)hints->width;
@@ -685,70 +769,79 @@ int XSelectInput(Display *display, Window w, long event_mask)
 int XConfigureWindow(Display *display, Window w, unsigned int value_mask, void *values)
 {
     uint8_t req[64];
-    uint32_t *vals = (uint32_t *)values;
+    XWindowChanges *wc = (XWindowChanges *)values;
     uint32_t off = 12U;
-    if (values != NULL) {
-        for (int bit = 0; bit < 7U; bit++) {
-            if (value_mask & (1U << bit)) {
-                xw_put32(req + off, vals[0]);
-                vals++;
-                off += 4U;
-            }
-        }
-    }
     memset(req, 0, 12U);
     req[0] = X11_OP_CONFIGURE_WINDOW;
-    xw_put16(req + 2, (uint16_t)(off / 4U));
     xw_put32(req + 4, w);
     xw_put16(req + 8, (uint16_t)value_mask);
+    if (wc != NULL) {
+        if (value_mask & X11_CFG_X) { xw_put32(req + off, (uint32_t)wc->x); off += 4U; }
+        if (value_mask & X11_CFG_Y) { xw_put32(req + off, (uint32_t)wc->y); off += 4U; }
+        if (value_mask & X11_CFG_WIDTH) { xw_put32(req + off, (uint32_t)wc->width); off += 4U; }
+        if (value_mask & X11_CFG_HEIGHT) { xw_put32(req + off, (uint32_t)wc->height); off += 4U; }
+        if (value_mask & X11_CFG_BORDER_WIDTH) { xw_put32(req + off, (uint32_t)wc->border_width); off += 4U; }
+        if (value_mask & X11_CFG_SIBLING) { xw_put32(req + off, (uint32_t)wc->sibling); off += 4U; }
+        if (value_mask & X11_CFG_STACK_MODE) { xw_put32(req + off, (uint32_t)wc->stack_mode); off += 4U; }
+    }
+    xw_put16(req + 2, (uint16_t)(off / 4U));
     send_request(display, req, off);
     return 1;
 }
 
 int XSetWindowBorderWidth(Display *display, Window w, unsigned int width)
 {
-    uint32_t v = width;
+    XWindowChanges wc;
     if (display == NULL)
         return 0;
-    return XConfigureWindow(display, w, X11_CFG_BORDER_WIDTH, &v);
+    memset(&wc, 0, sizeof(wc));
+    wc.border_width = (int)width;
+    return XConfigureWindow(display, w, X11_CFG_BORDER_WIDTH, &wc);
 }
 
 int XMoveWindow(Display *display, Window w, int x, int y)
 {
-    uint32_t v[2];
-    v[0] = (uint32_t)x;
-    v[1] = (uint32_t)y;
-    return XConfigureWindow(display, w, X11_CFG_X | X11_CFG_Y, v);
+    XWindowChanges wc;
+    memset(&wc, 0, sizeof(wc));
+    wc.x = x;
+    wc.y = y;
+    return XConfigureWindow(display, w, X11_CFG_X | X11_CFG_Y, &wc);
 }
 
 int XResizeWindow(Display *display, Window w, unsigned int width, unsigned int height)
 {
-    uint32_t v[2];
-    v[0] = width;
-    v[1] = height;
-    return XConfigureWindow(display, w, X11_CFG_WIDTH | X11_CFG_HEIGHT, v);
+    XWindowChanges wc;
+    memset(&wc, 0, sizeof(wc));
+    wc.width = (int)width;
+    wc.height = (int)height;
+    return XConfigureWindow(display, w, X11_CFG_WIDTH | X11_CFG_HEIGHT, &wc);
 }
 
 int XMoveResizeWindow(Display *display, Window w, int x, int y, unsigned int width, unsigned int height)
 {
-    uint32_t v[4];
-    v[0] = (uint32_t)x;
-    v[1] = (uint32_t)y;
-    v[2] = width;
-    v[3] = height;
-    return XConfigureWindow(display, w, X11_CFG_X | X11_CFG_Y | X11_CFG_WIDTH | X11_CFG_HEIGHT, v);
+    XWindowChanges wc;
+    memset(&wc, 0, sizeof(wc));
+    wc.x = x;
+    wc.y = y;
+    wc.width = (int)width;
+    wc.height = (int)height;
+    return XConfigureWindow(display, w, X11_CFG_X | X11_CFG_Y | X11_CFG_WIDTH | X11_CFG_HEIGHT, &wc);
 }
 
 int XRaiseWindow(Display *display, Window w)
 {
-    uint32_t v = 0U;
-    return XConfigureWindow(display, w, X11_CFG_STACK_MODE, &v);
+    XWindowChanges wc;
+    memset(&wc, 0, sizeof(wc));
+    wc.stack_mode = Above;
+    return XConfigureWindow(display, w, X11_CFG_STACK_MODE, &wc);
 }
 
 int XLowerWindow(Display *display, Window w)
 {
-    uint32_t v = 1U;
-    return XConfigureWindow(display, w, X11_CFG_STACK_MODE, &v);
+    XWindowChanges wc;
+    memset(&wc, 0, sizeof(wc));
+    wc.stack_mode = Below;
+    return XConfigureWindow(display, w, X11_CFG_STACK_MODE, &wc);
 }
 
 int XReparentWindow(Display *display, Window w, Window parent, int x, int y)
@@ -1699,8 +1792,26 @@ static void convert_event(Display *d, const uint8_t *p, XEvent *ev)
         ev->xexpose.count = xw_u16(p + 16);
         break;
     case MapRequest:
-        ev->xmaprequest.parent = (Window)xw_u32(p + 8);
-        ev->xmaprequest.window = (Window)xw_u32(p + 12);
+        ev->xmaprequest.parent = (Window)xw_u32(p + 4);
+        ev->xmaprequest.window = (Window)xw_u32(p + 8);
+        break;
+    case ReparentNotify:
+        ev->xreparent.event = (Window)xw_u32(p + 4);
+        ev->xreparent.window = (Window)xw_u32(p + 8);
+        ev->xreparent.parent = (Window)xw_u32(p + 12);
+        ev->xreparent.x = xw_i16(p + 16);
+        ev->xreparent.y = xw_i16(p + 18);
+        ev->xreparent.override_redirect = p[20] ? True : False;
+        break;
+    case ConfigureRequest:
+        ev->xconfigurerequest.parent = (Window)xw_u32(p + 4);
+        ev->xconfigurerequest.window = (Window)xw_u32(p + 8);
+        ev->xconfigurerequest.x = xw_i16(p + 12);
+        ev->xconfigurerequest.y = xw_i16(p + 14);
+        ev->xconfigurerequest.width = xw_u16(p + 16);
+        ev->xconfigurerequest.height = xw_u16(p + 18);
+        ev->xconfigurerequest.border_width = xw_u16(p + 20);
+        ev->xconfigurerequest.value_mask = (unsigned long)xw_u16(p + 22);
         break;
     case MapNotify:
         ev->xmap.event = (Window)xw_u32(p + 4);
@@ -1784,8 +1895,10 @@ static int read_event_packet(Display *d, uint8_t pkt[32], int timeout_ms)
                 return -1;
             continue;
         }
-        if (pkt[0] == 0U)
+        if (pkt[0] == 0U) {
+            x_dispatch_error(d, pkt);
             continue;
+        }
         return 0;
     }
 }
@@ -1953,26 +2066,37 @@ Bool _XReply(Display *dpy, xReply *rep, int extra, Bool discard)
         extra_bytes = (pkt[0] == 1U) ? xw_u32(pkt + 4) * 4U : 0U;
         if (dpy->async_handlers != NULL) {
             uint8_t *ebuf = NULL;
-            _XAsyncHandler *h;
-            Bool handled = 0;
 
             if (extra_bytes > 0U) {
                 ebuf = (uint8_t *)malloc(extra_bytes);
-                if (ebuf != NULL && x_read_exact(dpy->fd, ebuf, extra_bytes, 4000) < 0) {
+                if (ebuf == NULL || x_read_exact(dpy->fd, ebuf, extra_bytes, 4000) < 0) {
                     free(ebuf);
                     return 0;
                 }
             }
-            for (h = dpy->async_handlers; h != NULL; h = h->next) {
-                if (h->handler != NULL &&
-                    h->handler(dpy, (xReply *)pkt, (char *)ebuf, (int)extra_bytes, h->data)) {
-                    handled = 1;
-                    break;
-                }
-            }
-            free(ebuf);
-            if (handled)
+            if (x_async_dispatch(dpy, pkt, ebuf, extra_bytes)) {
+                free(ebuf);
                 continue;
+            }
+            if (pkt[0] == 0U) {
+                free(ebuf);
+                x_dispatch_error(dpy, pkt);
+                return 0;
+            }
+            if (seq != target) {
+                free(ebuf);
+                continue;
+            }
+            if (rep != NULL)
+                memcpy(rep, pkt, 32U);
+            if (extra_bytes > 0U) {
+                if (ebuf != NULL && discard != 0) {
+                    /* caller wants reply payload in the buffer it passed? */
+                    memcpy((uint8_t *)rep + 32, ebuf, extra_bytes);
+                }
+                free(ebuf);
+            }
+            return 1;
         }
         if (pkt[0] == 1U) {
             if (seq == target) {
@@ -3551,10 +3675,9 @@ int XSetClassHint(Display *display, Window w, XClassHint *class_hints)
 
 void *XSetErrorHandler(void *handler)
 {
-    static void *current = NULL;
-    void *previous = current;
+    void *previous = x_error_handler_fn;
 
-    current = handler;
+    x_error_handler_fn = handler;
     return previous;
 }
 
@@ -3749,10 +3872,22 @@ XSizeHints *XAllocSizeHints(void)
 
 int XIconifyWindow(Display *display, Window w, int screen_number)
 {
-    (void)display;
-    (void)w;
+    XEvent ev;
+    Atom wm_change;
+
     (void)screen_number;
-    return 1;
+    if (display == NULL)
+        return 0;
+    wm_change = XInternAtom(display, "WM_CHANGE_STATE", False);
+    memset(&ev, 0, sizeof(ev));
+    ev.xclient.type = ClientMessage;
+    ev.xclient.window = w;
+    ev.xclient.message_type = wm_change;
+    ev.xclient.format = 32;
+    ev.xclient.data.l[0] = 3;
+    ev.xclient.data.l[1] = CurrentTime;
+    return XSendEvent(display, DefaultRootWindow(display), False,
+                      SubstructureRedirectMask | SubstructureNotifyMask, &ev);
 }
 
 int XWithdrawWindow(Display *display, Window w, int screen_number)
@@ -4409,8 +4544,8 @@ int XChangeActivePointerGrab(Display *display, unsigned int event_mask, Cursor c
     xw_put32(req + 4, cursor);
     xw_put32(req + 8, (uint32_t)time);
     xw_put16(req + 12, (uint16_t)event_mask);
-    if (wait_reply(display, send_request(display, req, 20U), rep, sizeof(rep)) < 0)
-        return 1;
+    (void)rep;
+    (void)send_request(display, req, 20U);
     return 1;
 }
 
@@ -4434,9 +4569,9 @@ int XGrabButton(Display *display, unsigned int button, unsigned int modifiers,
     xw_put16(req + 16, (uint16_t)event_mask);
     xw_put32(req + 20, confine_to);
     xw_put32(req + 24, cursor);
-    if (wait_reply(display, send_request(display, req, 28U), rep, sizeof(rep)) < 0)
-        return GrabSuccess;
-    return (int)rep[1];
+    (void)rep;
+    (void)send_request(display, req, 28U);
+    return GrabSuccess;
 }
 
 int XUngrabButton(Display *display, unsigned int button, unsigned int modifiers, Window grab_window)
@@ -4451,8 +4586,8 @@ int XUngrabButton(Display *display, unsigned int button, unsigned int modifiers,
     xw_put32(req + 4, grab_window);
     xw_put16(req + 8, (uint16_t)modifiers);
     req[10] = (uint8_t)button;
-    if (wait_reply(display, send_request(display, req, 12U), rep, sizeof(rep)) < 0)
-        return 1;
+    (void)rep;
+    (void)send_request(display, req, 12U);
     return 1;
 }
 
@@ -4836,27 +4971,20 @@ int Xfree(void *data)
 char *_XGetAsyncData(Display *dpy, char *data, char *buf, int len, int skip, int datalen, int netbytes)
 {
     int have;
-    int remaining;
 
-    if (dpy == NULL || data == NULL)
+    (void)dpy;
+    (void)netbytes;
+    if (data == NULL)
         return data;
     if (skip < 0)
         skip = 0;
     have = len - skip;
     if (have < 0)
         have = 0;
-    if (buf != NULL && have > 0 && skip + have <= datalen) {
+    if (have > datalen)
+        have = datalen;
+    if (buf != NULL && have > 0)
         memcpy(data, buf + skip, (size_t)have);
-    } else {
-        have = 0;
-    }
-    remaining = netbytes - have;
-    if (remaining > datalen - have)
-        remaining = datalen - have;
-    if (remaining > 0) {
-        if (x_read_exact(dpy->fd, data + have, (uint32_t)remaining, 4000) < 0)
-            return data;
-    }
     return data;
 }
 

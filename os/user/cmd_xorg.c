@@ -2,6 +2,7 @@
  * /usr/bin/Xorg: X11 display server entry point (x11_server.c). */
 
 #include "x11_internal.h"
+#include <signal.h>
 
 static void write_pid_file(void)
 {
@@ -29,6 +30,7 @@ static void write_pid_file(void)
 
 int main(void)
 {
+    signal(SIGPIPE, SIG_IGN);
     write_pid_file();
     return x11_server_main();
 }

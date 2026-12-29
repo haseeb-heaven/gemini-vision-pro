@@ -21,8 +21,14 @@ int x11_external_wm = 0;
 
 uint32_t x11_now_sec(void)
 {
+    static uint32_t base = 0U;
     int32_t t = v7_time(NULL);
-    return (t > 0) ? (uint32_t)t : 0U;
+
+    if (t <= 0)
+        return 0U;
+    if (base == 0U)
+        base = (uint32_t)t;
+    return (uint32_t)t - base;
 }
 
 static void sock_send_all(int fd, const void *buf, uint32_t len)
@@ -38,8 +44,9 @@ static void sock_send_all(int fd, const void *buf, uint32_t len)
         req.a1 = (int32_t)(len - off);
         req.buf = (void *)(p + off); /* NOSONAR: kernel socket ABI takes void* */
         n = v7_socketcall(&req);
-        if (n <= 0)
+        if (n <= 0) {
             return;
+        }
         off += (uint32_t)n;
     }
 }
@@ -47,33 +54,62 @@ static void sock_send_all(int fd, const void *buf, uint32_t len)
 void x11_send_event_to_client(int client, const uint8_t ev[32])
 {
     if (client < 0 || client >= X11_MAX_CLIENTS ||
-        !x11_clients[client].used || x11_clients[client].fd < 0)
+        !x11_clients[client].used || x11_clients[client].fd < 0) {
         return;
+    }
     sock_send_all(x11_clients[client].fd, ev, 32U);
+}
+
+int x11_other_client_mask(const struct x11_window *w, uint32_t mask, int requester)
+{
+    if (w == NULL)
+        return 0;
+    for (int i = 0; i < X11_MAX_CLIENTS; i++) {
+        if (i == requester)
+            continue;
+        if (x11_clients[i].used && x11_clients[i].setup_done &&
+            (w->client_masks[i] & mask) != 0U)
+            return 1;
+    }
+    return 0;
+}
+
+void x11_emit_event_except(uint32_t win_id, const uint8_t ev[32], uint32_t mask,
+                           int except_client)
+{
+    struct x11_window *w;
+    uint8_t out[32];
+    if (win_id == X11_ROOT_WINDOW)
+        w = x11_window_at(X11_ROOT_WINDOW);
+    else
+        w = x11_window_at(win_id);
+    if (w == NULL)
+        return;
+    if (mask == 0U) {
+        if (win_id != X11_ROOT_WINDOW && w->client >= 0 &&
+            w->client < X11_MAX_CLIENTS && w->client != except_client) {
+            memcpy(out, ev, 32);
+            xw_put16(out + 2, (uint16_t)x11_clients[w->client].seq);
+            x11_send_event_to_client(w->client, out);
+        }
+        return;
+    }
+    for (int i = 0; i < X11_MAX_CLIENTS; i++) {
+        if (i == except_client)
+            continue;
+        if (!x11_clients[i].used || !x11_clients[i].setup_done)
+            continue;
+        if ((w->client_masks[i] & mask) == 0U)
+            continue;
+        memcpy(out, ev, 32);
+        xw_put16(out + 2, (uint16_t)x11_clients[i].seq);
+        x11_send_event_to_client(i, out);
+    }
 }
 
 void x11_emit_event(uint32_t win_id, const uint8_t ev[32], uint32_t mask)
 {
-    struct x11_window *w;
-    uint8_t out[32];
-    if (win_id == X11_ROOT_WINDOW) {
-        for (int i = 0; i < X11_MAX_CLIENTS; i++) {
-            if (x11_clients[i].used && x11_clients[i].setup_done) {
-                memcpy(out, ev, 32);
-                xw_put16(out + 2, (uint16_t)x11_clients[i].seq);
-                x11_send_event_to_client(i, out);
-            }
-        }
-        return;
-    }
-    w = x11_window_at(win_id);
-    if (w == NULL || w->client < 0 || w->client >= X11_MAX_CLIENTS)
-        return;
-    if (mask != 0U && (w->event_mask & mask) == 0U)
-        return;
-    memcpy(out, ev, 32);
-    xw_put16(out + 2, (uint16_t)x11_clients[w->client].seq);
-    x11_send_event_to_client(w->client, out);
+    x11_emit_event_except(win_id, ev, mask, -1);
 }
 
 void x11_send_error(int client, uint8_t code, uint16_t seq, uint32_t bad_value,
@@ -83,8 +119,8 @@ void x11_send_error(int client, uint8_t code, uint16_t seq, uint32_t bad_value,
     if (client < 0 || client >= X11_MAX_CLIENTS || !x11_clients[client].used)
         return;
     memset(ev, 0, sizeof(ev));
-    ev[0] = code;
-    ev[1] = major;
+    ev[0] = 0U;
+    ev[1] = code;
     xw_put16(ev + 2, seq);
     xw_put32(ev + 4, bad_value);
     xw_put16(ev + 8, minor);
@@ -166,8 +202,8 @@ static void resize_pixels(struct x11_window *w, uint16_t nw, uint16_t nh)
     w->h = nh;
 }
 
-static int parse_cw_values(struct x11_window *w, uint32_t mask, const uint8_t *v,
-                           uint32_t avail, uint32_t *off_out)
+static int parse_cw_values(struct x11_window *w, int client, uint32_t mask,
+                           const uint8_t *v, uint32_t avail, uint32_t *off_out)
 {
     uint32_t off = 0;
 #define NEED(n) do { if (off + (n) > avail) return -1; } while (0)
@@ -196,11 +232,16 @@ static int parse_cw_values(struct x11_window *w, uint32_t mask, const uint8_t *v
     }
     if (mask & X11_CW_SAVE_UNDER) { NEED(4); off += 4; }
     if (mask & X11_CW_EVENT_MASK) {
+        uint32_t em;
         NEED(4);
-        w->event_mask = xw_u32(v + off);
-        w->all_event_mask |= w->event_mask;
-        if (w->is_root && (w->event_mask & X11_MASK_SUBSTRUCTURE_REDIRECT) != 0U)
+        em = xw_u32(v + off);
+        if (client >= 0 && client < X11_MAX_CLIENTS)
+            w->client_masks[client] = em;
+        w->event_mask |= em;
+        w->all_event_mask |= em;
+        if (w->is_root && (em & X11_MASK_SUBSTRUCTURE_REDIRECT) != 0U) {
             x11_external_wm = 1;
+        }
         off += 4;
     }
     if (mask & X11_CW_DONT_PROPAGATE) {
@@ -220,11 +261,12 @@ static int parse_cw_values(struct x11_window *w, uint32_t mask, const uint8_t *v
     return 0;
 }
 
-int x11_apply_window_attrs(struct x11_window *w, uint32_t mask, const uint8_t *values)
+int x11_apply_window_attrs(struct x11_window *w, int client, uint32_t mask,
+                           const uint8_t *values)
 {
     uint32_t old_bg = w->bg_pixel;
     int old_has = w->has_bg;
-    if (parse_cw_values(w, mask, values, 128U, NULL) < 0)
+    if (parse_cw_values(w, client, mask, values, 128U, NULL) < 0)
         return -1;
     if (w->pixels != NULL && w->has_bg &&
         (mask & X11_CW_BACK_PIXEL) && (!old_has || old_bg != w->bg_pixel)) {
@@ -302,7 +344,7 @@ struct x11_window *x11_create_window(const struct x11_win_create *cr)
     win->colormap = X11_DEFAULT_COLORMAP;
     win->z = (int)(++z_counter);
     win->workspace = x11_current_workspace;
-    if (parse_cw_values(win, cr->mask, cr->values, 256U, NULL) < 0) {
+    if (parse_cw_values(win, cr->client, cr->mask, cr->values, 256U, NULL) < 0) {
         win->used = 0;
         return NULL;
     }
@@ -425,6 +467,131 @@ static void configure_managed_window(struct x11_window *w, const struct cfg_valu
         send_expose(w);
 }
 
+int x11_configure_request_redirect(struct x11_window *w, int requester,
+                                   uint32_t mask, const uint8_t *values)
+{
+    struct x11_window *par;
+    struct cfg_values cv;
+    uint8_t ev[32];
+    uint32_t off = 0;
+    int16_t x;
+    int16_t y;
+    uint16_t bw;
+    uint16_t width;
+    uint16_t height;
+    uint16_t vmask = 0U;
+
+    if (w == NULL || w->override_redirect || w->is_root)
+        return 0;
+    par = x11_window_at(w->parent);
+    if (par == NULL)
+        return 0;
+    if (!x11_other_client_mask(par, X11_MASK_SUBSTRUCTURE_REDIRECT, requester))
+        return 0;
+    memset(&cv, 0, sizeof(cv));
+    x = w->x;
+    y = w->y;
+    width = w->w;
+    height = w->h;
+    bw = w->bw;
+    if (mask & X11_CFG_X) { x = xw_i16(values + off); off += 4; vmask |= X11_CFG_X; }
+    if (mask & X11_CFG_Y) { y = xw_i16(values + off); off += 4; vmask |= X11_CFG_Y; }
+    if (mask & X11_CFG_WIDTH) {
+        uint32_t v = xw_u32(values + off);
+        if (v > 0U && v < 65536U) width = (uint16_t)v;
+        off += 4;
+        vmask |= X11_CFG_WIDTH;
+    }
+    if (mask & X11_CFG_HEIGHT) {
+        uint32_t v = xw_u32(values + off);
+        if (v > 0U && v < 65536U) height = (uint16_t)v;
+        off += 4;
+        vmask |= X11_CFG_HEIGHT;
+    }
+    if (mask & X11_CFG_BORDER_WIDTH) {
+        uint32_t v = xw_u32(values + off);
+        if (v < 65536U) bw = (uint16_t)v;
+        off += 4;
+        vmask |= X11_CFG_BORDER_WIDTH;
+    }
+    if (mask & X11_CFG_SIBLING) { off += 4; vmask |= X11_CFG_SIBLING; }
+    if (mask & X11_CFG_STACK_MODE) { off += 4; vmask |= X11_CFG_STACK_MODE; }
+    memset(ev, 0, sizeof(ev));
+    ev[0] = X11_EV_CONFIGURE_REQUEST;
+    xw_put32(ev + 4, par->id);
+    xw_put32(ev + 8, w->id);
+    xw_put16(ev + 12, (uint16_t)x);
+    xw_put16(ev + 14, (uint16_t)y);
+    xw_put16(ev + 16, width);
+    xw_put16(ev + 18, height);
+    xw_put16(ev + 20, bw);
+    xw_put16(ev + 22, vmask);
+    x11_emit_event_except(par->id, ev, X11_MASK_SUBSTRUCTURE_REDIRECT, requester);
+    return 1;
+}
+
+void x11_reparent_window(struct x11_window *w, uint32_t new_parent,
+                         int16_t x, int16_t y, int requester)
+{
+    struct x11_window *np;
+    struct x11_window *oldp;
+    uint8_t ev[32];
+    int was_mapped;
+
+    if (w == NULL || w->is_root || w->is_frame)
+        return;
+    if (new_parent == 0U || new_parent == w->id)
+        return;
+    np = x11_window_at(new_parent);
+    if (np == NULL)
+        return;
+    for (struct x11_window *cur = np; cur != NULL && !cur->is_root; ) {
+        if (cur->id == w->id)
+            return;
+        cur = x11_window_at(cur->parent);
+    }
+    oldp = x11_window_at(w->parent);
+    was_mapped = w->mapped;
+
+    if (was_mapped) {
+        w->mapped = 0;
+        memset(ev, 0, sizeof(ev));
+        ev[0] = X11_EV_UNMAP_NOTIFY;
+        xw_put32(ev + 4, w->id);
+        xw_put32(ev + 8, w->id);
+        ev[12] = 0;
+        x11_emit_event(w->id, ev, X11_MASK_STRUCTURE_NOTIFY);
+    }
+
+    w->parent = new_parent;
+    w->x = x;
+    w->y = y;
+
+    memset(ev, 0, sizeof(ev));
+    ev[0] = X11_EV_REPARENT_NOTIFY;
+    xw_put32(ev + 4, w->id);
+    xw_put32(ev + 8, w->id);
+    xw_put32(ev + 12, new_parent);
+    xw_put16(ev + 16, (uint16_t)x);
+    xw_put16(ev + 18, (uint16_t)y);
+    ev[20] = w->override_redirect ? 1U : 0U;
+    x11_emit_event_except(w->id, ev, X11_MASK_STRUCTURE_NOTIFY, requester);
+    if (oldp != NULL) {
+        xw_put32(ev + 4, oldp->id);
+        x11_emit_event_except(oldp->id, ev, X11_MASK_SUBSTRUCTURE_NOTIFY, requester);
+    }
+    if (np != NULL && (oldp == NULL || np->id != oldp->id)) {
+        xw_put32(ev + 4, np->id);
+        x11_emit_event_except(np->id, ev, X11_MASK_SUBSTRUCTURE_NOTIFY, requester);
+    }
+
+    if (was_mapped) {
+        w->mapped = 1;
+        x11_send_map_notify(w, 0);
+        send_expose(w);
+    }
+}
+
 int x11_configure_window(struct x11_window *w, uint32_t mask, const uint8_t *values)
 {
     struct cfg_values cv;
@@ -492,9 +659,22 @@ void x11_focus_set(uint32_t win_id, int notify)
     }
 }
 
-void x11_map_window(struct x11_window *w)
+static void send_map_request(struct x11_window *w, int requester)
+{
+    struct x11_window *par = x11_window_at(w->parent);
+    uint8_t ev[32];
+    memset(ev, 0, sizeof(ev));
+    ev[0] = X11_EV_MAP_REQUEST;
+    xw_put32(ev + 4, par != NULL ? par->id : X11_ROOT_WINDOW);
+    xw_put32(ev + 8, w->id);
+    x11_emit_event_except(par != NULL ? par->id : X11_ROOT_WINDOW, ev,
+                          X11_MASK_SUBSTRUCTURE_REDIRECT, requester);
+}
+
+void x11_map_window(struct x11_window *w, int requester)
 {
     struct x11_window *frame;
+    struct x11_window *par;
     if (w == NULL || w->is_root)
         return;
     if (w->frame_id != 0U) {
@@ -511,15 +691,11 @@ void x11_map_window(struct x11_window *w)
         x11_focus_set(w->id, 1);
         return;
     }
-    if (x11_external_wm && w->parent == X11_ROOT_WINDOW && w->frame_id == 0U &&
-        !w->override_redirect) {
-        uint8_t ev[32];
-        memset(ev, 0, sizeof(ev));
-        ev[0] = X11_EV_MAP_REQUEST;
-        xw_put32(ev + 4, X11_ROOT_WINDOW);
-        xw_put32(ev + 8, X11_ROOT_WINDOW);
-        xw_put32(ev + 12, w->id);
-        x11_emit_event(X11_ROOT_WINDOW, ev, X11_MASK_SUBSTRUCTURE_REDIRECT);
+    par = x11_window_at(w->parent);
+    if (!w->override_redirect && par != NULL &&
+        ((par->is_root && x11_external_wm) || !par->is_root) &&
+        x11_other_client_mask(par, X11_MASK_SUBSTRUCTURE_REDIRECT, requester)) {
+        send_map_request(w, requester);
         return;
     }
     w->mapped = 1;

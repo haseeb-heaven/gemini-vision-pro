@@ -18,7 +18,6 @@ static GtkWidget *app_window;
 static int app_probe_done;
 static int app_probe_scheduled;
 static gboolean app_quit(gpointer data);
-
 static void app_touch_ready_marker(void)
 {
     FILE *f = fopen("/tmp/gtk3app-probed", "w");
@@ -35,8 +34,8 @@ static void set_font(GtkWidget *widget, const char *spec)
     pango_font_description_free(fd);
 }
 
-static void probe_text_region(Display *dpy, Window xid, int x, int y,
-                              int w, int h, const char *tag)
+static int probe_text_region(Display *dpy, Window xid, int x, int y,
+                             int w, int h, const char *tag)
 {
     XImage *img;
     int xx;
@@ -52,7 +51,7 @@ static void probe_text_region(Display *dpy, Window xid, int x, int y,
     int best = -1;
 
     if (w <= 0 || h <= 0)
-        return;
+        return 0;
     if (w > 700)
         w = 700;
     if (h > 400)
@@ -67,7 +66,7 @@ static void probe_text_region(Display *dpy, Window xid, int x, int y,
     if (img == NULL) {
         printf("REUNIX_GTK3_APP_%s_FAIL xid=0x%lx x=%d y=%d w=%d h=%d\n",
                tag, (unsigned long)xid, x, y, w, h);
-        return;
+        return 0;
     }
     memset(hist, 0, sizeof(hist));
     for (yy = 0; yy < h; yy++) {
@@ -122,6 +121,7 @@ static void probe_text_region(Display *dpy, Window xid, int x, int y,
            tag, (unsigned long)xid, x, y, w, h, ink, levels, rows, thick_rows,
            max_row, bg);
     XDestroyImage(img);
+    return ink;
 }
 
 static gboolean app_probe(gpointer data)
@@ -153,8 +153,10 @@ static gboolean app_probe(gpointer data)
         memset(&wa, 0, sizeof(wa));
         st = XGetWindowAttributes(dpy, xid, &wa);
     }
-    printf("REUNIX_GTK3_APP_ATTR st=%d map=%d %dx%d depth=%d class=%d\n",
-           st, wa.map_state, wa.width, wa.height, wa.depth, wa.c_class);
+    printf("REUNIX_GTK3_APP_ATTR st=%d map=%d %dx%d depth=%d class=%d mask=0x%lx mapped=%d\n",
+           st, wa.map_state, wa.width, wa.height, wa.depth, wa.c_class,
+           (unsigned long)wa.your_event_mask,
+           gtk_widget_get_mapped(widget) ? 1 : 0);
     st = XQueryTree(dpy, DefaultRootWindow(dpy), &qroot, &qparent, &qkids, &qn);
     printf("REUNIX_GTK3_APP_TREE st=%d n=%u\n", st, qn);
     if (qkids != NULL)
@@ -185,16 +187,60 @@ static gboolean app_probe(gpointer data)
     return G_SOURCE_REMOVE;
 }
 
+static int app_draw_count;
+
+static gboolean app_probe_late(gpointer data)
+{
+    GtkWidget *widget = (GtkWidget *)data;
+    GdkWindow *gw = gtk_widget_get_window(widget);
+    Window xid;
+    Display *dpy;
+    XWindowAttributes wa;
+
+    if (gw == NULL)
+        return G_SOURCE_REMOVE;
+    xid = gdk_x11_window_get_xid(gw);
+    dpy = gdk_x11_get_default_xdisplay();
+    memset(&wa, 0, sizeof(wa));
+    if (XGetWindowAttributes(dpy, xid, &wa) != 0)
+        printf("REUNIX_GTK3_APP_LATE_ATTR xid=0x%lx map=%d %dx%d\n",
+               (unsigned long)xid, wa.map_state, wa.width, wa.height);
+    if (app_textview != NULL) {
+        int tx = 0;
+        int ty = 0;
+        if (gtk_widget_translate_coordinates(app_textview, widget, 0, 0, &tx, &ty)) {
+            int tw = gtk_widget_get_allocated_width(app_textview);
+            int th = gtk_widget_get_allocated_height(app_textview);
+            int ink = probe_text_region(dpy, xid, tx, ty, tw, th, "LATE_TEXT");
+            if (ink > 0) {
+                FILE *f = fopen("/tmp/gtk3app-painted", "w");
+                if (f != NULL) {
+                    fputs("ok\n", f);
+                    fclose(f);
+                }
+            }
+        }
+    }
+    fflush(stdout);
+    return G_SOURCE_REMOVE;
+}
+
 static gboolean app_drawn(GtkWidget *widget, cairo_t *cr, gpointer data)
 {
     (void)widget;
     (void)cr;
     (void)data;
+    app_draw_count++;
+    if (app_draw_count <= 12) {
+        printf("REUNIX_GTK3_APP_DRAW n=%d\n", app_draw_count);
+        fflush(stdout);
+    }
     if (!app_probe_scheduled) {
         app_probe_scheduled = 1;
         printf("REUNIX_GTK3_APP_DRAWN\n");
         fflush(stdout);
         g_timeout_add(1200, app_probe, app_window);
+        g_timeout_add(10000, app_probe_late, app_window);
     }
     return FALSE;
 }
@@ -410,6 +456,7 @@ int main(int argc, char **argv)
     printf("REUNIX_GTK3_APP_SHOWN title=ReUnix Notes - welcome.txt\n");
     fflush(stdout);
     g_timeout_add(15000, app_probe, app_window);
+    g_timeout_add(25000, app_probe_late, app_window);
     g_timeout_add((guint)hold_ms, app_quit, NULL);
     gtk_main();
     printf("REUNIX_GTK3_APP_OK\n");
