@@ -1,0 +1,11 @@
+--- a/mate-session/mdm-log.c
++++ b/mate-session/mdm-log.c
+@@ -150,6 +150,8 @@
+         string = g_string_free (gstring, FALSE);
+ 
+         syslog (priority, "%s", string);
++        if (g_getenv ("MATE_SESSION_STDERR") != NULL)
++                fputs (string, stderr);
+ 
+         g_free (string);
+ }
