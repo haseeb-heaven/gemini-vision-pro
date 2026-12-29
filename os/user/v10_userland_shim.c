@@ -21,6 +21,7 @@ int getc(FILE *stream)
     return fgetc(stream);
 }
 
+#undef putc
 int putc(int ch, FILE *stream)
 {
     return fputc(ch, stream);

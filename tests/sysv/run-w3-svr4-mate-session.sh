@@ -19,6 +19,10 @@ TELNET_PORT="${REUNIX_SVR4_TELNET_PORT:-26711}"
 log="$WORK/mate-session.log"
 RC=0
 
+if [ ! -f "$OUT/Xorg" ] || [ ! -f "$OUT/catbig" ]; then
+    sh "$ROOT/tools/w3/build-svr4-x11.sh" >&2
+fi
+
 for f in Xorg marco mate-session mate-panel dbus-daemon catbig gschemas.compiled; do
     if [ ! -f "$OUT/$f" ]; then
         echo "FAIL $f: $OUT/$f not built" >&2
