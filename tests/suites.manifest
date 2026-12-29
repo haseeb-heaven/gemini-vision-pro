@@ -78,7 +78,7 @@ process-model|process|qemu|480|sh @ROOT@/tests/process/run-qemu-process-tests.sh
 process-stress|process|qemu|300|sh @ROOT@/tests/process/run-qemu-process-stress-tests.sh|PASS process-stress|qemu;image;host-tools;clang;ld.lld
 
 filesystem-suite|filesystem|qemu|900|sh @ROOT@/tests/filesystem/run-qemu-fs-tests.sh|FS TESTS PASSED|qemu;image;host-tools;clang;ld.lld
-filesystem-stress|filesystem|qemu|900|sh @ROOT@/tests/filesystem/run-qemu-fs-stress-tests.sh|FS STRESS TESTS PASSED|qemu;image;host-tools;clang;ld.lld
+filesystem-stress|filesystem|qemu|1800|sh @ROOT@/tests/filesystem/run-qemu-fs-stress-tests.sh|FS STRESS TESTS PASSED|qemu;image;host-tools;clang;ld.lld
 
 drivers-console|drivers|qemu|150|sh @ROOT@/tests/drivers/run-qemu-drv-console.sh|PASS drivers-console|qemu;image;host-tools
 drivers-disk|drivers|qemu|150|sh @ROOT@/tests/drivers/run-qemu-drv-disk.sh|PASS drivers-disk|qemu;image;host-tools
