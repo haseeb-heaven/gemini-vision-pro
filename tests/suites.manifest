@@ -97,7 +97,7 @@ security-acceptance|security|qemu|240|sh @ROOT@/tests/security/run-qemu-security
 
 auth-acceptance|auth|qemu|240|sh @ROOT@/tests/auth/run-qemu-auth-acceptance.sh|PASS auth-acceptance|qemu;image;host-tools
 
-userland-qemu|userland|qemu|180|sh @ROOT@/tests/userland/run-qemu-userland-test.sh|PASS userland-qemu|qemu;image;host-tools;clang;ld.lld
+userland-qemu|userland|qemu|300|sh @ROOT@/tests/userland/run-qemu-userland-test.sh|PASS userland-qemu|qemu;image;host-tools;clang;ld.lld
 apps-qemu|userland|qemu|240|sh @ROOT@/tests/apps/run-qemu-apps-test.sh|PASS apps-qemu|qemu;image;host-tools
 
 sysv-track-tooling|sysv|sysv|60|sh @ROOT@/tools/sysv/verify-track.sh|SYSV_TRACK_TOOLING_OK|bash

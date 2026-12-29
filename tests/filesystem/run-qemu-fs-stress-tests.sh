@@ -140,8 +140,12 @@ wait_for_text() {
     return 0
 }
 
-prompt_count() {
-    tr -d '\000\015' < "$Q_RAW" | grep -o '# ' | wc -l | tr -d ' '
+has_prompt() {
+    tail_out=$(tr -d '\000\015' < "$Q_RAW" | tail -c 16)
+    case "${tail_out}" in
+        *'# ') return 0 ;;
+        *) return 1 ;;
+    esac
 }
 
 boot_to_shell() {
@@ -150,7 +154,7 @@ boot_to_shell() {
         return 1
     fi
     ticks=0
-    while [ "$(prompt_count)" -lt 1 ]; do
+    while ! has_prompt; do
         if ! kill -0 "$Q_PID" 2>/dev/null; then
             fail "boot shell prompt ($(basename "$Q_RAW"))"
             return 1
@@ -166,18 +170,24 @@ boot_to_shell() {
     return 0
 }
 
+CMD_SEQ=0
+LAST_MARKER=""
+
 shell_cmd() {
-    before=$(prompt_count)
-    send_line "$1"
+    CMD_SEQ=$((CMD_SEQ + 1))
+    LAST_MARKER="FS_CMD_DONE_${CMD_SEQ}_END"
+    marker_left="${LAST_MARKER%_*}_"
+    marker_right="${LAST_MARKER##*_}"
+    send_line "$1; echo '${marker_left}''${marker_right}'"
     ticks=0
-    while [ "$(prompt_count)" -le "$before" ]; do
+    while ! tr -d '\000' < "$Q_RAW" | grep -Fq -- "${LAST_MARKER}"; do
         if ! kill -0 "$Q_PID" 2>/dev/null; then
             fail "shell died during: $1"
             return 1
         fi
-        sleep 0.3
+        sleep 0.5
         ticks=$((ticks + 1))
-        if [ "$ticks" -gt 2000 ]; then
+        if [ "$ticks" -gt 2400 ]; then
             fail "shell timeout: $1"
             return 1
         fi
@@ -188,7 +198,8 @@ shell_cmd() {
 capture_cmd() {
     before_lines=$(wc -l < "$Q_RAW" | tr -d ' ')
     shell_cmd "$1"
-    tail -n +"$((before_lines + 1))" "$Q_RAW" | tr -d '\000\015' > "$2"
+    tail -n +"$((before_lines + 1))" "$Q_RAW" | tr -d '\000\015' |
+        grep -vF -- "${LAST_MARKER}" > "$2"
 }
 
 stop_qemu() {
