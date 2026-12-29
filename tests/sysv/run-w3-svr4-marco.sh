@@ -18,6 +18,20 @@ TELNET_PORT="${REUNIX_SVR4_TELNET_PORT:-26701}"
 log="$WORK/marco.log"
 RC=0
 
+if [ ! -f "$OUT/Xorg" ] || [ ! -f "$OUT/marco-wm-probe" ] || [ ! -f "$OUT/catbig" ]; then
+    echo "building SVR4 X11 server and probes"
+    sh "$ROOT/tools/w3/build-svr4-x11.sh"
+fi
+if [ ! -f "$OUT/gtk3app" ]; then
+    echo "building GTK 3 chain and demo app"
+    sh "$ROOT/tools/w3/build-svr4-gtk.sh" all
+    sh "$ROOT/tools/w3/build-svr4-gtk.sh" gtk-demo
+fi
+if [ ! -f "$OUT/marco" ] || [ ! -f "$OUT/theme.xml" ] || [ ! -f "$OUT/gschemas.compiled" ]; then
+    echo "building marco window manager"
+    sh "$ROOT/tools/sysv/mate/build-mate.sh" marco
+fi
+
 for f in Xorg marco gtk3app marco-wm-probe catbig gschemas.compiled theme.xml; do
     if [ ! -f "$OUT/$f" ]; then
         echo "FAIL $f: $OUT/$f not built (run tools/sysv/mate/build-mate.sh marco and tools/w3/build-svr4-gtk.sh gtk-demo)" >&2
