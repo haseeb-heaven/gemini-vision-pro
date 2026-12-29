@@ -1,0 +1,22 @@
+[org/mate/interface]
+gtk-theme='Menta'
+icon-theme='menta'
+menus-have-icons=true
+buttons-have-icons=true
+font-name='DejaVu Sans 10'
+
+[org/mate/desktop/background]
+picture-filename='/usr/share/backgrounds/reunix/Flow.png'
+picture-options='zoom'
+primary-color='#2d5a27'
+secondary-color='#0e2a12'
+color-shading-type='vertical-gradient'
+
+[org/mate/panel/menubar]
+show-icon=true
+icon-name='start-here'
+icon-size='24px'
+item-icon-size='24px'
+
+[org/mate/marco/general]
+theme='Menta'
