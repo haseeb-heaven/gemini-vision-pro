@@ -306,18 +306,13 @@ static int tli_listen(struct s4_sock *sk, int fd, int backlog)
     return 0;
 }
 
-static int tli_connect(struct s4_sock *sk, int fd, const char *path)
+static int tli_connect_request(struct s4_sock *sk, int fd, const char *path)
 {
     char buf[200];
-    char ctl[512];
-    char data[64];
     struct s4_bind_ux dest;
     struct s4_t_conn_req *req = (struct s4_t_conn_req *)buf;
     struct s4_strbuf cb;
-    struct s4_strbuf db;
-    int flags = 0;
     int alen = (int)sizeof(struct s4_bind_ux);
-    int rc;
 
     if (!sk->bound && tli_bind(sk, fd, NULL) < 0)
         return -1;
@@ -334,8 +329,18 @@ static int tli_connect(struct s4_sock *sk, int fd, const char *path)
     cb.buf = buf;
     if (v7_putmsg(fd, &cb, NULL, 0) < 0)
         return -1;
-    if (tli_wait_ack(fd, S4_T_CONN_REQ) < 0)
-        return -1;
+    return tli_wait_ack(fd, S4_T_CONN_REQ);
+}
+
+static int tli_connect_confirm(struct s4_sock *sk, int fd)
+{
+    char ctl[512];
+    char data[64];
+    struct s4_strbuf cb;
+    struct s4_strbuf db;
+    int flags = 0;
+    int rc;
+
     memset(ctl, 0, sizeof(ctl));
     cb.maxlen = (int)sizeof(ctl);
     cb.len = 0;
@@ -343,7 +348,6 @@ static int tli_connect(struct s4_sock *sk, int fd, const char *path)
     db.maxlen = (int)sizeof(data);
     db.len = 0;
     db.buf = data;
-    flags = 0;
     rc = v7_getmsg(fd, &cb, &db, &flags);
     if (rc < 0)
         return -1;
@@ -355,6 +359,13 @@ static int tli_connect(struct s4_sock *sk, int fd, const char *path)
         return -1;
     sk->connected = 1;
     return 0;
+}
+
+static int tli_connect(struct s4_sock *sk, int fd, const char *path)
+{
+    if (tli_connect_request(sk, fd, path) < 0)
+        return -1;
+    return tli_connect_confirm(sk, fd);
 }
 
 static int tli_accept(struct s4_sock *sk, int fd)
@@ -418,6 +429,85 @@ static int tli_accept(struct s4_sock *sk, int fd)
     nsk->type = sk->type;
     nsk->family = sk->family;
     return nfd;
+}
+
+static char *append_uint(char *p, unsigned int value)
+{
+    char tmp[12];
+    int n = 0;
+
+    do {
+        tmp[n++] = (char)('0' + (value % 10U));
+        value /= 10U;
+    } while (value != 0U);
+    while (n > 0)
+        *p++ = tmp[--n];
+    return p;
+}
+
+static int tli_socketpair(int type, int fds[2])
+{
+    static unsigned int counter;
+    char path[64];
+    char *p;
+    struct s4_sock *srv;
+    struct s4_sock *cli;
+    int srv_fd;
+    int cli_fd;
+    int peer_fd;
+
+    if (type != V7_SOCK_STREAM)
+        return -1;
+    srv_fd = tli_open();
+    if (srv_fd < 0)
+        return -1;
+    srv = sock_at(srv_fd);
+    srv->type = type;
+    srv->family = V7_AF_UNIX;
+    p = path;
+    *p++ = '/'; *p++ = 't'; *p++ = 'm'; *p++ = 'p'; *p++ = '/';
+    *p++ = '.'; *p++ = 's'; *p++ = '4'; *p++ = 's'; *p++ = 'p';
+    *p++ = '-';
+    p = append_uint(p, (unsigned int)v7_getpid());
+    *p++ = '-';
+    p = append_uint(p, ++counter);
+    *p = '\0';
+    if (tli_bind_common(srv, srv_fd, path) < 0)
+        goto fail_srv;
+    if (tli_listen(srv, srv_fd, 1) < 0)
+        goto fail_unlink;
+    cli_fd = tli_open();
+    if (cli_fd < 0)
+        goto fail_unlink;
+    cli = sock_at(cli_fd);
+    cli->type = type;
+    cli->family = V7_AF_UNIX;
+    if (tli_connect_request(cli, cli_fd, path) < 0)
+        goto fail_cli;
+    peer_fd = tli_accept(srv, srv_fd);
+    if (peer_fd < 0)
+        goto fail_cli;
+    if (tli_connect_confirm(cli, cli_fd) < 0)
+        goto fail_peer;
+    sock_clear(srv_fd);
+    v7_close(srv_fd);
+    v7_unlink(path);
+    fds[0] = cli_fd;
+    fds[1] = peer_fd;
+    return 0;
+
+fail_peer:
+    sock_clear(peer_fd);
+    v7_close(peer_fd);
+fail_cli:
+    sock_clear(cli_fd);
+    v7_close(cli_fd);
+fail_unlink:
+    v7_unlink(path);
+fail_srv:
+    sock_clear(srv_fd);
+    v7_close(srv_fd);
+    return -1;
 }
 
 static int tli_recv(int fd, void *buf, int len)
@@ -513,6 +603,17 @@ int v7_socketcall(const struct v7_sock_req *req)
         if (sk == NULL)
             return -1;
         return tli_shutdown(req->a0, req->a1);
+    case V7_SOCKOP_SOCKETPAIR:
+        if (req->a0 != V7_AF_UNIX || req->out_fds == NULL)
+            return -1;
+        {
+            int pair[2];
+            if (tli_socketpair(req->a1, pair) < 0)
+                return -1;
+            req->out_fds[0] = pair[0];
+            req->out_fds[1] = pair[1];
+        }
+        return 0;
     case V7_SOCKOP_GETPEERCRED:
         if (req->buf == NULL)
             return -1;

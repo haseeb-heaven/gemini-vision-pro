@@ -1024,6 +1024,15 @@ int socketpair(int domain, int type, int protocol, int sv[2])
     struct v7_sock_req req;
     int32_t fds[2] = { -1, -1 };
     int r;
+#ifdef SOCK_CLOEXEC
+    int cloexec = (type & SOCK_CLOEXEC) != 0;
+    type &= ~SOCK_CLOEXEC;
+#else
+    int cloexec = 0;
+#endif
+#ifdef SOCK_NONBLOCK
+    type &= ~SOCK_NONBLOCK;
+#endif
 
     init_sock_req(&req, V7_SOCKOP_SOCKETPAIR);
     req.a0 = domain;
@@ -1037,6 +1046,8 @@ int socketpair(int domain, int type, int protocol, int sv[2])
         sv[1] = fds[1];
         for (k = 0; k < 2; k++) {
             struct reunix_sock_state *st;
+            if (cloexec && fds[k] >= 0 && fds[k] < REUNIX_FD_MAX)
+                reunix_fd_cloexec[fds[k]] = 1;
             reunix_sock_reset(fds[k]);
             st = reunix_sock_state(fds[k]);
             if (st != NULL) {
@@ -3014,9 +3025,17 @@ int setrlimit(int resource, const struct rlimit *rlim)
         return -1;
     }
 #ifdef REUNIX_SVR4
-    if (v7_setrlimit(resource, (void *)rlim) < 0) {
-        errno = v7_errno != 0 ? v7_errno : EINVAL;
-        return -1;
+    {
+        int s4_resource = resource;
+
+        if (resource == RLIMIT_NOFILE)
+            s4_resource = 5;
+        else if (resource == RLIMIT_NPROC)
+            s4_resource = 7;
+        if (v7_setrlimit(s4_resource, (void *)rlim) < 0) {
+            errno = v7_errno != 0 ? v7_errno : EINVAL;
+            return -1;
+        }
     }
     return 0;
 #endif

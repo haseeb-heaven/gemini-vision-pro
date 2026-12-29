@@ -247,3 +247,19 @@ and session bus are up; the session binary itself is alive for the whole test.
   (`xcomposite/gl/epoxy` → `glib-2.0/libepoxy`) so the clean tree configures.
 - `sh tools/sysv/mate/build-mate.sh session` completes from this clean state,
   and the guest test still produces all PASS and the MATE screenshot.
+
+### Fresh dbus-daemon runtime fixes (2026-12-29)
+
+- `os/user/posix_shim.c`: SVR4 `setrlimit()` now maps `RLIMIT_NOFILE` and
+  `RLIMIT_NPROC` to the SVR4 resource numbers (5/7) like `getrlimit()`;
+  `socketpair()` now strips `SOCK_CLOEXEC`/`SOCK_NONBLOCK` like `socket()`
+  and records close-on-exec.
+- `os/user/svr4/s4_tli_sockets.c`: implemented `V7_SOCKOP_SOCKETPAIR` for
+  `AF_UNIX`/`SOCK_STREAM` using a private `/tmp/.s4sp-*` TLI listener, client
+  connect, and accepted peer, so the freshly built dbus-daemon's reload
+  socketpair succeeds on AT&T SVR4.2.
+- `tools/sysv/mate/build-mate-deps.sh` and `build-mate.sh` now stage the
+  freshly built `dbus-daemon` into `build-x86/svr4/`.
+- `tests/suites.manifest`: registered `sysv-mate-session`.
+- Guest test with the fresh daemon: all PASS (`REUNIX_DBUS_STARTED` ...
+  `W3_S4_RC=0`).

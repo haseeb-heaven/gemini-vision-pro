@@ -105,6 +105,11 @@ stage_overlay() {
     # GThread lives inside libglib-2.0.a on ReUnix; install the compatibility
     # pkg-config module that GLib normally ships.
     cp "$ROOT/tools/sysv/mate/pkgconfig/gthread-2.0.pc" "$PREFIX/usr/lib/pkgconfig/gthread-2.0.pc"
+    if [ -f "$PREFIX/usr/bin/dbus-daemon" ]; then
+        mkdir -p "$ROOT/build-x86/svr4"
+        cp "$PREFIX/usr/bin/dbus-daemon" "$ROOT/build-x86/svr4/dbus-daemon"
+        llvm-strip "$ROOT/build-x86/svr4/dbus-daemon" 2>/dev/null || true
+    fi
     echo "staged MATE overlay prefix: $PREFIX"
 }
 
@@ -293,6 +298,11 @@ ensure_deps() {
             || [ ! -f "$PREFIX/usr/lib/libmateweather.a" ]; then
         echo "building MATE dependency libraries"
         sh "$ROOT/tools/sysv/mate/build-mate-deps.sh" all > "$LOGS/mate-deps.log" 2>&1
+    fi
+    if [ -f "$PREFIX/usr/bin/dbus-daemon" ]; then
+        mkdir -p "$ROOT/build-x86/svr4"
+        cp "$PREFIX/usr/bin/dbus-daemon" "$ROOT/build-x86/svr4/dbus-daemon"
+        llvm-strip "$ROOT/build-x86/svr4/dbus-daemon" 2>/dev/null || true
     fi
 }
 

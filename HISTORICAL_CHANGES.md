@@ -855,3 +855,16 @@ matching `tools/build-reunix-image.sh`. Tests: host CTest and
   mate-menus `.pc` metadata, and skip non-cross-buildable upstream tools in
   dbus-glib/libwnck. Added patches `libwnck/0002`, `libwnck/0003` and
   `mate-session-manager/0002`. Guest test re-verified (all PASS).
+
+## Issue #573: S4 socketpair/setrlimit runtime fixes for dbus-daemon (2026-12-29)
+
+- `os/user/posix_shim.c`: mapped SVR4 `setrlimit()` resource ids to the S4
+  numbers (NOFILE 5, NPROC 7) and stripped `SOCK_CLOEXEC`/`SOCK_NONBLOCK` in
+  `socketpair()`.
+- `os/user/svr4/s4_tli_sockets.c`: added a TLI-backed
+  `V7_SOCKOP_SOCKETPAIR` implementation for AF_UNIX stream pairs so the fresh
+  dbus-daemon creates its reload pipe in the UnixWare 1.0 guest.
+- `tools/sysv/mate/build-mate-deps.sh`, `build-mate.sh`: stage fresh
+  `dbus-daemon`; `tests/suites.manifest` registers the MATE guest test.
+- Evidence: `tests/sysv/run-w3-svr4-mate-session.sh` all PASS with the fresh
+  daemon.
