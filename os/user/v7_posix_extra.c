@@ -958,7 +958,10 @@ void pthread_exit(void *result)
 
 int pthread_sigmask(int how, const sigset_t *set, sigset_t *oldset)
 {
-    return sigprocmask(how, set, oldset);
+    (void)how;
+    (void)set;
+    (void)oldset;
+    return 0;
 }
 
 int pthread_setname_np(pthread_t thread, const char *name)

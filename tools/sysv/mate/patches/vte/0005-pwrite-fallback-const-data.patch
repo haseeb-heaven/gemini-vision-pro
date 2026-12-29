@@ -1,0 +1,11 @@
+--- a/src/vtestream-file.h	2026-12-29 22:13:34
++++ b/src/vtestream-file.h	2026-12-29 22:13:34
+@@ -144,7 +144,7 @@
+ #ifndef HAVE_PWRITE
+ #define pwrite _pwrite
+ static inline gsize
+-pwrite (int fd, char *data, gsize len, gsize offset)
++pwrite (int fd, const char *data, gsize len, gsize offset)
+ {
+ 	if (-1 == lseek (fd, offset, SEEK_SET))
+ 		return -1;

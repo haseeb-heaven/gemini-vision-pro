@@ -1,0 +1,142 @@
+/* ReUnix project code; not part of original Research Unix V7. */
+/* Minimal header-only std::basic_string_view for the cross-built vte-2.91. */
+#ifndef REUNIX_CXX_STRING_VIEW
+#define REUNIX_CXX_STRING_VIEW
+
+#include <__fwd/string_view.h>
+#include <cstddef>
+
+namespace std {
+inline namespace __1 {
+
+template <typename CharT, typename Traits>
+class basic_string_view {
+public:
+    typedef CharT value_type;
+    typedef size_t size_type;
+    typedef const CharT *iterator;
+    typedef const CharT *const_iterator;
+    typedef const CharT &reference;
+    typedef const CharT &const_reference;
+    typedef Traits traits_type;
+    static const size_type npos = (size_type)-1;
+
+    constexpr basic_string_view() noexcept : m_data(nullptr), m_size(0) {}
+    constexpr basic_string_view(const CharT *s, size_type n) noexcept : m_data(s), m_size(n) {}
+    basic_string_view(const CharT *s) noexcept : m_data(s), m_size(s ? length(s) : 0) {}
+
+    constexpr const CharT *data() const noexcept { return m_data; }
+    constexpr size_type size() const noexcept { return m_size; }
+    constexpr size_type length() const noexcept { return m_size; }
+    constexpr bool empty() const noexcept { return m_size == 0; }
+
+    constexpr const_iterator begin() const noexcept { return m_data; }
+    constexpr const_iterator end() const noexcept { return m_data + m_size; }
+    constexpr const_iterator cbegin() const noexcept { return m_data; }
+    constexpr const_iterator cend() const noexcept { return m_data + m_size; }
+
+    constexpr const CharT &operator[](size_type i) const { return m_data[i]; }
+    constexpr const CharT &front() const { return m_data[0]; }
+    constexpr const CharT &back() const { return m_data[m_size - 1]; }
+
+    constexpr void remove_prefix(size_type n) { m_data += n; m_size -= n; }
+    constexpr void remove_suffix(size_type n) { m_size -= n; }
+
+    constexpr basic_string_view substr(size_type pos = 0, size_type n = npos) const {
+        if (pos > m_size) pos = m_size;
+        if (n == npos || pos + n > m_size) n = m_size - pos;
+        return basic_string_view(m_data + pos, n);
+    }
+
+    constexpr int compare(basic_string_view o) const {
+        size_type min = m_size < o.m_size ? m_size : o.m_size;
+        for (size_type i = 0; i < min; i++) {
+            if (m_data[i] < o.m_data[i]) return -1;
+            if (m_data[i] > o.m_data[i]) return 1;
+        }
+        if (m_size < o.m_size) return -1;
+        if (m_size > o.m_size) return 1;
+        return 0;
+    }
+
+    constexpr size_type find(CharT c, size_type pos = 0) const {
+        for (size_type i = pos; i < m_size; i++) if (m_data[i] == c) return i;
+        return npos;
+    }
+    constexpr size_type find_first_of(basic_string_view o, size_type pos = 0) const {
+        for (size_type i = pos; i < m_size; i++)
+            for (size_type j = 0; j < o.m_size; j++)
+                if (m_data[i] == o.m_data[j]) return i;
+        return npos;
+    }
+    constexpr size_type find_first_of(const CharT *s, size_type pos = 0) const {
+        return find_first_of(basic_string_view(s), pos);
+    }
+    constexpr size_type find_last_of(basic_string_view o, size_type pos = npos) const {
+        if (m_size == 0) return npos;
+        size_type i = (pos == npos || pos >= m_size) ? m_size - 1 : pos;
+        for (;;) {
+            for (size_type j = 0; j < o.m_size; j++)
+                if (m_data[i] == o.m_data[j]) return i;
+            if (i == 0) break;
+            i--;
+        }
+        return npos;
+    }
+    constexpr size_type find(basic_string_view o, size_type pos = 0) const {
+        if (o.m_size == 0) return pos <= m_size ? pos : npos;
+        for (size_type i = pos; i + o.m_size <= m_size; i++) {
+            size_type j = 0;
+            while (j < o.m_size && m_data[i + j] == o.m_data[j]) j++;
+            if (j == o.m_size) return i;
+        }
+        return npos;
+    }
+    constexpr size_type find(const CharT *s, size_type pos = 0) const { return find(basic_string_view(s), pos); }
+
+    constexpr bool starts_with(basic_string_view o) const {
+        return o.m_size <= m_size && compare(substr(0, o.m_size)) == 0;
+    }
+    constexpr bool starts_with(CharT c) const { return !empty() && front() == c; }
+    constexpr bool ends_with(basic_string_view o) const {
+        return o.m_size <= m_size && substr(m_size - o.m_size).compare(o) == 0;
+    }
+    constexpr bool ends_with(CharT c) const { return !empty() && back() == c; }
+
+private:
+    static constexpr size_type length(const CharT *s) {
+        size_type n = 0;
+        while (s[n] != CharT()) n++;
+        return n;
+    }
+    const CharT *m_data;
+    size_type m_size;
+};
+
+typedef basic_string_view<char> string_view;
+typedef basic_string_view<char16_t> u16string_view;
+typedef basic_string_view<char32_t> u32string_view;
+
+template <typename CharT>
+inline bool operator==(basic_string_view<CharT> a, basic_string_view<CharT> b) { return a.compare(b) == 0; }
+template <typename CharT>
+inline bool operator!=(basic_string_view<CharT> a, basic_string_view<CharT> b) { return a.compare(b) != 0; }
+template <typename CharT>
+inline bool operator<(basic_string_view<CharT> a, basic_string_view<CharT> b) { return a.compare(b) < 0; }
+template <typename CharT>
+inline bool operator>(basic_string_view<CharT> a, basic_string_view<CharT> b) { return a.compare(b) > 0; }
+template <typename CharT>
+inline bool operator<=(basic_string_view<CharT> a, basic_string_view<CharT> b) { return a.compare(b) <= 0; }
+template <typename CharT>
+inline bool operator>=(basic_string_view<CharT> a, basic_string_view<CharT> b) { return a.compare(b) >= 0; }
+
+inline namespace literals {
+inline namespace string_view_literals {
+inline constexpr string_view operator""sv(const char *str, size_t len) noexcept { return string_view(str, len); }
+}
+}
+
+} }
+/* namespace std */
+
+#endif
