@@ -23,6 +23,16 @@ if [ ! -f "$OUT/Xorg" ] || [ ! -f "$OUT/catbig" ]; then
     sh "$ROOT/tools/w3/build-svr4-x11.sh" >&2
 fi
 
+need_mate=0
+for f in marco mate-session mate-panel dbus-daemon gschemas.compiled; do
+    if [ ! -f "$OUT/$f" ]; then
+        need_mate=1
+    fi
+done
+if [ "$need_mate" -eq 1 ]; then
+    sh "$ROOT/tools/sysv/mate/build-mate.sh" session >&2
+fi
+
 for f in Xorg marco mate-session mate-panel dbus-daemon catbig gschemas.compiled; do
     if [ ! -f "$OUT/$f" ]; then
         echo "FAIL $f: $OUT/$f not built" >&2
