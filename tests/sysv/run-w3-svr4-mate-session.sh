@@ -24,7 +24,7 @@ if [ ! -f "$OUT/Xorg" ] || [ ! -f "$OUT/catbig" ]; then
 fi
 
 need_mate=0
-for f in marco mate-session mate-panel dbus-daemon gschemas.compiled; do
+for f in marco mate-session mate-panel dbus-daemon gschemas.compiled caja mate-settings-daemon; do
     if [ ! -f "$OUT/$f" ]; then
         need_mate=1
     fi
@@ -33,7 +33,7 @@ if [ "$need_mate" -eq 1 ]; then
     sh "$ROOT/tools/sysv/mate/build-mate.sh" session >&2
 fi
 
-for f in Xorg marco mate-session mate-panel dbus-daemon catbig gschemas.compiled; do
+for f in Xorg marco mate-session mate-panel dbus-daemon catbig gschemas.compiled caja mate-settings-daemon; do
     if [ ! -f "$OUT/$f" ]; then
         echo "FAIL $f: $OUT/$f not built" >&2
         exit 1
@@ -56,24 +56,76 @@ mkdir -p "$PARTS"
 split -b 6000000 "$OUT/marco" "$PARTS/marco.part"
 split -b 6000000 "$OUT/mate-session" "$PARTS/mate-session.part"
 split -b 6000000 "$OUT/mate-panel" "$PARTS/mate-panel.part"
+split -b 6000000 "$OUT/caja" "$PARTS/caja.part"
+split -b 6000000 "$OUT/mate-settings-daemon" "$PARTS/mate-settings-daemon.part"
 
 cat > "$PARTS/run-mate-session.sh" <<'RUNEOF'
-mkdir -p /usr/bin /usr/share/fonts/reunix /etc/fonts /tmp/fonts-cache \
+mkdir -p /usr/bin /usr/libexec /usr/share/fonts/reunix /etc/fonts /tmp/fonts-cache \
          /usr/share/glib-2.0/schemas /usr/share/themes/Menta/metacity-1 \
-         /usr/share/themes/Simple/metacity-1 /usr/share/applications /tmp
+         /usr/share/themes/Simple/metacity-1 /usr/share/applications \
+         /etc/xdg/autostart /usr/share/mate/autostart /tmp/.config/autostart /tmp
 cp /f.ttf /usr/share/fonts/reunix/DejaVuSans.ttf
 cp /f.conf /etc/fonts/fonts.conf
 cp /gs /usr/share/glib-2.0/schemas/gschemas.compiled
 cp /t /usr/share/themes/Menta/metacity-1/metacity-theme-1.xml
 cp /t /usr/share/themes/Simple/metacity-1/metacity-theme-1.xml
-printf '%s\n' '[Desktop Entry]' 'Type=Application' 'Name=Marco' \
-  'Exec=/usr/bin/marco' 'X-MATE-Autostart-Phase=WindowManager' \
-  'X-MATE-Provides=windowmanager' 'X-MATE-Autostart-Notify=true' \
-  > /usr/share/applications/marco.desktop
-printf '%s\n' '[Desktop Entry]' 'Type=Application' 'Name=Panel' \
-  'Exec=/usr/bin/mate-panel' 'X-MATE-AutoRestart=true' \
-  'X-MATE-Autostart-Phase=Panel' 'X-MATE-Provides=panel' \
-  'X-MATE-Autostart-Notify=true' > /usr/share/applications/mate-panel.desktop
+ls -l /bin/sh /sbin/sh /usr/bin/sh 2>&1 | sed 's/^/REUNIX_SHELLS: /'
+cat > /usr/bin/marco-run <<'EOF'
+#!/sbin/sh
+exec /usr/bin/marco > /tmp/marco.log 2>&1
+EOF
+cat > /usr/bin/mate-panel-run <<'EOF'
+#!/sbin/sh
+exec /usr/bin/mate-panel > /tmp/panel.log 2>&1
+EOF
+cat > /usr/bin/caja-run <<'EOF'
+#!/sbin/sh
+exec /usr/bin/caja > /tmp/caja.log 2>&1
+EOF
+cat > /usr/bin/msd-run <<'EOF'
+#!/sbin/sh
+exec /usr/libexec/mate-settings-daemon > /tmp/msd.log 2>&1
+EOF
+chmod 755 /usr/bin/marco-run /usr/bin/mate-panel-run /usr/bin/caja-run /usr/bin/msd-run
+cat > /etc/xdg/autostart/marco.desktop <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=Marco
+Exec=/usr/bin/marco-run
+X-MATE-Autostart-Phase=WindowManager
+X-MATE-Provides=windowmanager
+X-MATE-Autostart-Notify=true
+EOF
+cat > /etc/xdg/autostart/mate-panel.desktop <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=Panel
+Exec=/usr/bin/mate-panel-run
+X-MATE-AutoRestart=true
+X-MATE-Autostart-Phase=Panel
+X-MATE-Provides=panel
+X-MATE-Autostart-Notify=true
+EOF
+cat > /etc/xdg/autostart/caja.desktop <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=Caja
+Exec=/usr/bin/caja-run
+NoDisplay=true
+X-MATE-Autostart-Phase=Desktop
+X-MATE-Autostart-Notify=true
+X-MATE-AutoRestart=true
+EOF
+cat > /etc/xdg/autostart/mate-settings-daemon.desktop <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=MATE Settings Daemon
+Exec=/usr/bin/msd-run
+NoDisplay=true
+X-MATE-Autostart-Phase=Initialization
+EOF
+cp /etc/xdg/autostart/*.desktop /usr/share/mate/autostart/
+cp /etc/xdg/autostart/*.desktop /tmp/.config/autostart/
 cat > /tmp/session.conf <<'DBUSEOF'
 <!DOCTYPE busconfig PUBLIC "-//freedesktop//DTD D-Bus Bus Configuration 1.0//EN" "http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd">
 <busconfig>
@@ -88,8 +140,10 @@ cat > /tmp/session.conf <<'DBUSEOF'
 DBUSEOF
 ulimit -f 32768
 ulimit -d unlimited
-ulimit -v 300000
+ulimit -v 700000
 ulimit -m unlimited
+chmod 755 /X /cb /rm.sh 2>/dev/null || true
+ls -l /X | sed 's/^/REUNIX_XORG_FILE: /'
 ps -ef > /tmp/ps.out
 while read uid pid ppid c stime tty time cmd; do
     case "$cmd" in
@@ -97,14 +151,18 @@ while read uid pid ppid c stime tty time cmd; do
     esac
 done < /tmp/ps.out
 sleep 1
-/cb /usr/bin/marco /m1 /m2 || echo CATBIG_MARCO_FAIL
+cat /m1 /m2 > /usr/bin/marco || echo CAT_MARCO_FAIL
 chmod +x /usr/bin/marco
-/cb /usr/bin/mate-session /s1 /s2 || echo CATBIG_SESSION_FAIL
+cat /s1 /s2 > /usr/bin/mate-session || echo CAT_SESSION_FAIL
 chmod +x /usr/bin/mate-session
-/cb /usr/bin/mate-panel /p1 /p2 || echo CATBIG_PANEL_FAIL
+cat /p1 /p2 > /usr/bin/mate-panel || echo CAT_PANEL_FAIL
 chmod +x /usr/bin/mate-panel
 cp /dd /usr/bin/dbus-daemon
 chmod +x /usr/bin/dbus-daemon
+cat /c1 /c2 /c3 > /usr/bin/caja || echo CAT_CAJA_FAIL
+chmod +x /usr/bin/caja
+cat /d1 /d2 > /usr/libexec/mate-settings-daemon || echo CAT_MSD_FAIL
+chmod +x /usr/libexec/mate-settings-daemon
 DISPLAY=:0; export DISPLAY
 XDG_DATA_DIRS=/usr/share; export XDG_DATA_DIRS
 XDG_CONFIG_DIRS=/etc/xdg; export XDG_CONFIG_DIRS
@@ -120,20 +178,18 @@ dbus_pid=$!
 sleep 1
 DBUS_SESSION_BUS_ADDRESS=unix:path=/tmp/reunix-bus
 export DBUS_SESSION_BUS_ADDRESS
+ls -l /etc/xdg/autostart | sed 's/^/REUNIX_AUTOSTART_FILE: /'
 if kill -0 $dbus_pid 2>/dev/null; then echo REUNIX_DBUS_STARTED; else echo REUNIX_DBUS_DIED; cat /tmp/dbus.log; fi
 /usr/bin/mate-session --debug > /tmp/session.log 2>&1 &
 sess_pid=$!
-sleep 6
+sleep 15
 echo REUNIX_MATE_SESSION_STARTED
-/usr/bin/marco > /tmp/marco.log 2>&1 &
-marco_pid=$!
-/usr/bin/mate-panel > /tmp/panel.log 2>&1 &
-panel_pid=$!
-sleep 8
 if kill -0 $sess_pid 2>/dev/null; then echo REUNIX_MATE_SESSION_ALIVE; else echo REUNIX_MATE_SESSION_DIED; fi
-if kill -0 $marco_pid 2>/dev/null; then echo REUNIX_MARCO_ALIVE; else echo REUNIX_MARCO_DIED; fi
-if kill -0 $panel_pid 2>/dev/null; then echo REUNIX_PANEL_ALIVE; else echo REUNIX_PANEL_DIED; fi
 ps -ef > /tmp/ps2.out
+if grep -q 'marco' /tmp/ps2.out; then echo REUNIX_MARCO_ALIVE; else echo REUNIX_MARCO_DIED; fi
+if grep -q 'mate-panel' /tmp/ps2.out; then echo REUNIX_PANEL_ALIVE; else echo REUNIX_PANEL_DIED; fi
+if grep -q 'caja' /tmp/ps2.out; then echo REUNIX_CAJA_ALIVE; else echo REUNIX_CAJA_DIED; fi
+if grep -q 'mate-settings-daemon' /tmp/ps2.out; then echo REUNIX_MSD_ALIVE; else echo REUNIX_MSD_DIED; fi
 sed 's/^/REUNIX_PS: /' /tmp/ps2.out
 ls -l /dev/ticotsord /dev/tcp /dev/ticlts /dev/ptmx 2>&1 | sed 's/^/REUNIX_DEV: /'
 echo REUNIX_MATE_SESSION_LOG_BEGIN
@@ -141,6 +197,12 @@ sed 's/^/REUNIX_SESSION_LOG: /' /tmp/session.log
 sed 's/^/REUNIX_DBUS_LOG: /' /tmp/dbus.log
 sed 's/^/REUNIX_MARCO_LOG: /' /tmp/marco.log
 sed 's/^/REUNIX_PANEL_LOG: /' /tmp/panel.log
+sed 's/^/REUNIX_CAJA_LOG: /' /tmp/caja.log
+sed 's/^/REUNIX_MSD_LOG: /' /tmp/msd.log
+sed 's/^/REUNIX_XORG_LOG: /' /tmp/xorg.log
+sed 's/^/REUNIX_DISPLAY: /' <<EOF
+$DISPLAY
+EOF
 echo REUNIX_MATE_SESSION_LOG_END
 echo CAPTURE_MATE_SCREEN
 sleep 4
@@ -158,6 +220,10 @@ si=1
 for part in "$PARTS"/mate-session.part*; do set -- "$@" --upload "$part=s$si"; si=$((si + 1)); done
 pi=1
 for part in "$PARTS"/mate-panel.part*; do set -- "$@" --upload "$part=p$pi"; pi=$((pi + 1)); done
+ci=1
+for part in "$PARTS"/caja.part*; do set -- "$@" --upload "$part=c$ci"; ci=$((ci + 1)); done
+di=1
+for part in "$PARTS"/mate-settings-daemon.part*; do set -- "$@" --upload "$part=d$di"; di=$((di + 1)); done
 
 export REUNIX_LOGIN_TIMEOUT="${REUNIX_LOGIN_TIMEOUT:-400}"
 if python3 "$ROOT/tests/sysv/w3-s4-probe.py" --tftp "$TFTP" --work "$WORK/guest" \
@@ -182,6 +248,8 @@ check_marker 'REUNIX_MATE_SESSION_STARTED' REUNIX_MATE_SESSION_STARTED
 check_marker 'REUNIX_MATE_SESSION_ALIVE' REUNIX_MATE_SESSION_ALIVE
 check_marker 'REUNIX_MARCO_ALIVE' REUNIX_MARCO_ALIVE
 check_marker 'REUNIX_PANEL_ALIVE' REUNIX_PANEL_ALIVE
+check_marker 'REUNIX_CAJA_ALIVE' REUNIX_CAJA_ALIVE
+check_marker 'REUNIX_MSD_ALIVE' REUNIX_MSD_ALIVE
 check_marker 'SCREENDUMP .*mate-session.png' SCREENDUMP-mate-session
 check_marker 'W3_S4_RC=0' W3_S4_RC=0
 

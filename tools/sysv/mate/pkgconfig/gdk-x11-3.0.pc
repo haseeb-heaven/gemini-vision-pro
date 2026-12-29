@@ -1,0 +1,12 @@
+prefix=/usr
+exec_prefix=${prefix}
+libdir=${prefix}/lib
+includedir=${prefix}/include
+targets=x11
+
+Name: GDK
+Description: GTK+ Drawing Kit (ReUnix compatibility)
+Version: 3.24.0
+Requires: gdk-3.0 gdk-pixbuf-2.0
+Libs:
+Cflags: -I${includedir}/gtk-3.0

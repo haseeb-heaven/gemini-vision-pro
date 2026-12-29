@@ -1,0 +1,11 @@
+#ifndef REUNIX_CXX_EXCEPTION
+#define REUNIX_CXX_EXCEPTION
+namespace std {
+class exception {
+public:
+    exception() noexcept {}
+    virtual ~exception() noexcept {}
+    virtual const char *what() const noexcept { return ""; }
+};
+}
+#endif

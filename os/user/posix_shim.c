@@ -3427,3 +3427,13 @@ void res_nclose(struct __res_state *state)
 {
     (void)state;
 }
+
+void setpwent(void) {}
+void endpwent(void) {}
+struct passwd *getpwent(void) { return NULL; }
+void setgrent(void) {}
+void endgrent(void) {}
+struct group *getgrent(void) { return NULL; }
+
+unsigned long __stack_chk_guard = 0x5a5a5a5aUL;
+void __stack_chk_fail(void) {}

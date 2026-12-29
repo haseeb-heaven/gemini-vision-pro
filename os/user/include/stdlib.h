@@ -50,11 +50,15 @@ int atexit(void (*function)(void));
 #define MB_CUR_MAX 4
 char *realpath(const char *path, char *resolved);
 int mkstemp(char *tmpl);
+typedef struct { int quot; int rem; } div_t;
 typedef struct { long quot; long rem; } ldiv_t;
 typedef struct { long long quot; long long rem; } lldiv_t;
+div_t div(int x, int y);
 ldiv_t ldiv(long x, long y);
 lldiv_t lldiv(long long x, long long y);
 int rand(void);
+long random(void);
+void srandom(unsigned int seed);
 void srand(unsigned int seed);
 long lrand48(void);
 void srand48(long seed);

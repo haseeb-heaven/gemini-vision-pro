@@ -17,5 +17,8 @@ int getgrgid_r(gid_t gid, struct group *entry, char *buffer, size_t buffer_size,
 int getgrnam_r(const char *name, struct group *entry, char *buffer, size_t buffer_size, struct group **result);
 int setgroups(size_t size, const gid_t *list);
 int initgroups(const char *user, gid_t group);
+void setgrent(void);
+void endgrent(void);
+struct group *getgrent(void);
 
 #endif

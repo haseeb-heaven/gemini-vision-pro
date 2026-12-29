@@ -134,9 +134,9 @@ includedir=\${prefix}/include
 Name: GDK
 Description: True Unix GDK 3 library
 Version: 3.24.0-reunix
-Requires: pango cairo x11 glib-2.0
+Requires: pango cairo x11 glib-2.0 gdk-pixbuf-2.0
 Libs: -L\${libdir} -lgdk-3 -lgdk-3
-Cflags: -I\${includedir}/gtk-3.0
+Cflags: -I\${includedir}/gtk-3.0 -I\${includedir}/gdk-pixbuf-2.0
 PCEOF
 cat > "$SYSROOT/usr/lib/pkgconfig/gtk+-3.0.pc" <<PCEOF
 prefix=/usr

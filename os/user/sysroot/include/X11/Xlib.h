@@ -6,6 +6,9 @@
 #include <X11/keysym.h>
 #include <stddef.h>
 
+#define FirstExtensionError 128
+#define LastExtensionError 255
+
 typedef char *XPointer;
 typedef struct {
     short x;
@@ -131,6 +134,8 @@ typedef struct {
     unsigned int keycode;
     Bool same_screen;
 } XKeyEvent;
+typedef XKeyEvent XKeyPressedEvent;
+typedef XKeyEvent XKeyReleasedEvent;
 
 typedef struct {
     int type;
@@ -147,6 +152,8 @@ typedef struct {
     unsigned int button;
     Bool same_screen;
 } XButtonEvent;
+typedef XButtonEvent XButtonPressedEvent;
+typedef XButtonEvent XButtonReleasedEvent;
 
 typedef struct {
     int type;
@@ -581,6 +588,26 @@ typedef struct {
 #define VisualAllMask (1L << 9)
 
 typedef struct {
+    int key_click_percent;
+    int bell_percent;
+    int bell_pitch;
+    int bell_duration;
+    int led;
+    int led_mode;
+    int key;
+    int auto_repeat_mode;
+} XKeyboardControl;
+
+typedef struct {
+    int key_click_percent;
+    int bell_percent;
+    unsigned int bell_pitch, bell_duration;
+    unsigned long led_mask;
+    int global_auto_repeat;
+    char auto_repeats[32];
+} XKeyboardState;
+
+typedef struct {
     long flags;
     int x, y;
     int width, height;
@@ -713,6 +740,8 @@ typedef struct {
     unsigned char minor_code;
 } XErrorEvent;
 
+typedef int (*XErrorHandler)(Display *display, XErrorEvent *event);
+
 typedef struct {
     int extension;
     int major_opcode;
@@ -776,7 +805,9 @@ int BitmapPad(Display *display);
 int ImageByteOrder(Display *display);
 char *XGetDefault(Display *display, const char *program, const char *option);
 void *XESetCloseDisplay(Display *display, int code, void *proc);
-void *XSetErrorHandler(void *handler);
+XErrorHandler XSetErrorHandler(XErrorHandler handler);
+KeySym XKeycodeToKeysym(Display *display, KeyCode keycode, int index);
+int XGetTransientForHint(Display *display, Window w, Window *prop_return);
 XExtCodes *XAddExtension(Display *display);
 int XScreenNumberOfScreen(Screen *screen);
 int VendorRelease(Display *display);
@@ -856,6 +887,7 @@ Atom *XListProperties(Display *display, Window w, int *nprops_return);
 int XSetWMProtocols(Display *display, Window w, Atom *protocols, int count);
 int XSetWMNormalHints(Display *display, Window w, XSizeHints *hints);
 Status XGetWMNormalHints(Display *display, Window w, XSizeHints *hints, long *supplied_return);
+char *XResourceManagerString(Display *display);
 int XWithdrawWindow(Display *display, Window w, int screen_number);
 int XIconifyWindow(Display *display, Window w, int screen_number);
 int XSetWMProperties(Display *display, Window w, char *window_name, char *icon_name,
@@ -865,6 +897,12 @@ int XSetClassHint(Display *display, Window w, XClassHint *class_hints);
 int XSetWMHints(Display *display, Window w, XWMHints *wm_hints);
 
 int XSetSelectionOwner(Display *display, Atom selection, Window owner, Time time);
+int XAutoRepeatOn(Display *display);
+int XAutoRepeatOff(Display *display);
+int XBell(Display *display, int percent);
+int XChangeKeyboardControl(Display *display, unsigned long value_mask, XKeyboardControl *values);
+int XGetKeyboardControl(Display *display, XKeyboardState *state);
+
 Window XGetSelectionOwner(Display *display, Atom selection);
 int XConvertSelection(Display *display, Atom selection, Atom target, Atom property,
                       Window requestor, Time time);

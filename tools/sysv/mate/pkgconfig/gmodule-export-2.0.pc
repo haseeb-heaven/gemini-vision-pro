@@ -1,0 +1,10 @@
+prefix=/usr
+libdir=${prefix}/lib
+includedir=${prefix}/include
+Name: GModule-export
+Description: Dynamic module loader for GLib
+Version: 2.74.7
+Requires: glib-2.0
+Libs: -L${libdir} -lgmodule-2.0
+Cflags: -I${includedir}/glib-2.0
+gmodule_supported=true

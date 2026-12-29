@@ -306,3 +306,12 @@ typedef struct {
 #define NotifyPointer 6
 #define NotifyPointerRoot 7
 #define NotifyDetailNone 8
+
+#define KBKeyClickPercent (1L<<0)
+#define KBBellPercent (1L<<1)
+#define KBBellPitch (1L<<2)
+#define KBBellDuration (1L<<3)
+#define KBLed (1L<<4)
+#define KBLedMode (1L<<5)
+#define KBKey (1L<<6)
+#define KBAutoRepeatMode (1L<<7)
