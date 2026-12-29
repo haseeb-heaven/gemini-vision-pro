@@ -191,6 +191,7 @@ build_marco() {
     fi
     mkdir -p "$ROOT/build-x86/svr4"
     cp "$WORK/work/$name-build/src/marco" "$ROOT/build-x86/svr4/marco"
+    cp "$WORK/work/$name/src/themes/Atlanta/metacity-theme-1.xml" "$ROOT/build-x86/svr4/theme.xml"
     if command -v glib-compile-schemas >/dev/null 2>&1; then
         rm -rf "$WORK/work/$name-schemas"
         mkdir -p "$WORK/work/$name-schemas"
