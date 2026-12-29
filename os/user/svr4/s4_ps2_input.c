@@ -36,24 +36,6 @@ static inline void ps2_outb(uint16_t port, uint8_t v)
     __asm__ volatile("outb %0, %1" : : "a"(v), "Nd"(port));
 }
 
-static void ps2_wait_write(void)
-{
-    int i;
-    for (i = 0; i < 100000; i++) {
-        if ((ps2_inb(PS2_STAT) & 0x02U) == 0U)
-            return;
-    }
-}
-
-static void ps2_wait_read(void)
-{
-    int i;
-    for (i = 0; i < 100000; i++) {
-        if ((ps2_inb(PS2_STAT) & 0x01U) != 0U)
-            return;
-    }
-}
-
 static void ps2_flush(void)
 {
     int i;
@@ -61,6 +43,15 @@ static void ps2_flush(void)
         if ((ps2_inb(PS2_STAT) & 0x01U) == 0U)
             break;
         (void)ps2_inb(PS2_DATA);
+    }
+}
+
+static void ps2_wait_write(void)
+{
+    int i;
+    for (i = 0; i < 100000; i++) {
+        if ((ps2_inb(PS2_STAT) & 0x02U) == 0U)
+            return;
     }
 }
 
@@ -74,37 +65,23 @@ static void ps2_mouse_cmd(uint8_t c)
     for (i = 0; i < 100000; i++) {
         if ((ps2_inb(PS2_STAT) & 0x01U) != 0U) {
             (void)ps2_inb(PS2_DATA);
-            break;
+            return;
         }
     }
 }
 
 int reunix_s4_ps2_init(void)
 {
-    uint8_t cfg;
-
     if (reunix_s4_sysi86(71, 4, 0x3000) < 0)
         return -1;
     /* Mask IRQ1/IRQ12 in the 8259 PIC: the UnixWare console keyboard and
-     * mouse drivers stop receiving bytes, leaving the i8042 to this poller. */
+     * mouse drivers stop receiving bytes, leaving the i8042 data port to
+     * this poller.  Do not rewrite the i8042 command byte (0x60): under
+     * QEMU that stops the controller from handing queued keystrokes and
+     * mouse packets to the poller, so leave its boot configuration intact. */
     ps2_outb(0x21, (uint8_t)(ps2_inb(0x21) | 0x02U));
     ps2_outb(0xA1, (uint8_t)(ps2_inb(0xA1) | 0x10U));
     ps2_flush();
-    ps2_outb(PS2_CMD, 0xAEU);          /* enable keyboard port */
-    ps2_outb(PS2_CMD, 0xA8U);          /* enable auxiliary (mouse) port */
-    ps2_outb(PS2_CMD, 0x20U);          /* read controller command byte */
-    ps2_wait_read();
-    cfg = ps2_inb(PS2_DATA);
-    cfg &= (uint8_t)~0x03U;            /* no i8042 IRQs: polled by this server */
-    cfg |= 0x40U;                      /* translate to scancode set 1 */
-    cfg &= (uint8_t)~0x30U;            /* enable keyboard and mouse clocks */
-    ps2_wait_write();
-    ps2_outb(PS2_CMD, 0x60U);
-    ps2_wait_write();
-    ps2_outb(PS2_DATA, cfg);
-    ps2_mouse_cmd(0xF6U);              /* set defaults */
-    ps2_mouse_cmd(0xF3U);              /* set sample rate ... */
-    ps2_mouse_cmd(0x64U);              /* ... 100 reports/s */
     ps2_mouse_cmd(0xF4U);              /* enable data reporting */
     ps2_flush();
     kbd_mods = 0U;
@@ -180,6 +157,11 @@ void reunix_s4_ps2_poll(void)
 
     if (!ps2_ready)
         return;
+    /* The UnixWare console keyboard/mouse daemons re-enable IRQ1/IRQ12
+     * behind our back; keep both masked so their ISRs do not steal bytes
+     * from this poller. */
+    ps2_outb(0x21, (uint8_t)(ps2_inb(0x21) | 0x02U));
+    ps2_outb(0xA1, (uint8_t)(ps2_inb(0xA1) | 0x10U));
     while (guard++ < 64) {
         uint8_t st = ps2_inb(PS2_STAT);
         uint8_t d;
