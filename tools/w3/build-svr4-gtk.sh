@@ -3,12 +3,11 @@
 # Cross-build the upstream GTK-3 graphics chain for AT&T SVR4.2 (UnixWare 1.0)
 # into build-x86/w3-s4: FreeType 2.13.2, Expat 2.6.0, Fontconfig 2.14.2,
 # pixman 0.42.2, Cairo 1.18.0 (+ cairo-gobject and Xlib/XRender backend),
-# fribidi 1.0.13, gdk-pixbuf 2.42.10, ATK 2.38.0, HarfBuzz 8.3.0 and
-# Pango 1.42.4.  GTK 3.24.38 configures against this chain; its compile stage
-# still needs Xlib internals that the ReUnix X11 client does not expose yet
-# (see docs/SVR4_GTK3_CHAIN.md).
+# fribidi 1.0.13, libpng 1.6.43, gdk-pixbuf 2.42.10 (built-in PNG loader),
+# ATK 2.38.0, HarfBuzz 8.3.0 and Pango 1.42.4.  GTK 3.24.38 configures
+# against this chain (see docs/SVR4_GTK3_CHAIN.md).
 #
-# usage: tools/w3/build-svr4-gtk.sh [all|freetype|expat|fontconfig|pixman|cairo|glib|fribidi|gdk-pixbuf|atk|harfbuzz|pango|gtk|gtk-demo]
+# usage: tools/w3/build-svr4-gtk.sh [all|freetype|expat|fontconfig|pixman|cairo|glib|fribidi|libpng|gdk-pixbuf|atk|harfbuzz|pango|gtk|gtk-demo]
 set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
@@ -130,9 +129,23 @@ Name: GdkPixbuf
 Description: Image loading and scaling
 Version: 2.42.10
 Requires: glib-2.0 gobject-2.0 gmodule-no-export-2.0 gio-2.0
-Libs: -L${libdir} -lgdk_pixbuf-2.0
+Libs: -L${libdir} -lgdk_pixbuf-2.0 -lpng16 -lz
 Cflags: -I${includedir}/gdk-pixbuf-2.0
 PCEOF
+    cat > "$OVERLAY/usr/lib/pkgconfig/libpng.pc" <<'PCEOF'
+prefix=/usr
+libdir=${prefix}/lib
+includedir=${prefix}/include
+
+Name: libpng
+Description: Loadable PNG files
+Version: 1.6.43
+Requires.private: zlib
+Libs: -L${libdir} -lpng16
+Libs.private: -lz
+Cflags: -I${includedir}
+PCEOF
+    cp "$OVERLAY/usr/lib/pkgconfig/libpng.pc" "$OVERLAY/usr/lib/pkgconfig/libpng16.pc"
     cat > "$OVERLAY/usr/lib/pkgconfig/gtk+-3.0.pc" <<'PCEOF'
 prefix=/usr
 libdir=${prefix}/lib
@@ -142,7 +155,7 @@ Name: GTK+
 Description: True Unix GTK+ 3 toolkit over X11/Cairo/Pango/GLib
 Version: 3.24.0-reunix
 Requires: atk gdk-3.0 gio-2.0 pangocairo cairo pango glib-2.0 x11 gdk-pixbuf-2.0 libepoxy
-Libs: -L${libdir} -lgtk-3 -lgdk-3 -latk-1.0 -latk-bridge-2.0 -lcairo-gobject -lpangocairo-1.0 -lpangoft2-1.0 -lpango-1.0 -lcairo -lgdk_pixbuf-2.0 -lgio-2.0 -lgmodule-2.0 -lgobject-2.0 -lglib-2.0 -lepoxy -lharfbuzz -lfribidi -lpixman-1 -lfreetype -lfontconfig -lexpat -lpcre2-8 -lffi -lintl -lcharset -lgnulib -lz
+Libs: -L${libdir} -lgtk-3 -lgdk-3 -latk-1.0 -latk-bridge-2.0 -lcairo-gobject -lpangocairo-1.0 -lpangoft2-1.0 -lpango-1.0 -lcairo -lgdk_pixbuf-2.0 -lpng16 -lgio-2.0 -lgmodule-2.0 -lgobject-2.0 -lglib-2.0 -lepoxy -lharfbuzz -lfribidi -lpixman-1 -lfreetype -lfontconfig -lexpat -lpcre2-8 -lffi -lintl -lcharset -lgnulib -lz
 Cflags: -I${includedir}/gtk-3.0
 PCEOF
     cat > "$OVERLAY/usr/lib/pkgconfig/libepoxy.pc" <<'PCEOF'
@@ -432,6 +445,22 @@ build_fribidi() {
     echo "fribidi 1.0.13: installed $OVERLAY/usr/lib/libfribidi.a"
 }
 
+build_libpng() {
+    cd "$WORK"
+    rm -rf libpng-1.6.43
+    tar xzf "$SOURCES/libpng-1.6.43.tar.gz"
+    cd libpng-1.6.43
+    CC="$CC" AR=llvm-ar RANLIB=llvm-ranlib CFLAGS="-fPIC -O2" \
+        CPPFLAGS="-I$OVERLAY/usr/include" LDFLAGS="-L$OVERLAY/usr/lib" \
+        ./configure --host=i386-unknown-elf --prefix=/usr \
+        --disable-shared --enable-static --disable-tools --disable-tests \
+        > "$LOGS/libpng-config.log" 2>&1
+    make -j4 libpng16.la > "$LOGS/libpng-build.log" 2>&1
+    cp .libs/libpng16.a "$OVERLAY/usr/lib/"
+    cp png.h pngconf.h pnglibconf.h "$OVERLAY/usr/include/"
+    echo "libpng 1.6.43: installed $OVERLAY/usr/lib/libpng16.a"
+}
+
 build_gdk_pixbuf() {
     cd "$WORK"
     rm -rf gdk-pixbuf-2.42.10
@@ -439,8 +468,8 @@ build_gdk_pixbuf() {
     cd gdk-pixbuf-2.42.10
     meson setup build-i386 --cross-file "$CROSS" --prefix="$OVERLAY/usr" -Doptimization=s -Ddebug=false \
         -Ddefault_library=static -Dtests=false -Ddocs=false \
-        -Dintrospection=disabled -Dpng=disabled -Djpeg=disabled -Dtiff=disabled \
-        -Dbuiltin_loaders=none -Drelocatable=false -Dgio_sniffing=false \
+        -Dintrospection=disabled -Dpng=enabled -Djpeg=disabled -Dtiff=disabled \
+        -Dbuiltin_loaders=png -Drelocatable=false -Dgio_sniffing=false \
         > "$LOGS/gdk-pixbuf-setup.log" 2>&1
     ninja -C build-i386 gdk-pixbuf/libgdk_pixbuf-2.0.a \
         > "$LOGS/gdk-pixbuf-build.log" 2>&1
@@ -449,7 +478,7 @@ build_gdk_pixbuf() {
     cp gdk-pixbuf/*.h "$I/gdk-pixbuf/"
     cp build-i386/gdk-pixbuf/*.h "$I/gdk-pixbuf/" 2>/dev/null || true
     cp build-i386/gdk-pixbuf/libgdk_pixbuf-2.0.a "$OVERLAY/usr/lib/"
-    echo "gdk-pixbuf 2.42.10: installed libgdk_pixbuf-2.0.a"
+    echo "gdk-pixbuf 2.42.10: installed libgdk_pixbuf-2.0.a (built-in png loader)"
 }
 
 build_atk() {
@@ -669,6 +698,7 @@ build_gtk_guest() {
 build_gtk_demo() {
     build_gtk_guest gtk3demo "$ROOT/os/user/cmd_gtk3_demo.c"
     build_gtk_guest gtk3app "$ROOT/os/user/cmd_gtk3_app.c"
+    build_gtk_guest gtk3icon "$ROOT/os/user/cmd_gtk3_icon.c"
 }
 
 normalize_pc() {
@@ -695,6 +725,7 @@ run_stage() {
         cairo) build_cairo ;;
         glib) glib_install ;;
         fribidi) build_fribidi ;;
+        libpng) build_libpng ;;
         gdk-pixbuf) build_gdk_pixbuf ;;
         atk) build_atk ;;
         harfbuzz) build_harfbuzz ;;
@@ -709,7 +740,7 @@ if [ "$MODE" = all ] || [ "$MODE" = chain ]; then
     sh "$ROOT/tools/w3/build-svr4-chain.sh" all > "$LOGS/base-chain.log" 2>&1
     write_cross
     write_pc_files
-    for stage in freetype expat fontconfig pixman glib cairo fribidi gdk-pixbuf atk harfbuzz pango gtk; do
+    for stage in freetype expat fontconfig pixman glib cairo fribidi libpng gdk-pixbuf atk harfbuzz pango gtk; do
         echo "== $stage"
         run_stage "$stage"
         normalize_pc
