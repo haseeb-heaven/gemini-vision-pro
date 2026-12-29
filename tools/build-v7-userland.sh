@@ -22,6 +22,8 @@ mkdir -p "$OBJ"
 # locale and realtime library objects linked into the base runtime.
 "$ROOT/tools/build-trueunix-sysroot.sh"
 
+SYSOBJ="$OUT/sysroot-obj"
+
 CFLAGS="-target i386-unknown-none-elf -march=i386 -m32 -std=c11 -Os -ffreestanding -fno-builtin -fno-stack-protector -fno-pic -fno-pie -nostdinc -Wall -Wextra -DREUNIX_V7_TARGET -I$ROOT/os/user/include -I$ROOT/os/user/libauth -I$ROOT/os/user/compat -I$ROOT/include"
 SYSINC="$OUT/sysroot/usr/include"
 
@@ -33,6 +35,7 @@ ${CC} -I"$SYSINC" ${CFLAGS} -c "$ROOT/os/user/v7_realtime.c" -o "$OBJ/v7_realtim
 ${CC} ${CFLAGS} -c "$ROOT/os/user/v7_auth.c" -o "$OBJ/v7_auth.o"
 RUNTIME_OBJS="$OBJ/v7_crt0.o $OBJ/v7_syscalls.o $OBJ/v7_libc.o $OBJ/v7_locale.o"
 AUTH_OBJS="$RUNTIME_OBJS $OBJ/v7_auth.o"
+POSIX_OBJS="$RUNTIME_OBJS $OBJ/v7_realtime.o $SYSOBJ/posix_shim.o $SYSOBJ/v7_posix_extra.o $SYSOBJ/v7_dl.o $SYSOBJ/v7_pthread.o $SYSOBJ/v7_threads.o $SYSOBJ/setjmp_i386.o"
 
 for cmd in clear uname; do
     ${CC} ${CFLAGS} -c "$ROOT/os/user/cmd_${cmd}.c" -o "$OBJ/cmd_${cmd}.o"
@@ -116,7 +119,7 @@ ${CC} ${CFLAGS} -c "$ROOT/os/user/cmd_xorg.c" -o "$OBJ/cmd_xorg.o"
 ${CC} ${CFLAGS} -c "$ROOT/os/user/x11_server.c" -o "$OBJ/x11_server.o"
 ${CC} ${CFLAGS} -c "$ROOT/os/user/x11_wm.c" -o "$OBJ/x11_wm.o"
 ${CC} ${CFLAGS} -c "$ROOT/os/user/x11_draw.c" -o "$OBJ/x11_draw.o"
-${LD} -m elf_i386 -z norelro -T "$ROOT/os/user/linker.ld" -o "$OUT/Xorg" ${RUNTIME_OBJS} "$OBJ/cmd_xorg.o" "$OBJ/x11_server.o" "$OBJ/x11_wm.o" "$OBJ/x11_draw.o"
+${LD} -m elf_i386 -z norelro -T "$ROOT/os/user/linker.ld" -o "$OUT/Xorg" ${POSIX_OBJS} "$OBJ/cmd_xorg.o" "$OBJ/x11_server.o" "$OBJ/x11_wm.o" "$OBJ/x11_draw.o"
 ${CC} ${CFLAGS} -c "$ROOT/os/user/cmd_xwatch.c" -o "$OBJ/cmd_xwatch.o"
 ${LD} -m elf_i386 -z norelro -T "$ROOT/os/user/linker.ld" -o "$OUT/xwatch" ${RUNTIME_OBJS} "$OBJ/cmd_xwatch.o"
 
@@ -128,9 +131,7 @@ ${LD} -m elf_i386 -z norelro -T "$ROOT/os/user/linker.ld" -o "$OUT/posixsh.elf" 
 
 ls -la "$OUT/clear" "$OUT/uname" "$OUT/compress" "$OUT/elfhello" "$OUT/mmaptest" "$OUT/socktest" "$OUT/polltest" "$OUT/ptytest" "$OUT/libutest.so" "$OUT/dltest" "$OUT/threadtest" "$OUT/dbus-daemon" "$OUT/dbustest" "$OUT/upkg" "$OUT/usvc" "$OUT/ld.so.1" "$OUT/dyntest" "$OUT/Xorg" "$OUT/xwatch" "$OUT/w5probe" "$OUT/devmgr" "$OUT/audioctl" "$OUT/ulimit" "$OUT/poweroff"
 
-# Build the POSIX/SVR4 sysroot and the networking userland tools.
-SYSOBJ="$OUT/sysroot-obj"
-POSIX_OBJS="$RUNTIME_OBJS $OBJ/v7_realtime.o $SYSOBJ/posix_shim.o $SYSOBJ/v7_posix_extra.o $SYSOBJ/v7_dl.o $SYSOBJ/v7_pthread.o $SYSOBJ/v7_threads.o $SYSOBJ/setjmp_i386.o"
+# Build the networking userland tools on top of the POSIX/SVR4 sysroot.
 for cmd in env locale getconf mkfifo grep od cat cp mv mkdir touch; do
     ${CC} -I"$SYSINC" ${CFLAGS} -c "$ROOT/user/commands/${cmd}.c" -o "$OBJ/cmd_${cmd}.o"
     ${LD} -m elf_i386 -z norelro -T "$ROOT/os/user/linker.ld" -o "$OUT/${cmd}.elf" ${POSIX_OBJS} "$OBJ/cmd_${cmd}.o"
