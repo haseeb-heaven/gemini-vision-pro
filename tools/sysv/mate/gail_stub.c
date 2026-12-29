@@ -2,8 +2,9 @@
 #include <glib-object.h>
 #include <gtk/gtk.h>
 #include <pango/pango.h>
-#include <libgail-util/gailtextutil.h>
-#include <libgail-util/gailmisc.h>
+
+typedef struct _GailTextUtil GailTextUtil;
+typedef int GailOffsetType;
 
 GailTextUtil *gail_text_util_new(void) { return NULL; }
 void gail_text_util_text_setup(GailTextUtil *textutil, const gchar *text) { (void)textutil; (void)text; }

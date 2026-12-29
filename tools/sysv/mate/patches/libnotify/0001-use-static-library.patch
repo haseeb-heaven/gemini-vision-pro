@@ -1,0 +1,11 @@
+--- a/libnotify/meson.build	2026-12-30 02:54:16
++++ b/libnotify/meson.build	2026-12-30 02:54:16
+@@ -49,7 +49,7 @@
+   link_args: libnotify_ldflags,
+ )
+ 
+-libnotify_lib = shared_library(LIBNAME,
++libnotify_lib = static_library(LIBNAME,
+   dependencies: notify_dep,
+   sources: sources + enum_types + marshal,
+   version: '@0@.@1@.@2@'.format(LT_CURRENT, LT_REVISION, LT_AGE),

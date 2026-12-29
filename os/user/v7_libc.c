@@ -1050,3 +1050,15 @@ void srandom(unsigned int seed)
 {
     srand(seed);
 }
+
+char *initstate(unsigned int seed, char *state, size_t n)
+{
+    (void)seed;
+    (void)n;
+    return state;
+}
+
+char *setstate(const char *state)
+{
+    return (char *)state;
+}

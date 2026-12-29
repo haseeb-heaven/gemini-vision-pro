@@ -59,6 +59,8 @@ lldiv_t lldiv(long long x, long long y);
 int rand(void);
 long random(void);
 void srandom(unsigned int seed);
+char *initstate(unsigned int seed, char *state, size_t n);
+char *setstate(const char *state);
 void srand(unsigned int seed);
 long lrand48(void);
 void srand48(long seed);

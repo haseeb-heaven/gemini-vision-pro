@@ -102,6 +102,15 @@ stage_overlay() {
     # GTK 3 headers include atk/atk.h and epoxy/gl.h unconditionally.
     cp "$ROOT/tools/sysv/mate/pkgconfig/gtk+-3.0.pc" "$PREFIX/usr/lib/pkgconfig/gtk+-3.0.pc"
     cp "$ROOT/tools/sysv/mate/pkgconfig/libepoxy.pc" "$PREFIX/usr/lib/pkgconfig/libepoxy.pc"
+    epoxy_src="$W3/upstream/gtk-3.24.38/subprojects/libepoxy/include/epoxy"
+    epoxy_gen="$W3/upstream/gtk-3.24.38/build-i386/subprojects/libepoxy/include/epoxy"
+    if [ -d "$epoxy_src" ]; then
+        mkdir -p "$PREFIX/usr/include/epoxy"
+        cp "$epoxy_src"/*.h "$PREFIX/usr/include/epoxy/"
+        if [ -d "$epoxy_gen" ]; then
+            cp "$epoxy_gen"/*.h "$PREFIX/usr/include/epoxy/" 2>/dev/null || true
+        fi
+    fi
     # GThread lives inside libglib-2.0.a on ReUnix; install the compatibility
     # pkg-config module that GLib normally ships.
     cp "$ROOT/tools/sysv/mate/pkgconfig/gthread-2.0.pc" "$PREFIX/usr/lib/pkgconfig/gthread-2.0.pc"
