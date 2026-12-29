@@ -1606,9 +1606,26 @@ static void poll_keyboard(void)
         handle_key(&kev);
 }
 
+void x11_inject_key(const struct reunix_kbd_event *kev)
+{
+    handle_key(kev);
+}
+
+void x11_inject_mouse(const struct reunix_mouse_event *mev)
+{
+    handle_mouse_event(mev);
+}
+
 void x11_input_poll(void)
 {
     x11_time_now = x11_now_sec();
+#ifdef REUNIX_SVR4
+    {
+        extern void reunix_s4_ps2_poll(void);
+        reunix_s4_ps2_poll();
+    }
+#else
     poll_mouse();
     poll_keyboard();
+#endif
 }

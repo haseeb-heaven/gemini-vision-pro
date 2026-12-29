@@ -23,6 +23,7 @@ for unit in x11_server x11_wm x11_draw cmd_xorg cmd_x11wire cmd_w3_s4sockd cmd_w
         clang $CFLAGS -std=c11 -Os -c "$ROOT/os/user/$unit.c" -o "$OBJ/$unit.o"
 done
 clang $CFLAGS -std=c11 -Os -c "$ROOT/os/user/svr4/s4_vbe_present.c" -o "$OBJ/s4_vbe_present.o"
+clang $CFLAGS -std=c11 -Os -c "$ROOT/os/user/svr4/s4_ps2_input.c" -o "$OBJ/s4_ps2_input.o"
 clang $CFLAGS -std=c11 -Os -c "$ROOT/tests/sysv/x11-surface-probe.c" -o "$OBJ/x11surface.o"
 clang $CFLAGS -std=c11 -Os -c "$ROOT/tests/sysv/marco-wm-probe.c" -o "$OBJ/marcoprobe.o"
 clang $CFLAGS -std=c11 -Os -c "$ROOT/tests/sysv/catbig.c" -o "$OBJ/catbig.o"
@@ -36,7 +37,7 @@ build_one() {
 
 mkdir -p "$OUT"
 build_one Xorg "$OBJ/cmd_xorg.o" "$OBJ/x11_server.o" "$OBJ/x11_wm.o" "$OBJ/x11_draw.o" \
-    "$OBJ/s4_vbe_present.o" "$OBJ/s4_vbe_sysi86.o"
+    "$OBJ/s4_vbe_present.o" "$OBJ/s4_ps2_input.o" "$OBJ/s4_vbe_sysi86.o"
 build_one x11wire "$OBJ/cmd_x11wire.o"
 build_one x11surface "$OBJ/x11surface.o" "$SYSROOT/usr/lib/libX11.a"
 build_one marco-wm-probe "$OBJ/marcoprobe.o" "$SYSROOT/usr/lib/libX11.a"
