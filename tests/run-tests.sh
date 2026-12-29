@@ -165,6 +165,9 @@ missing_requires() {
             sysv-unixware-disk)
                 workdir="${REUNIX_SYSV_WORKDIR:-$HOME/.capy/work/sysv}"
                 [ -f "${workdir}/unixware10/unixware10x86-lemu/unixware10.qcow2" ] || missing="${missing} ${req}" ;;
+            sysv-kde-disk)
+                kde_image="${REUNIX_SYSV_E2E_KDE_IMAGE:-${REUNIX_KDE_IMAGE:-${REUNIX_SYSV_WORKDIR:-$HOME/.capy/work/sysv}/kde112/unixware10.qcow2}}"
+                [ -f "${kde_image}" ] || missing="${missing} ${req}" ;;
             *) echo "run-tests: unknown prerequisite '${req}' in manifest" >&2 ;;
         esac
         IFS=';'

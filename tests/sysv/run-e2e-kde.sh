@@ -22,7 +22,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 . "$HERE/e2e-common.sh"
 
 MODE_LABEL="sysv-e2e-kde"
-IMAGE="${REUNIX_SYSV_E2E_KDE_IMAGE:-$E2E_SYSV_WORKDIR/unixware10/unixware10x86-lemu/unixware10.qcow2}"
+IMAGE="${REUNIX_SYSV_E2E_KDE_IMAGE:-${REUNIX_KDE_IMAGE:-$E2E_SYSV_WORKDIR/kde112/unixware10.qcow2}}"
 MON_PORT="${E2E_KDE_MON_PORT:-4485}"
 TELNET_PORT="${E2E_KDE_TELNET_PORT:-25523}"
 RAM_MB="${E2E_KDE_RAM_MB:-96}"
@@ -30,8 +30,8 @@ WORK="$E2E_WORK_ROOT/kde"
 TFTP_DIR="$WORK/tftp"
 LOG="$WORK/kde-e2e.log"
 QEMU_LOG="$WORK/qemu.log"
-EVIDENCE_LOG="$E2E_EVIDENCE_DIR/kde112-e2e.txt"
-EVIDENCE_PNG="$E2E_EVIDENCE_DIR/kde112-e2e-session.png"
+EVIDENCE_LOG="$WORK/kde112-e2e.txt"
+EVIDENCE_PNG="$WORK/kde112-e2e-session.png"
 
 e2e_require_media "$IMAGE" "$MODE_LABEL"
 e2e_require_free_ports "$MON_PORT" "$TELNET_PORT"
@@ -216,6 +216,11 @@ fi
 if [ "$RC" -ne 0 ]; then
     echo "E2E_KDE_RESULT=FAIL"
     exit 1
+fi
+mkdir -p "$E2E_EVIDENCE_DIR"
+cp "$EVIDENCE_LOG" "$E2E_EVIDENCE_DIR/kde112-e2e.txt"
+if [ -f "$EVIDENCE_PNG" ]; then
+    cp "$EVIDENCE_PNG" "$E2E_EVIDENCE_DIR/kde112-e2e-session.png"
 fi
 echo "E2E_KDE_RESULT=PASS"
 exit 0
