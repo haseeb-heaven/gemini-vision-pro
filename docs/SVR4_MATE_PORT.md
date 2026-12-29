@@ -46,8 +46,11 @@ sh tests/sysv/run-w3-svr4-mate.sh
 | mate-panel | 1.28.8 | **BLOCKED** — needs `ice`, `sm` (X Session Management) | — | — |
 | mate-control-center | 1.28.2 | **BLOCKED** — needs `libmarco-private` (marco) | — | — |
 | caja | 1.28.1 | **BLOCKED** — needs `gail-3.0` (and session support) | — | — |
-| pluma | 1.28.1 | **BLOCKED** — needs `gtksourceview-4`, `libpeas-1.0`, `libpeas-gtk-1.0` | — | — |
-| mate-terminal | 1.28.3 | **BLOCKED** — needs `vte-2.91` | — | — |
+| gtksourceview | 4.8.4 | PASS | **PASS** (`libgtksourceview-4.a`, static 32-bit with linked GResource) | loaded by pluma |
+| libpeas | 1.36.0 | PASS (with introspection stub) | **PASS** (`libpeas-1.0.a`, `libpeas-gtk-1.0.a`) | loaded by pluma |
+| pluma | 1.28.1 | PASS | **PASS** (`pluma`, static 32-bit ELF, 11 MB) | **LAUNCH ONLY** — process stays alive in guest; main window is created on the X server but not mapped, so the pixel check in `tests/sysv/run-w3-svr4-mate-apps.sh` fails |
+| vte | 0.70.6 | PASS (C++17 with small libc++ shim) | **PASS** (`libvte-2.91.a` via `libvte-2.91-gtk3.a`) | linked into mate-terminal |
+| mate-terminal | 1.28.3 | PASS | **PASS** (`mate-terminal`, static 32-bit ELF, 10 MB) | **LAUNCH ONLY** — process stays alive in guest; window not mapped (same GtkApplication delay as pluma) |
 
 Guest evidence (`tests/sysv/run-w3-svr4-mate.sh`, UnixWare 1.0, 96 MiB):
 
@@ -103,10 +106,37 @@ W3_S4_RC=0
   `libwnck-3.0`.
 - **mate-control-center:** needs `libmarco-private` from a built marco.
 - **caja:** needs `gail-3.0` (GTK 3 accessibility module) and `ice`/`sm`.
-- **pluma:** blocks on `gtksourceview-4` and `libpeas-1.0`/`libpeas-gtk-1.0`
-  (or `--disable-spell` removes Enchant, but not the source view/plugin deps).
-- **mate-terminal:** needs `vte-2.91` (VTE terminal widget, itself a GTK 3
-  client library that must be built and ported first).
+- **pluma / mate-terminal (in progress):** both build and install as static
+  32-bit ELF binaries and their processes stay alive when launched in the
+  UnixWare 1.0 guest. The GtkApplication main window is created on the ReUnix
+  X server (`XCreateWindow` succeeds) but the guest screenshots still show the
+  desktop only: `XMapWindow` is not reached before the app enters its async
+  load path. Startup is dominated by GtkSourceView/language loading at 1 s
+  granularity because the S4 libc `gettimeofday()` has no sub-second source
+  (so GLib timers and GTask steps advance one second at a time), and the
+  GtkApplication activation path stalls after `PlumaApplication activate`.
+  Both are ReUnix platform gaps to fix next, not wifi-level build issues.
+- **tooling added:** `tools/sysv/mate/build-pluma-terminal.sh` builds
+  gtksourceview 4.8.4, libpeas 1.36.0, pluma 1.28.1, vte 0.70.6 and
+  mate-terminal 1.28.3 in dependency order into `build-x86/mate-s4` and
+  stages `build-x86/svr4/{pluma,mate-terminal,pluma-terminal-data.tar}`.
+  Its patches live under `tools/sysv/mate/patches/{gtksourceview,libpeas,vte}`.
+  Host prerequisite: network access to the pinned tarballs in
+  `tools/sysv/mate/sources.sha256` and `~/.capy/work/reunix-mate` sources.
+- **S4 platform fixes needed by these apps:**
+  - `os/user/v7_posix_extra.c`: `pthread_sigmask()` is a no-op on S4. The
+    previous implementation called `sigprocmask()`, which returned with EBX
+    clobbered; GLib's `g_get_worker_context()` then crashed on its next
+    global store when called from GTask type init.
+  - `patches/gtksourceview/0002-keep-gresource-linked.patch` keeps the
+    bundled GResource linked into the static library (GtkSourceView's
+    completion UI resource must be registered or GtkSourceView aborts).
+  - `pluma-terminal-data.tar` must be ustar (no AppleDouble/PAX entries) and
+    extract with `cd /usr/share && tar xf` since the guest's SVR4 tar has no
+    `-C` support; it now carries `/usr/share/{gtksourceview-4,pluma,applications}`.
+- **shared-file hook for `tools/sysv/mate/build-mate.sh`:**
+  `pluma-terminal) sh "$ROOT/tools/sysv/mate/build-pluma-terminal.sh" all ;;`
+  (one case line; the shared script is not edited here).
 
 Shared-file needs reported to the platform owners (not edited here):
 

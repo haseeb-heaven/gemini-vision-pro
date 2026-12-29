@@ -1,0 +1,17 @@
+--- a/gtksourceview/gtksourceview.c
++++ b/gtksourceview/gtksourceview.c
+@@ -5064,3 +5064,14 @@
+ 
+ 	return view->priv->space_drawer;
+ }
++
++/* ReUnix static-library build: reference the bundled GResource so the
++ * linker pulls gtksourceview-gresources.o and its constructor registers
++ * the resource files at startup. */
++extern GResource *gtksourceview_get_resource (void);
++
++GResource *
++reunix_gtksourceview_resource_anchor (void)
++{
++	return gtksourceview_get_resource ();
++}

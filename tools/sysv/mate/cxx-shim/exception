@@ -1,0 +1,36 @@
+/* ReUnix project code; not part of original Research Unix V7. */
+/* Minimal std::exception hierarchy for the cross-built upstream vte-2.91.
+ * RTTI is not used at runtime on the S4 guest; exceptions are only logged. */
+#ifndef REUNIX_CXX_EXCEPTION
+#define REUNIX_CXX_EXCEPTION
+
+namespace std {
+
+class exception {
+public:
+    exception() noexcept {}
+    exception(const exception &) noexcept {}
+    exception &operator=(const exception &) noexcept { return *this; }
+    virtual ~exception() noexcept {}
+    virtual const char *what() const noexcept { return ""; }
+};
+
+class bad_alloc : public exception {
+public:
+    bad_alloc() noexcept {}
+    const char *what() const noexcept override { return "std::bad_alloc"; }
+};
+
+class nested_exception {
+public:
+    nested_exception() noexcept {}
+    virtual ~nested_exception() noexcept {}
+    void rethrow_nested() const {}
+};
+
+template <typename E>
+inline void rethrow_if_nested(const E &) noexcept {}
+
+} /* namespace std */
+
+#endif

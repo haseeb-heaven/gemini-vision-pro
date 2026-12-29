@@ -1,0 +1,11 @@
+--- a/meson.build	2026-12-29 22:09:24
++++ b/meson.build	2026-12-29 22:09:24
+@@ -222,7 +222,7 @@
+ ]
+ 
+ module_suffix = []
+-if build_machine.system() == 'darwin'
++if host_machine.system() == 'darwin'
+   config_h.set('OS_OSX', 1)
+   add_languages('objc')
+   module_suffix = 'so'

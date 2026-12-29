@@ -1,0 +1,20 @@
+--- a/libpeas/meson.build	2026-12-29 22:09:34
++++ b/libpeas/meson.build	2026-12-29 22:09:34
+@@ -46,7 +46,7 @@
+   'peas-utils.c',
+ )
+ 
+-if build_machine.system() == 'darwin'
++if host_machine.system() == 'darwin'
+   libpeas_sources += [
+     'peas-utils-osx.m',
+     'peas-utils-osx.h',
+@@ -72,7 +72,7 @@
+ libpeas_link_args = [
+ ]
+ 
+-if build_machine.system() == 'darwin'
++if host_machine.system() == 'darwin'
+   libpeas_link_args += [
+     '-Wl,-framework', '-Wl,Foundation',
+     '-Wl,-framework', '-Wl,AppKit',

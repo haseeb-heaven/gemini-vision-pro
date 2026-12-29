@@ -1,0 +1,11 @@
+--- a/meson.build	2026-12-29 22:06:49
++++ b/meson.build	2026-12-29 22:06:49
+@@ -103,7 +103,7 @@
+ gobject_dep = dependency('gobject-2.0', version: glib_req)
+ gmodule_dep = dependency('gmodule-2.0', version: glib_req)
+ gio_dep = dependency('gio-2.0', version: glib_req)
+-introspection_dep = dependency('gobject-introspection-1.0', version: introspection_req)
++introspection_dep = dependency('gobject-introspection-1.0', version: introspection_req, required: false)
+ gtk_dep = dependency('gtk+-3.0', version: gtk_req, required: false)
+ 
+ gi_docgen_dep = dependency('gi-docgen', version: '>= 2021.7',
