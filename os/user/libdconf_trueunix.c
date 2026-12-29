@@ -111,6 +111,12 @@ GVariant *dconf_client_read(DConfClient *client, const gchar *key)
     return NULL;
 }
 
+void dconf_client_watch_fast(DConfClient *client, const gchar *key)
+{
+    (void)client;
+    (void)key;
+}
+
 gchar **dconf_client_list(DConfClient *client, const gchar *dir, int *length)
 {
     gchar **out = (gchar **)calloc(1, sizeof(gchar *));

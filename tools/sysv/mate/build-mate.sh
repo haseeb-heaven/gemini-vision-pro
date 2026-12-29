@@ -105,6 +105,31 @@ stage_overlay() {
     # GThread lives inside libglib-2.0.a on ReUnix; install the compatibility
     # pkg-config module that GLib normally ships.
     cp "$ROOT/tools/sysv/mate/pkgconfig/gthread-2.0.pc" "$PREFIX/usr/lib/pkgconfig/gthread-2.0.pc"
+    cp "$ROOT/tools/sysv/mate/pkgconfig/gmodule-export-2.0.pc" "$PREFIX/usr/lib/pkgconfig/gmodule-export-2.0.pc"
+    cp "$ROOT/tools/sysv/mate/pkgconfig/gdk-x11-3.0.pc" "$PREFIX/usr/lib/pkgconfig/gdk-x11-3.0.pc"
+    if [ -f "$PREFIX/usr/include/glib-2.0/glib/gvariant.h" ] && \
+            ! grep -q g_variant_builder_init_static "$PREFIX/usr/include/glib-2.0/glib/gvariant.h"; then
+        printf '\n#ifndef g_variant_builder_init_static\n#define g_variant_builder_init_static g_variant_builder_init\n#endif\n' \
+            >> "$PREFIX/usr/include/glib-2.0/glib/gvariant.h"
+    fi
+    if [ -f "$ROOT/tools/sysv/mate/gail_stub.c" ]; then
+        "$CC" -Os -c "$ROOT/tools/sysv/mate/gail_stub.c" \
+            -I"$PREFIX/usr/include" -I"$PREFIX/usr/include/glib-2.0" \
+            -I"$PREFIX/usr/include/gtk-3.0" -I"$PREFIX/usr/include/pango-1.0" \
+            -I"$PREFIX/usr/include/cairo" -I"$PREFIX/usr/include/gdk-pixbuf-2.0" \
+            -I"$PREFIX/usr/include/atk-1.0" \
+            -o "$WORK/work/gail_stub.o"
+        llvm-ar rcs "$PREFIX/usr/lib/libgtk-3.a" "$WORK/work/gail_stub.o"
+    fi
+    if [ -f "$ROOT/tools/sysv/mate/girepository_stub.c" ] && \
+            [ -f "$PREFIX/usr/include/gobject-introspection-1.0/girepository.h" ]; then
+        "$CC" -Os -c "$ROOT/tools/sysv/mate/girepository_stub.c" \
+            -I"$PREFIX/usr/include" -I"$PREFIX/usr/include/glib-2.0" \
+            -I"$PREFIX/usr/include/gobject-introspection-1.0" \
+            -o "$WORK/work/girepository_stub.o"
+        llvm-ar d "$PREFIX/usr/lib/libgirepository-1.0.a" gi_stub.o 2>/dev/null || true
+        llvm-ar rcs "$PREFIX/usr/lib/libgirepository-1.0.a" "$WORK/work/girepository_stub.o"
+    fi
     if [ -f "$PREFIX/usr/bin/dbus-daemon" ]; then
         mkdir -p "$ROOT/build-x86/svr4"
         cp "$PREFIX/usr/bin/dbus-daemon" "$ROOT/build-x86/svr4/dbus-daemon"
@@ -262,6 +287,114 @@ build_mate_panel() {
     echo "built mate-panel 1.28.8 ($ROOT/build-x86/svr4/mate-panel)"
 }
 
+
+build_mate_settings_daemon() {
+    name=mate-settings-daemon-1.28.0
+    extract "$name"
+    rm -rf "$WORK/work/$name-build"
+    mkdir -p "$WORK/work/$name-build"
+    if ! (cd "$WORK/work/$name-build" && \
+            REUNIX_W3_PREFIX="$PREFIX" REUNIX_SYSROOT="$SYSROOT" \
+            CC="$CC" AR=llvm-ar RANLIB=llvm-ranlib PKG_CONFIG="$PKG_CONFIG" \
+            LDFLAGS="$LDFLAGS" CPPFLAGS="$CPPFLAGS" \
+            "$WORK/work/$name/configure" --host=i386-pc-sysv4 --prefix=/usr --libdir=/usr/lib \
+            --disable-shared --enable-static --disable-nls --disable-schemas-compile \
+            --disable-gtk-doc --disable-docbook-docs --disable-rfkill --disable-polkit \
+            > "$LOGS/msd-configure.log" 2>&1 && \
+            REUNIX_W3_PREFIX="$PREFIX" REUNIX_SYSROOT="$SYSROOT" \
+            make -j4 > "$LOGS/msd-build.log" 2>&1 && \
+            make install DESTDIR="$PREFIX" > "$LOGS/msd-install.log" 2>&1); then
+        echo "BLOCKED mate-settings-daemon: build failed, see $LOGS/msd-build.log" >&2
+        return 1
+    fi
+    cp "$PREFIX/usr/libexec/mate-settings-daemon" "$ROOT/build-x86/svr4/mate-settings-daemon"
+    llvm-strip "$ROOT/build-x86/svr4/mate-settings-daemon" 2>/dev/null || true
+    echo "built mate-settings-daemon 1.28.0"
+}
+
+build_caja() {
+    name=caja-1.28.1
+    extract "$name"
+    rm -rf "$WORK/work/$name-build"
+    mkdir -p "$WORK/work/$name-build"
+    if ! (cd "$WORK/work/$name-build" && \
+            REUNIX_W3_PREFIX="$PREFIX" REUNIX_SYSROOT="$SYSROOT" \
+            CC="$CC" AR=llvm-ar RANLIB=llvm-ranlib PKG_CONFIG="$PKG_CONFIG" \
+            LDFLAGS="$LDFLAGS" CPPFLAGS="$CPPFLAGS" \
+            "$WORK/work/$name/configure" --host=i386-pc-sysv4 --prefix=/usr --libdir=/usr/lib \
+            --disable-shared --enable-static --disable-nls --disable-gtk-doc \
+            --disable-schemas-compile --disable-introspection \
+            > "$LOGS/caja-configure.log" 2>&1 && \
+            REUNIX_W3_PREFIX="$PREFIX" REUNIX_SYSROOT="$SYSROOT" \
+            make -j4 > "$LOGS/caja-build.log" 2>&1 && \
+            make install DESTDIR="$PREFIX" UPDATE_MIME_DATABASE=true \
+            UPDATE_DESKTOP_DATABASE=true UPDATE_ICON_CACHE=true \
+            > "$LOGS/caja-install.log" 2>&1); then
+        echo "BLOCKED caja: build failed, see $LOGS/caja-build.log" >&2
+        return 1
+    fi
+    cp "$PREFIX/usr/bin/caja" "$ROOT/build-x86/svr4/caja"
+    llvm-strip "$ROOT/build-x86/svr4/caja" 2>/dev/null || true
+    echo "built caja 1.28.1"
+}
+
+build_pluma() {
+    name=pluma-1.28.1
+    extract "$name"
+    rm -rf "$WORK/work/$name-build"
+    mkdir -p "$WORK/work/$name-build"
+    if ! (cd "$WORK/work/$name-build" && \
+            REUNIX_W3_PREFIX="$PREFIX" REUNIX_SYSROOT="$SYSROOT" \
+            CC="$CC" AR=llvm-ar RANLIB=llvm-ranlib PKG_CONFIG="$PKG_CONFIG" \
+            LDFLAGS="$LDFLAGS" CPPFLAGS="$CPPFLAGS" \
+            "$WORK/work/$name/configure" --host=i386-pc-sysv4 --prefix=/usr --libdir=/usr/lib \
+            --disable-shared --enable-static --disable-nls --disable-gtk-doc \
+            --disable-schemas-compile --disable-introspection --disable-spell \
+            > "$LOGS/pluma-configure.log" 2>&1 && \
+            REUNIX_W3_PREFIX="$PREFIX" REUNIX_SYSROOT="$SYSROOT" \
+            make -j4 > "$LOGS/pluma-build.log" 2>&1 && \
+            make install DESTDIR="$PREFIX" > "$LOGS/pluma-install.log" 2>&1); then
+        echo "BLOCKED pluma: build failed, see $LOGS/pluma-build.log" >&2
+        return 1
+    fi
+    cp "$PREFIX/usr/bin/pluma" "$ROOT/build-x86/svr4/pluma"
+    llvm-strip "$ROOT/build-x86/svr4/pluma" 2>/dev/null || true
+    echo "built pluma 1.28.1"
+}
+
+
+build_mate_desktop_data() {
+    dsrc="${REUNIX_MATE_DESKTOP_SOURCES:-$WORK/sources-desktop}"
+    for pair in \
+        "mate-icon-theme-1.28.0:mate-icon-theme-1.28.0.tar.gz" \
+        "mate-themes-3.22.26:mate-themes-3.22.26.tar.gz" \
+        "mate-backgrounds-1.28.0:mate-backgrounds-1.28.0.tar.gz"; do
+        name="${pair%%:*}"
+        archive="${pair#*:}"
+        dest="$WORK/work/$name"
+        if [ ! -d "$dest" ]; then
+            if [ ! -f "$dsrc/$archive" ]; then
+                echo "BLOCKED mate-data: missing $dsrc/$archive" >&2
+                return 1
+            fi
+            tar xzf "$dsrc/$archive" -C "$WORK/work"
+        fi
+        if [ ! -x "$dest/configure" ]; then
+            (cd "$dest" && autoreconf -fi > autoreconf.log 2>&1)
+        fi
+        if ! (cd "$dest" && \
+                REUNIX_W3_PREFIX="$PREFIX" REUNIX_SYSROOT="$SYSROOT" \
+                ./configure --host=i386-pc-sysv4 --prefix=/usr --disable-nls \
+                > "$LOGS/$name-configure.log" 2>&1 && \
+                make -j4 > "$LOGS/$name-build.log" 2>&1 && \
+                make install DESTDIR="$PREFIX" > "$LOGS/$name-install.log" 2>&1); then
+            echo "BLOCKED mate-data: $name build failed" >&2
+            return 1
+        fi
+        echo "built $name"
+    done
+}
+
 build_schemas() {
     schemas="$WORK/work/mate-schemas"
     rm -rf "$schemas"
@@ -273,6 +406,8 @@ build_schemas() {
         "$WORK/work/mate-desktop-1.28.3"/schemas/*.gschema.xml \
         "$WORK/work/mate-desktop-1.28.3-build"/schemas/*.gschema.xml \
         "$WORK/work/marco-1.28.2"/src/*.gschema.xml \
+        "$WORK/work/mate-settings-daemon-1.28.0"/data/*.gschema.xml \
+        "$WORK/work/caja-1.28.1"/libcaja-private/*.gschema.xml \
         "$ROOT"/tools/sysv/mate/gschemas/*.gschema.xml; do
         [ -f "$xml" ] || continue
         cp "$xml" "$schemas/$(basename "$xml")"
@@ -297,7 +432,9 @@ build_probe() {
 
 ensure_deps() {
     if [ ! -f "$PREFIX/usr/lib/libdbus-glib-1.a" ] || [ ! -f "$PREFIX/usr/lib/libwnck-3.a" ] \
-            || [ ! -f "$PREFIX/usr/lib/libmateweather.a" ]; then
+            || [ ! -f "$PREFIX/usr/lib/libmateweather.a" ] \
+            || [ ! -f "$PREFIX/usr/lib/libxklavier.a" ] || [ ! -f "$PREFIX/usr/lib/libmatekbd.a" ] \
+            || [ ! -f "$PREFIX/usr/lib/libgtksourceview-4.a" ] || [ ! -f "$PREFIX/usr/lib/libpeas-1.0.a" ]; then
         echo "building MATE dependency libraries"
         sh "$ROOT/tools/sysv/mate/build-mate-deps.sh" all > "$LOGS/mate-deps.log" 2>&1
     fi
@@ -317,6 +454,10 @@ case "$MODE" in
     marco) stage_overlay; build_mate_desktop; build_mate_menus; build_marco ;;
     mate-session-manager) stage_overlay; ensure_deps; build_mate_desktop; build_mate_menus; build_mate_session_manager ;;
     mate-panel) stage_overlay; ensure_deps; build_mate_desktop; build_mate_menus; build_marco; build_mate_panel ;;
+    mate-settings-daemon) stage_overlay; ensure_deps; build_mate_desktop; build_mate_settings_daemon ;;
+    caja) stage_overlay; ensure_deps; build_mate_desktop; build_mate_menus; build_caja ;;
+    pluma) stage_overlay; ensure_deps; build_mate_desktop; build_mate_settings_daemon; build_pluma ;;
+    data) build_mate_desktop_data ;;
     schemas) build_schemas ;;
     probe) stage_overlay; build_mate_desktop; build_probe ;;
     session)
@@ -327,6 +468,10 @@ case "$MODE" in
         build_marco
         build_mate_session_manager
         build_mate_panel
+        build_mate_settings_daemon
+        build_caja
+        build_pluma
+        build_mate_desktop_data
         build_schemas
         ;;
     all)

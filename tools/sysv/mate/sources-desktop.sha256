@@ -1,0 +1,5 @@
+# ReUnix upstream MATE desktop data sources (issue #573).
+# Format: sha256  file  url
+6cd3e848131f3ab995bc7c6f8445157d79fcc6b172c0ad2bc0bc8d81bdc8ae0d  mate-icon-theme-1.28.0.tar.gz  https://github.com/mate-desktop/mate-icon-theme/releases/download/v1.28.0/mate-icon-theme-1.28.0.tar.gz
+7aa022a120b02ee14bcbb35c4e33f4f675c0eb6f33bb0ec7b9595b00bd9b14b7  mate-themes-3.22.26.tar.gz  https://github.com/mate-desktop/mate-themes/releases/download/v3.22.26/mate-themes-3.22.26.tar.gz
+a2240af029707b7149b5b9ce67160025a408049b1af6dbb5cd85418511585fa7  mate-backgrounds-1.28.0.tar.gz  https://github.com/mate-desktop/mate-backgrounds/releases/download/v1.28.0/mate-backgrounds-1.28.0.tar.gz

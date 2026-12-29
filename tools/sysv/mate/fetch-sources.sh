@@ -62,3 +62,31 @@ if [ -f "$DEPS_MANIFEST" ]; then
     fi
     echo "Verified $dcount upstream dependency sources in $DEPS_DEST."
 fi
+
+DESKTOP_MANIFEST="${ROOT}/tools/sysv/mate/sources-desktop.sha256"
+DESKTOP_DEST="${REUNIX_MATE_DESKTOP_SOURCES:-$HOME/.capy/work/reunix-mate/sources-desktop}"
+if [ -f "$DESKTOP_MANIFEST" ]; then
+    mkdir -p "$DESKTOP_DEST"
+    dcount=0
+    while read -r checksum file url; do
+        case "$checksum" in ''|'#'*) continue ;; esac
+        target="$DESKTOP_DEST/$file"
+        if [ ! -f "$target" ]; then
+            echo "fetch $file"
+            curl -fsSL -o "$target" "$url" || { echo "FAIL $file: download failed" >&2; failed=$((failed + 1)); continue; }
+        fi
+        actual=$(shasum -a 256 "$target" | awk '{print $1}')
+        if [ "$actual" != "$checksum" ]; then
+            echo "FAIL $file: sha256 $actual != $checksum" >&2
+            failed=$((failed + 1))
+            continue
+        fi
+        echo "OK   $file"
+        dcount=$((dcount + 1))
+    done < "$DESKTOP_MANIFEST"
+    if [ "$failed" -ne 0 ]; then
+        echo "error: $failed desktop source(s) failed verification" >&2
+        exit 1
+    fi
+    echo "Verified $dcount desktop data sources in $DESKTOP_DEST."
+fi

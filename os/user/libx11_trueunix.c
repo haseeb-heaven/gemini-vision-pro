@@ -3673,12 +3673,28 @@ int XSetClassHint(Display *display, Window w, XClassHint *class_hints)
     return 1;
 }
 
-void *XSetErrorHandler(void *handler)
+XErrorHandler XSetErrorHandler(XErrorHandler handler)
 {
-    void *previous = x_error_handler_fn;
+    XErrorHandler previous = (XErrorHandler)x_error_handler_fn;
 
-    x_error_handler_fn = handler;
+    x_error_handler_fn = (void *)handler;
     return previous;
+}
+
+KeySym XKeycodeToKeysym(Display *display, KeyCode keycode, int index)
+{
+    (void)display;
+    (void)keycode;
+    (void)index;
+    return NoSymbol;
+}
+
+int XGetTransientForHint(Display *display, Window w, Window *prop_return)
+{
+    (void)display;
+    (void)w;
+    (void)prop_return;
+    return 0;
 }
 
 void *XSetIOErrorHandler(void *handler)
@@ -5554,4 +5570,153 @@ int XGetClassHint(Display *display, Window w, XClassHint *class_hints)
 Display *XDisplayOfScreen(Screen *screen)
 {
     return screen != NULL ? screen->display : NULL;
+}
+
+int XAutoRepeatOn(Display *display)
+{
+    (void)display;
+    return 1;
+}
+
+int XAutoRepeatOff(Display *display)
+{
+    (void)display;
+    return 1;
+}
+
+int XChangeKeyboardControl(Display *display, unsigned long value_mask, XKeyboardControl *values)
+{
+    (void)display;
+    (void)value_mask;
+    (void)values;
+    return 1;
+}
+
+int XGetKeyboardControl(Display *display, XKeyboardState *state)
+{
+    (void)display;
+    if (state != NULL)
+        memset(state, 0, sizeof(*state));
+    return 1;
+}
+
+int XkbQueryExtension(Display *display, int *opcode_rtrn, int *event_rtrn,
+                      int *error_rtrn, int *major_rtrn, int *minor_rtrn)
+{
+    (void)display;
+    if (opcode_rtrn != NULL) *opcode_rtrn = 0;
+    if (event_rtrn != NULL) *event_rtrn = 0;
+    if (error_rtrn != NULL) *error_rtrn = 0;
+    if (major_rtrn != NULL) *major_rtrn = 1;
+    if (minor_rtrn != NULL) *minor_rtrn = 0;
+    return 0;
+}
+
+int XkbUseExtension(Display *display, int *major_rtrn, int *minor_rtrn)
+{
+    (void)display;
+    if (major_rtrn != NULL) *major_rtrn = 1;
+    if (minor_rtrn != NULL) *minor_rtrn = 0;
+    return 0;
+}
+
+void *XOpenDevice(Display *display, unsigned long deviceid)
+{
+    (void)display;
+    (void)deviceid;
+    return NULL;
+}
+
+int XCloseDevice(Display *display, void *device)
+{
+    (void)display;
+    (void)device;
+    return 0;
+}
+
+void *XListInputDevices(Display *display, int *ndevices_return)
+{
+    (void)display;
+    if (ndevices_return != NULL) *ndevices_return = 0;
+    return NULL;
+}
+
+void XFreeDeviceList(void *list)
+{
+    (void)list;
+}
+
+int XGetDeviceProperty(Display *display, void *device, Atom property, long offset,
+                       long length, long delete, int req_type, Atom type_return,
+                       int *format_return, unsigned long *nitems_return,
+                       unsigned long *bytes_after_return, unsigned char **prop_return)
+{
+    (void)display; (void)device; (void)property; (void)offset; (void)length;
+    (void)delete; (void)req_type; (void)type_return;
+    if (format_return != NULL) *format_return = 0;
+    if (nitems_return != NULL) *nitems_return = 0;
+    if (bytes_after_return != NULL) *bytes_after_return = 0;
+    if (prop_return != NULL) *prop_return = NULL;
+    return 0;
+}
+
+char *XResourceManagerString(Display *display)
+{
+    (void)display;
+    return NULL;
+}
+
+int XParseGeometry(const char *spec, int *x, int *y, unsigned int *width, unsigned int *height)
+{
+    int mask = 0;
+    const char *p = spec;
+
+    if (p == NULL)
+        return 0;
+    if (*p == '=')
+        p++;
+    if (*p >= '0' && *p <= '9') {
+        unsigned int w = 0;
+        while (*p >= '0' && *p <= '9')
+            w = w * 10U + (unsigned int)(*p++ - '0');
+        if (*p == 'x' || *p == 'X') {
+            unsigned int h = 0;
+            p++;
+            while (*p >= '0' && *p <= '9')
+                h = h * 10U + (unsigned int)(*p++ - '0');
+            if (width != NULL) *width = w;
+            if (height != NULL) *height = h;
+            mask |= WidthValue | HeightValue;
+        } else {
+            p = spec + (spec[0] == '=' ? 1 : 0);
+        }
+    }
+    while (*p == '+' || *p == '-') {
+        int neg = (*p == '-');
+        int val = 0;
+        p++;
+        if (*p < '0' || *p > '9')
+            break;
+        while (*p >= '0' && *p <= '9')
+            val = val * 10 + (*p++ - '0');
+        if (!(mask & XValue)) {
+            if (x != NULL) *x = neg ? -val : val;
+            mask |= XValue | (neg ? XNegative : 0);
+        } else if (!(mask & YValue)) {
+            if (y != NULL) *y = neg ? -val : val;
+            mask |= YValue | (neg ? YNegative : 0);
+        } else {
+            break;
+        }
+    }
+    return mask;
+}
+
+int XkbGetState(Display *display, unsigned int deviceSpec, void *state_return)
+{
+    (void)display;
+    (void)deviceSpec;
+    if (state_return != NULL)
+        memset(state_return, 0, 64);
+    return 0;
 }

@@ -1016,3 +1016,37 @@ FILE *tmpfile(void)
     file->unget = -1;
     return file;
 }
+
+div_t div(int x, int y)
+{
+    div_t r;
+    r.quot = x / y;
+    r.rem = x % y;
+    return r;
+}
+
+ldiv_t ldiv(long x, long y)
+{
+    ldiv_t r;
+    r.quot = x / y;
+    r.rem = x % y;
+    return r;
+}
+
+lldiv_t lldiv(long long x, long long y)
+{
+    lldiv_t r;
+    r.quot = x / y;
+    r.rem = x % y;
+    return r;
+}
+
+long random(void)
+{
+    return (long)rand();
+}
+
+void srandom(unsigned int seed)
+{
+    srand(seed);
+}
