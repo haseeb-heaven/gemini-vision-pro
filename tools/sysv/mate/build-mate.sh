@@ -270,6 +270,7 @@ build_schemas() {
         "$WORK/work/mp-build"/applets/*/*.gschema.xml \
         "$WORK/work/mp-build"/data/*.gschema.xml \
         "$WORK/work/msm-build"/data/*.gschema.xml \
+        "$WORK/work/mate-desktop-1.28.3"/schemas/*.gschema.xml \
         "$WORK/work/mate-desktop-1.28.3-build"/schemas/*.gschema.xml \
         "$WORK/work/marco-1.28.2"/src/*.gschema.xml \
         "$ROOT"/tools/sysv/mate/gschemas/*.gschema.xml; do
