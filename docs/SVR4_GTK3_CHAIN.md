@@ -25,7 +25,8 @@ is separate remaining work; nothing here claims MATE is complete.
 | pixman | 0.42.2 | builds | **PASS** pixel `0xffff0000` in guest |
 | Cairo (+cairo-gobject) | 1.18.0 | builds with Xlib/XRender backend | **PASS** version 1.18.0, pixel `0xffff0000`, stride 64 |
 | fribidi | 1.0.13 | builds | static input for Pango |
-| gdk-pixbuf | 2.42.10 | builds (main library; loaders disabled) | **PASS** version 2.42.10, 2×2 RGBA pixbuf |
+| libpng | 1.6.43 | builds (static `libpng16.a`) | input for the gdk-pixbuf PNG loader |
+| gdk-pixbuf | 2.42.10 | builds with built-in PNG loader (`-Dpng=enabled -Dbuiltin_loaders=png`) | **PASS** version 2.42.10, 2×2 RGBA pixbuf, real PNG decode and GTK 3 PNG icon window |
 | ATK | 2.38.0 | builds | **PASS** version 2.38.0 + `atk_no_op_object_new` |
 | user-space thread layer | ReUnix C11 | builds into `libpthread.a` | **PASS** 2 threads, mutex counter=200, TLS, join |
 | HarfBuzz | 8.3.0 | builds (`libharfbuzz.a`, minimal C++11 headers) | linked into Pango |
@@ -222,6 +223,23 @@ display server's built-in ICCCM-style window manager (`os/user/x11_wm.c` and
 the GTK harness. That built-in ReUnix window manager is the desktop recorded
 for the windowed app screenshot.
 
+### 4.7 gdk-pixbuf PNG loader (raster icons)
+
+`tools/w3/build-svr4-gtk.sh` built gdk-pixbuf with `-Dbuiltin_loaders=none`
+so the guest had zero loaders (`png_loader=0`) and raster PNG icons could not
+be decoded or drawn. The chain now pins libpng 1.6.43 in
+`tools/w3/sources.sha256`, builds it with the S4 sysroot (`libpng` stage) and
+builds gdk-pixbuf with `-Dpng=enabled -Dbuiltin_loaders=png`, so the PNG
+loader is compiled into `libgdk_pixbuf-2.0.a` (`io-png.c.o`). The
+`gdk-pixbuf-2.0.pc` and `gtk+-3.0.pc` files link `-lpng16`. SVG pixbuf icons
+would need librsvg (Rust) and are not part of this chain.
+
+Guest test: `tests/sysv/run-w3-svr4-png-loader.sh` boots UnixWare 1.0, starts
+the S4 `Xorg` and runs `/gtk3icon --png /icon.png`: it decodes a 64×64 PNG with
+gdk-pixbuf (`format=png`, red/blue pixel counts), sets it as the GTK 3 window
+icon and draws it in the window, then reads the window back with `XGetImage`.
+Host guard: `svr4-png-loader-config` in `tests/svr4/`.
+
 ## 5. ReUnix sysroot/libc additions required by the chain
 
 Added in this change set (all C11, freestanding, IA-32):
@@ -288,7 +306,7 @@ function above at runtime (built by `tools/w3/build-svr4-x11.sh`).
 ```sh
 tools/w3/fetch-sources.sh            # pins + verifies all tarballs
 tools/w3/build-svr4-gtk.sh all       # sysroot + chain through GTK 3/Pango
-tools/w3/build-svr4-gtk.sh gtk-demo  # build build-x86/svr4/gtk3demo + gtk3app
+tools/w3/build-svr4-gtk.sh gtk-demo  # build build-x86/svr4/gtk3demo + gtk3app + gtk3icon
 tools/w3/build-svr4-x11.sh           # S4 Xorg (incl. RENDER glyphs) + probes
 tests/sysv/run-w3-svr4-gtk3.sh       # GTK demo full-screen, glyph pixels, screenshot
 tests/sysv/run-w3-svr4-gtk3-app.sh   # ReUnix Notes app, glyph pixels, screenshot

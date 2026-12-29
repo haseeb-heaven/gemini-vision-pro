@@ -15,3 +15,4 @@ ac4de2a4ef4bd5665052952fe169657e65e895c5057dffb3c2a810f6191a0c36  atk-2.38.0.tar
 1d2b74cd63e8bd41961f2f8d952355aa0f9be6002b52c8aa7699d9f5da597c9d  pango-1.42.4.tar.xz  https://download.gnome.org/sources/pango/1.42/pango-1.42.4.tar.xz
 6cdf7189322b8465745fbb30249044d05b792a8f006746ccce9213db671ec16d  gtk-3.24.38.tar.gz  https://gitlab.gnome.org/GNOME/gtk/-/archive/3.24.38/gtk-3.24.38.tar.gz
 a7ced37f4102b745ac86d6a70a9da399cc139ff168ba6b8002b4d8d43c900c15  libepoxy-1.5.10.tar.gz  https://github.com/anholt/libepoxy/archive/refs/tags/1.5.10.tar.gz
+e804e465d4b109b5ad285a8fb71f0dd3f74f0068f91ce3cdfde618180c174925  libpng-1.6.43.tar.gz  https://download.sourceforge.net/libpng/libpng-1.6.43.tar.gz
