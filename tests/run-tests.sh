@@ -176,7 +176,7 @@ missing_requires() {
     printf '%s' "${missing}"
 }
 
-while IFS='|' read -r id facet tier tmo cmd markers reqs; do
+while IFS='|' read -r id facet tier tmo cmd markers reqs <&3; do
     case "${id}" in ''|\#*) continue ;; esac
     # Trim CR from CRLF manifests.
     facet="$(printf '%s' "${facet}" | tr -d '\r')"
@@ -210,9 +210,9 @@ while IFS='|' read -r id facet tier tmo cmd markers reqs; do
     : > "${log}"
     start="$(date +%s)"
     if [ -n "${TIMEOUT_BIN}" ]; then
-        ( cd "${ROOT}" && ${TIMEOUT_BIN} "${duration}" /bin/sh -c "${cmd_expanded}" ) >"${log}" 2>&1
+        ( cd "${ROOT}" && ${TIMEOUT_BIN} "${duration}" /bin/sh -c "${cmd_expanded}" ) 3<&- < /dev/null >"${log}" 2>&1
     else
-        ( cd "${ROOT}" && /bin/sh -c "${cmd_expanded}" ) >"${log}" 2>&1
+        ( cd "${ROOT}" && /bin/sh -c "${cmd_expanded}" ) 3<&- < /dev/null >"${log}" 2>&1
     fi
     rc=$?
     end="$(date +%s)"
@@ -257,7 +257,7 @@ while IFS='|' read -r id facet tier tmo cmd markers reqs; do
     else
         record PASS "${id}" "${facet}" "${tier}" "${secs}" "ok"
     fi
-done < "${MANIFEST}"
+done 3< "${MANIFEST}"
 
 if [ "${LIST_ONLY}" -eq 1 ]; then
     exit 0

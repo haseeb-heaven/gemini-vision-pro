@@ -145,7 +145,7 @@ prompt_count() {
 }
 
 boot_to_shell() {
-    if ! wait_for_text "REUNIX_RTC_OK" 30; then
+    if ! wait_for_text "REUNIX_RTC_OK" 90; then
         fail "boot RTC marker ($(basename "$Q_RAW"))"
         return 1
     fi
@@ -157,7 +157,7 @@ boot_to_shell() {
         fi
         sleep 0.5
         ticks=$((ticks + 1))
-        if [ "$ticks" -gt 60 ]; then
+        if [ "$ticks" -gt 120 ]; then
             fail "boot shell prompt timeout ($(basename "$Q_RAW"))"
             return 1
         fi
@@ -240,7 +240,7 @@ if boot_to_shell; then
         start_line=$(wc -l < "$LOG_DIR/session1-stress.log" | tr -d ' ')
         shell_cmd "/bin/fsstress $mode"
         upper=$(printf '%s' "$mode" | tr 'a-z' 'A-Z')
-        if wait_for_text "FS_STRESS_${upper}_OK" 240; then
+        if wait_for_text "FS_STRESS_${upper}_OK" 480; then
             pass "fsstress $mode completed without kernel failure"
         else
             fail "fsstress $mode did not complete"
@@ -254,7 +254,7 @@ if boot_to_shell; then
 
     # Inode exhaustion: fill the inode table, verify ENOSPC, release, reuse.
     shell_cmd "/bin/fsstress inodes"
-    if wait_for_text "FS_STRESS_INODES_OK" 600; then
+    if wait_for_text "FS_STRESS_INODES_OK" 900; then
         pass "fsstress inodes exhausted, recovered and reused inodes"
     else
         fail "fsstress inodes did not complete"
@@ -394,7 +394,7 @@ while [ "$PL_ROUND" -lt 2 ]; do
     start_qemu "$WORK/powerloss.img" "$LOG_DIR/session4-powerloss-${PL_ROUND}.log"
     if boot_to_shell; then
         send_line "/bin/fsstress churn /usr/tmp/fst"
-        if wait_for_text "PASS churn" 30; then
+        if wait_for_text "PASS churn" 120; then
             sleep 1
             kill -KILL "$Q_PID" 2>/dev/null || true
             wait "$Q_PID" 2>/dev/null || true

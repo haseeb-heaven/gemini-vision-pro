@@ -21,13 +21,59 @@ DNS_TCP_PORT="${REUNIX_NET_DNS_TCP_PORT:-25354}"
 TCP_PORT="${REUNIX_NET_TCP_PORT:-23466}"
 DNS_ANSWER="${REUNIX_NET_DNS_ANSWER:-10.0.2.2}"
 
+kill_tree() {
+    target="${1:-}"
+    [ -n "${target}" ] || return 0
+    children=""
+    if command -v pgrep >/dev/null 2>&1; then
+        children="$(pgrep -P "${target}" 2>/dev/null || true)"
+    fi
+    for child in ${children}; do
+        kill "${child}" 2>/dev/null || true
+    done
+    kill "${target}" 2>/dev/null || true
+}
+
 cleanup() {
-    if [ -n "${DNS_PID:-}" ]; then kill "${DNS_PID}" 2>/dev/null || true; fi
-    if [ -n "${DNS_TCP_PID:-}" ]; then kill "${DNS_TCP_PID}" 2>/dev/null || true; fi
-    if [ -n "${TCP_PID:-}" ]; then kill "${TCP_PID}" 2>/dev/null || true; fi
+    kill_tree "${DNS_PID:-}"
+    kill_tree "${DNS_TCP_PID:-}"
+    kill_tree "${TCP_PID:-}"
     rm -rf "${WORK_DIR}"
 }
 trap cleanup EXIT
+trap 'cleanup; exit 130' INT TERM HUP
+
+port_pids() {
+    port="${1}"
+    if command -v lsof >/dev/null 2>&1; then
+        lsof -nP -t -iTCP:"${port}" -sTCP:LISTEN 2>/dev/null || true
+        lsof -nP -t -iUDP:"${port}" 2>/dev/null || true
+    fi
+}
+
+release_port() {
+    port="${1}"
+    tries=0
+    while [ "${tries}" -lt 20 ]; do
+        pids="$(port_pids "${port}" | tr '\n' ' ')"
+        [ -n "${pids}" ] || return 0
+        if [ "${tries}" -eq 0 ]; then
+            printf 'reclaiming busy port %s from:%s\n' "${port}" "${pids}" >&2
+        fi
+        for pid in ${pids}; do
+            kill "${pid}" 2>/dev/null || true
+        done
+        sleep 0.2
+        tries=$((tries + 1))
+        if [ "${tries}" -eq 10 ]; then
+            for pid in ${pids}; do
+                kill -KILL "${pid}" 2>/dev/null || true
+            done
+        fi
+    done
+    echo "FAIL host port ${port} still in use by:$(port_pids "${port}" | tr '\n' ' ')" >&2
+    return 1
+}
 
 if ! command -v qemu-system-i386 >/dev/null 2>&1; then
     echo "missing qemu-system-i386" >&2
@@ -61,6 +107,10 @@ exec /bin/sh < /dev/sr0 > /dev/sr0 2>&1
 EOG
 "${V7FS}" put "${WORK_DIR}/test.img" a "${WORK_DIR}/profile" /.profile 0755
 
+release_port "${DNS_PORT}" || exit 1
+release_port "${DNS_TCP_PORT}" || exit 1
+release_port "${TCP_PORT}" || exit 1
+
 "${WORK_DIR}/host_dns_server" "${DNS_PORT}" "${DNS_ANSWER}" \
     > "${WORK_DIR}/host_dns.log" 2>&1 &
 DNS_PID=$!
@@ -71,6 +121,21 @@ DNS_TCP_PID=$!
     > "${WORK_DIR}/host_tcp.log" 2>&1 &
 TCP_PID=$!
 sleep 1
+for spec in "dns:${DNS_PID}:${WORK_DIR}/host_dns.log:HOST_DNS_SERVER_READY" \
+            "dns-tcp:${DNS_TCP_PID}:${WORK_DIR}/host_dns_tcp.log:HOST_DNS_SERVER_READY" \
+            "tcp:${TCP_PID}:${WORK_DIR}/host_tcp.log:HOST_TCP_SERVER_READY"; do
+    name="${spec%%:*}"
+    rest="${spec#*:}"
+    pid="${rest%%:*}"
+    rest="${rest#*:}"
+    logfile="${rest%%:*}"
+    ready="${rest#*:}"
+    if ! kill -0 "${pid}" 2>/dev/null || ! grep -q "${ready}" "${logfile}" 2>/dev/null; then
+        echo "FAIL host ${name} server did not start" >&2
+        cat "${logfile}" >&2 2>/dev/null || true
+        exit 1
+    fi
+done
 
 LOG="${WORK_DIR}/serial.log"
 PCAP="${WORK_DIR}/net.pcap"
