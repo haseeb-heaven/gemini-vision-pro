@@ -19,8 +19,12 @@ typedef XID GContext;
 typedef XID Picture;
 typedef XID GlyphSet;
 typedef uint32_t Time;
+#ifndef Bool
 typedef int Bool;
+#endif
+#ifndef Status
 typedef int Status;
+#endif
 typedef uint8_t KeyCode;
 
 #ifndef True
@@ -35,6 +39,15 @@ typedef uint8_t KeyCode;
 #ifndef Success
 #define Success 0
 #endif
+
+#define ShiftMapIndex 0
+#define LockMapIndex 1
+#define ControlMapIndex 2
+#define Mod1MapIndex 3
+#define Mod2MapIndex 4
+#define Mod3MapIndex 5
+#define Mod4MapIndex 6
+#define Mod5MapIndex 7
 
 #define NoEventMask            0L
 #define KeyPressMask           (1L << 0)

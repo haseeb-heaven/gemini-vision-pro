@@ -1,0 +1,181 @@
+#!/bin/sh
+# ReUnix project code; not part of original AT&T Unix.
+# Run a real upstream MATE session (mate-session-manager 1.28.2 +
+# mate-panel 1.28.8 + marco 1.28.2, static 32-bit builds) over the ReUnix X11
+# server in a private UnixWare 1.0 guest, and capture the screen.
+set -eu
+
+ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
+OUT="$ROOT/build-x86/svr4"
+FONTS="$ROOT/tools/sysv/fonts"
+THEME="$ROOT/tests/kernel/theme-1.xml"
+WORK="${REUNIX_SVR4_WORK:-$OUT/guest-mate-session}"
+TFTP="${REUNIX_SVR4_TFTP:-$OUT/tftp-mate-session}"
+PARTS="$WORK/parts"
+SHOT="$ROOT/docs/screenshots/mate-session.png"
+RAM="${REUNIX_SVR4_RAM:-320}"
+MON_PORT="${REUNIX_SVR4_MON_PORT:-4771}"
+TELNET_PORT="${REUNIX_SVR4_TELNET_PORT:-26711}"
+log="$WORK/mate-session.log"
+RC=0
+
+for f in Xorg marco mate-session mate-panel dbus-daemon catbig gschemas.compiled; do
+    if [ ! -f "$OUT/$f" ]; then
+        echo "FAIL $f: $OUT/$f not built" >&2
+        exit 1
+    fi
+done
+for f in DejaVuSans.ttf fonts.conf; do
+    if [ ! -f "$FONTS/$f" ]; then
+        echo "FAIL font: $FONTS/$f missing" >&2
+        exit 1
+    fi
+done
+if [ ! -f "$THEME" ]; then
+    echo "FAIL theme: $THEME missing" >&2
+    exit 1
+fi
+
+mkdir -p "$WORK" "$TFTP" "$ROOT/docs/screenshots"
+rm -rf "$PARTS"
+mkdir -p "$PARTS"
+split -b 6000000 "$OUT/marco" "$PARTS/marco.part"
+split -b 6000000 "$OUT/mate-session" "$PARTS/mate-session.part"
+split -b 6000000 "$OUT/mate-panel" "$PARTS/mate-panel.part"
+
+cat > "$PARTS/run-mate-session.sh" <<'RUNEOF'
+mkdir -p /usr/bin /usr/share/fonts/reunix /etc/fonts /tmp/fonts-cache \
+         /usr/share/glib-2.0/schemas /usr/share/themes/Menta/metacity-1 \
+         /usr/share/themes/Simple/metacity-1 /usr/share/applications /tmp
+cp /f.ttf /usr/share/fonts/reunix/DejaVuSans.ttf
+cp /f.conf /etc/fonts/fonts.conf
+cp /gs /usr/share/glib-2.0/schemas/gschemas.compiled
+cp /t /usr/share/themes/Menta/metacity-1/metacity-theme-1.xml
+cp /t /usr/share/themes/Simple/metacity-1/metacity-theme-1.xml
+printf '%s\n' '[Desktop Entry]' 'Type=Application' 'Name=Marco' \
+  'Exec=/usr/bin/marco' 'X-MATE-Autostart-Phase=WindowManager' \
+  'X-MATE-Provides=windowmanager' 'X-MATE-Autostart-Notify=true' \
+  > /usr/share/applications/marco.desktop
+printf '%s\n' '[Desktop Entry]' 'Type=Application' 'Name=Panel' \
+  'Exec=/usr/bin/mate-panel' 'X-MATE-AutoRestart=true' \
+  'X-MATE-Autostart-Phase=Panel' 'X-MATE-Provides=panel' \
+  'X-MATE-Autostart-Notify=true' > /usr/share/applications/mate-panel.desktop
+cat > /tmp/session.conf <<'DBUSEOF'
+<!DOCTYPE busconfig PUBLIC "-//freedesktop//DTD D-Bus Bus Configuration 1.0//EN" "http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd">
+<busconfig>
+  <type>session</type>
+  <listen>unix:path=/tmp/reunix-bus</listen>
+  <policy context="default">
+    <allow send_destination="*"/>
+    <allow own="*"/>
+    <allow eavesdrop="true"/>
+  </policy>
+</busconfig>
+DBUSEOF
+ulimit -f 32768
+ulimit -d unlimited
+ulimit -v 300000
+ulimit -m unlimited
+ps -ef > /tmp/ps.out
+while read uid pid ppid c stime tty time cmd; do
+    case "$cmd" in
+    /usr/X/bin/X*|/usr/X/bin/xdm*) kill -9 $pid ;;
+    esac
+done < /tmp/ps.out
+sleep 1
+/cb /usr/bin/marco /m1 /m2 || echo CATBIG_MARCO_FAIL
+chmod +x /usr/bin/marco
+/cb /usr/bin/mate-session /s1 /s2 || echo CATBIG_SESSION_FAIL
+chmod +x /usr/bin/mate-session
+/cb /usr/bin/mate-panel /p1 /p2 || echo CATBIG_PANEL_FAIL
+chmod +x /usr/bin/mate-panel
+cp /dd /usr/bin/dbus-daemon
+chmod +x /usr/bin/dbus-daemon
+DISPLAY=:0; export DISPLAY
+XDG_DATA_DIRS=/usr/share; export XDG_DATA_DIRS
+XDG_CONFIG_DIRS=/etc/xdg; export XDG_CONFIG_DIRS
+GSETTINGS_SCHEMA_DIR=/usr/share/glib-2.0/schemas; export GSETTINGS_SCHEMA_DIR
+GSETTINGS_BACKEND=memory; export GSETTINGS_BACKEND
+HOME=/tmp; export HOME
+XDG_CURRENT_DESKTOP=MATE; export XDG_CURRENT_DESKTOP
+/X > /tmp/xorg.log 2>&1 &
+xorg_pid=$!
+sleep 2
+/usr/bin/dbus-daemon --config-file=/tmp/session.conf --nofork > /tmp/dbus.log 2>&1 &
+dbus_pid=$!
+sleep 1
+DBUS_SESSION_BUS_ADDRESS=unix:path=/tmp/reunix-bus
+export DBUS_SESSION_BUS_ADDRESS
+if kill -0 $dbus_pid 2>/dev/null; then echo REUNIX_DBUS_STARTED; else echo REUNIX_DBUS_DIED; cat /tmp/dbus.log; fi
+/usr/bin/mate-session --debug > /tmp/session.log 2>&1 &
+sess_pid=$!
+sleep 6
+echo REUNIX_MATE_SESSION_STARTED
+/usr/bin/marco > /tmp/marco.log 2>&1 &
+marco_pid=$!
+/usr/bin/mate-panel > /tmp/panel.log 2>&1 &
+panel_pid=$!
+sleep 8
+if kill -0 $sess_pid 2>/dev/null; then echo REUNIX_MATE_SESSION_ALIVE; else echo REUNIX_MATE_SESSION_DIED; fi
+if kill -0 $marco_pid 2>/dev/null; then echo REUNIX_MARCO_ALIVE; else echo REUNIX_MARCO_DIED; fi
+if kill -0 $panel_pid 2>/dev/null; then echo REUNIX_PANEL_ALIVE; else echo REUNIX_PANEL_DIED; fi
+ps -ef > /tmp/ps2.out
+sed 's/^/REUNIX_PS: /' /tmp/ps2.out
+ls -l /dev/ticotsord /dev/tcp /dev/ticlts /dev/ptmx 2>&1 | sed 's/^/REUNIX_DEV: /'
+echo REUNIX_MATE_SESSION_LOG_BEGIN
+sed 's/^/REUNIX_SESSION_LOG: /' /tmp/session.log
+sed 's/^/REUNIX_DBUS_LOG: /' /tmp/dbus.log
+sed 's/^/REUNIX_MARCO_LOG: /' /tmp/marco.log
+sed 's/^/REUNIX_PANEL_LOG: /' /tmp/panel.log
+echo REUNIX_MATE_SESSION_LOG_END
+echo CAPTURE_MATE_SCREEN
+sleep 4
+echo W3_S4_RC=0
+RUNEOF
+
+set -- --upload "$OUT/Xorg=X" --upload "$PARTS/run-mate-session.sh=rm.sh" \
+       --upload "$FONTS/fonts.conf=f.conf" --upload "$FONTS/DejaVuSans.ttf=f.ttf" \
+       --upload "$OUT/catbig=cb" --upload "$OUT/gschemas.compiled=gs" \
+       --upload "$THEME=t" --upload "$OUT/dbus-daemon=dd" \
+       --screendump-on "CAPTURE_MATE_SCREEN=$SHOT"
+mi=1
+for part in "$PARTS"/marco.part*; do set -- "$@" --upload "$part=m$mi"; mi=$((mi + 1)); done
+si=1
+for part in "$PARTS"/mate-session.part*; do set -- "$@" --upload "$part=s$si"; si=$((si + 1)); done
+pi=1
+for part in "$PARTS"/mate-panel.part*; do set -- "$@" --upload "$part=p$pi"; pi=$((pi + 1)); done
+
+export REUNIX_LOGIN_TIMEOUT="${REUNIX_LOGIN_TIMEOUT:-400}"
+if python3 "$ROOT/tests/sysv/w3-s4-probe.py" --tftp "$TFTP" --work "$WORK/guest" \
+        --mon-port "$MON_PORT" --telnet-port "$TELNET_PORT" --ram "$RAM" \
+        "$@" --command "sh /rm.sh" --expect W3_S4_RC=0 > "$log" 2>&1; then
+    :
+else
+    RC=1
+fi
+
+check_marker() {
+    if grep -Eq "$1" "$log"; then
+        echo "PASS $2"
+    else
+        echo "FAIL $2" >&2
+        RC=1
+    fi
+}
+
+check_marker 'REUNIX_DBUS_STARTED' REUNIX_DBUS_STARTED
+check_marker 'REUNIX_MATE_SESSION_STARTED' REUNIX_MATE_SESSION_STARTED
+check_marker 'REUNIX_MATE_SESSION_ALIVE' REUNIX_MATE_SESSION_ALIVE
+check_marker 'REUNIX_MARCO_ALIVE' REUNIX_MARCO_ALIVE
+check_marker 'REUNIX_PANEL_ALIVE' REUNIX_PANEL_ALIVE
+check_marker 'SCREENDUMP .*mate-session.png' SCREENDUMP-mate-session
+check_marker 'W3_S4_RC=0' W3_S4_RC=0
+
+if [ ! -s "$SHOT" ]; then
+    echo "FAIL screenshot missing: $SHOT" >&2
+    RC=1
+fi
+if [ "$RC" != 0 ]; then
+    tail -60 "$log" >&2
+fi
+exit "$RC"

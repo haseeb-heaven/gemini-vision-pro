@@ -806,6 +806,10 @@ int XConfigureWindow(Display *display, Window w, unsigned int value_mask, void *
 int XReparentWindow(Display *display, Window w, Window parent, int x, int y);
 int XStoreName(Display *display, Window w, const char *window_name);
 int XFetchName(Display *display, Window w, char **window_name_return);
+XWMHints *XGetWMHints(Display *display, Window w);
+int XMapRaised(Display *display, Window w);
+int XGetClassHint(Display *display, Window w, XClassHint *class_hints);
+Display *XDisplayOfScreen(Screen *screen);
 int XSelectInput(Display *display, Window w, long event_mask);
 int XClearWindow(Display *display, Window w);
 int XClearArea(Display *display, Window w, int x, int y,

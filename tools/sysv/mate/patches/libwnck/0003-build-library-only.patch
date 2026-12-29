@@ -1,0 +1,11 @@
+--- a/libwnck/meson.build
++++ b/libwnck/meson.build
+@@ -137,7 +137,7 @@
+   'test-shutdown',
+ ]
+ 
+-foreach prog: progs + test_progs
++foreach prog: []
+   executable(prog, [prog + '.c'],
+     include_directories: default_includes,
+     dependencies: libwnck_dep,

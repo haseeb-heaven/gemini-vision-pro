@@ -58,6 +58,8 @@ extern int optind, opterr, optopt;
 int isatty(int fd);
 int execv(const char *path, char *const argv[]);
 int execvp(const char *file, char *const argv[]);
+int execl(const char *path, const char *arg, ...);
+int execlp(const char *file, const char *arg, ...);
 unsigned int sleep(unsigned int seconds);
 int usleep(unsigned int microseconds);
 long sysconf(int name);
@@ -74,8 +76,15 @@ long fpathconf(int fd, int name);
 #define _SC_OPEN_MAX 4
 #define _SC_PAGESIZE 30
 #define _SC_NPROCESSORS_ONLN 84
+#define _PC_LINK_MAX 0
+#define _PC_MAX_CANON 1
+#define _PC_MAX_INPUT 2
 #define _PC_NAME_MAX 3
 #define _PC_PATH_MAX 4
+#define _PC_PIPE_BUF 5
+#define _PC_CHOWN_RESTRICTED 6
+#define _PC_NO_TRUNC 7
+#define _PC_VDISABLE 8
 pid_t getppid(void);
 uid_t geteuid(void);
 gid_t getegid(void);

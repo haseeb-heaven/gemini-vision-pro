@@ -1,0 +1,11 @@
+--- a/libwnck/meson.build
++++ b/libwnck/meson.build
+@@ -94,7 +94,7 @@
+   link_args: libwnck_ldflags,
+ )
+ 
+-libwnck_lib = shared_library(LIBNAME,
++libwnck_lib = library(LIBNAME,
+   dependencies: libwnck_dep,
+   sources: sources + a11y_sources + enum_types + resources,
+   version: '@0@.@1@.@2@'.format(LIBWNCK_SOVERSION, LIBWNCK_CURRENT, LIBWNCK_REVISION),

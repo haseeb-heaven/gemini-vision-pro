@@ -84,6 +84,7 @@ extern const struct in6_addr in6addr_loopback;
 #define IN6_IS_ADDR_V4MAPPED(a) 0
 int inet_pton(int family, const char *text, void *address);
 const char *inet_ntop(int family, const void *address, char *text, size_t size);
+char *inet_ntoa(struct in_addr address);
 #define IP_TOS 1
 #define IP_TTL 2
 #define IP_HDRINCL 3
@@ -109,6 +110,7 @@ struct ip_mreq {
 int inet_aton(const char *text, struct in_addr *address);
 int inet_pton(int family, const char *text, void *address);
 const char *inet_ntop(int family, const void *address, char *text, size_t size);
+char *inet_ntoa(struct in_addr address);
 #define IN_MULTICAST(a) ((((unsigned long)(a)) & 0xf0000000UL) == 0xe0000000UL)
 #define IN6_IS_ADDR_MULTICAST(a) ((a)->s6_addr[0] == 0xff)
 #define IN6_IS_ADDR_MC_NODELOCAL(a) (IN6_IS_ADDR_MULTICAST(a) && (((a)->s6_addr[1] & 0x0f) == 1))

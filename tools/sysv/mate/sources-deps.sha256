@@ -1,0 +1,20 @@
+# ReUnix upstream dependency sources for the AT&T SVR4.2 MATE port (issue #573).
+# Pinned upstream tarballs with SHA-256. Format: sha256  file  url
+ba1f21d2bd9d339da2d4aa8780c09df32fea87998b73da24f49ab9df1e36a50f  dbus-1.14.10.tar.xz  https://dbus.freedesktop.org/releases/dbus/dbus-1.14.10.tar.xz
+7d550dccdfcd286e33895501829ed971eeb65c614e73aadb4a08aeef719b143a  dbus-glib-0.112.tar.gz  https://dbus.freedesktop.org/releases/dbus-glib/dbus-glib-0.112.tar.gz
+03e77afaf72942c7ac02ccebb19034e6e20f456dcf8dddadfeb572aa5ad3e451  libICE-1.1.1.tar.xz  https://www.x.org/releases/individual/lib/libICE-1.1.1.tar.xz
+fdcbe51e4d1276b1183da77a8a4e74a137ca203e0bcfb20972dd5f3347e97b84  libSM-1.2.4.tar.xz  https://www.x.org/releases/individual/lib/libSM-1.2.4.tar.xz
+372225fd40815b8423547f5d890c5debc72e88b91088fbfb13158c20495ccb59  xorgproto-2024.1.tar.xz  https://xorg.freedesktop.org/archive/individual/proto/xorgproto-2024.1.tar.xz
+5c5cbfe34764a9131d048f03c31c19e57fb4c682d67713eab6a65541b4dff86c  xtrans-1.5.2.tar.xz  https://xorg.freedesktop.org/archive/individual/lib/xtrans-1.5.2.tar.xz
+f3fa3282f5570c3f6bd620244438dbfbdd580fc80f02f549587a0f8ab329bbeb  libXau-1.0.11.tar.xz  https://xorg.freedesktop.org/archive/individual/lib/libXau-1.0.11.tar.xz
+a972796696afd38073e0f59c283c3a2f5a560b5268b4babc391b286166526b21  libxml2-2.12.5.tar.xz  https://download.gnome.org/sources/libxml2/2.12/libxml2-2.12.5.tar.xz
+bc508150b3ed5d22354b0e6774ad4eee465381ebc0ace45eb0e2d3a4186c925f  libwnck-3.36.0.tar.xz  https://download.gnome.org/sources/libwnck/3.36/libwnck-3.36.0.tar.xz
+e4b77c41cfc4c8c5a035fcdc320c7bc6cfb75ef7c5a034153df1413fa1d92f13  libsoup-2.74.3.tar.xz  https://download.gnome.org/sources/libsoup/2.74/libsoup-2.74.3.tar.xz
+5592243caf28b2cdef41e6ab58d25d653dfc53deded8450eb66072c929f030c4  sqlite-amalgamation-3450100.zip  https://www.sqlite.org/2024/sqlite-amalgamation-3450100.zip
+2094a4ba78da7a4b75536ea8e45ccdc00691adfe1c13a557c8a77dcd76450a8b  libmateweather-1.28.0.tar.xz  https://github.com/mate-desktop/libmateweather/releases/download/v1.28.0/libmateweather-1.28.0.tar.xz
+ee8f3ef946156ad3406fdf45feedbdcd932dbd211ab4f16f75eba4f36fb2f6c0  libnotify-0.8.3.tar.xz  https://download.gnome.org/sources/libnotify/0.8/libnotify-0.8.3.tar.xz
+7ec9d18fb283d1f84a3a3eff3b7a72b09a10c9c006597b3fbabbb5958420a87d  gtksourceview-4.8.4.tar.xz  https://download.gnome.org/sources/gtksourceview/4.8/gtksourceview-4.8.4.tar.xz
+297cb9c2cccd8e8617623d1a3e8415b4530b8e5a893e3527bbfd1edd13237b4c  libpeas-1.36.0.tar.xz  https://download.gnome.org/sources/libpeas/1.36/libpeas-1.36.0.tar.xz
+e90e208dd5ab70f9675e6b532ebd5c8d830943be40eecbd9d36e980979080152  vte-0.70.6.tar.xz  https://download.gnome.org/sources/vte/0.70/vte-0.70.6.tar.xz
+5d2e58483c2b23d33503d24c88f8b90a28cc0189d7e4001b3e273a604f6fe80e  libmatekbd-1.28.0.tar.xz  https://github.com/mate-desktop/libmatekbd/releases/download/v1.28.0/libmatekbd-1.28.0.tar.xz
+25f26ad4e71b70e90ad67a7fe9d1c29f176453e9985c61a04471423763a9bcf5  libxklavier-libxklavier-5.4.tar.gz  https://gitlab.freedesktop.org/xkeyboard-config/libxklavier/-/archive/libxklavier-5.4/libxklavier-libxklavier-5.4.tar.gz

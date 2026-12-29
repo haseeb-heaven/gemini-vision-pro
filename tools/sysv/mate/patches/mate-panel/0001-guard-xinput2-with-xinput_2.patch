@@ -1,0 +1,39 @@
+--- a/mate-panel/panel-force-quit.c
++++ b/mate-panel/panel-force-quit.c
+@@ -37,7 +37,9 @@
+ #include <X11/Xlib.h>
+ #include <X11/keysym.h>
+ 
++#ifdef XINPUT_2
+ #include <X11/extensions/XInput2.h>
++#endif
+ 
+ #include <libpanel-util/panel-gtk.h>
+ 
+@@ -293,8 +295,10 @@
+ 	      GtkWidget *popup)
+ {
+ 	XEvent *xevent = (XEvent *) gdk_xevent;
++#ifdef XINPUT_2
+ 	XIEvent *xiev;
+ 	XIDeviceEvent *xidev;
++#endif
+ 
+ 	switch (xevent->type) {
+ 	case ButtonPress:
+@@ -306,6 +310,7 @@
+ 			return GDK_FILTER_REMOVE;
+ 		}
+ 		break;
++#ifdef XINPUT_2
+ 	case GenericEvent:
+ 		xiev = (XIEvent *) xevent->xcookie.data;
+ 		xidev = (XIDeviceEvent *) xiev;
+@@ -321,6 +326,7 @@
+ 			return GDK_FILTER_REMOVE;
+ 		}
+ 		break;
++#endif
+ 	default:
+ 		break;
+ 	}

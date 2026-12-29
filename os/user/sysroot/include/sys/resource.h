@@ -16,6 +16,7 @@
 #define RLIMIT_AS      9
 
 typedef uint32_t rlim_t;
+#define RLIM_INFINITY ((rlim_t)-1)
 typedef int32_t rlim_t_signed;
 
 struct rlimit {

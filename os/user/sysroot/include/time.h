@@ -86,6 +86,8 @@ time_t timegm(struct tm *tm);
 int clock_settime(int clk_id, const struct timespec *tp);
 extern long timezone;
 extern int daylight;
+extern char *tzname[2];
+void tzset(void);
 
 #ifdef __cplusplus
 }

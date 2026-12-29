@@ -1,0 +1,10 @@
+--- a/libwnck/meson.build
++++ b/libwnck/meson.build
+@@ -122,7 +122,6 @@
+ install_headers(headers, subdir: libwnck_includedir)
+ 
+ progs = [
+-  'wnckprop',
+ ]
+ 
+ if not get_option('deprecation_flags')

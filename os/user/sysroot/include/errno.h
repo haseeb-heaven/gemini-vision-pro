@@ -79,4 +79,5 @@ extern int errno;
 #define EINPROGRESS 115
 #define ETIME 62
 #define EALREADY 114
+#define ESHUTDOWN 58
 #endif

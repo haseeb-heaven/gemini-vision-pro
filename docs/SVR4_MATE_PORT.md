@@ -138,3 +138,128 @@ Shared-file needs reported to the platform owners (not edited here):
   `HAVE_LIBCANBERRA` / `HAVE_XRES`; also make `zenity` (runtime dialog helper)
   a non-required program. On the SVR4 guest these features are absent; macro
   fallbacks (classic X11 bell, no XRes PID lookup) are upstream behavior.
+
+## 5. MATE session stack bring-up (2026-12-28, issue #573)
+
+This follow-up branch (`feature/mate-session-components`) builds the missing
+dependency libraries and the real MATE session components, and proves a live
+MATE session in the UnixWare 1.0 guest.
+
+### Dependency libraries built and staged
+
+All sources are pinned in `tools/sysv/mate/sources-deps.sha256` and fetched by
+`tools/sysv/mate/fetch-sources.sh`. The reproducible builder is
+`tools/sysv/mate/build-mate-deps.sh`, which stages static 32-bit ELF archives
+into `build-x86/mate-s4/usr`:
+
+| Library | Version | Result |
+| --- | --- | --- |
+| xorgproto | 2024.1 | headers installed |
+| xtrans | 1.5.2 | headers installed |
+| libXau | 1.0.11 | `libXau.a` |
+| libICE | 1.1.1 | `libICE.a` (patch: `iceauth.c` time declaration) |
+| libSM | 1.2.4 | `libSM.a` |
+| libxml2 | 2.12.5 | `libxml2.a` |
+| sqlite | 3.45.1 | `libsqlite3.a` |
+| dbus | 1.14.10 | `libdbus-1.a` + `dbus-daemon` (patch: no sysconf/urandom dependency) |
+| dbus-glib | 0.112 | `libdbus-glib-1.a` + generated `dbus-glib-bindings.h` |
+| libsoup | 2.74.3 | `libsoup-2.4.a` (patch: libpsl optional) |
+| libwnck | 3.36.0 | `libwnck-3.a` (patch: build static library) |
+| libmateweather | 1.28.0 | `libmateweather.a` |
+
+### Components built
+
+- `mate-session-manager` 1.28.2 — static 32-bit `mate-session`, built with
+  `tools/sysv/mate/build-mate.sh mate-session-manager` (patch: GLib 2.74
+  `g_variant_builder_init` for the statically-generated builder).
+- `mate-panel` 1.28.8 — static 32-bit `mate-panel` with in-process applets,
+  built with `tools/sysv/mate/build-mate.sh mate-panel` (patch: guard XInput2
+  force-quit code behind `XINPUT_2`).
+- `marco` 1.28.2 — window manager from the earlier bring-up.
+- Missing panel GSettings enums are supplied by
+  `tools/sysv/mate/gschemas/00-org.mate.panel.enums.gschema.xml` and compiled
+  together with the component schemas by `build-mate.sh schemas`.
+
+### Guest test
+
+`tests/sysv/run-w3-svr4-mate-session.sh` boots a private UnixWare 1.0 QEMU
+guest, starts the ReUnix X server (`Xorg`), a real session `dbus-daemon`,
+`mate-session --debug`, `marco`, and `mate-panel`, verifies each process is
+alive, and captures `docs/screenshots/mate-session.png` showing the MATE panel
+(workspace switcher and clock) on the X root window.
+
+The last run produced:
+
+```
+PASS REUNIX_DBUS_STARTED
+PASS REUNIX_MATE_SESSION_STARTED
+PASS REUNIX_MATE_SESSION_ALIVE
+PASS REUNIX_MARCO_ALIVE
+PASS REUNIX_PANEL_ALIVE
+PASS SCREENDUMP-mate-session
+PASS W3_S4_RC=0
+```
+
+Known limitation: `mate-session` does not autostart `marco` and `mate-panel`
+through the ReUnix GSettings/dconf adapter yet (`GModule-CRITICAL` when loading
+autostart modules). The test launches both manually after the session manager
+and session bus are up; the session binary itself is alive for the whole test.
+
+### Shared ReUnix compatibility additions made for this stack
+
+- `os/user/posix_shim.c`: SVR4 `waitpid` via `wait(2)`, `labs`, `socket()`
+  handling of `SOCK_CLOEXEC`/`SOCK_NONBLOCK`, SVR4 `getrlimit` resource number
+  mapping for `RLIMIT_NOFILE`/`RLIMIT_NPROC`.
+- `os/user/v7_posix_extra.c`: `inet_ntoa`, `getgrnam_r`, `initgroups`, syslog
+  stubs, `popen`/`pclose`, `execl`/`execlp`, `tzset`/`tzname`, regex stubs.
+- `os/user/libx11_trueunix.c` / `os/user/libxext_trueunix.c`:
+  `XGetWMHints`, `XMapRaised`, `XGetClassHint`, `XDisplayOfScreen`, and XSync
+  stubs split into libXext.
+- Sysroot headers extended for the above (`grp.h`, `sys/resource.h`,
+  `sys/socket.h`, `netinet/in.h`, `syslog.h`, `fenv.h`, `regex.h`,
+  `time.h`, `X11/extensions/sync*.h`).
+- `os/user/svr4/s4_syscalls.S`: added `v7_pause` stub.
+- `tools/build-trueunix-sysroot.sh`: `libm.a` stub and libXext/libXrender
+  archives; `tools/w3/build-svr4-gtk.sh`: GLib `.pc` dependency fixes.
+
+### Clean-tree reproducibility fixes (2026-12-29)
+
+- `tools/sysv/mate/build-mate-deps.sh all` now succeeds from an empty dependency
+  work directory and a fresh MATE overlay prefix:
+  - xorgproto is installed into a staging directory; its `pkg-config` files
+    are copied, while only headers absent from the S4 sysroot are installed so
+    the ReUnix X11 headers are not shadowed.
+  - The S4 `fd_set` exposes `bits`, `fds_bits`, and `__fds_bits` aliases in an
+    anonymous union, satisfying xorgproto's configure probe without changing
+    the 128-byte ABI. `unistd.h` adds the missing `_PC_*` pathconf constants,
+    `syslog.h`/`v7_posix_extra.c` add `vsyslog`, and `netinet/ip.h` is added
+    for dbus tools.
+  - The `i386-reunix-pkg-config` wrapper also searches `usr/share/pkgconfig`
+    (where xtrans and several upstream `.pc` files install).
+  - dbus-glib builds `dbus-gmain` first and skips its non-cross-buildable
+    examples; the host-generated `dbus-glib-bindings.h` is built cleanly with
+    host clang in the MATE work directory.
+  - libsoup disables the cross-host TLS check (`-Dtls_check=false`); libwnck
+    builds as a static archive with tools/tests skipped (no libXi dependency).
+- `tools/sysv/mate/build-mate.sh mate-session-manager` now builds
+  `mate-submodules/libegg` before `mate-session`, installs the mate-menus
+  `.pc`/headers for `mate-panel`, and applies the GL test dependency patch
+  (`xcomposite/gl/epoxy` → `glib-2.0/libepoxy`) so the clean tree configures.
+- `sh tools/sysv/mate/build-mate.sh session` completes from this clean state,
+  and the guest test still produces all PASS and the MATE screenshot.
+
+### Fresh dbus-daemon runtime fixes (2026-12-29)
+
+- `os/user/posix_shim.c`: SVR4 `setrlimit()` now maps `RLIMIT_NOFILE` and
+  `RLIMIT_NPROC` to the SVR4 resource numbers (5/7) like `getrlimit()`;
+  `socketpair()` now strips `SOCK_CLOEXEC`/`SOCK_NONBLOCK` like `socket()`
+  and records close-on-exec.
+- `os/user/svr4/s4_tli_sockets.c`: implemented `V7_SOCKOP_SOCKETPAIR` for
+  `AF_UNIX`/`SOCK_STREAM` using a private `/tmp/.s4sp-*` TLI listener, client
+  connect, and accepted peer, so the freshly built dbus-daemon's reload
+  socketpair succeeds on AT&T SVR4.2.
+- `tools/sysv/mate/build-mate-deps.sh` and `build-mate.sh` now stage the
+  freshly built `dbus-daemon` into `build-x86/svr4/`.
+- `tests/suites.manifest`: registered `sysv-mate-session`.
+- Guest test with the fresh daemon: all PASS (`REUNIX_DBUS_STARTED` ...
+  `W3_S4_RC=0`).

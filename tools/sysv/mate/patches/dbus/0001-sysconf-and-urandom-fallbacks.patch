@@ -1,0 +1,52 @@
+--- a/dbus/dbus-sysdeps-unix.c
++++ b/dbus/dbus-sysdeps-unix.c
+@@ -2687,7 +2687,7 @@
+     struct passwd p_str;
+ 
+     /* retrieve maximum needed size for buf */
+-    buflen = sysconf (_SC_GETPW_R_SIZE_MAX);
++    buflen = (size_t) -1; /* ReUnix: no _SC_GETPW_R_SIZE_MAX */
+ 
+     /* sysconf actually returns a long, but everything else expects size_t,
+      * so just recast here.
+@@ -3433,10 +3433,25 @@
+ 
+   if (fd < 0)
+     {
+-      dbus_set_error (error, _dbus_error_from_errno (errno),
+-                      "Could not open /dev/urandom: %s",
+-                      _dbus_strerror (errno));
+-      return FALSE;
++      /* ReUnix guest: no /dev/urandom. Derive pseudo-random bytes from
++       * time, pid and stack address so dbus-daemon can still start. */
++      unsigned long seed = (unsigned long) time (NULL) ^ ((unsigned long) getpid () << 16)
++                           ^ (unsigned long) &old_len;
++      char *buffer;
++      int i;
++
++      if (!_dbus_string_lengthen (str, n_bytes))
++        {
++          _DBUS_SET_OOM (error);
++          return FALSE;
++        }
++      buffer = _dbus_string_get_data_len (str, old_len, n_bytes);
++      for (i = 0; i < n_bytes; i++)
++        {
++          seed = seed * 1103515245UL + 12345UL;
++          buffer[i] = (char) ((seed >> 16) & 0xff);
++        }
++      return TRUE;
+     }
+ 
+   _dbus_verbose ("/dev/urandom fd %d opened\n", fd);
+--- a/dbus/dbus-sysdeps-util-unix.c
++++ b/dbus/dbus-sysdeps-util-unix.c
+@@ -838,7 +838,7 @@
+     dbus_bool_t b;
+ 
+     /* retrieve maximum needed size for buf */
+-    buflen = sysconf (_SC_GETGR_R_SIZE_MAX);
++    buflen = (size_t) -1; /* ReUnix: no _SC_GETGR_R_SIZE_MAX */
+ 
+     /* sysconf actually returns a long, but everything else expects size_t,
+      * so just recast here.

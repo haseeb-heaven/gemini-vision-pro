@@ -266,7 +266,7 @@ includedir=${prefix}/include
 Name: GLib
 Description: C utility library
 Version: 2.74.7
-Libs: -L${libdir} -lglib-2.0
+Libs: -L${libdir} -lglib-2.0 -lpcre2-8 -lintl -lcharset -lgnulib
 Libs.private: -L${libdir} -lpcre2-8 -lintl -lcharset -lgnulib
 Cflags: -I${includedir}/glib-2.0 -I${includedir}/glib-2.0/glib
 PCEOF
