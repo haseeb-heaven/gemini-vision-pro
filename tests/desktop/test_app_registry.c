@@ -19,18 +19,28 @@ int main(void)
         "pluma", "Pluma", "/usr/bin/pluma", "edit", REUNIX_CAT_ACCESSORIES,
         "Competing MATE editor", "", "", false, false
     };
+    reunix_app_entry wrong_case = {
+        "unote", "Unote", "/usr/bin/Unote", "edit", REUNIX_CAT_ACCESSORIES,
+        "Wrong U-prefix casing", "", "", false, false
+    };
     size_t i;
 
     reunix_registry_init(&reg);
-    assert(reg.count == 19U);
+    assert(reg.count == 22U);
 
     for (i = 0U; i < reg.count; i++) {
         assert(reg.entries[i].display_name[0] == 'U');
+        assert(reg.entries[i].display_name[1] >= 'A' &&
+               reg.entries[i].display_name[1] <= 'Z');
+        assert(strncmp(reg.entries[i].exec_path, "/usr/bin/U", 10) == 0);
+        assert(strcmp(reg.entries[i].exec_path + 9,
+                      reg.entries[i].display_name) == 0);
         assert(!reg.entries[i].available);
     }
 
     assert(reunix_registry_register(&reg, &dup) == REUNIX_REG_ERR_DUPLICATE);
     assert(reunix_registry_register(&reg, &mate_clash) == REUNIX_REG_ERR_INVALID_NAME);
+    assert(reunix_registry_register(&reg, &wrong_case) == REUNIX_REG_ERR_INVALID_NAME);
 
     found = reunix_registry_for_extension(&reg, ".tar");
     assert(found != NULL && strcmp(found->id, "uarchive") == 0);

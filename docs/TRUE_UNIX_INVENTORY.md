@@ -41,7 +41,7 @@ To compile and boot **real upstream MATE Desktop** (`caja`, `pluma`, `marco`, `m
 
 ## 4. U-Prefixed Applications & Unix Backends
 
-All 19 desktop applications registered in `src/desktop/app_registry.c` use strictly `U`-prefixed names (`UFiles`, `UEditor`, `UTerminal`, `UArchive`, `UCalculator`, `UMonitor`, `UTaskManager`, `UDiskUsage`, `UCalendar`, `UClock`, `UViewer`, `UPDF`, `UPaint`, `UDocumentViewer`, `UScreenshot`, `USettings`, `UControlCenter`, `UFontViewer`, `UImageTools`). No duplicate non-`U` MATE names are exposed.
+All 22 desktop applications registered in `src/desktop/app_registry.c` use strictly `U` + CamelCase names with the first letter of the app name capitalised (`UFiles`, `UEditor`, `UTerminal`, `UDrive`, `UNote`, `UMenuEditor`, `UArchive`, `UCalculator`, `UMonitor`, `UTaskManager`, `UDiskUsage`, `UCalendar`, `UClock`, `UViewer`, `UPDF`, `UPaint`, `UDocumentViewer`, `UScreenshot`, `USettings`, `UControlCenter`, `UFontViewer`, `UImageTools`); their staged binary paths use the same casing (`/usr/bin/UFiles`, ...). No duplicate non-`U` MATE names are exposed.
 
 ## 5. Compatibility Blockers
 

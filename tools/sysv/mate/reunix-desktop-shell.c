@@ -574,18 +574,19 @@ int main(int argc, char **argv)
 
     places_menu = gtk_menu_new();
     add_menu_item(places_menu, "Home Folder",
-        "/usr/local/mate/bin/caja --no-desktop --browser /usr/local/mate/home");
+        "/usr/bin/UFiles /usr/local/mate/home");
     add_menu_item(places_menu, "File System",
-        "/usr/local/mate/bin/caja --no-desktop --browser /");
+        "/usr/bin/UFiles /");
     add_menu_item(places_menu, "Work Folder",
-        "/usr/local/mate/bin/caja --no-desktop --browser /work");
+        "/usr/bin/UFiles /work");
 
     sys_menu = gtk_menu_new();
-    add_menu_item(sys_menu, "File Manager",
-        "/usr/local/mate/bin/caja --no-desktop --browser /usr/local/mate/home");
-    add_menu_item(sys_menu, "Terminal", "/usr/X/bin/xterm");
-    add_menu_item(sys_menu, "Text Editor (vi)",
-        "/usr/X/bin/xterm -e /usr/bin/vi");
+    add_menu_item(sys_menu, "UFiles", "/usr/bin/UFiles");
+    add_menu_item(sys_menu, "UTerminal", "/usr/bin/UTerminal");
+    add_menu_item(sys_menu, "UEditor", "/usr/bin/UEditor");
+    add_menu_item(sys_menu, "UCalculator", "/usr/bin/UCalculator");
+    add_menu_item(sys_menu, "UDrive", "/usr/bin/UDrive");
+    add_menu_item(sys_menu, "UNote", "/usr/bin/UNote");
     {
         GtkWidget *sep = gtk_separator_menu_item_new();
         GtkWidget *ab;
@@ -616,15 +617,15 @@ int main(int argc, char **argv)
     gtk_widget_set_margin_top(ibox, 14);
     gtk_box_pack_start(GTK_BOX(ibox),
         make_desktop_icon("/usr/share/reunix/icons/home48.raw", "Home",
-            "/usr/local/mate/bin/caja --no-desktop --browser /usr/local/mate/home"),
+            "/usr/bin/UFiles /usr/local/mate/home"),
         FALSE, FALSE, 0);
     gtk_box_pack_start(GTK_BOX(ibox),
-        make_desktop_icon("/usr/share/reunix/icons/files48.raw", "File System",
-            "/usr/local/mate/bin/caja --no-desktop --browser /"),
+        make_desktop_icon("/usr/share/reunix/icons/files48.raw", "UFiles",
+            "/usr/bin/UFiles /"),
         FALSE, FALSE, 0);
     gtk_box_pack_start(GTK_BOX(ibox),
         make_desktop_icon("/usr/share/reunix/icons/folder48.raw", "Work",
-            "/usr/local/mate/bin/caja --no-desktop --browser /work"),
+            "/usr/bin/UFiles /work"),
         FALSE, FALSE, 0);
     gtk_overlay_add_overlay(GTK_OVERLAY(cover), ibox);
     gtk_container_add(GTK_CONTAINER(dwin), cover);
@@ -654,16 +655,16 @@ int main(int argc, char **argv)
     gtk_box_pack_start(GTK_BOX(pbox), mb, FALSE, FALSE, 0);
 
     gtk_box_pack_start(GTK_BOX(pbox),
-        make_launcher_block("/usr/share/reunix/icons/files24.raw", "Files",
-            "/usr/local/mate/bin/caja --no-desktop --browser /usr/local/mate/home"),
+        make_launcher_block("/usr/share/reunix/icons/files24.raw", "UFiles",
+            "/usr/bin/UFiles /usr/local/mate/home"),
         FALSE, FALSE, 0);
     gtk_box_pack_start(GTK_BOX(pbox),
-        make_launcher_block("/usr/share/reunix/icons/term24.raw", "Terminal",
-            "/usr/X/bin/xterm"),
+        make_launcher_block("/usr/share/reunix/icons/term24.raw", "UTerminal",
+            "/usr/bin/UTerminal"),
         FALSE, FALSE, 0);
     gtk_box_pack_start(GTK_BOX(pbox),
-        make_launcher_block("/usr/share/reunix/icons/edit24.raw", "Text Editor (vi)",
-            "/usr/X/bin/xterm -e /usr/bin/vi"),
+        make_launcher_block("/usr/share/reunix/icons/edit24.raw", "UEditor",
+            "/usr/bin/UEditor"),
         FALSE, FALSE, 0);
 
     task_box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 2);

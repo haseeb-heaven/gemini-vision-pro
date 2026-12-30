@@ -257,7 +257,7 @@ GDK-Pixbuf, D-Bus, dconf, X11.
 
 Evidence: `docs/MATE_DESKTOP_PLAN.md`, `docs/MATE_BRINGUP_HANDOFF.md`,
 `docs/SVR4_MATE_AUDIT.md`, `docs/C_DESKTOP_EVALUATION.md`, `os/user/lib*_trueunix.c`,
-`src/desktop/app_registry.c` (19 `U*` entries, `available=false`, blocked MATE names),
+`src/desktop/app_registry.c` (22 `U*` CamelCase entries, `available=false`, blocked MATE names),
 `docs/evidence/sysv-cde-eval/mate-first-blockers.txt`.
 
 | Component | Status | Evidence |
@@ -372,16 +372,16 @@ unsupported facilities are tracked in `docs/DESKTOP_LIMITATIONS.md`.
 
 ## 8. Workstream 6 — Applications & software distribution
 
-Evidence: `src/desktop/app_registry.c` (19 `U*` entries, all `available = false`),
+Evidence: `src/desktop/app_registry.c` (22 `U*` CamelCase entries, all `available = false`),
 `gui/ude/{UApps,UEditor,UFiles,UTerminal,UGames,catalog}.c`, release image `/usr/bin`,
 `docs/TRUE_UNIX_PACKAGE_MANAGEMENT.md`, `docs/HYBRID_APPS.md`, `docs/TRUE_UNIX_INVENTORY.md`.
 
-The owner's program names 15 required modern applications. ReUnix currently declares 19 `U*`
+The owner's program names 15 required modern applications. ReUnix currently declares 22 `U*` CamelCase
 registry entries plus the Linux-side `system-monitor/`; only the built-in UDE windows run.
 
 | Feature | Status | Evidence |
 | --- | --- | --- |
-| 15 required applications as runnable programs | MISSING (registry only) | `src/desktop/app_registry.c` lines 8–45 list `UFiles`, `UEditor`, `UTerminal`, `UArchive`, `UCalculator`, `UMonitor`, `UTaskManager`, `UDiskUsage`, `UCalendar`, `UClock`, `UViewer`, `UPDF`, `UPaint`, `UDocumentViewer`, `UScreenshot`, `USettings`, `UControlCenter`, `UFontViewer`, `UImageTools` with `available = false`; none of these paths (`/usr/bin/ufiles`, `/usr/bin/ueditor`, …) exists in the release image `/usr/bin`. |
+| 15 required applications as runnable programs | MISSING (registry only) | `src/desktop/app_registry.c` lines 8–52 list `UFiles`, `UEditor`, `UTerminal`, `UDrive`, `UNote`, `UMenuEditor`, `UArchive`, `UCalculator`, `UMonitor`, `UTaskManager`, `UDiskUsage`, `UCalendar`, `UClock`, `UViewer`, `UPDF`, `UPaint`, `UDocumentViewer`, `UScreenshot`, `USettings`, `UControlCenter`, `UFontViewer`, `UImageTools` with `available = false`; none of these paths (`/usr/bin/ufiles`, `/usr/bin/ueditor`, …) exists in the release image `/usr/bin`. |
 | Built-in UDE applications (files, editor, terminal, calculator, games, trash, paint, settings, monitor, launcher) | PARTIAL | `gui/ude/{UApps.c,UEditor.c,UFiles.c,UTerminal.c,UGames.c,utrash.c,fileman.c,terminal.c,monitor.c,settings.c}`; host tests passed; screenshot shows icons; these are internal windows, not separate binaries with desktop entries. |
 | Historical / original Unix applications | COMPLETE (preserved V7 set) | Release image `/bin` (V7 `ed`, `sh`, `awk`, `sed`, `grep`, `cc`, `ar`, `make`, `lex`, `yacc`, …) and `/usr/bin` (ReUnix commands `cut`, `paste`, `head`, `tail`, `xargs`, `seq`, `printf`, `id`, `ps`, …). Shell utility probes: 32 PASS, 2 FAIL. |
 | Package manager (`upkg`) | PARTIAL | `os/user/cmd_upkg.c` (180 lines): `install <name> <version> <file>` registers a file path/size in `/tmp/upkg.db`, `list`, `verify <name>` (byte-size only), `remove`; suite `kernel-os-services` covers `/usr/bin/upkg`. It is a registry/verifier, not an installer. |
@@ -542,7 +542,7 @@ release hygiene alongside.
 12. Finish the lock/logout/session work from PR #106 (session restore, idle auto-lock), then
     screensaver, display settings (after Xrandr), themes/fonts/wallpaper from files, accessibility
     (font scaling, high contrast, keyboard nav), notifications bus.
-13. Promote the 19 UDE app registry entries to real binaries (`/usr/bin/ufiles`, …) with desktop
+13. Promote the 22 UDE app registry entries to real binaries (`/usr/bin/UFiles`, …) with desktop
     entries and ORIGINAL/MODERN/HYBRID labels.
 
 ### P4 — Applications and package distribution (W6)
