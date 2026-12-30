@@ -191,10 +191,29 @@ sleep 22
 echo REUNIX_MATE_SESSION_STARTED
 if kill -0 $sess_pid 2>/dev/null; then echo REUNIX_MATE_SESSION_ALIVE; else echo REUNIX_MATE_SESSION_DIED; fi
 ps -e > /tmp/ps2.out
-if [ -f /tmp/marco.log ]; then echo REUNIX_AUTOSTART_OK_MARCO; else echo REUNIX_AUTOSTART_MISSING_MARCO; fi
-if [ -f /tmp/panel.log ]; then echo REUNIX_AUTOSTART_OK_PANEL; else echo REUNIX_AUTOSTART_MISSING_PANEL; fi
-if [ -f /tmp/caja.log ]; then echo REUNIX_AUTOSTART_OK_CAJA; else echo REUNIX_AUTOSTART_MISSING_CAJA; fi
-if [ -f /tmp/msd.log ]; then echo REUNIX_AUTOSTART_OK_MSD; else echo REUNIX_AUTOSTART_MISSING_MSD; fi
+missing_procs=""
+for proc in dbus-daemon mate-session mate-panel caja mate-settings-daemon marco; do
+    pattern="$proc"
+    case "$proc" in
+        dbus-daemon) pattern="dbus-dae" ;;
+        mate-session) pattern="mate-ses" ;;
+        mate-panel) pattern="mate-pan" ;;
+        mate-settings-daemon) pattern="mate-set" ;;
+    esac
+    if grep "$pattern" /tmp/ps2.out >/dev/null 2>&1; then
+        case "$proc" in
+            marco) echo REUNIX_AUTOSTART_OK_MARCO ;;
+            mate-panel) echo REUNIX_AUTOSTART_OK_PANEL ;;
+            caja) echo REUNIX_AUTOSTART_OK_CAJA ;;
+            mate-settings-daemon) echo REUNIX_AUTOSTART_OK_MSD ;;
+        esac
+    else
+        missing_procs="$missing_procs $proc"
+    fi
+done
+if [ -n "$missing_procs" ]; then
+    echo "REUNIX_PROCESS_MISSING:$missing_procs"
+fi
 sed 's/^/REUNIX_PS: /' /tmp/ps2.out
 ls -l /dev/ticotsord /dev/tcp /dev/ticlts /dev/ptmx 2>&1 | sed 's/^/REUNIX_DEV: /'
 echo REUNIX_MATE_SESSION_LOG_BEGIN
@@ -257,6 +276,10 @@ check_marker 'REUNIX_AUTOSTART_OK_CAJA' REUNIX_AUTOSTART_OK_CAJA
 check_marker 'REUNIX_AUTOSTART_OK_MSD' REUNIX_AUTOSTART_OK_MSD
 check_marker 'SCREENDUMP .*mate-session.png' SCREENDUMP-mate-session
 check_marker 'W3_S4_RC=0' W3_S4_RC=0
+if grep -q 'REUNIX_PROCESS_MISSING:' "$log"; then
+    echo "FAIL missing live processes:$(grep -m1 'REUNIX_PROCESS_MISSING:' "$log" | sed 's/.*REUNIX_PROCESS_MISSING://')" >&2
+    RC=1
+fi
 
 rm -f "${SHOT%.png}.ppm"
 if [ ! -s "$SHOT" ]; then
