@@ -44,11 +44,24 @@ done
 mkdir -p "$WORK" "$TFTP" "$ROOT/docs/screenshots"
 rm -rf "$PARTS"
 mkdir -p "$PARTS"
-split -b 6000000 "$OUT/mate-legacy-marco" "$PARTS/marco.part"
-split -b 6000000 "$OUT/mate-legacy-session" "$PARTS/mate-session.part"
-split -b 6000000 "$OUT/mate-legacy-panel" "$PARTS/mate-panel.part"
-split -b 6000000 "$OUT/mate-legacy-caja" "$PARTS/caja.part"
-split -b 6000000 "$OUT/mate-legacy-settings-daemon" "$PARTS/mate-settings-daemon.part"
+stage_binary() {
+    name="$1"
+    part="$2"
+    src="$OUT/mate-legacy-$name"
+    dst="$PARTS/$name.bin"
+    if command -v llvm-strip > /dev/null 2>&1; then
+        llvm-strip -o "$dst" "$src" 2>/dev/null || cp "$src" "$dst"
+    else
+        cp "$src" "$dst"
+    fi
+    split -b 6000000 "$dst" "$PARTS/$part.part"
+    rm -f "$dst"
+}
+stage_binary marco marco
+stage_binary session mate-session
+stage_binary panel mate-panel
+stage_binary caja caja
+stage_binary settings-daemon mate-settings-daemon
 
 cat > "$PARTS/run-mate-legacy.sh" <<'RUNEOF'
 mkdir -p /usr/bin /usr/libexec /usr/share/fonts/reunix /etc/fonts /tmp/fonts-cache \
@@ -167,10 +180,21 @@ ls -l /etc/xdg/autostart | sed 's/^/REUNIX_AUTOSTART_FILE: /'
 if kill -0 $dbus_pid 2>/dev/null; then echo REUNIX_DBUS_STARTED; else echo REUNIX_DBUS_DIED; cat /tmp/dbus.log; fi
 /usr/bin/mate-session --debug > /tmp/session.log 2>&1 &
 sess_pid=$!
-sleep 45
+sleep 5
 echo REUNIX_MATE_LEGACY_SESSION_STARTED
+: > /tmp/wait.cnt
+while true; do
+    ps -e > /tmp/ps2.out
+    if awk 'index($0,"marco")>0{a=1} index($0,"mate-pan")>0{b=1} index($0,"caja")>0{c=1} index($0,"mate-set")>0{d=1} END{exit !(a&&b&&c&&d)}' /tmp/ps2.out; then
+        break
+    fi
+    echo x >> /tmp/wait.cnt
+    if [ `wc -l < /tmp/wait.cnt` -ge 100 ]; then
+        break
+    fi
+    sleep 2
+done
 if kill -0 $sess_pid 2>/dev/null; then echo REUNIX_LEGACY_SESSION_ALIVE; else echo REUNIX_LEGACY_SESSION_DIED; fi
-ps -e > /tmp/ps2.out
 for p in marco mate-pan caja mate-set; do
     if awk -v p="$p" 'index($0, p) > 0 { f = 1 } END { exit !f }' /tmp/ps2.out; then
         echo "REUNIX_ALIVE_$p"
