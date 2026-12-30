@@ -112,10 +112,10 @@ W3_S4_RC=0
   (`REUNIX_DBUS_STARTED`, `REUNIX_PLUMA_ALIVE(_LATE)`,
   `REUNIX_TERMINAL_ALIVE(_LATE)`, `SCREENDUMP-pluma/terminal`,
   `PIXELS-mate-pluma/terminal`, `W3_S4_RC=0`) and refreshes
-  `docs/screenshots/mate-pluma.png` and `mate-terminal.png`. The test ships a
-  small `tests/sysv/x11-keepalive.c` X client because the guest X server resets
-  when its last client disconnects, which otherwise broke the pluma-to-terminal
-  handoff.
+  `docs/screenshots/mate-pluma.png` and `mate-terminal.png`. The test suppresses
+  `SIGPIPE` in the guest shell and restarts `/X` between the two applications
+  so a disconnected X client cannot take the server down before mate-terminal
+  launches.
 - **tooling added:** `tools/sysv/mate/build-pluma-terminal.sh` builds
   gtksourceview 4.8.4, libpeas 1.36.0, pluma 1.28.1, vte 0.70.6 and
   mate-terminal 1.28.3 in dependency order into `build-x86/mate-s4` and
@@ -143,11 +143,16 @@ W3_S4_RC=0
     `/usr/share/{gtksourceview-4,pluma,applications,icons}`. The placeholder
     Hicolor icons under `tools/sysv/mate/icons/` keep GTK's fatal
     `image-missing` icon lookup satisfied.
-  - `build-pluma-terminal.sh` now cross-builds libpng 1.6.43 and rebuilds
+  - `build-pluma-terminal.sh` now cross-builds libpng 1.6.43 (installing
+    `png.h`/`pngconf.h`/`pnglibconf.h` and `libpng16.a`) and rebuilds
     gdk-pixbuf 2.42.10 with `-Dpng=enabled -Dbuiltin_loaders=png`, appending
     `-lpng16 -lz` to the staged `gdk-pixbuf-2.0.pc`. The previous GTK chain
     built gdk-pixbuf with all loaders disabled, so GTK aborted in
     `ensure_surface_for_gicon` when it tried to load any icon PNG.
+  - The shared `build-mate.sh session` call is made with a clean pkg-config
+    environment so host tool checks do not see the cross wrapper. The
+    GtkSourceView install removes any `libgtksourceview-4.so` left beside the
+    static archive so pluma always links the archive.
 - **shared-file hook for `tools/sysv/mate/build-mate.sh`:**
   `pluma-terminal) sh "$ROOT/tools/sysv/mate/build-pluma-terminal.sh" all ;;`
   (one case line; the shared script is not edited here).

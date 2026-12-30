@@ -32,19 +32,23 @@ OUT="$ROOT/build-x86/svr4"
 
 export LDFLAGS="${LDFLAGS:--L/opt/homebrew/opt/llvm/lib}"
 export CPPFLAGS="${CPPFLAGS:--I/opt/homebrew/opt/llvm/include}"
-export CC AR=llvm-ar RANLIB=llvm-ranlib PKG_CONFIG
-export PKG_CONFIG_PATH="$PREFIX/usr/lib/pkgconfig:$PREFIX/usr/share/pkgconfig:$SYSROOT/usr/lib/pkgconfig:$SYSROOT/usr/share/pkgconfig"
-export REUNIX_W3_PREFIX="$PREFIX"
-export REUNIX_SYSROOT="$SYSROOT"
-export ITSTOOL=true XMLLINT=true
 
 mkdir -p "$WORK" "$DEPS_WORK" "$BUILD_WORK" "$PREFIX/usr/lib/pkgconfig" \
          "$PREFIX/usr/include" "$LOGS" "$OUT"
 
 # Make sure the GTK 3 / MATE overlay prefix exists (shared script, unchanged).
+# Run it without our cross pkg-config environment so its host tool checks use
+# the host pkg-config.
 if [ ! -f "$PREFIX/usr/lib/libgtk-3.a" ] || [ ! -f "$PREFIX/usr/lib/libmate-desktop-2.a" ]; then
-    sh "$ROOT/tools/sysv/mate/build-mate.sh" session > "$LOGS/pluma-term-base.log" 2>&1
+    env -u PKG_CONFIG -u PKG_CONFIG_PATH -u REUNIX_W3_PREFIX -u REUNIX_SYSROOT \
+        sh "$ROOT/tools/sysv/mate/build-mate.sh" session > "$LOGS/pluma-term-base.log" 2>&1
 fi
+
+export CC AR=llvm-ar RANLIB=llvm-ranlib PKG_CONFIG
+export PKG_CONFIG_PATH="$PREFIX/usr/lib/pkgconfig:$PREFIX/usr/share/pkgconfig:$SYSROOT/usr/lib/pkgconfig:$SYSROOT/usr/share/pkgconfig"
+export REUNIX_W3_PREFIX="$PREFIX"
+export REUNIX_SYSROOT="$SYSROOT"
+export ITSTOOL=true XMLLINT=true
 
 ensure_epoxy_headers() {
     if [ -d "$PREFIX/usr/include/epoxy" ]; then
@@ -226,8 +230,11 @@ EOF
 }
 
 build_pixbuf_png() {
+    pc="$PREFIX/usr/lib/pkgconfig/gdk-pixbuf-2.0.pc"
     if [ -f "$PREFIX/usr/lib/libpng16.a" ] && \
-            llvm-nm "$PREFIX/usr/lib/libgdk_pixbuf-2.0.a" 2>/dev/null | grep -q 'gdk_pixbuf__png'; then
+            [ -f "$PREFIX/usr/include/png.h" ] && \
+            llvm-nm "$PREFIX/usr/lib/libgdk_pixbuf-2.0.a" 2>/dev/null | grep -q 'gdk_pixbuf__png' && \
+            grep -q -- '-lpng16' "$pc"; then
         echo "gdk-pixbuf PNG loader already built"
         return 0
     fi
@@ -254,7 +261,8 @@ build_pixbuf_png() {
                 intel/intel_init.o intel/filter_sse2_intrinsics.o \
                 powerpc/powerpc_init.o powerpc/filter_vsx_intrinsics.o)
         cp "$PREFIX/usr/lib/libpng16.a" "$PREFIX/usr/lib/libpng.a"
-        mkdir -p "$PREFIX/usr/share/aclocal"
+        cp "$pdir/libpng-1.6.43/png.h" "$pdir/libpng-1.6.43/pngconf.h" \
+            "$pdir/libpng-1.6.43/pnglibconf.h" "$PREFIX/usr/include/"
         cp "$pdir/libpng-1.6.43/libpng16.pc" "$PREFIX/usr/lib/pkgconfig/libpng16.pc"
         cp "$PREFIX/usr/lib/pkgconfig/libpng16.pc" "$PREFIX/usr/lib/pkgconfig/libpng.pc"
     fi
@@ -282,9 +290,8 @@ build_pixbuf_png() {
         return 1
     fi
     cp "$pdir/build-i386/gdk-pixbuf/libgdk_pixbuf-2.0.a" "$PREFIX/usr/lib/"
-    pc="$PREFIX/usr/lib/pkgconfig/gdk-pixbuf-2.0.pc"
     if ! grep -q -- '-lpng16' "$pc"; then
-        sed "s|^Libs: .*|Libs: -L\\${libdir} -lgdk_pixbuf-2.0 -lpng16 -lz|" "$pc" > "$pc.tmp"
+        sed 's|^Libs: .*|Libs: -L${libdir} -lgdk_pixbuf-2.0 -lpng16 -lz|' "$pc" > "$pc.tmp"
         mv "$pc.tmp" "$pc"
     fi
     echo "built libpng 1.6.43 and PNG-enabled gdk-pixbuf 2.42.10"
@@ -314,6 +321,7 @@ build_gtksourceview() {
         echo "BLOCKED gtksourceview: build failed, see $LOGS/gtksourceview-build.log" >&2
         return 1
     }
+    rm -f "$PREFIX/usr/lib/libgtksourceview-4.so" "$PREFIX/usr/lib/libgtksourceview-4.so."*
     echo "built gtksourceview 4.8.4"
 }
 
