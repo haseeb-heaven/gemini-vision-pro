@@ -1,0 +1,86 @@
+ReUnix: make GPollFileMonitor use synchronous file queries instead of
+GTask worker threads. On AT&T SVR4.2 (UnixWare 1.0) the GTask thread-pool
+dispatch segfaults, and the GSettings keyfile backend constructs file
+monitors during g_settings_new(), crashing every process that uses GSettings
+with the default backend.
+
+--- a/gio/gpollfilemonitor.c
++++ b/gio/gpollfilemonitor.c
+@@ -99,15 +99,14 @@
+ }
+ 
+ static void
+-got_new_info (GObject      *source_object,
+-              GAsyncResult *res,
+-              gpointer      user_data)
++poll_file_check (GPollFileMonitor* poll_monitor)
+ {
+-  GPollFileMonitor* poll_monitor = user_data;
+   GFileInfo *info;
+   int event;
+ 
+-  info = g_file_query_info_finish (poll_monitor->file, res, NULL);
++  info = g_file_query_info (poll_monitor->file,
++                            G_FILE_ATTRIBUTE_ETAG_VALUE "," G_FILE_ATTRIBUTE_STANDARD_SIZE,
++                            0, NULL, NULL);
+ 
+   if (!g_file_monitor_is_cancelled (G_FILE_MONITOR (poll_monitor)))
+     {
+@@ -140,8 +139,6 @@
+ 
+   if (info)
+     g_object_unref (info);
+-  
+-  g_object_unref (poll_monitor);
+ }
+ 
+ static gboolean
+@@ -152,8 +149,7 @@
+   g_source_unref (poll_monitor->timeout);
+   poll_monitor->timeout = NULL;
+ 
+-  g_file_query_info_async (poll_monitor->file, G_FILE_ATTRIBUTE_ETAG_VALUE "," G_FILE_ATTRIBUTE_STANDARD_SIZE,
+-			 0, 0, NULL, got_new_info, g_object_ref (poll_monitor));
++  poll_file_check (poll_monitor);
+   
+   return G_SOURCE_REMOVE;
+ }
+@@ -166,24 +162,6 @@
+   g_source_attach (poll_monitor->timeout, g_main_context_get_thread_default ());
+ }
+ 
+-static void
+-got_initial_info (GObject      *source_object,
+-                  GAsyncResult *res,
+-                  gpointer      user_data)
+-{
+-  GPollFileMonitor* poll_monitor = user_data;
+-  GFileInfo *info;
+-
+-  info = g_file_query_info_finish (poll_monitor->file, res, NULL);
+-
+-  poll_monitor->last_info = info;
+-
+-  if (!g_file_monitor_is_cancelled (G_FILE_MONITOR (poll_monitor)))
+-    schedule_poll_timeout (poll_monitor);
+-  
+-  g_object_unref (poll_monitor);
+-}
+-
+ /**
+  * _g_poll_file_monitor_new:
+  * @file: a #GFile.
+@@ -200,9 +178,10 @@
+   poll_monitor = g_object_new (G_TYPE_POLL_FILE_MONITOR, NULL);
+ 
+   poll_monitor->file = g_object_ref (file);
+-
+-  g_file_query_info_async (file, G_FILE_ATTRIBUTE_ETAG_VALUE "," G_FILE_ATTRIBUTE_STANDARD_SIZE,
+-			   0, 0, NULL, got_initial_info, g_object_ref (poll_monitor));
++  poll_monitor->last_info = g_file_query_info (file,
++                                               G_FILE_ATTRIBUTE_ETAG_VALUE "," G_FILE_ATTRIBUTE_STANDARD_SIZE,
++                                               0, NULL, NULL);
++  schedule_poll_timeout (poll_monitor);
+   
+   return G_FILE_MONITOR (poll_monitor);
+ }

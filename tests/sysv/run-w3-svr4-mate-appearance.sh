@@ -2,8 +2,10 @@
 # ReUnix project code; not part of original AT&T Unix.
 # Boot a private UnixWare 1.0 (AT&T SVR4.2) guest, install the staged MATE
 # desktop appearance set (icon theme, Menta GTK 3 theme, wallpaper and the
-# GSettings/dconf defaults), start the MATE session and prove that an icon
-# file is installed and the theme resolves (issue #573).
+# GSettings defaults), start the GSettings XSETTINGS bridge and the MATE
+# session, and prove that g_settings_set/get works through the default GLib
+# keyfile backend and that GTK applies the Menta theme and menta icon theme
+# from GSettings (issue #573).
 set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
@@ -35,11 +37,12 @@ if [ "$need_mate" -eq 1 ]; then
 fi
 
 if [ ! -f "$OUT/mate-appearance-probe" ] || \
+        [ ! -f "$OUT/reunix-settings-bridge" ] || \
         [ ! -f "$OUT/appearance/usr/share/glib-2.0/schemas/gschemas.compiled" ]; then
     sh "$ROOT/tools/sysv/mate/build-appearance.sh" all >&2
 fi
 
-for f in Xorg marco mate-session mate-panel dbus-daemon catbig mate-appearance-probe; do
+for f in Xorg marco mate-session mate-panel dbus-daemon catbig mate-appearance-probe reunix-settings-bridge; do
     if [ ! -f "$OUT/$f" ]; then
         echo "FAIL $f: $OUT/$f not built" >&2
         exit 1
@@ -92,6 +95,7 @@ cp "$FONTS/fonts.conf" "$PARTS/extra/f.conf"
 cp "$FONTS/DejaVuSans.ttf" "$PARTS/extra/f.ttf"
 cp "$THEME" "$PARTS/extra/t"
 cp "$OUT/mate-appearance-probe" "$PARTS/extra/usr/bin/mate-appearance-probe"
+cp "$OUT/reunix-settings-bridge" "$PARTS/extra/b"
 COPYFILE_DISABLE=1 tar --format=ustar --no-xattrs -cf "$PARTS/extra.tar" -C "$PARTS/extra" .
 pad_tar "$PARTS/extra.tar"
 split -b 6000000 "$PARTS/extra.tar" "$PARTS/extra.part"
@@ -117,7 +121,7 @@ else
     echo REUNIX_APPEARANCE_TAR_FAILED
 fi
 rm -f /tmp/appearance.tar /tmp/extra.tar
-chmod +x /X /cb /dd /usr/bin/mate-appearance-probe
+chmod +x /X /cb /dd /b /usr/bin/mate-appearance-probe
 cp /f.ttf /usr/share/fonts/reunix/DejaVuSans.ttf
 cp /f.conf /etc/fonts/fonts.conf
 cp /t /usr/share/themes/Simple/metacity-1/metacity-theme-1.xml
@@ -174,8 +178,8 @@ DISPLAY=:0; export DISPLAY
 XDG_DATA_DIRS=/usr/share; export XDG_DATA_DIRS
 XDG_CONFIG_DIRS=/etc/xdg; export XDG_CONFIG_DIRS
 GSETTINGS_SCHEMA_DIR=/usr/share/glib-2.0/schemas; export GSETTINGS_SCHEMA_DIR
-GSETTINGS_BACKEND=memory; export GSETTINGS_BACKEND
 HOME=/tmp; export HOME
+XDG_CONFIG_HOME=/tmp/.config; export XDG_CONFIG_HOME
 XDG_CURRENT_DESKTOP=MATE; export XDG_CURRENT_DESKTOP
 for f in /usr/share/icons/hicolor/index.theme \
          /usr/share/icons/mate/index.theme \
@@ -194,6 +198,10 @@ done
 /X > /tmp/xorg.log 2>&1 &
 xorg_pid=$!
 sleep 2
+/b > /tmp/bridge.log 2>&1 &
+bridge_pid=$!
+sleep 1
+if kill -0 $bridge_pid 2>/dev/null; then echo REUNIX_SETTINGS_BRIDGE_ALIVE; else echo REUNIX_SETTINGS_BRIDGE_DIED; fi
 /usr/bin/dbus-daemon --config-file=/tmp/session.conf --nofork > /tmp/dbus.log 2>&1 &
 dbus_pid=$!
 sleep 1
@@ -218,6 +226,7 @@ echo REUNIX_MATE_APPEARANCE_LOG_BEGIN
 sed 's/^/REUNIX_SESSION_LOG: /' /tmp/session.log
 sed 's/^/REUNIX_MARCO_LOG: /' /tmp/marco.log
 sed 's/^/REUNIX_PANEL_LOG: /' /tmp/panel.log
+sed 's/^/REUNIX_BRIDGE_LOG: /' /tmp/bridge.log
 echo REUNIX_MATE_APPEARANCE_LOG_END
 echo CAPTURE_MATE_APPEARANCE_SCREEN
 sleep 4
@@ -269,7 +278,13 @@ if grep -q 'REUNIX_APPEARANCE_MISSING' "$log"; then
 else
     echo "PASS APPEARANCE-no-missing-file"
 fi
+check_marker 'REUNIX_APPEARANCE_BACKEND env=\(unset\) type=GKeyfileSettingsBackend' APPEARANCE-backend-keyfile
 check_marker 'REUNIX_APPEARANCE_GSETTINGS_OK' APPEARANCE-gsettings-defaults
+check_marker 'REUNIX_APPEARANCE_SET keyfile=.* exists=1 value=DejaVu Sans 11' APPEARANCE-gsettings-set-persists
+check_marker 'REUNIX_APPEARANCE_SET_OK' APPEARANCE-gsettings-set
+check_marker 'REUNIX_APPEARANCE_GTK_THEME theme=Menta icon-theme=menta' APPEARANCE-gtk-theme-applied
+check_marker 'REUNIX_APPEARANCE_GTK_ICON name=start-here loaded=1' APPEARANCE-gtk-icon-applied
+check_marker 'REUNIX_SETTINGS_BRIDGE_ALIVE' REUNIX_SETTINGS_BRIDGE_ALIVE
 check_marker 'REUNIX_APPEARANCE_ICON name=start-here file=/usr/share/icons/.* exists=1' APPEARANCE-icon-resolves
 check_marker 'REUNIX_APPEARANCE_THEME name=Menta .*loaded=1' APPEARANCE-theme-resolves
 check_marker 'REUNIX_APPEARANCE_OK' APPEARANCE-probe-ok

@@ -1593,6 +1593,11 @@ int mkdir(const char *path, mode_t mode)
         errno = ENOENT;
         return -1;
     }
+#ifdef REUNIX_SVR4
+    /* SVR4 has a real mkdir(2); the V7 mknod+link emulation fails with
+     * EINVAL because SVR4 forbids hard links to directories. */
+    return sync_err(v7_mkdir(path, (int)(mode & 07777U)));
+#else
     if (v7_mknod(path, (int)(V7_S_IFDIR | (mode & 07777U)), 0) < 0)
         return sync_err(-1);
     len = strlen(path);
@@ -1624,6 +1629,7 @@ int mkdir(const char *path, mode_t mode)
     }
     v7_chown(path, (int)v7_getuid(), (int)v7_getgid());
     return 0;
+#endif
 }
 
 int rmdir(const char *path)
@@ -1639,7 +1645,11 @@ int rmdir(const char *path)
         errno = ENOTDIR;
         return -1;
     }
+#ifdef REUNIX_SVR4
+    return sync_err(v7_rmdir(path));
+#else
     return sync_err(v7_unlink(path));
+#endif
 }
 
 int link(const char *oldpath, const char *newpath)

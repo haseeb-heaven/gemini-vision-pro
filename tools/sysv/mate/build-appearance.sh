@@ -294,11 +294,26 @@ build_probe() {
     echo "built $OUT/mate-appearance-probe"
 }
 
+build_bridge() {
+    mkdir -p "$OUT"
+    inc="$PREFIX/usr/include"
+    I="-I$inc -I$inc/glib-2.0 -I$inc/glib-2.0/glib"
+    L="-L$PREFIX/usr/lib -L$SYSROOT/usr/lib -Xlinker --start-group -lgio-2.0 -lgmodule-2.0 -lgobject-2.0 -lglib-2.0 -lX11 -lpcre2-8 -lz -lffi -lintl -lcharset -lgnulib -Xlinker --end-group"
+    REUNIX_W3_PREFIX="$PREFIX" REUNIX_SYSROOT="$SYSROOT" \
+        "$CC" -Os $I -c "$ROOT/tools/sysv/mate/reunix-settings-bridge.c" \
+        -o "$WORK/reunix-settings-bridge.o"
+    REUNIX_LD_GC=1 REUNIX_W3_PREFIX="$PREFIX" REUNIX_SYSROOT="$SYSROOT" \
+        "$CC" "$WORK/reunix-settings-bridge.o" $L -o "$OUT/reunix-settings-bridge"
+    llvm-strip "$OUT/reunix-settings-bridge" 2>/dev/null || true
+    echo "built $OUT/reunix-settings-bridge"
+}
+
 case "$MODE" in
     fetch) fetch_appearance ;;
     assets) stage_assets ;;
     schemas) stage_schemas ;;
     probe) build_probe ;;
+    bridge) build_bridge ;;
     all)
         if ! prefix_assets_present; then
             fetch_appearance
@@ -306,6 +321,7 @@ case "$MODE" in
         stage_assets
         stage_schemas
         build_probe
+        build_bridge
         ;;
     *) echo "unknown mode: $MODE" >&2; exit 2 ;;
 esac
