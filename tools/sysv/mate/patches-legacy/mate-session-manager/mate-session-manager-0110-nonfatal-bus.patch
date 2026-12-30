@@ -1,0 +1,28 @@
+diff --git a/mate-session/main.c b/mate-session/main.c
+index bb46c81..259e625 100644
+--- a/mate-session/main.c
++++ b/mate-session/main.c
+@@ -178,16 +178,19 @@ static gboolean acquire_name(void)
+ 
+ 	if (connection == NULL)
+ 	{
+-		gsm_util_init_error(TRUE, "Could not connect to session bus: %s", error->message);
+-		/* not reached */
++		/* ReUnix: no usable session bus in the guest; carry on so the
++		 * session still starts the desktop components. */
++		g_warning("Could not connect to session bus: %s", error->message);
++		g_error_free(error);
++		return FALSE;
+ 	}
+ 
+ 	bus_proxy = dbus_g_proxy_new_for_name(connection, DBUS_SERVICE_DBUS, DBUS_PATH_DBUS, DBUS_INTERFACE_DBUS);
+ 
+ 	if (!acquire_name_on_proxy(bus_proxy, GSM_DBUS_NAME))
+ 	{
+-		gsm_util_init_error(TRUE, "%s", "Could not acquire name on session bus");
+-		/* not reached */
++		g_warning("%s", "Could not acquire name on session bus");
++		return FALSE;
+ 	}
+ 
+ 	g_object_unref(bus_proxy);

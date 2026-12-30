@@ -1,0 +1,14 @@
+# ReUnix legacy MATE 1.10 stack sources for the AT&T SVR4.2 (UnixWare 1.0) port.
+# Pinned upstream release tag archives with SHA-256. Format: sha256  file  url
+ce93aa7b0abf71386e1bf42f142c1e1023804b4e711b2bc6bfab878a9d5be256  mate-common-1.10.0.tar.gz  https://github.com/mate-desktop/mate-common/archive/refs/tags/v1.10.0.tar.gz
+2b5d17bb10d7e0c110f370c1b0dcf45c7581acd8242175c9e019b0bd4364a92f  mate-desktop-1.10.2.tar.gz  https://github.com/mate-desktop/mate-desktop/archive/refs/tags/v1.10.2.tar.gz
+5859789e85bd186d2f6fefeb7520233844de1e082fd166d14204917bb61defd2  mate-menus-1.10.1.tar.gz  https://github.com/mate-desktop/mate-menus/archive/refs/tags/v1.10.1.tar.gz
+2f76fdb9fe6b5bd087c74cb6a3b298cfd8de1d4cb5895a5c61e9ea193e018bc6  mate-session-manager-1.10.3.tar.gz  https://github.com/mate-desktop/mate-session-manager/archive/refs/tags/v1.10.3.tar.gz
+324501c9dcdc30351d8b693c58e4801f053432bea9fb3ee175dddaf160b0a6bc  mate-settings-daemon-1.10.3.tar.gz  https://github.com/mate-desktop/mate-settings-daemon/archive/refs/tags/v1.10.3.tar.gz
+073b9d5cae54ebb3ab92f034f9e9e5f053305cf64abbf69762f6f9965bb2c0f4  marco-1.10.3.tar.gz  https://github.com/mate-desktop/marco/archive/refs/tags/v1.10.3.tar.gz
+dc65c66df671cb74de20375db8f5d5f528d3645b49c2a7c1173eee644e6a5c6e  mate-panel-1.10.1.tar.gz  https://github.com/mate-desktop/mate-panel/archive/refs/tags/v1.10.1.tar.gz
+7bcab68ababa4cdc3d6715e3fc88dcfe20a8faaa0ceaf86d3ad5d2e54c6641db  caja-1.10.4.tar.gz  https://github.com/mate-desktop/caja/archive/refs/tags/v1.10.4.tar.gz
+344f76d6216844a84aef069061b85e3c309d0064496f28b198905c987c6a8cb1  mate-control-center-1.10.2.tar.gz  https://github.com/mate-desktop/mate-control-center/archive/refs/tags/v1.10.2.tar.gz
+1458877974f224812c911bb3801234f0eb1e280aafd0c7055eed698f427142bb  libmateweather-1.10.0.tar.gz  https://github.com/mate-desktop/libmateweather/archive/refs/tags/v1.10.0.tar.gz
+b8bb657bfc88d184f869c992f413f429dd0e7593b325a00dab6e487709aab4cc  libmatekbd-1.10.1.tar.gz  https://github.com/mate-desktop/libmatekbd/archive/refs/tags/v1.10.1.tar.gz
+a8f02ce073e2b920cca8ac45d418e7cb64438ad0814780c5912c6d63f8a4e038  libunique-3.0.2.tar.xz  https://download.gnome.org/sources/libunique/3.0/libunique-3.0.2.tar.xz

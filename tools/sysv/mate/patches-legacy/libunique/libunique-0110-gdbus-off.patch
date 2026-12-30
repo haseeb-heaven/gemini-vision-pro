@@ -1,0 +1,22 @@
+diff --git a/configure.ac b/configure.ac
+index b7c72ae..89beb04 100644
+--- a/configure.ac
++++ b/configure.ac
+@@ -119,6 +119,7 @@ dnl GDBus backend
+ dnl This is the default backend if GIO is recent enough
+ m4_define([gdbus_gio_required],[2.25.7])
+ PKG_CHECK_MODULES([GDBUS],[gio-2.0 >= gdbus_gio_required],[have_gdbus=yes],[have_gdbus=no])
++have_gdbus=no
+ 
+ AS_IF([test "x$have_gdbus" = "xyes"],
+   [
+diff --git a/doc/reference/Makefile.am b/doc/reference/Makefile.am
+index a9d3975..58808a3 100644
+--- a/doc/reference/Makefile.am
++++ b/doc/reference/Makefile.am
+@@ -87,4 +87,4 @@ include $(top_srcdir)/gtk-doc.make
+ 
+ # Other files to distribute
+ # e.g. EXTRA_DIST += version.xml.in
+-EXTRA_DIST += version.xml.in
++EXTRA_DIST = version.xml.in

@@ -1,0 +1,16 @@
+diff --git a/libmenu/canonicalize.c b/libmenu/canonicalize.c
+index 1a29ae9..82f0571 100644
+--- a/libmenu/canonicalize.c
++++ b/libmenu/canonicalize.c
+@@ -34,7 +34,11 @@
+ #include <stddef.h>
+ 
+ #ifndef MAXSYMLINKS
++#ifdef _SC_SYMLOOP_MAX
+ #define MAXSYMLINKS sysconf(_SC_SYMLOOP_MAX)
++#else
++#define MAXSYMLINKS 40
++#endif
+ #endif
+ 
+ /* Return the canonical absolute name of file NAME.  A canonical name

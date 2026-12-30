@@ -1,0 +1,47 @@
+diff --git a/mate-settings-daemon/main.c b/mate-settings-daemon/main.c
+index 0e7a4c6..b84527e 100644
+--- a/mate-settings-daemon/main.c
++++ b/mate-settings-daemon/main.c
+@@ -503,12 +503,10 @@ main (int argc, char *argv[])
+ 
+         bus = get_session_bus ();
+         if (bus == NULL) {
+-                g_warning ("Could not get a connection to the bus");
+-                goto out;
+-        }
+-
+-        if (! bus_register (bus)) {
+-                goto out;
++                /* ReUnix: run the daemon without a session bus in the guest. */
++                g_warning ("Could not get a connection to the bus; continuing without it");
++        } else if (! bus_register (bus)) {
++                g_warning ("Could not register the settings daemon on the bus; continuing");
+         }
+ 
+ #ifdef HAVE_LIBNOTIFY
+@@ -523,7 +521,9 @@ main (int argc, char *argv[])
+                 goto out;
+         }
+ 
+-        set_session_over_handler (bus, manager);
++        if (bus != NULL) {
++                set_session_over_handler (bus, manager);
++        }
+ 
+         /* If we aren't started by dbus then load the plugins
+            automatically.  Otherwise, wait for an Awake etc. */
+diff --git a/plugins/mouse/msd-mouse-manager.c b/plugins/mouse/msd-mouse-manager.c
+index f61c547..76d431c 100644
+--- a/plugins/mouse/msd-mouse-manager.c
++++ b/plugins/mouse/msd-mouse-manager.c
+@@ -40,6 +40,10 @@
+ #include <X11/keysym.h>
+ #include <X11/Xatom.h>
+ 
++#ifndef MappingBusy
++#define MappingBusy 1
++#endif
++
+ #ifdef HAVE_X11_EXTENSIONS_XINPUT_H
+ #include <X11/extensions/XInput.h>
+ #include <X11/extensions/XIproto.h>

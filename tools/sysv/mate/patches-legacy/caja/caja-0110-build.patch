@@ -1,0 +1,25 @@
+diff --git a/configure.ac b/configure.ac
+index 76abef2..962cafc 100644
+--- a/configure.ac
++++ b/configure.ac
+@@ -306,7 +306,9 @@ AC_TRY_RUN([#include <time.h>
+                   return 1;
+                 }
+             ],
+-    AC_DEFINE(HAVE_STRFTIME_EXTENSION, 1, [Define if strftime supports %E and %O modifiers.])
++    AC_DEFINE(HAVE_STRFTIME_EXTENSION, 1, [Define if strftime supports %E and %O modifiers.]),
++    AC_MSG_NOTICE([strftime extension unsupported]),
++    AC_MSG_NOTICE([assuming strftime extension unsupported when cross compiling])
+ )
+ 
+ dnl ===========================================================================
+diff --git a/docs/reference/libcaja-extension/Makefile.am b/docs/reference/libcaja-extension/Makefile.am
+index 95e5c30..7bac330 100644
+--- a/docs/reference/libcaja-extension/Makefile.am
++++ b/docs/reference/libcaja-extension/Makefile.am
+@@ -78,4 +78,4 @@ include $(top_srcdir)/gtk-doc.make
+ 
+ # Other files to distribute
+ # e.g. EXTRA_DIST += version.xml.in
+-EXTRA_DIST += version.xml.in
++EXTRA_DIST = version.xml.in

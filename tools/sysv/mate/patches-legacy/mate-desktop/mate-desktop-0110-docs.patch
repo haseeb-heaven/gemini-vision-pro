@@ -1,0 +1,12 @@
+diff --git a/docs/reference/mate-desktop/Makefile.am b/docs/reference/mate-desktop/Makefile.am
+index 7ebb5ba..8e34127 100644
+--- a/docs/reference/mate-desktop/Makefile.am
++++ b/docs/reference/mate-desktop/Makefile.am
+@@ -75,6 +75,6 @@ include $(top_srcdir)/gtk-doc.make
+ 
+ # Other files to distribute
+ # e.g. EXTRA_DIST += version.xml.in
+-EXTRA_DIST += 
++EXTRA_DIST = 
+ 
+ -include $(top_srcdir)/git.mk
