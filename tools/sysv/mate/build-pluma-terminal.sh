@@ -185,8 +185,11 @@ stage_app_data() {
     done
     glib-compile-schemas "$sdir" --targetdir "$WORK"
     cp "$WORK/gschemas.compiled" "$OUT/pluma-terminal-gschemas.compiled"
+    if [ -d "$ROOT/tools/sysv/mate/icons" ]; then
+        cp -R "$ROOT/tools/sysv/mate/icons/." "$PREFIX/usr/share/icons/hicolor/"
+    fi
     data_dirs=""
-    for d in gtksourceview-4 pluma applications; do
+    for d in gtksourceview-4 pluma applications icons; do
         if [ -d "$PREFIX/usr/share/$d" ]; then
             data_dirs="$data_dirs $d"
         fi
@@ -220,6 +223,71 @@ needs_exe_wrapper = true
 c_args = ['-Os', '-ffunction-sections', '-fdata-sections', '-fno-asynchronous-unwind-tables', '-fno-unwind-tables', '-DGLIB_VERSION_2_84=0x025400', '-DCAIRO_HAS_PNG_FUNCTIONS=1']
 cpp_args = ['-Os', '-ffunction-sections', '-fdata-sections', '-DGLIB_VERSION_2_84=0x025400', '-DCAIRO_HAS_PNG_FUNCTIONS=1']
 EOF
+}
+
+build_pixbuf_png() {
+    if [ -f "$PREFIX/usr/lib/libpng16.a" ] && \
+            llvm-nm "$PREFIX/usr/lib/libgdk_pixbuf-2.0.a" 2>/dev/null | grep -q 'gdk_pixbuf__png'; then
+        echo "gdk-pixbuf PNG loader already built"
+        return 0
+    fi
+    w3_sources="${REUNIX_W3_SOURCES:-$HOME/.capy/work/reunix-w3/sources}"
+    pdir="$WORK/pixbuf-png"
+    mkdir -p "$pdir"
+    if [ ! -f "$PREFIX/usr/lib/libpng16.a" ]; then
+        rm -rf "$pdir/libpng-1.6.43"
+        tar xzf "$w3_sources/libpng-1.6.43.tar.gz" -C "$pdir"
+        (
+            cd "$pdir/libpng-1.6.43"
+            CC="$CC" REUNIX_W3_PREFIX="$PREFIX" REUNIX_SYSROOT="$SYSROOT" \
+            CPPFLAGS="$CPPFLAGS -I$PREFIX/usr/include" LDFLAGS="$LDFLAGS -L$PREFIX/usr/lib" \
+            ./configure --host=i386-pc-sysv4 --build=arm-apple-darwin --prefix=/usr \
+                --disable-shared --enable-static --disable-tests --disable-tools \
+                > "$LOGS/libpng-configure.log" 2>&1 && \
+            make -j4 > "$LOGS/libpng-build.log" 2>&1
+        ) || { echo "BLOCKED gdk-pixbuf PNG: libpng build failed" >&2; return 1; }
+        (cd "$pdir/libpng-1.6.43" && \
+            llvm-ar rcs "$PREFIX/usr/lib/libpng16.a" png.o pngerror.o pngget.o pngmem.o \
+                pngpread.o pngread.o pngrio.o pngrtran.o pngrutil.o pngset.o pngtrans.o \
+                pngwio.o pngwrite.o pngwtran.o pngwutil.o mips/mips_init.o \
+                mips/filter_msa_intrinsics.o mips/filter_mmi_inline_assembly.o \
+                intel/intel_init.o intel/filter_sse2_intrinsics.o \
+                powerpc/powerpc_init.o powerpc/filter_vsx_intrinsics.o)
+        cp "$PREFIX/usr/lib/libpng16.a" "$PREFIX/usr/lib/libpng.a"
+        mkdir -p "$PREFIX/usr/share/aclocal"
+        cp "$pdir/libpng-1.6.43/libpng16.pc" "$PREFIX/usr/lib/pkgconfig/libpng16.pc"
+        cp "$PREFIX/usr/lib/pkgconfig/libpng16.pc" "$PREFIX/usr/lib/pkgconfig/libpng.pc"
+    fi
+    cpsrc="$pdir/gdk-pixbuf-2.42.10"
+    if [ ! -d "$cpsrc" ]; then
+        if [ -d "$W3/upstream/gdk-pixbuf-2.42.10" ]; then
+            cp -R "$W3/upstream/gdk-pixbuf-2.42.10" "$cpsrc"
+        else
+            tar xJf "$w3_sources/gdk-pixbuf-2.42.10.tar.xz" -C "$pdir"
+        fi
+    fi
+    cp "$WORK/cross.txt" "$pdir/cross.txt"
+    rm -rf "$pdir/build-i386"
+    if ! (cd "$pdir" && \
+        CC="$CC" CXX="$CXX" PKG_CONFIG="$PKG_CONFIG" \
+        PKG_CONFIG_PATH="$PREFIX/usr/lib/pkgconfig:$PREFIX/usr/share/pkgconfig:$SYSROOT/usr/lib/pkgconfig:$SYSROOT/usr/share/pkgconfig" \
+        meson setup build-i386 gdk-pixbuf-2.42.10 --cross-file cross.txt --prefix=/usr \
+            -Doptimization=s -Ddebug=false -Ddefault_library=static -Dtests=false \
+            -Ddocs=false -Dintrospection=disabled -Dpng=enabled -Djpeg=disabled \
+            -Dtiff=disabled -Dbuiltin_loaders=png -Drelocatable=false \
+            -Dgio_sniffing=false > "$LOGS/gdk-pixbuf-png-setup.log" 2>&1 && \
+        ninja -C build-i386 gdk-pixbuf/libgdk_pixbuf-2.0.a \
+            > "$LOGS/gdk-pixbuf-png-build.log" 2>&1); then
+        echo "BLOCKED gdk-pixbuf PNG: build failed" >&2
+        return 1
+    fi
+    cp "$pdir/build-i386/gdk-pixbuf/libgdk_pixbuf-2.0.a" "$PREFIX/usr/lib/"
+    pc="$PREFIX/usr/lib/pkgconfig/gdk-pixbuf-2.0.pc"
+    if ! grep -q -- '-lpng16' "$pc"; then
+        sed "s|^Libs: .*|Libs: -L\\${libdir} -lgdk_pixbuf-2.0 -lpng16 -lz|" "$pc" > "$pc.tmp"
+        mv "$pc.tmp" "$pc"
+    fi
+    echo "built libpng 1.6.43 and PNG-enabled gdk-pixbuf 2.42.10"
 }
 
 build_gtksourceview() {
@@ -446,6 +514,9 @@ build_mate_terminal() {
 }
 
 write_cross
+case "$MODE" in
+    pluma|mate-terminal|all) build_pixbuf_png ;;
+esac
 case "$MODE" in
     gtksourceview) build_gtksourceview ;;
     libpeas) build_libpeas ;;

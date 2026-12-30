@@ -48,9 +48,9 @@ sh tests/sysv/run-w3-svr4-mate.sh
 | caja | 1.28.1 | **BLOCKED** — needs `gail-3.0` (and session support) | — | — |
 | gtksourceview | 4.8.4 | PASS | **PASS** (`libgtksourceview-4.a`, static 32-bit with linked GResource) | loaded by pluma |
 | libpeas | 1.36.0 | PASS (with introspection stub) | **PASS** (`libpeas-1.0.a`, `libpeas-gtk-1.0.a`) | loaded by pluma |
-| pluma | 1.28.1 | PASS | **PASS** (`pluma`, static 32-bit ELF, 11 MB) | **LAUNCH ONLY** — process stays alive in guest; main window is created on the X server but not mapped, so the pixel check in `tests/sysv/run-w3-svr4-mate-apps.sh` fails |
+| pluma | 1.28.1 | PASS | **PASS** (`pluma`, static 32-bit ELF, 11 MB) | **PASS** — window shown in guest with menus, document tab and status bar (`tests/sysv/run-w3-svr4-mate-apps.sh`; `REUNIX_PLUMA_ALIVE(_LATE)` and `PIXELS-mate-pluma` green) |
 | vte | 0.70.6 | PASS (C++17 with small libc++ shim) | **PASS** (`libvte-2.91.a` via `libvte-2.91-gtk3.a`) | linked into mate-terminal |
-| mate-terminal | 1.28.3 | PASS | **PASS** (`mate-terminal`, static 32-bit ELF, 10 MB) | **PASS** — window shown in guest (`tests/sysv/run-w3-svr4-mate-apps.sh`; `PIXELS-mate-terminal` green with a 15 s settle) |
+| mate-terminal | 1.28.3 | PASS | **PASS** (`mate-terminal`, static 32-bit ELF, 10 MB) | **PASS** — window shown in guest (`tests/sysv/run-w3-svr4-mate-apps.sh`; `PIXELS-mate-terminal` green with a 25 s settle) |
 
 Guest evidence (`tests/sysv/run-w3-svr4-mate.sh`, UnixWare 1.0, 96 MiB):
 
@@ -106,16 +106,16 @@ W3_S4_RC=0
   `libwnck-3.0`.
 - **mate-control-center:** needs `libmarco-private` from a built marco.
 - **caja:** needs `gail-3.0` (GTK 3 accessibility module) and `ice`/`sm`.
-- **pluma / mate-terminal (in progress):** both build and install as static
-  32-bit ELF binaries and their processes stay alive when launched in the
-  UnixWare 1.0 guest. The GtkApplication main window is created on the ReUnix
-  X server (`XCreateWindow` succeeds) but the guest screenshots still show the
-  desktop only: `XMapWindow` is not reached before the app enters its async
-  load path. Startup is dominated by GtkSourceView/language loading at 1 s
-  granularity because the S4 libc `gettimeofday()` has no sub-second source
-  (so GLib timers and GTask steps advance one second at a time), and the
-  GtkApplication activation path stalls after `PlumaApplication activate`.
-  Both are ReUnix platform gaps to fix next, not wifi-level build issues.
+- **pluma / mate-terminal (done):** both build and install as static 32-bit
+  ELF binaries and their windows map and paint in the UnixWare 1.0 guest.
+  `tests/sysv/run-w3-svr4-mate-apps.sh` passes all markers
+  (`REUNIX_DBUS_STARTED`, `REUNIX_PLUMA_ALIVE(_LATE)`,
+  `REUNIX_TERMINAL_ALIVE(_LATE)`, `SCREENDUMP-pluma/terminal`,
+  `PIXELS-mate-pluma/terminal`, `W3_S4_RC=0`) and refreshes
+  `docs/screenshots/mate-pluma.png` and `mate-terminal.png`. The test ships a
+  small `tests/sysv/x11-keepalive.c` X client because the guest X server resets
+  when its last client disconnects, which otherwise broke the pluma-to-terminal
+  handoff.
 - **tooling added:** `tools/sysv/mate/build-pluma-terminal.sh` builds
   gtksourceview 4.8.4, libpeas 1.36.0, pluma 1.28.1, vte 0.70.6 and
   mate-terminal 1.28.3 in dependency order into `build-x86/mate-s4` and
@@ -139,7 +139,15 @@ W3_S4_RC=0
     window and passes the framebuffer check.
   - `pluma-terminal-data.tar` must be ustar (no AppleDouble/PAX entries) and
     extract with `cd /usr/share && tar xf` since the guest's SVR4 tar has no
-    `-C` support; it now carries `/usr/share/{gtksourceview-4,pluma,applications}`.
+    `-C` support; it carries
+    `/usr/share/{gtksourceview-4,pluma,applications,icons}`. The placeholder
+    Hicolor icons under `tools/sysv/mate/icons/` keep GTK's fatal
+    `image-missing` icon lookup satisfied.
+  - `build-pluma-terminal.sh` now cross-builds libpng 1.6.43 and rebuilds
+    gdk-pixbuf 2.42.10 with `-Dpng=enabled -Dbuiltin_loaders=png`, appending
+    `-lpng16 -lz` to the staged `gdk-pixbuf-2.0.pc`. The previous GTK chain
+    built gdk-pixbuf with all loaders disabled, so GTK aborted in
+    `ensure_surface_for_gicon` when it tried to load any icon PNG.
 - **shared-file hook for `tools/sysv/mate/build-mate.sh`:**
   `pluma-terminal) sh "$ROOT/tools/sysv/mate/build-pluma-terminal.sh" all ;;`
   (one case line; the shared script is not edited here).

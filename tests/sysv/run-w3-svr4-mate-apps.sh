@@ -35,6 +35,12 @@ if [ "$need_apps" -eq 1 ]; then
     sh "$ROOT/tools/sysv/mate/build-pluma-terminal.sh" all >&2
 fi
 
+if [ ! -f "$OUT/x11keep" ]; then
+    SYSROOT="$ROOT/build-x86/sysroot-s4"
+    REUNIX_SYSROOT="$SYSROOT" REUNIX_W3_PREFIX="$ROOT/build-x86/mate-s4" \
+        "$ROOT/tools/w3/i386-reunix-cc" -Os -o "$OUT/x11keep" \
+        "$ROOT/tests/sysv/x11-keepalive.c" "$SYSROOT/usr/lib/libX11.a"
+fi
 for f in Xorg pluma mate-terminal catbig pluma-terminal-gschemas.compiled \
          pluma-terminal-data.tar; do
     if [ ! -f "$OUT/$f" ]; then
@@ -127,22 +133,27 @@ sed 's/^/REUNIX_PLUMA_VERSION: /' /tmp/pluma-version.log
 /usr/bin/mate-terminal --version > /tmp/terminal-version.log 2>&1
 echo REUNIX_TERMINAL_VERSION_RC=$?
 sed 's/^/REUNIX_TERMINAL_VERSION: /' /tmp/terminal-version.log
+cp /k /x11keep; chmod +x /x11keep
+/x11keep > /tmp/x11keep.log 2>&1 &
+keep_pid=$!
+sleep 1
 /usr/bin/pluma > /tmp/pluma.log 2>&1 &
 pluma_pid=$!
-sleep 90
+sleep 70
 if kill -0 $pluma_pid 2>/dev/null; then echo REUNIX_PLUMA_ALIVE; else echo REUNIX_PLUMA_DIED; wait $pluma_pid; echo REUNIX_PLUMA_EXIT=$?; fi
 echo CAPTURE_PLUMA_SCREEN
 sleep 4
 if kill -0 $pluma_pid 2>/dev/null; then echo REUNIX_PLUMA_ALIVE_LATE; else echo REUNIX_PLUMA_DIED_LATE; fi
 kill $pluma_pid 2>/dev/null || true
-sleep 1
+sleep 2
 /usr/bin/mate-terminal --disable-factory > /tmp/terminal.log 2>&1 &
 term_pid=$!
-sleep 15
+sleep 25
 if kill -0 $term_pid 2>/dev/null; then echo REUNIX_TERMINAL_ALIVE; else echo REUNIX_TERMINAL_DIED; wait $term_pid; echo REUNIX_TERMINAL_EXIT=$?; fi
 echo CAPTURE_TERMINAL_SCREEN
 sleep 4
 if kill -0 $term_pid 2>/dev/null; then echo REUNIX_TERMINAL_ALIVE_LATE; else echo REUNIX_TERMINAL_DIED_LATE; wait $term_pid; echo REUNIX_TERMINAL_EXIT_LATE=$?; fi
+kill $term_pid 2>/dev/null || true
 ps -ef > /tmp/ps2.out
 sed 's/^/REUNIX_PS: /' /tmp/ps2.out
 echo REUNIX_MATE_APPS_LOG_BEGIN
@@ -153,7 +164,7 @@ echo REUNIX_MATE_APPS_LOG_END
 echo W3_S4_RC=0
 RUNEOF
 
-set -- --upload "$OUT/Xorg=X" --upload "$OUT/catbig=cb" \
+set -- --upload "$OUT/Xorg=X" --upload "$OUT/catbig=cb" --upload "$OUT/x11keep=k" \
        --upload "$OUT/dbus-daemon=dd" \
        --upload "$FONTS/fonts.conf=f.conf" --upload "$FONTS/DejaVuSans.ttf=f.ttf" \
        --upload "$OUT/pluma-terminal-gschemas.compiled=gs" \
