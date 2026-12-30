@@ -27,7 +27,7 @@
 #endif
 
 #define MATE_FIELD_MAX 3
-#define MATE_OP_MAX    6
+#define MATE_OP_MAX    8
 #define MATE_BUF_MAX   2048
 
 struct MateApp;
@@ -553,6 +553,22 @@ static int files_compress(const char *fields[], char *out, size_t cap, int *ec)
     return mate_tool_op("/usr/bin/compress", args, NULL, out, cap, ec);
 }
 
+static int files_tar(const char *fields[], char *out, size_t cap, int *ec)
+{
+    const char *args[5];
+    if (!fields[0] || fields[0][0] == '\0' ||
+        !fields[1] || fields[1][0] == '\0') {
+        snprintf(out, cap, "Enter a path and archive name first.\n[exit 1]\n");
+        *ec = 1;
+        return 0;
+    }
+    args[0] = "-cf";
+    args[1] = fields[1];
+    args[2] = fields[0];
+    args[3] = NULL;
+    return mate_tool_op("/usr/sbin/tar", args, NULL, out, cap, ec);
+}
+
 static const struct MateFieldDef files_fields[] = {
     { "Path", "." },
     { "Destination", "" }
@@ -563,19 +579,20 @@ static const struct MateOpDef files_ops[] = {
     { "Move", "move", files_move },
     { "Make Dir", "mkdir", files_mkdir },
     { "Remove", "remove", files_remove },
+    { "Tar", "tar", files_tar },
     { "Compress", "compress", files_compress }
 };
 static const struct MateApp files_app = {
     "UFiles", "HYBRID",
-    "[HYBRID] UFiles - C11 front-end + AT&T System V ls/cp/mv/mkdir/rm/compress",
+    "[HYBRID] UFiles - C11 front-end + AT&T System V ls/cp/mv/tar/compress",
     "File manager commands executed by the original AT&T System V tools.",
     "UFiles - HYBRID application\n\n"
     "Front-end: ReUnix C11 GTK 3 window (plain C, no C++).\n"
     "Original tools: AT&T UNIX System V /usr/bin/ls, /usr/bin/cp, /usr/bin/mv,\n"
-    "/usr/bin/mkdir, /usr/bin/rm and /usr/bin/compress.\n\n"
+    "/usr/bin/mkdir, /usr/bin/rm, /usr/sbin/tar and /usr/bin/compress.\n\n"
     "Every file operation is executed by the original AT&T Unix binaries; the\n"
     "window only collects arguments, launches the tool and shows its output.",
-    "ls, cp, mv, mkdir, rm, compress",
+    "ls, cp, mv, mkdir, rm, tar, compress",
     (int)(sizeof(files_fields) / sizeof(files_fields[0])), files_fields,
     (int)(sizeof(files_ops) / sizeof(files_ops[0])), files_ops
 };
@@ -760,10 +777,8 @@ static void mate_ui_log(struct MateUi *ui, const char *text)
     gtk_text_buffer_insert(buf, &end, text, -1);
 }
 
-static void on_op_clicked(GtkButton *button, gpointer data)
+static void mate_ui_run_op(struct MateUi *ui, int idx)
 {
-    struct MateUi *ui = (struct MateUi *)data;
-    int idx = GPOINTER_TO_INT(g_object_get_data(G_OBJECT(button), "op-index"));
     const struct MateOpDef *op = &ui->app->ops[idx];
     const char *fields[MATE_FIELD_MAX];
     char out[MATE_BUF_MAX];
@@ -777,6 +792,23 @@ static void on_op_clicked(GtkButton *button, gpointer data)
     out[0] = '\0';
     op->run(fields, out, sizeof(out), &exit_code);
     mate_ui_log(ui, out);
+    fputs(out, stdout);
+    fflush(stdout);
+}
+
+static void on_op_clicked(GtkButton *button, gpointer data)
+{
+    struct MateUi *ui = (struct MateUi *)data;
+    int idx = GPOINTER_TO_INT(g_object_get_data(G_OBJECT(button), "op-index"));
+    mate_ui_run_op(ui, idx);
+}
+
+static gboolean on_autorun(gpointer data)
+{
+    struct MateUi *ui = (struct MateUi *)data;
+    if (ui->app->nops > 0)
+        mate_ui_run_op(ui, 0);
+    return FALSE;
 }
 
 static void on_about_clicked(GtkButton *button, gpointer data)
@@ -872,6 +904,9 @@ static int mate_ui_run(const struct MateApp *app)
     autoclose = getenv("REUNIX_MATE_AUTOCLOSE_MS");
     if (autoclose && atoi(autoclose) > 0)
         g_timeout_add((guint)atoi(autoclose), on_autoclose, NULL);
+    autoclose = getenv("REUNIX_MATE_AUTORUN_MS");
+    if (autoclose && atoi(autoclose) > 0)
+        g_timeout_add((guint)atoi(autoclose), on_autorun, ui);
 
     gtk_main();
     return 0;

@@ -60,7 +60,7 @@ check_label UNote "[HYBRID] UNote - C11 front-end + AT&T System V /usr/bin/ed"
 check_label UDrive "[HYBRID] UDrive - C11 front-end + AT&T System V df/du"
 check_label UCalculator "[HYBRID] UCalculator - C11 front-end + AT&T System V bc/dc"
 check_label UTerminal "[HYBRID] UTerminal - MATE terminal + AT&T System V /bin/sh"
-check_label UFiles "[HYBRID] UFiles - C11 front-end + AT&T System V ls/cp/mv/mkdir/rm/compress"
+check_label UFiles "[HYBRID] UFiles - C11 front-end + AT&T System V ls/cp/mv/tar/compress"
 check_label UEditor "[HYBRID] UEditor - C11 front-end + AT&T System V /usr/bin/ed"
 
 # ------------------------------------------------------------ .desktop files
@@ -131,6 +131,8 @@ STUB
 for t in ed df du dc bc ls cp mv mkdir rm compress; do
     mkstub "$TROOT/usr/bin/$t"
 done
+mkdir -p "$TROOT/usr/sbin"
+mkstub "$TROOT/usr/sbin/tar"
 mkstub "$TROOT/usr/X/bin/xterm"
 cp "$TROOT/usr/X/bin/xterm" "$TROOT/bin/sh"
 export REUNIX_TOOL_ROOT="$TROOT"
@@ -244,6 +246,14 @@ for spec in "copy:a:b" "move:a:b" "mkdir:a:" "remove:a:" "compress:a:"; do
         fail "REUNIX_MATE_APP_UFILES_$(echo "$op" | tr 'a-z' 'A-Z')_OK" "$tool not driven"
     fi
 done
+
+reset_log
+"$WORK/UFiles" --cli tar "/tmp/a" "/tmp/a.tar" >/dev/null
+if grep -q '^tar$' "$STUB_LOG"; then
+    pass "REUNIX_MATE_APP_UFILES_TAR_OK"
+else
+    fail "REUNIX_MATE_APP_UFILES_TAR_OK" "tar not driven"
+fi
 
 reset_log
 out=$("$WORK/UEditor" --cli open "$WORK/does-not-exist.txt")

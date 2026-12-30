@@ -24,7 +24,7 @@ filenames, the menu labels and the acceptance-test markers.
 | `UDrive` | `/usr/bin/df`, `/usr/bin/du` | Filesystem list and `du -s` usage |
 | `UCalculator` | `/usr/bin/bc`, `/usr/bin/dc` | Expression evaluated by the original calculator |
 | `UTerminal` | `/bin/sh` | MATE Terminal (or `xterm`) running the original shell |
-| `UFiles` | `/usr/bin/ls`, `cp`, `mv`, `mkdir`, `rm`, `compress` | Every operation runs the original binary |
+| `UFiles` | `/usr/bin/ls`, `cp`, `mv`, `mkdir`, `rm`, `/usr/sbin/tar`, `compress` | Every operation runs the original binary |
 | `UEditor` | `/usr/bin/ed` | Open (`1,$p`) and save (change/append + `w`) through `ed` |
 
 All six are built from one plain-C source, `mate-apps.c`, compiled once per
