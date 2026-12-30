@@ -1,0 +1,15 @@
+--- a/dbus/dbus-sysdeps-unix.c
++++ b/dbus/dbus-sysdeps-unix.c
+@@ -1207,8 +1207,10 @@
+       {
+         struct stat sb;
+ 
+-        if (stat (path, &sb) == 0 &&
+-            S_ISSOCK (sb.st_mode))
++        /* ReUnix SVR4: AF_UNIX socket nodes are FIFO vnodes, so S_ISSOCK()
++         * is false and a stale socket from a previous session would block
++         * bind() with EADDRINUSE. Unlink any non-directory left at the path. */
++        if (stat (path, &sb) == 0 && !S_ISDIR (sb.st_mode))
+           unlink (path);
+       }
+ 

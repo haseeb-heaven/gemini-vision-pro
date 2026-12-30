@@ -3,6 +3,7 @@
    compiled for the freestanding ReUnix target (compiler-rt builtins absent). */
 
 #include <stdint.h>
+#include <stdlib.h>
 
 uint64_t __udivmoddi4(uint64_t numerator, uint64_t denominator, uint64_t *remainder)
 {
@@ -61,4 +62,12 @@ int64_t __moddi3(int64_t numerator, int64_t denominator)
     uint64_t remainder = 0;
     __udivmoddi4(left, right, &remainder);
     return negative ? -(int64_t)remainder : (int64_t)remainder;
+}
+
+lldiv_t lldiv(long long x, long long y)
+{
+    lldiv_t r;
+    r.quot = x / y;
+    r.rem = x % y;
+    return r;
 }
