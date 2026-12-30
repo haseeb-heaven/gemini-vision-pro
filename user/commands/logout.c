@@ -15,6 +15,7 @@
 #define platform_getuid() v7_getuid()
 #define platform_exit(status) v7_exit(status)
 #else
+#include <fcntl.h>
 #include <unistd.h>
 #include <signal.h>
 #define platform_open(path, mode) open((path), (mode))
