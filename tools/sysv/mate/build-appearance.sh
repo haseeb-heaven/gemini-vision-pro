@@ -6,8 +6,9 @@
 #     mate-icon-theme 1.28.0)
 #   - Menta GTK 3 + Marco theme (mate-themes 3.22.26)
 #   - ReUnix wallpaper from mate-backgrounds 1.28.0
-#   - GSettings defaults compiled with the org.mate.* schema overrides and the
-#     matching dconf profile/keyfile
+#   - GSettings defaults compiled with the org.mate.* schema overrides, the
+#     matching dconf profile, and the GLib keyfile defaults
+#     (/etc/glib-2.0/settings/defaults) used with GSETTINGS_BACKEND=keyfile
 #   - the static GTK 3 mate-appearance-probe for the guest test
 #
 # Upstream COPYING files stay verbatim under
@@ -27,6 +28,7 @@ ASSET_WORK="$WORK/appearance-work"
 MANIFEST="$ROOT/tools/sysv/mate/appearance.sha256"
 PATCH_GSCHEMAS="$ROOT/tools/sysv/mate/gschemas"
 DCONF_DIR="$ROOT/tools/sysv/mate/dconf"
+KEYFILE_DIR="$ROOT/tools/sysv/mate/keyfile"
 CC="$ROOT/tools/w3/i386-reunix-cc"
 SYSROOT="$ROOT/build-x86/sysroot-s4"
 
@@ -190,10 +192,14 @@ stage_assets() {
         [ -f "$mb/COPYING.CCBY4.0" ] && cp "$mb/COPYING.CCBY4.0" "$doc/COPYING.mate-backgrounds.CCBY4.0"
     fi
 
-    mkdir -p "$ASSETS/etc/dconf/profile" "$ASSETS/etc/dconf/db/reunix.d"
+    mkdir -p "$ASSETS/etc/dconf/profile" "$ASSETS/etc/dconf/db/reunix.d" \
+             "$ASSETS/etc/glib-2.0/settings"
     cp "$DCONF_DIR/profile-user" "$ASSETS/etc/dconf/profile/user"
     cp "$DCONF_DIR/00-reunix-mate-appearance" \
        "$ASSETS/etc/dconf/db/reunix.d/00-reunix-mate-appearance"
+    cp "$KEYFILE_DIR/00-reunix-mate-appearance.keyfile" \
+       "$ASSETS/etc/glib-2.0/settings/defaults"
+    chmod 644 "$ASSETS/etc/glib-2.0/settings/defaults"
 
     rm -rf "$ASSET_WORK/src"
     echo "staged MATE appearance assets: $ASSETS"
