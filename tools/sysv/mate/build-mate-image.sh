@@ -40,8 +40,8 @@ OUTDIR="${REUNIX_MATE_IMAGE_OUT:-$HOME/.capy/work/reunix-run}"
 NAME="reunix-sysv-mate-1.0"
 MAKE_ISO=1
 FONTS="$ROOT/tools/sysv/fonts"
-MON_PORT="${REUNIX_MATE_MON_PORT:-4795}"
-TELNET_PORT="${REUNIX_MATE_TELNET_PORT:-26025}"
+MON_PORT="${REUNIX_MATE_MON_PORT:-4792}"
+TELNET_PORT="${REUNIX_MATE_TELNET_PORT:-26012}"
 
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -136,6 +136,9 @@ if [ -f "$OUTBIN/caja" ]; then
     chmod 755 "$PAYLOAD/usr/local/mate/bin/caja"
 elif [ -f "$ROOT/build-x86/mate-s4/usr/local/mate/bin/caja" ]; then
     cp "$ROOT/build-x86/mate-s4/usr/local/mate/bin/caja" "$PAYLOAD/usr/local/mate/bin/caja"
+    chmod 755 "$PAYLOAD/usr/local/mate/bin/caja"
+elif [ -f "$WORK/work/caja-1.28.1-build/src/caja" ]; then
+    cp "$WORK/work/caja-1.28.1-build/src/caja" "$PAYLOAD/usr/local/mate/bin/caja"
     chmod 755 "$PAYLOAD/usr/local/mate/bin/caja"
 else
     echo "WARN: caja binary not built; image will not include the file manager" >&2
@@ -380,7 +383,8 @@ fi
 # ---------------------------------------------------- pack payload for guest
 (cd "$PAYLOAD" && COPYFILE_DISABLE=1 tar --format ustar --uid 0 --gid 0 \
     -czf "$PARTS/payload.tar.gz" .) || fail "payload archive failed"
-cp "$PARTS/payload.tar.gz" "$TFTP/payload.tar.gz"
+rm -f "$TFTP"/p[a-z][a-z]
+split -b 1000000 "$PARTS/payload.tar.gz" "$TFTP/p"
 cp "$OUTBIN/catbig" "$TFTP/cb"
 cp "$OUTBIN/Xorg" "$TFTP/X"
 
@@ -428,19 +432,27 @@ q = subprocess.Popen([
 try:
     g = P.Guest(tel)
     assert g.login(), 'guest login failed'
-    g.send("su -\n")
-    _, ok = g.read_until(r'Password:', 20)
-    assert ok, 'root su password prompt missing'
-    g.send("root\n")
-    _, ok = g.read_until(r'# ', 30)
     print('guest root shell ready', flush=True)
-    g.send("cd /; tftp 192.168.1.10 <<EOF\nbinary\nget cb\nget X\nget payload.tar.gz\nquit\nEOF\n")
-    out, ok = g.read_until(r'# ', 600)
+    partdir = os.environ['REUNIX_GUEST_TFTP']
+    parts = sorted(f for f in os.listdir(partdir)
+                   if f.startswith('p') and len(f) == 3)
+    assert parts, 'no payload parts staged for TFTP'
+    gets = ''.join('get %s\n' % part for part in parts)
+    g.send("cd /; tftp 192.168.1.10 <<EOF\nbinary\nget cb\nget X\n" + gets + "quit\nEOF\n")
+    out, ok = g.read_until(r'# ', 900)
     print('tftp upload complete:', ok, flush=True)
-    g.send("ulimit -f 131072; cd /; /usr/bin/gzip -dc /payload.tar.gz | /opt/bin/tar xf -; echo INSTALL_RC=$?; sync; sync; echo INSTALL_DONE\n")
-    out, ok = g.read_until('INSTALL_DONE', 600)
+    g.send("cd /; ls -l /p?? | tail -3; echo LIST_DONE\n")
+    out, _ = g.read_until('LIST_DONE', 30)
+    print(out[-600:], flush=True)
+    g.send("chmod 755 /cb /X; ulimit -f 131072; /cb /tmp/payload.tar.gz /p??; echo CAT_RC=$?; ls -l /tmp/payload.tar.gz; echo CAT_DONE\n")
+    out, _ = g.read_until('CAT_DONE', 120)
+    print(out[-500:], flush=True)
+    if 'CAT_RC=0' not in out:
+        raise SystemExit('guest payload concatenation failed')
+    g.send("cd /; /usr/bin/gzip -dc /tmp/payload.tar.gz | /opt/bin/tar xf -; echo INSTALL_RC=$?; sync; sync; ls -l /usr/local/mate/bin/mate-panel /usr/share/themes/Menta/gtk-3.0/gtk.css; echo INSTALL_DONE\n")
+    out, _ = g.read_until('INSTALL_DONE', 600)
     print(out[-1200:], flush=True)
-    if 'INSTALL_RC=0' not in out:
+    if 'INSTALL_RC=0' not in out or 'mate-panel' not in out:
         raise SystemExit('guest payload extraction failed')
     # shut the guest down cleanly
     g.send("shutdown -y -g0 -i0 2>/dev/null || init 0\n")
