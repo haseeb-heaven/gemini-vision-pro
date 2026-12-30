@@ -17,6 +17,18 @@ log="$WORK/glib-mainloop.log"
 RC=0
 
 if [ ! -f "$BIN" ]; then
+    if [ -f "$ROOT/build-x86/w3-s4/usr/lib/libgio-2.0.a" ]; then
+        mkdir -p "$(dirname "$BIN")"
+        export REUNIX_W3_PREFIX="$ROOT/build-x86/w3-s4"
+        export REUNIX_SYSROOT="$ROOT/build-x86/sysroot-s4"
+        "$ROOT/tools/w3/i386-reunix-cc" -Os -std=c11 -w \
+            $("$ROOT/tools/w3/i386-reunix-pkg-config" --cflags glib-2.0 gobject-2.0 gio-2.0) \
+            "$ROOT/tests/sysv/svr4-glib-mainloop-probe.c" -o "$BIN" \
+            $("$ROOT/tools/w3/i386-reunix-pkg-config" --libs glib-2.0 gobject-2.0 gio-2.0) \
+            -lgmodule-2.0 -lpthread
+    fi
+fi
+if [ ! -f "$BIN" ]; then
     echo "FAIL probe: $BIN not built (run: sh tools/w3/build-svr4-chain.sh all && sh tools/w3/build-svr4-gtk.sh glib)" >&2
     exit 1
 fi
@@ -58,6 +70,7 @@ check_marker 'REUNIX_GLIB_MAINLOOP_IDLE hit=' REUNIX_GLIB_MAINLOOP_IDLE
 check_marker 'REUNIX_GLIB_MAINLOOP_TIMEOUT hit=' REUNIX_GLIB_MAINLOOP_TIMEOUT
 check_marker 'REUNIX_GLIB_MAINLOOP_LOOP_DONE' REUNIX_GLIB_MAINLOOP_LOOP_DONE
 check_marker 'REUNIX_GLIB_MAINLOOP_TASK_OK' REUNIX_GLIB_MAINLOOP_TASK_OK
+check_marker 'REUNIX_GLIB_MAINLOOP_APP_RUN rc=0 idle=1 timeout=1 activate=1' REUNIX_GLIB_MAINLOOP_APP_RUN
 check_marker 'REUNIX_GLIB_MAINLOOP_OK' REUNIX_GLIB_MAINLOOP_OK
 check_marker 'W3_S4_RC=0' W3_S4_RC=0
 

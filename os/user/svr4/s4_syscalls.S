@@ -98,6 +98,7 @@ S4_SYSCALL v7_lstat, 88
 S4_SYSCALL v7_symlink, 89
 S4_SYSCALL v7_readlink, 90
 S4_SYSCALL v7_sigprocmask, 95
+S4_SYSCALL v7_times, 43
 S4_SYSCALL v7_statvfs, 103
 S4_SYSCALL v7_s4_mmap_syscall, 115
 S4_SYSCALL v7_s4_mprotect_syscall, 116
