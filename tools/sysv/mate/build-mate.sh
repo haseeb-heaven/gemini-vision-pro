@@ -486,6 +486,7 @@ case "$MODE" in
         build_caja
         build_mate_desktop_data
         build_schemas
+        sh "$ROOT/tools/sysv/mate/build-appearance.sh" all > "$LOGS/mate-appearance.log" 2>&1
         ;;
     all)
         stage_overlay
