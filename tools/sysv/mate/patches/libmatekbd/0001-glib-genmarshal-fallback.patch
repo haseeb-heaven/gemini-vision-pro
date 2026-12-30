@@ -1,0 +1,22 @@
+--- a/libmatekbd/Makefile.am	2026-12-30 03:45:26
++++ b/libmatekbd/Makefile.am	2026-12-30 03:45:26
+@@ -103,7 +103,7 @@
+ 
+ DISTCLEANFILES = $(gsettings_SCHEMAS)
+ 
+-GLIB_GENMARSHAL = $(shell pkg-config --variable=glib_genmarshal glib-2.0)
++GLIB_GENMARSHAL ?= $(shell command -v glib-genmarshal || echo /opt/homebrew/bin/glib-genmarshal)
+ 
+ matekbd-indicator-marshal.h: matekbd-indicator-marshal.list
+ 	$(AM_V_GEN)$(GLIB_GENMARSHAL) --prefix=matekbd_indicator $(srcdir)/matekbd-indicator-marshal.list --header > $@
+--- a/libmatekbd/Makefile.in	2026-12-30 03:45:26
++++ b/libmatekbd/Makefile.in	2026-12-30 03:45:26
+@@ -534,7 +534,7 @@
+ 	$(NULL)
+ 
+ DISTCLEANFILES = $(gsettings_SCHEMAS)
+-GLIB_GENMARSHAL = $(shell pkg-config --variable=glib_genmarshal glib-2.0)
++GLIB_GENMARSHAL ?= $(shell command -v glib-genmarshal || echo /opt/homebrew/bin/glib-genmarshal)
+ INTROSPECTION_GIRS = Matekbd-1.0.gir
+ INTROSPECTION_SCANNER_ARGS = --add-include-path=$(srcdir) --warn-all
+ INTROSPECTION_COMPILER_ARGS = --includedir=$(srcdir)

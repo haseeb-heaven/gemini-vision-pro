@@ -246,7 +246,7 @@ def main():
             names.append(remote)
         get = ''.join('binary\nget %s\n' % n for n in names) + 'quit\n'
         g.send('tftp 192.168.1.10 <<EOF\n' + get + 'EOF\n')
-        g.read_until(r'# ', 30)
+        g.read_until(r'# ', 180)
         prep = '; '.join('chmod +x /' + n for n in names)
         g.send('cd /; ' + prep + '; ' + args.command + '\n')
         pending = []

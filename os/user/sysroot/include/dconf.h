@@ -15,6 +15,7 @@ gboolean dconf_client_write_sync(DConfClient *client, const gchar *key,
                                  GVariant *value, gchar **tag,
                                  void *cancellable, GError **error);
 GVariant *dconf_client_read(DConfClient *client, const gchar *key);
+void dconf_client_watch_fast(DConfClient *client, const gchar *key);
 gchar **dconf_client_list(DConfClient *client, const gchar *dir, int *length);
 gboolean dconf_is_rel_dir(const gchar *rel, GError **error);
 

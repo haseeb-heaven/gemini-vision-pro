@@ -400,6 +400,7 @@ PYEOF
     mkdir -p "$OVERLAY/usr/include/cairo"
     cp src/cairo*.h build-i386/src/cairo-features.h build-i386/src/cairo-version.h \
         "$OVERLAY/usr/include/cairo/" 2>/dev/null || true
+    printf '#define CAIRO_HAS_PNG_FUNCTIONS 0\n' >> "$OVERLAY/usr/include/cairo/cairo-features.h"
     cp util/cairo-gobject/cairo-gobject.h "$OVERLAY/usr/include/cairo/"
     cp build-i386/util/cairo-gobject/*.h "$OVERLAY/usr/include/cairo/" 2>/dev/null || true
     cp build-i386/src/libcairo.a build-i386/util/cairo-gobject/libcairo-gobject.a "$OVERLAY/usr/lib/"

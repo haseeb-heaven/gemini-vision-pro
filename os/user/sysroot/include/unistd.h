@@ -94,4 +94,5 @@ int lockf(int fd, int cmd, long length);
 int chown(const char *path, uid_t owner, gid_t group);
 int lchown(const char *path, uid_t owner, gid_t group);
 int fchown(int fd, uid_t owner, gid_t group);
+int getgroups(int size, gid_t list[]);
 #endif

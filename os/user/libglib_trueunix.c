@@ -3316,7 +3316,7 @@ void g_key_file_set_string_list(GKeyFile *key_file, const gchar *group_name,
 
 struct _GDir {
     DIR *dir;
-    gchar name[15];
+    gchar name[256];
 };
 
 GDir *g_dir_open(const gchar *path, guint flags, GError **error)

@@ -44,6 +44,7 @@ extract_dir() {
         case "$archive" in
             *.tar.xz) tar xJf "$SOURCES/$archive" -C "$DEPS_WORK" ;;
             *.tar.gz) tar xzf "$SOURCES/$archive" -C "$DEPS_WORK" ;;
+            *.tar.bz2) tar xjf "$SOURCES/$archive" -C "$DEPS_WORK" ;;
             *.zip) unzip -q "$SOURCES/$archive" -d "$DEPS_WORK" ;;
             *) echo "unsupported archive $archive" >&2; exit 1 ;;
         esac
@@ -266,6 +267,73 @@ build_libmateweather() {
     autotools_build "$DEPS_WORK/libmateweather-1.28.0" --disable-shared --enable-static --disable-nls
 }
 
+
+build_libnotify() {
+    extract_dir libnotify-0.8.3 libnotify-0.8.3.tar.xz
+    dir="$DEPS_WORK/libnotify-0.8.3"
+    apply_patches libnotify "$dir"
+    rm -rf "$dir/build-i386"
+    meson setup "$dir/build-i386" "$dir" --cross-file "$DEPS_WORK/cross.txt" \
+        -Ddefault_library=static --buildtype=debug -Dprefix=/usr -Dlibdir=lib \
+        -Dtests=false -Dintrospection=disabled -Dman=false -Dgtk_doc=false \
+        -Ddocbook_docs=disabled > "$dir/meson-setup.log" 2>&1
+    (cd "$dir/build-i386" && ninja -j4 > meson-build.log 2>&1 \
+        && DESTDIR="$PREFIX" meson install > meson-install.log 2>&1)
+    if [ -f "$PREFIX/usr/lib/pkgconfig/libnotify.pc" ]; then
+        sed -i.bak -e 's/-DG_LOG_DOMAIN="libnotify"/-DG_LOG_DOMAIN=\\\"libnotify\\\"/' "$PREFIX/usr/lib/pkgconfig/libnotify.pc"
+        rm -f "$PREFIX/usr/lib/pkgconfig/libnotify.pc.bak"
+    fi
+}
+
+build_libxklavier() {
+    extract_dir libxklavier-5.4 libxklavier-5.4.tar.bz2
+    autotools_build "$DEPS_WORK/libxklavier-5.4" --disable-shared --enable-static --disable-nls --disable-gtk-doc
+}
+
+build_libmatekbd() {
+    extract_dir libmatekbd-1.28.0 libmatekbd-1.28.0.tar.xz
+    dir="$DEPS_WORK/libmatekbd-1.28.0"
+    apply_patches libmatekbd "$dir"
+    GLIB_GENMARSHAL="${GLIB_GENMARSHAL:-$(command -v glib-genmarshal || echo /opt/homebrew/bin/glib-genmarshal)}" \
+    GLIB_MKENUMS="${GLIB_MKENUMS:-$(command -v glib-mkenums || echo /opt/homebrew/bin/glib-mkenums)}" \
+    autotools_build "$dir" --disable-shared --enable-static --disable-nls --disable-schemas-compile --disable-gtk-doc --disable-introspection --disable-tests
+}
+
+build_gtksourceview() {
+    extract_dir gtksourceview-4.8.4 gtksourceview-4.8.4.tar.xz
+    dir="$DEPS_WORK/gtksourceview-4.8.4"
+    rm -rf "$dir/build-i386"
+    meson setup "$dir/build-i386" "$dir" --cross-file "$DEPS_WORK/cross.txt" \
+        -Ddefault_library=static --buildtype=debug -Dprefix=/usr -Dlibdir=lib \
+        -Dgir=false -Dvapi=false -Dgtk_doc=false -Dinstall_tests=false \
+        > "$dir/meson-setup.log" 2>&1
+    (cd "$dir/build-i386" && ninja -j4 > meson-build.log 2>&1 \
+        && DESTDIR="$PREFIX" meson install > meson-install.log 2>&1)
+}
+
+build_libpeas() {
+    extract_dir libpeas-1.36.0 libpeas-1.36.0.tar.xz
+    dir="$DEPS_WORK/libpeas-1.36.0"
+    rm -rf "$dir/build-i386"
+    meson setup "$dir/build-i386" "$dir" --cross-file "$DEPS_WORK/cross.txt" \
+        -Ddefault_library=static --buildtype=debug -Dprefix=/usr -Dlibdir=lib \
+        -Dintrospection=false -Dvapi=false -Ddemos=false -Dglade_catalog=false \
+        -Dgtk_doc=false > "$dir/meson-setup.log" 2>&1
+    (cd "$dir/build-i386" && ninja -j4 > meson-build.log 2>&1 \
+        && DESTDIR="$PREFIX" meson install > meson-install.log 2>&1)
+}
+
+build_girepository_stub() {
+    if [ ! -f "$PREFIX/usr/include/gobject-introspection-1.0/girepository.h" ]; then
+        return 0
+    fi
+    "$CC" -Os -c "$ROOT/tools/sysv/mate/girepository_stub.c" \
+        -I"$PREFIX/usr/include" -I"$PREFIX/usr/include/glib-2.0" \
+        -I"$PREFIX/usr/include/gobject-introspection-1.0" \
+        -o "$DEPS_WORK/girepository_stub.o"
+    llvm-ar rcs "$PREFIX/usr/lib/libgirepository-1.0.a" "$DEPS_WORK/girepository_stub.o"
+}
+
 write_cross
 case "$MODE" in
     xorgproto) build_xorgproto ;;
@@ -280,6 +348,12 @@ case "$MODE" in
     libsoup) build_libsoup ;;
     libwnck) build_libwnck ;;
     libmateweather) build_libmateweather ;;
+    libnotify) build_libnotify ;;
+    libxklavier) build_libxklavier ;;
+    libmatekbd) build_libmatekbd ;;
+    gtksourceview) build_gtksourceview ;;
+    libpeas) build_libpeas ;;
+    girepository) build_girepository_stub ;;
     all)
         build_xorgproto
         build_xtrans
@@ -293,6 +367,11 @@ case "$MODE" in
         build_libsoup
         build_libwnck
         build_libmateweather
+        build_libnotify
+        build_libxklavier
+        build_libmatekbd
+        build_gtksourceview
+        build_girepository_stub
         ;;
     *) echo "unknown mode: $MODE" >&2; exit 2 ;;
 esac
