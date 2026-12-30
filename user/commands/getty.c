@@ -16,6 +16,7 @@
 #define platform_exit(status) v7_exit(status)
 #define platform_unlink(path) v7_unlink(path)
 #else
+#include <fcntl.h>
 #include <unistd.h>
 #include <sys/wait.h>
 #define platform_fork() fork()

@@ -1,6 +1,8 @@
 /* ReUnix project code; not part of original Research Unix V7. */
 /* Clean-room C11 implementation of env(1). */
 
+#define _XOPEN_SOURCE 700
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
