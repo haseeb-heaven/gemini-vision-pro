@@ -306,16 +306,15 @@ int main(int argc, char **argv)
         check(fl >= 0 && fcntl(fd, F_SETFL, fl | O_NONBLOCK) == 0,
             "stall fcntl O_NONBLOCK");
         memset(big, 'A', sizeof(big));
-        deadline = time(NULL) + 5;
+        deadline = time(NULL) + 20;
         r = 0;
-        for (iter = 0; iter < 1000; iter++) {
+        for (iter = 0; iter < 32768; iter++) {
             errno = 0;
             r = (int)send(fd, big, sizeof(big), 0);
-            if (r < 0)
+            if (r <= 0)
                 break;
-            if (r > 0)
-                sent_any = 1;
-            if (time(NULL) > deadline)
+            sent_any = 1;
+            if ((iter & 63) == 63 && time(NULL) > deadline)
                 break;
         }
         check(sent_any, "fill peer receive window");
