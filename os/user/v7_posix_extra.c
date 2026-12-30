@@ -859,7 +859,6 @@ int pthread_cond_timedwait(pthread_cond_t *cond, pthread_mutex_t *mutex, const s
     observed = cond->seq;
     pthread_mutex_unlock(mutex);
     for (;;) {
-        struct timespec pause;
         if (clock_gettime(CLOCK_REALTIME, &now) == 0 && abstime != NULL) {
             if (now.tv_sec > abstime->tv_sec ||
                 (now.tv_sec == abstime->tv_sec && now.tv_nsec >= abstime->tv_nsec)) {
@@ -869,9 +868,14 @@ int pthread_cond_timedwait(pthread_cond_t *cond, pthread_mutex_t *mutex, const s
         }
         if (cond->seq != observed)
             break;
-        pause.tv_sec = 0;
-        pause.tv_nsec = 1000000;
-        nanosleep(&pause, NULL);
+        if (v7_thread_multi()) {
+            v7_thread_yield();
+        } else {
+            struct timespec pause;
+            pause.tv_sec = 0;
+            pause.tv_nsec = 1000000;
+            nanosleep(&pause, NULL);
+        }
     }
     pthread_mutex_lock(mutex);
     return 0;
@@ -932,8 +936,7 @@ int pthread_join(pthread_t thread, void **result)
 
 int pthread_detach(pthread_t thread)
 {
-    (void)thread;
-    return 0;
+    return v7_thread_detach(thread) == 0 ? 0 : ESRCH;
 }
 
 int pthread_yield(void)
@@ -1236,7 +1239,7 @@ int pthread_rwlock_trywrlock(pthread_rwlock_t *rwlock)
 
 int pthread_key_delete(pthread_key_t key)
 {
-    return v7_tls_set(key, NULL) == 0 ? 0 : EINVAL;
+    return v7_tls_delete_key(key) == 0 ? 0 : EINVAL;
 }
 
 int getpwnam_r(const char *name, struct passwd *entry, char *buffer, size_t buffer_size, struct passwd **result)

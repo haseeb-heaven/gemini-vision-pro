@@ -65,3 +65,13 @@ void *v7_tls_get(uint32_t key)
 {
 	return v7_thread_tls_get(key);
 }
+
+int v7_tls_create_key_dtor(void (*destructor)(void *))
+{
+	return v7_thread_tls_create_key_dtor(destructor);
+}
+
+int v7_tls_delete_key(uint32_t key)
+{
+	return v7_thread_tls_delete_key(key);
+}
