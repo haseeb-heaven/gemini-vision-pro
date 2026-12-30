@@ -50,7 +50,7 @@ sh tests/sysv/run-w3-svr4-mate.sh
 | libpeas | 1.36.0 | PASS (with introspection stub) | **PASS** (`libpeas-1.0.a`, `libpeas-gtk-1.0.a`) | loaded by pluma |
 | pluma | 1.28.1 | PASS | **PASS** (`pluma`, static 32-bit ELF, 11 MB) | **LAUNCH ONLY** — process stays alive in guest; main window is created on the X server but not mapped, so the pixel check in `tests/sysv/run-w3-svr4-mate-apps.sh` fails |
 | vte | 0.70.6 | PASS (C++17 with small libc++ shim) | **PASS** (`libvte-2.91.a` via `libvte-2.91-gtk3.a`) | linked into mate-terminal |
-| mate-terminal | 1.28.3 | PASS | **PASS** (`mate-terminal`, static 32-bit ELF, 10 MB) | **LAUNCH ONLY** — process stays alive in guest; window not mapped (same GtkApplication delay as pluma) |
+| mate-terminal | 1.28.3 | PASS | **PASS** (`mate-terminal`, static 32-bit ELF, 10 MB) | **PASS** — window shown in guest (`tests/sysv/run-w3-svr4-mate-apps.sh`; `PIXELS-mate-terminal` green with a 15 s settle) |
 
 Guest evidence (`tests/sysv/run-w3-svr4-mate.sh`, UnixWare 1.0, 96 MiB):
 
@@ -131,6 +131,12 @@ W3_S4_RC=0
   - `patches/gtksourceview/0002-keep-gresource-linked.patch` keeps the
     bundled GResource linked into the static library (GtkSourceView's
     completion UI resource must be registered or GtkSourceView aborts).
+  - `os/user/posix_shim.c`: `poll()` on S4 now busy-polls with `v7_thread_yield()`
+    while waiting, because the S4 pthread implementation is cooperative and a
+    blocking `poll()` (the GLib main loop's idle wait) starved GLib worker
+    threads. Before this change GTask async file loads never completed and
+    GtkApplication windows were never mapped; mate-terminal now maps its
+    window and passes the framebuffer check.
   - `pluma-terminal-data.tar` must be ustar (no AppleDouble/PAX entries) and
     extract with `cd /usr/share && tar xf` since the guest's SVR4 tar has no
     `-C` support; it now carries `/usr/share/{gtksourceview-4,pluma,applications}`.
