@@ -1,0 +1,48 @@
+--- a/mate-panel/panel-layout.c	2026-12-30 19:17:02
++++ b/mate-panel/panel-layout.c	2026-12-30 19:17:02
+@@ -174,7 +174,13 @@
+ 	return FALSE;
+     }
+ 
++#ifdef REUNIX_MATE_NO_GDBUS
++    /* ReUnix SVR4 bring-up: no dconf daemon in the guest; a fresh GSettings
++     * backend has no existing object/toplevel ids to enumerate. */
++    existing_ids = g_new0 (gchar *, 1);
++#else
+     existing_ids = mate_dconf_list_subdirs (dconf_path, TRUE);
++#endif
+ 
+     if (id) {
+         int i;
+--- a/mate-panel/panel-profile.c	2026-12-30 19:17:02
++++ b/mate-panel/panel-profile.c	2026-12-30 19:17:02
+@@ -151,7 +151,16 @@
+ 			break;
+ 	}
+ 
++#ifdef REUNIX_MATE_NO_GDBUS
++	/* ReUnix SVR4 bring-up: no dconf daemon in the guest; allocate ids from a
++	 * local counter because the GSettings backend starts empty. */
++	{
++		static gint counter = 0;
++		return g_strdup_printf ("%s-%d", prefix, counter++);
++	}
++#else
+ 	existing_ids = mate_dconf_list_subdirs (dir, TRUE);
++#endif
+ 
+ 	for (i = 0; !retval; i++) {
+ 		retval = g_strdup_printf ("%s-%d", prefix, i);
+@@ -1348,6 +1357,12 @@
+ {
+ 	gchar *dir = NULL;
+ 
++#ifdef REUNIX_MATE_NO_GDBUS
++	/* ReUnix SVR4 bring-up: dconf is absent; there is no per-id dconf subtree
++	 * to reset. */
++	return;
++#endif
++
+ 	switch (type) {
+ 		case PANEL_GSETTINGS_TOPLEVELS:
+ 			dir = g_strdup_printf (PANEL_TOPLEVEL_PATH "%s/", id);

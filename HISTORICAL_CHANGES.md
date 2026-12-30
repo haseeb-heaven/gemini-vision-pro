@@ -868,3 +868,14 @@ matching `tools/build-reunix-image.sh`. Tests: host CTest and
   `dbus-daemon`; `tests/suites.manifest` registers the MATE guest test.
 - Evidence: `tests/sysv/run-w3-svr4-mate-session.sh` all PASS with the fresh
   daemon.
+
+## mate-panel layout without dconf (2026-12-31)
+
+- Upstream mate-panel 1.28.8 is left pristine; one isolated port patch is
+  added under `tools/sysv/mate/patches/mate-panel/` and guarded by
+  `REUNIX_MATE_NO_GDBUS` (set only by `tools/sysv/mate/build-mate.sh`):
+  `0002-run-without-dconf-on-reunix.patch` replaces dconf id enumeration and
+  id generation with in-process fallbacks.
+- `tools/sysv/mate/build-mate-image.sh` now stages the mate-menus `.menu`
+  files, the mate-menus `.directory` files and the default panel layout into
+  the guest payload.
