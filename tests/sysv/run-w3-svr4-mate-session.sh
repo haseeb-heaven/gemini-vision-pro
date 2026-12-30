@@ -31,11 +31,16 @@ for f in marco mate-panel dbus-daemon gschemas.compiled caja mate-settings-daemo
 done
 if [ "$need_mate" -eq 1 ]; then
     sh "$ROOT/tools/sysv/mate/build-mate-settings-daemon.sh" all >&2
-else
-    sh "$ROOT/tools/sysv/mate/build-mate-settings-daemon.sh" session >&2
+fi
+if [ ! -f "$OUT/gtk3app" ]; then
+    echo "building GTK 3 demo app"
+    if [ ! -f "$ROOT/build-x86/w3-s4/usr/lib/libgtk-3.a" ]; then
+        sh "$ROOT/tools/w3/build-svr4-gtk.sh" all >&2
+    fi
+    sh "$ROOT/tools/w3/build-svr4-gtk.sh" gtk-demo >&2
 fi
 
-for f in Xorg marco mate-session mate-panel dbus-daemon catbig gschemas.compiled caja mate-settings-daemon; do
+for f in Xorg marco mate-session mate-panel dbus-daemon catbig gschemas.compiled caja mate-settings-daemon gtk3app marco-wm-probe; do
     if [ ! -f "$OUT/$f" ]; then
         echo "FAIL $f: $OUT/$f not built" >&2
         exit 1
@@ -60,6 +65,7 @@ split -b 6000000 "$OUT/mate-session" "$PARTS/mate-session.part"
 split -b 6000000 "$OUT/mate-panel" "$PARTS/mate-panel.part"
 split -b 6000000 "$OUT/caja" "$PARTS/caja.part"
 split -b 6000000 "$OUT/mate-settings-daemon" "$PARTS/mate-settings-daemon.part"
+split -b 6000000 "$OUT/gtk3app" "$PARTS/gtk3app.part"
 
 cat > "$PARTS/run-mate-session.sh" <<'RUNEOF'
 mkdir -p /usr/bin /usr/libexec /usr/share/fonts/reunix /etc/fonts /tmp/fonts-cache \
@@ -155,18 +161,22 @@ while read uid pid ppid c stime tty time cmd; do
     esac
 done < /tmp/ps.out
 sleep 1
-cat /m1 /m2 > /usr/bin/marco || echo CAT_MARCO_FAIL
+cat /m[0-9]* > /usr/bin/marco || echo CAT_MARCO_FAIL
 chmod +x /usr/bin/marco
-cat /s1 /s2 > /usr/bin/mate-session || echo CAT_SESSION_FAIL
+cat /s[0-9]* > /usr/bin/mate-session || echo CAT_SESSION_FAIL
 chmod +x /usr/bin/mate-session
-cat /p1 /p2 > /usr/bin/mate-panel || echo CAT_PANEL_FAIL
+cat /p[0-9]* > /usr/bin/mate-panel || echo CAT_PANEL_FAIL
 chmod +x /usr/bin/mate-panel
 cp /dd /usr/bin/dbus-daemon
 chmod +x /usr/bin/dbus-daemon
-cat /c1 /c2 /c3 > /usr/bin/caja || echo CAT_CAJA_FAIL
+cat /c[0-9]* > /usr/bin/caja || echo CAT_CAJA_FAIL
 chmod +x /usr/bin/caja
-cat /d1 /d2 > /usr/libexec/mate-settings-daemon || echo CAT_MSD_FAIL
+cat /d[0-9]* > /usr/libexec/mate-settings-daemon || echo CAT_MSD_FAIL
 chmod +x /usr/libexec/mate-settings-daemon
+cat /g[0-9]* > /usr/bin/gtk3app || echo CAT_GTK3APP_FAIL
+chmod +x /usr/bin/gtk3app
+cp /pr /usr/bin/marco-wm-probe
+chmod +x /usr/bin/marco-wm-probe
 DISPLAY=:0; export DISPLAY
 XDG_DATA_DIRS=/usr/share; export XDG_DATA_DIRS
 XDG_CONFIG_DIRS=/etc/xdg; export XDG_CONFIG_DIRS
@@ -187,7 +197,7 @@ ls -l /etc/xdg/autostart | sed 's/^/REUNIX_AUTOSTART_FILE: /'
 if kill -0 $dbus_pid 2>/dev/null; then echo REUNIX_DBUS_STARTED; else echo REUNIX_DBUS_DIED; cat /tmp/dbus.log; fi
 /usr/bin/mate-session --debug > /tmp/session.log 2>&1 &
 sess_pid=$!
-sleep 22
+sleep 34
 echo REUNIX_MATE_SESSION_STARTED
 if kill -0 $sess_pid 2>/dev/null; then echo REUNIX_MATE_SESSION_ALIVE; else echo REUNIX_MATE_SESSION_DIED; fi
 ps -e > /tmp/ps2.out
@@ -209,6 +219,27 @@ sed 's/^/REUNIX_DISPLAY: /' <<EOF
 $DISPLAY
 EOF
 echo REUNIX_MATE_SESSION_LOG_END
+rm -f /tmp/gtk3app-probed /tmp/gtk3app-painted
+/usr/bin/gtk3app --hold 100000 &
+app_pid=$!
+n=0
+while [ ! -f /tmp/gtk3app-probed ] && [ $n -lt 120 ]; do
+    sleep 1
+    n=`expr $n + 1`
+done
+n=0
+while [ ! -f /tmp/gtk3app-painted ] && [ $n -lt 60 ]; do
+    sleep 1
+    n=`expr $n + 1`
+done
+sleep 2
+/usr/bin/marco-wm-probe > /tmp/probe.log 2>&1
+echo REUNIX_MARCO_PROBE_BEGIN
+cat /tmp/probe.log
+echo REUNIX_MARCO_PROBE_END
+ps -e > /tmp/ps3.out
+if grep -q 'marco' /tmp/ps3.out; then echo REUNIX_MARCO_ALIVE_AFTER_PROBE; else echo REUNIX_MARCO_DIED; cat /tmp/marco.log; fi
+if kill -0 $sess_pid 2>/dev/null; then echo REUNIX_MATE_SESSION_ALIVE_AFTER_PROBE; else echo REUNIX_MATE_SESSION_DIED; fi
 echo CAPTURE_MATE_SCREEN
 sleep 4
 echo W3_S4_RC=0
@@ -218,6 +249,7 @@ set -- --upload "$OUT/Xorg=X" --upload "$PARTS/run-mate-session.sh=rm.sh" \
        --upload "$FONTS/fonts.conf=f.conf" --upload "$FONTS/DejaVuSans.ttf=f.ttf" \
        --upload "$OUT/catbig=cb" --upload "$OUT/gschemas.compiled=gs" \
        --upload "$THEME=t" --upload "$OUT/dbus-daemon=dd" \
+       --upload "$OUT/marco-wm-probe=pr" \
        --screendump-on "CAPTURE_MATE_SCREEN=$SHOT"
 mi=1
 for part in "$PARTS"/marco.part*; do set -- "$@" --upload "$part=m$mi"; mi=$((mi + 1)); done
@@ -229,6 +261,8 @@ ci=1
 for part in "$PARTS"/caja.part*; do set -- "$@" --upload "$part=c$ci"; ci=$((ci + 1)); done
 di=1
 for part in "$PARTS"/mate-settings-daemon.part*; do set -- "$@" --upload "$part=d$di"; di=$((di + 1)); done
+gi=1
+for part in "$PARTS"/gtk3app.part*; do set -- "$@" --upload "$part=g$gi"; gi=$((gi + 1)); done
 
 export REUNIX_LOGIN_TIMEOUT="${REUNIX_LOGIN_TIMEOUT:-400}"
 if python3 "$ROOT/tests/sysv/w3-s4-probe.py" --tftp "$TFTP" --work "$WORK/guest" \
@@ -255,6 +289,20 @@ check_marker 'REUNIX_AUTOSTART_OK_MARCO' REUNIX_AUTOSTART_OK_MARCO
 check_marker 'REUNIX_AUTOSTART_OK_PANEL' REUNIX_AUTOSTART_OK_PANEL
 check_marker 'REUNIX_AUTOSTART_OK_CAJA' REUNIX_AUTOSTART_OK_CAJA
 check_marker 'REUNIX_AUTOSTART_OK_MSD' REUNIX_AUTOSTART_OK_MSD
+check_marker 'REUNIX_MARCO_ALIVE_AFTER_PROBE' REUNIX_MARCO_ALIVE_AFTER_PROBE
+check_marker 'REUNIX_MATE_SESSION_ALIVE_AFTER_PROBE' REUNIX_MATE_SESSION_ALIVE_AFTER_PROBE
+check_marker 'MARCO_PROBE_PASS FOUND' PROBE_FOUND
+check_marker 'MARCO_PROBE_PASS REPARENTED' PROBE_REPARENTED
+check_marker 'MARCO_PROBE_PASS VIEWABLE' PROBE_VIEWABLE
+check_marker 'MARCO_PROBE_PASS DECORATED_GEOMETRY' PROBE_DECORATED
+check_marker 'MARCO_PROBE_PASS TITLEBAR_PIXELS' PROBE_TITLEBAR_PIXELS
+check_marker 'MARCO_PROBE_PASS MOVE' PROBE_MOVE
+check_marker 'MARCO_PROBE_PASS RESIZE' PROBE_RESIZE
+check_marker 'MARCO_PROBE_PASS CLIENT_PIXELS' PROBE_CLIENT_PIXELS
+check_marker 'MARCO_PROBE_PASS ICONIFY' PROBE_ICONIFY
+check_marker 'MARCO_PROBE_PASS RESTORE' PROBE_RESTORE
+check_marker 'MARCO_PROBE_PASS CLOSE' PROBE_CLOSE
+check_marker 'MARCO_PROBE_OK' MARCO_PROBE_OK
 check_marker 'SCREENDUMP .*mate-session.png' SCREENDUMP-mate-session
 check_marker 'W3_S4_RC=0' W3_S4_RC=0
 
