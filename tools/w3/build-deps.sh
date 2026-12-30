@@ -103,6 +103,14 @@ PYEOF
     if [ ! -d "${WORK}/glib-2.74.7/subprojects/pcre2-10.40" ]; then
         (cd "${WORK}/glib-2.74.7" && PYTHONPATH="${pyshim}" meson subprojects download) || true
     fi
+    case "${SYSROOT}" in
+        *sysroot-s4*)
+            for p in "${ROOT}"/tools/w3/patches/glib/*.patch; do
+                [ -f "$p" ] || continue
+                patch -d "${WORK}/glib-2.74.7" -p1 --forward -s < "$p"
+            done
+            ;;
+    esac
     (cd "${WORK}/glib-2.74.7" && \
         PYTHONPATH="${pyshim}" meson setup build-i386 --cross-file "${WORK}/cross-i386-reunix.txt" -Doptimization=s -Ddebug=false \
             -Dtests=false -Dnls=disabled -Dlibmount=disabled -Dselinux=disabled -Dxattr=false \

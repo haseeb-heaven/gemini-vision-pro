@@ -316,3 +316,46 @@ The TLI socket fixes above are exercised end to end by a real session bus:
   `REUNIX_DBUS_DAEMON_ALIVE`, `REUNIX_DBUS_SEND_DAEMON_OK`,
   `REUNIX_DBUS_SERVICE_OWNED_OK`, `REUNIX_DBUS_SEND_ECHO_OK`,
   `REUNIX_DBUS_SEND_OWNER_OK`, `REUNIX_DBUS_CLIENT_OK`, `W3_S4_RC=0`).
+
+### GSettings keyfile backend and XSETTINGS bridge (2026-12-30)
+
+- Root cause of the GSettings crash in the UnixWare 1.0 guest:
+  - With `GSETTINGS_BACKEND` unset, GLib 2.74.7 selects its built-in
+    `GKeyfileSettingsBackend` (no dconf GIO module is installed for S4).
+    Constructing that backend calls `g_file_monitor()` on the settings file
+    and directory.
+  - GIO has no native local file-monitor backend on AT&T SVR4.2, so
+    `g_file_monitor_file()` falls back to `GPollFileMonitor`, whose initial
+    `g_file_query_info_async()` uses `g_task_run_in_thread()`. The GTask
+    thread-pool dispatch segfaults on SVR4, taking down every process that
+    creates a GSettings object with the default backend. The
+    `GSETTINGS_BACKEND=memory` workaround avoided this only because the
+    memory backend creates no file monitors.
+  - `os/user/posix_shim.c` also implemented V7 directory creation via
+    `mknod(S_IFDIR)` + directory hard links; SVR4 rejects directory hard
+    links, so `mkdir()` returned `EINVAL` and `g_settings_set()` could never
+    create `$XDG_CONFIG_HOME/glib-2.0/settings`.
+- Fixes:
+  - `tools/w3/patches/glib/0001-synchronous-poll-file-monitor.patch`
+    (applied by `tools/w3/build-deps.sh` for the S4 sysroot only): the
+    polling file monitor performs its file query synchronously instead of
+    through a GTask worker thread. Upstream GLib stays pristine in the
+    tarball; the patch is isolated and documented here.
+  - `os/user/posix_shim.c`: SVR4 builds use the real `mkdir(2)`/`rmdir(2)`
+    syscalls (`v7_mkdir`/`v7_rmdir`) instead of the V7 directory-link
+    emulation.
+  - `tools/sysv/mate/reunix-settings-bridge.c`: small C11 helper that reads
+    `org.mate.interface` through GSettings and publishes `Net/ThemeName`,
+    `Net/IconThemeName`, `Gtk/FontName`, `Gtk/ButtonImages` and
+    `Gtk/MenuImages` as an XSETTINGS manager on `_XSETTINGS_S0`. The image
+    session and guest test start it after Xorg, so GTK 3 applies the Menta
+    theme and menta icon theme from real GSettings without `GTK_THEME` or
+    `GSETTINGS_BACKEND` environment overrides.
+  - `tools/sysv/mate/build-mate-image.sh`: removed the
+    `GSETTINGS_BACKEND=memory` and `GTK_THEME=Menta` overrides and installed
+    the settings bridge.
+  - `tests/sysv/mate-appearance-probe.c` and
+    `tests/sysv/run-w3-svr4-mate-appearance.sh`: verify the default backend is
+    `GKeyfileSettingsBackend`, `g_settings_set_string()` creates and
+    round-trips through the keyfile, and `GtkSettings`/`GtkIconTheme` receive
+    `Menta`/`menta` through the XSETTINGS bridge.

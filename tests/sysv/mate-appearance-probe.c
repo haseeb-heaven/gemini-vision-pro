@@ -1,14 +1,18 @@
 /* ReUnix project code; not part of original Research Unix V7. */
 /*
  * Guest probe for the ReUnix Modern (AT&T SVR4.2) desktop appearance set:
- * proves the GSettings/dconf defaults resolve to the installed icon theme,
- * GTK 3 theme and wallpaper, that GTK resolves the panel menu icon to an
- * installed file, and that the Menta GTK 3 CSS loads cleanly (issue #573).
+ * proves GSettings resolves the Menta GTK theme, menta icon theme and
+ * wallpaper through the default GLib backend, that g_settings_set/get
+ * round-trips through the keyfile backend, and that GTK 3 receives the
+ * Menta theme and menta icon theme from the XSETTINGS bridge fed by
+ * GSettings (issue #573).
  */
 #include <stdio.h>
 #include <string.h>
 #include <glib.h>
 #include <gio/gio.h>
+#define G_SETTINGS_ENABLE_BACKEND
+#include <gio/gsettingsbackend.h>
 #include <gtk/gtk.h>
 
 static int failures;
@@ -86,9 +90,24 @@ main(int argc, char **argv)
     char *css_path;
     GError *error = NULL;
     GtkCssProvider *provider;
+    GSettingsBackend *backend;
+    char *orig_font;
+    char *written_font;
+    char *gtk_settings_theme;
+    char *gtk_settings_icon;
+    GtkIconTheme *icon_theme_obj;
+    GdkPixbuf *pixbuf;
     int ok;
 
     setvbuf(stdout, NULL, _IONBF, 0);
+    backend = g_settings_backend_get_default();
+    printf("REUNIX_APPEARANCE_BACKEND env=%s type=%s\n",
+           g_getenv("GSETTINGS_BACKEND") ? g_getenv("GSETTINGS_BACKEND") : "(unset)",
+           G_OBJECT_TYPE_NAME(backend));
+    check(g_strcmp0(G_OBJECT_TYPE_NAME(backend), "GKeyfileSettingsBackend") == 0,
+          "backend-keyfile-type");
+    g_object_unref(backend);
+
     iface = g_settings_new("org.mate.interface");
     bg = g_settings_new("org.mate.background");
     menubar = g_settings_new("org.mate.panel.menubar");
@@ -115,15 +134,69 @@ main(int argc, char **argv)
     check(show_icon, "show-icon");
     check(strcmp(menu_icon, "start-here") == 0, "icon-name");
     check(strcmp(marco_theme, "Menta") == 0, "marco-theme");
+
+    orig_font = g_settings_get_string(iface, "font-name");
+    g_settings_set_string(iface, "font-name", "DejaVu Sans 11");
+    g_settings_sync();
+    written_font = NULL;
+    {
+        GSettings *iface2 = g_settings_new("org.mate.interface");
+        char *keyfile = g_build_filename(g_get_user_config_dir(),
+                                         "glib-2.0", "settings", "keyfile", NULL);
+        gboolean file_ok = g_file_test(keyfile, G_FILE_TEST_IS_REGULAR);
+
+        written_font = g_settings_get_string(iface2, "font-name");
+        printf("REUNIX_APPEARANCE_SET keyfile=%s exists=%d value=%s\n",
+               keyfile, file_ok ? 1 : 0, written_font);
+        check(file_ok, "keyfile-written");
+        check(strcmp(written_font, "DejaVu Sans 11") == 0, "set-roundtrip");
+        g_free(keyfile);
+        g_object_unref(iface2);
+    }
+    g_settings_set_string(iface, "font-name", orig_font);
+    g_settings_sync();
+    {
+        GSettings *iface3 = g_settings_new("org.mate.interface");
+        char *restored = g_settings_get_string(iface3, "font-name");
+
+        check(strcmp(restored, orig_font) == 0, "set-restore");
+        printf("REUNIX_APPEARANCE_SET_RESTORE value=%s\n", restored);
+        g_free(restored);
+        g_object_unref(iface3);
+    }
+    g_free(orig_font);
+    g_free(written_font);
+    printf("REUNIX_APPEARANCE_SET_OK\n");
+
     if (failures == 0)
         printf("REUNIX_APPEARANCE_GSETTINGS_OK\n");
 
     gtk_init(&argc, &argv);
     settings = gtk_settings_get_default();
-    g_object_set(settings,
-                 "gtk-theme-name", gtk_theme,
-                 "gtk-icon-theme-name", icon_theme,
+    g_object_get(settings,
+                 "gtk-theme-name", &gtk_settings_theme,
+                 "gtk-icon-theme-name", &gtk_settings_icon,
                  NULL);
+    printf("REUNIX_APPEARANCE_GTK_THEME theme=%s icon-theme=%s\n",
+           gtk_settings_theme ? gtk_settings_theme : "(null)",
+           gtk_settings_icon ? gtk_settings_icon : "(null)");
+    check(strcmp(gtk_settings_theme, gtk_theme) == 0, "gtk-theme-applied");
+    check(strcmp(gtk_settings_icon, icon_theme) == 0, "gtk-icon-theme-applied");
+    g_free(gtk_settings_theme);
+    g_free(gtk_settings_icon);
+
+    icon_theme_obj = gtk_icon_theme_get_default();
+    pixbuf = gtk_icon_theme_load_icon(icon_theme_obj, menu_icon, 24, 0, &error);
+    ok = pixbuf != NULL;
+    printf("REUNIX_APPEARANCE_GTK_ICON name=%s loaded=%d%s%s\n",
+           menu_icon, ok ? 1 : 0, ok ? "" : " error=",
+           ok ? "" : (error ? error->message : "unknown"));
+    check(ok, "gtk-icon-load");
+    if (pixbuf != NULL)
+        g_object_unref(pixbuf);
+    if (error != NULL)
+        g_clear_error(&error);
+    check(gtk_icon_theme_has_icon(icon_theme_obj, menu_icon), "gtk-icon-has");
 
     icon_path = resolve_theme_icon(icon_theme, menu_icon);
     ok = icon_path != NULL &&
@@ -134,11 +207,6 @@ main(int argc, char **argv)
     check(ok, "icon-lookup");
     check(g_file_test(icon_path ? icon_path : "", G_FILE_TEST_IS_REGULAR),
           "icon-file");
-    {
-        const GdkPixbufFormat *fmt = icon_path != NULL ?
-            gdk_pixbuf_get_file_info(icon_path, NULL, NULL) : NULL;
-        printf("REUNIX_APPEARANCE_PIXBUF png_loader=%d\n", fmt != NULL ? 1 : 0);
-    }
     g_free(icon_path);
 
     data_dir = g_get_system_data_dirs()[0];

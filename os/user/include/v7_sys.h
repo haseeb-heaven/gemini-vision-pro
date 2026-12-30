@@ -57,6 +57,8 @@ int v7_unlink(const char *path);
 int v7_chdir(const char *path);
 int32_t v7_time(int32_t *tloc);
 int v7_mknod(const char *path, int mode, int dev);
+int v7_mkdir(const char *path, int mode);
+int v7_rmdir(const char *path);
 int v7_chmod(const char *path, int mode);
 int v7_chown(const char *path, int uid, int gid);
 int v7_brk(void *addr);

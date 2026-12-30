@@ -85,7 +85,11 @@ if [ ! -f "$OUTBIN/appearance/usr/share/themes/Menta/gtk-3.0/gtk.css" ] || \
     echo "== building MATE appearance assets"
     sh "$ROOT/tools/sysv/mate/build-appearance.sh" all
 fi
-for f in Xorg marco mate-session mate-panel dbus-daemon catbig; do
+if [ ! -f "$OUTBIN/reunix-settings-bridge" ]; then
+    echo "== building MATE GSettings XSETTINGS bridge"
+    sh "$ROOT/tools/sysv/mate/build-appearance.sh" bridge
+fi
+for f in Xorg marco mate-session mate-panel dbus-daemon catbig reunix-settings-bridge; do
     [ -f "$OUTBIN/$f" ] || fail "$OUTBIN/$f was not built"
 done
 [ -f "$OUTBIN/appearance/usr/share/themes/Menta/gtk-3.0/gtk.css" ] || \
@@ -123,7 +127,7 @@ mkdir -p "$PAYLOAD/usr/local/mate/bin" "$PAYLOAD/usr/local/mate/etc" \
     "$PAYLOAD/usr/share/backgrounds/reunix" \
     "$PARTS" "$TFTP"
 
-for f in Xorg marco mate-session mate-panel dbus-daemon reunix-wallpaper; do
+for f in Xorg marco mate-session mate-panel dbus-daemon reunix-wallpaper reunix-settings-bridge; do
     cp "$OUTBIN/$f" "$PAYLOAD/usr/local/mate/bin/$f"
     chmod 755 "$PAYLOAD/usr/local/mate/bin/$f"
 done
@@ -174,15 +178,15 @@ XDG_DATA_DIRS=/usr/share:/usr/local/share; export XDG_DATA_DIRS
 XDG_CONFIG_DIRS=/etc/xdg; export XDG_CONFIG_DIRS
 XDG_CURRENT_DESKTOP=MATE; export XDG_CURRENT_DESKTOP
 GSETTINGS_SCHEMA_DIR=/usr/share/glib-2.0/schemas; export GSETTINGS_SCHEMA_DIR
-GSETTINGS_BACKEND=memory; export GSETTINGS_BACKEND
 GDK_BACKEND=x11; export GDK_BACKEND
 HOME=/usr/local/mate/home; export HOME
 XDG_CONFIG_HOME=/usr/local/mate/home/.config; export XDG_CONFIG_HOME
 LANG=C; export LANG
-GTK_THEME=Menta; export GTK_THEME
 rm -f /tmp/reunix-bus
 /usr/local/mate/bin/Xorg </dev/null > /work/xorg.log 2>&1 &
 sleep 2
+/usr/local/mate/bin/reunix-settings-bridge > /work/settings-bridge.log 2>&1 &
+sleep 1
 /usr/local/mate/bin/dbus-daemon --config-file=/usr/local/mate/etc/session.conf --nofork </dev/null > /work/dbus.log 2>&1 &
 sleep 1
 DBUS_SESSION_BUS_ADDRESS=unix:path=/tmp/reunix-bus; export DBUS_SESSION_BUS_ADDRESS
