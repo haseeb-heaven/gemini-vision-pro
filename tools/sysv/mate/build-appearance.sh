@@ -300,6 +300,20 @@ build_probe() {
     echo "built $OUT/mate-appearance-probe"
 }
 
+build_keyfile_probe() {
+    mkdir -p "$OUT"
+    inc="$PREFIX/usr/include"
+    I="-I$inc -I$inc/glib-2.0 -I$inc/glib-2.0/glib"
+    L="-L$PREFIX/usr/lib -L$SYSROOT/usr/lib -Xlinker --start-group -lgio-2.0 -lgmodule-2.0 -lgobject-2.0 -lglib-2.0 -lpcre2-8 -lz -lexpat -lffi -lintl -lcharset -lgnulib -Xlinker --end-group"
+    REUNIX_W3_PREFIX="$PREFIX" REUNIX_SYSROOT="$SYSROOT" \
+        "$CC" -Os $I -c "$ROOT/tests/sysv/mate-keyfile-probe.c" \
+        -o "$WORK/mate-keyfile-probe.o"
+    REUNIX_LD_GC=1 REUNIX_W3_PREFIX="$PREFIX" REUNIX_SYSROOT="$SYSROOT" \
+        "$CC" "$WORK/mate-keyfile-probe.o" $L -o "$OUT/mate-keyfile-probe"
+    llvm-strip "$OUT/mate-keyfile-probe" 2>/dev/null || true
+    echo "built $OUT/mate-keyfile-probe"
+}
+
 build_bridge() {
     mkdir -p "$OUT"
     inc="$PREFIX/usr/include"
@@ -320,6 +334,7 @@ case "$MODE" in
     schemas) stage_schemas ;;
     probe) build_probe ;;
     bridge) build_bridge ;;
+    keyfile-probe) build_keyfile_probe ;;
     all)
         if ! prefix_assets_present; then
             fetch_appearance
@@ -328,6 +343,7 @@ case "$MODE" in
         stage_schemas
         build_probe
         build_bridge
+        build_keyfile_probe
         ;;
     *) echo "unknown mode: $MODE" >&2; exit 2 ;;
 esac
