@@ -258,6 +258,7 @@ check_marker 'REUNIX_AUTOSTART_OK_MSD' REUNIX_AUTOSTART_OK_MSD
 check_marker 'SCREENDUMP .*mate-session.png' SCREENDUMP-mate-session
 check_marker 'W3_S4_RC=0' W3_S4_RC=0
 
+rm -f "${SHOT%.png}.ppm"
 if [ ! -s "$SHOT" ]; then
     echo "FAIL screenshot missing: $SHOT" >&2
     RC=1

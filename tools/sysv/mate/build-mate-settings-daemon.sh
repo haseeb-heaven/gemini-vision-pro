@@ -60,12 +60,22 @@ ensure_mate_menus() {
 }
 
 ensure_deps() {
-    if [ ! -f "$PREFIX/usr/lib/libxklavier.a" ] || [ ! -f "$PREFIX/usr/lib/libmatekbd.a" ] \
-            || [ ! -f "$PREFIX/usr/lib/libmatekbdui.a" ]; then
+    # Same dependency gate as tools/sysv/mate/build-mate.sh: if any upstream
+    # library is missing (e.g. a clean tree), build the whole dependency set
+    # so libxml2, dbus-glib, libwnck, etc. are present before libxklavier.
+    if [ ! -f "$PREFIX/usr/lib/libdbus-glib-1.a" ] || [ ! -f "$PREFIX/usr/lib/libwnck-3.a" ] \
+            || [ ! -f "$PREFIX/usr/lib/libmateweather.a" ] || [ ! -f "$PREFIX/usr/lib/libxklavier.a" ] \
+            || [ ! -f "$PREFIX/usr/lib/libmatekbd.a" ] \
+            || [ ! -f "$PREFIX/usr/lib/libgtksourceview-4.a" ] \
+            || [ ! -f "$PREFIX/usr/lib/libpeas-1.0.a" ]; then
         fetch_if_missing libxklavier-5.4.tar.bz2
         fetch_if_missing libmatekbd-1.28.0.tar.xz
-        sh "$BUILD_DEPS" libxklavier
-        sh "$BUILD_DEPS" libmatekbd
+        sh "$BUILD_DEPS" all
+    fi
+    if [ -f "$PREFIX/usr/bin/dbus-daemon" ]; then
+        mkdir -p "$OUT"
+        cp "$PREFIX/usr/bin/dbus-daemon" "$OUT/dbus-daemon"
+        llvm-strip "$OUT/dbus-daemon" 2>/dev/null || true
     fi
 }
 
@@ -83,6 +93,8 @@ build_session() {
     ensure_svr4_sysroot
     ensure_deps
     ensure_mate_menus
+    # Always build from a fresh extraction so a changed patch series applies.
+    rm -rf "$WORK/work/mate-session-manager-1.28.2"
     CPPFLAGS="$SESSION_CPPFLAGS" sh "$BUILD_MATE" mate-session-manager
     install_marco_private
 }
