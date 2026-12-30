@@ -21,6 +21,7 @@ if [ ! -f "$BIN" ]; then
         mkdir -p "$(dirname "$BIN")"
         export REUNIX_W3_PREFIX="$ROOT/build-x86/w3-s4"
         export REUNIX_SYSROOT="$ROOT/build-x86/sysroot-s4"
+        # shellcheck disable=SC2046
         "$ROOT/tools/w3/i386-reunix-cc" -Os -std=c11 -w \
             $("$ROOT/tools/w3/i386-reunix-pkg-config" --cflags glib-2.0 gobject-2.0 gio-2.0) \
             "$ROOT/tests/sysv/svr4-glib-mainloop-probe.c" -o "$BIN" \
