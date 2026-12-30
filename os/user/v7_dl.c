@@ -170,7 +170,12 @@ void *v7_dlopen(const char *path)
 	if (path == NULL) {
 		for (i = 0; i < DL_MAX_HANDLES; i++) {
 			if (!dl_handles[i].used) {
-				memset(&dl_handles[i], 0, sizeof(dl_handles[i]));
+				dl_handles[i].map_base = 0;
+				dl_handles[i].map_len = 0;
+				dl_handles[i].load_bias = 0;
+				dl_handles[i].symtab = NULL;
+				dl_handles[i].strtab = NULL;
+				dl_handles[i].nsyms = 0;
 				dl_handles[i].used = 1;
 				dl_handles[i].is_self = 1;
 				return &dl_handles[i];
