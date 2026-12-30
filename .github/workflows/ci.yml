@@ -311,7 +311,7 @@ jobs:
           mkdir -p ci-reports/sysv
           git rev-parse HEAD > ci-reports/sysv/commit.txt
           sh tools/verify-ci-suites.sh --report-dir ci-reports/sysv/static \
-            --environment-blocked sysv-unixware-media,sysv-svr4v21-media,sysv-e2e-att-tools,sysv-e2e-kde,sysv-e2e-xfce sysv
+            --environment-blocked sysv-unixware-media,sysv-svr4v21-media,sysv-e2e-att-tools,sysv-e2e-kde,sysv-e2e-xfce,sysv-mate-session,sysv-marco-wm sysv
       - name: Record environment-blocked System V end-to-end suites
         run: |
           cat >> ci-reports/sysv/ENVIRONMENT_BLOCKED.md <<'EOF'
@@ -328,7 +328,8 @@ jobs:
           ### System V licensed-media suites
 
           `sysv-unixware-media`, `sysv-svr4v21-media`, `sysv-e2e-att-tools`,
-          `sysv-e2e-kde` and `sysv-e2e-xfce` are reported as
+          `sysv-e2e-kde`, `sysv-e2e-xfce`, `sysv-mate-session` and
+          `sysv-marco-wm` are reported as
           `ENVIRONMENT_BLOCKED` on hosted runners and are never counted as
           PASS. They need redistribution-restricted AT&T/USL UnixWare 1.0 /
           SVR4.0 v2.1 media that hosted runners cannot download. The
