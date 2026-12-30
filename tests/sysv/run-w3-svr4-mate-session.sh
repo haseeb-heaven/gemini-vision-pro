@@ -154,10 +154,10 @@ mkdir -p /tmp/.ICE-unix 2>/dev/null || true
 chmod 1777 /tmp/.ICE-unix 2>/dev/null || true
 chmod 755 /X /cb /rm.sh 2>/dev/null || true
 ls -l /X | sed 's/^/REUNIX_XORG_FILE: /'
-ps -e > /tmp/ps.out
+ps -ef > /tmp/ps.out
 while read uid pid ppid c stime tty time cmd; do
     case "$cmd" in
-    /usr/X/bin/X*|/usr/X/bin/xdm*) kill -9 $pid ;;
+    X|xdm|*/X|*/xdm|/usr/X/bin/X*|/usr/X/bin/xdm*|dtwm|*/dtwm) kill -9 $pid ;;
     esac
 done < /tmp/ps.out
 sleep 1
