@@ -1,5 +1,5 @@
 [Desktop Entry]
-Name=UEditor
+Name=MODERN - UEditor
 GenericName=Text Editor
 Comment=Edit text files on True Unix (powered by MATE Pluma)
 Exec=pluma %U

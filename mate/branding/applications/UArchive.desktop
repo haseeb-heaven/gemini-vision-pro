@@ -1,5 +1,5 @@
 [Desktop Entry]
-Name=UArchive
+Name=MODERN - UArchive
 GenericName=Archive Manager
 Comment=Create and extract archives on True Unix (powered by MATE Engrampa)
 Exec=engrampa %U

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=ORIGINAL - ed (AT&T UNIX System V)
+Comment=Original AT&T UNIX System V /usr/bin/ed line editor
+Exec=/usr/X/bin/xterm -T "ORIGINAL - ed (AT&T System V)" -e /usr/bin/ed
+Icon=accessories-text-editor
+Terminal=false
+Categories=MATE;Utility;TextEditor;
+StartupNotify=true

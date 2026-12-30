@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=HYBRID - UFiles
+GenericName=Files
+Comment=HYBRID C front-end driving the original AT&T UNIX System V ls/cp/mv/mkdir/rm/compress
+Exec=/usr/local/mate/bin/UFiles
+Icon=system-file-manager
+Terminal=false
+Categories=MATE;System;FileTools;FileManager;
+StartupNotify=true

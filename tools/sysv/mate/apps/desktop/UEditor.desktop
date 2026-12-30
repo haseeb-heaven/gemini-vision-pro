@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=HYBRID - UEditor
+GenericName=Text Editor
+Comment=HYBRID C front-end driving the original AT&T UNIX System V /usr/bin/ed
+Exec=/usr/local/mate/bin/UEditor
+Icon=accessories-text-editor
+Terminal=false
+Categories=MATE;Utility;TextEditor;
+StartupNotify=true

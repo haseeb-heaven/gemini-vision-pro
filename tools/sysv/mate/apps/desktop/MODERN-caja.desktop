@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=MODERN - Caja (MATE files)
+Comment=Modern upstream MATE Caja file manager
+Exec=/usr/local/mate/bin/caja --no-desktop --browser %U
+Icon=system-file-manager
+Terminal=false
+Categories=MATE;System;FileTools;FileManager;
+StartupNotify=true

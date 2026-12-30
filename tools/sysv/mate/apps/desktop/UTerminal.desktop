@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=HYBRID - UTerminal
+GenericName=Terminal
+Comment=HYBRID terminal running the original AT&T UNIX System V /bin/sh
+Exec=/usr/local/mate/bin/UTerminal
+Icon=utilities-terminal
+Terminal=false
+Categories=MATE;System;TerminalEmulator;
+StartupNotify=true

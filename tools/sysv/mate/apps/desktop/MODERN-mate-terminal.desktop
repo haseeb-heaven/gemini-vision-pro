@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=MODERN - MATE Terminal
+Comment=Modern upstream MATE Terminal component
+Exec=/usr/local/mate/bin/mate-terminal
+Icon=utilities-terminal
+Terminal=false
+Categories=MATE;System;TerminalEmulator;
+StartupNotify=true

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=ORIGINAL - sh (AT&T UNIX System V)
+Comment=Original AT&T UNIX System V /bin/sh shell
+Exec=/usr/X/bin/xterm -T "ORIGINAL - sh (AT&T System V)" -e /bin/sh
+Icon=utilities-terminal
+Terminal=false
+Categories=MATE;System;TerminalEmulator;
+StartupNotify=true

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=HYBRID - UCalculator
+GenericName=Calculator
+Comment=HYBRID C front-end driving the original AT&T UNIX System V bc/dc
+Exec=/usr/local/mate/bin/UCalculator
+Icon=accessories-calculator
+Terminal=false
+Categories=MATE;Utility;Calculator;
+StartupNotify=true

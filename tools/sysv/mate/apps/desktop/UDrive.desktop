@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=HYBRID - UDrive
+GenericName=Drives
+Comment=HYBRID C front-end driving the original AT&T UNIX System V df and du
+Exec=/usr/local/mate/bin/UDrive
+Icon=drive-harddisk
+Terminal=false
+Categories=MATE;System;
+StartupNotify=true

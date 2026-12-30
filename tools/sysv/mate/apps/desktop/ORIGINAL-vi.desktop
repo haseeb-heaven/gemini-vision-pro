@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=ORIGINAL - vi (AT&T UNIX System V)
+Comment=Original AT&T UNIX System V /usr/bin/vi editor
+Exec=/usr/X/bin/xterm -T "ORIGINAL - vi (AT&T System V)" -e /usr/bin/vi
+Icon=accessories-text-editor
+Terminal=false
+Categories=MATE;Utility;TextEditor;
+StartupNotify=true

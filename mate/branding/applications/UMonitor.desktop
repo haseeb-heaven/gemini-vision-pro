@@ -1,5 +1,5 @@
 [Desktop Entry]
-Name=UMonitor
+Name=MODERN - UMonitor
 GenericName=System Monitor
 Comment=Monitor True Unix processes and resources (powered by MATE System Monitor)
 Exec=mate-system-monitor

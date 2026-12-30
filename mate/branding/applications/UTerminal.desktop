@@ -1,5 +1,5 @@
 [Desktop Entry]
-Name=UTerminal
+Name=MODERN - UTerminal
 GenericName=Terminal Emulator
 Comment=Run True Unix shell and CLI utilities (powered by MATE Terminal)
 Exec=mate-terminal

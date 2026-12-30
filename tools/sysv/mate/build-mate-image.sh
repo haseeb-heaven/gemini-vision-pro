@@ -114,6 +114,15 @@ else
     echo "WARN: gtk+-3.0 not staged; skipping reunix-desktop-shell" >&2
 fi
 
+# HYBRID / ORIGINAL / MODERN MATE app wrappers (UNote, UDrive, UCalculator,
+# UTerminal, UFiles, UEditor) and their labelled desktop entries.
+if [ ! -x "$OUTBIN/UNote" ] || [ ! -x "$OUTBIN/UDrive" ] || \
+   [ ! -x "$OUTBIN/UCalculator" ] || [ ! -x "$OUTBIN/UTerminal" ] || \
+   [ ! -x "$OUTBIN/UFiles" ] || [ ! -x "$OUTBIN/UEditor" ]; then
+    echo "== building MATE hybrid app wrappers"
+    sh "$ROOT/tools/sysv/mate/build-mate-apps.sh"
+fi
+
 # ------------------------------------------------------------- guest payload
 PAYLOAD="$WORK/image-payload"
 PARTS="$WORK/image-parts"
@@ -135,6 +144,12 @@ if [ -x "$OUTBIN/reunix-desktop-shell" ]; then
     cp "$OUTBIN/reunix-desktop-shell" "$PAYLOAD/usr/local/mate/bin/reunix-desktop-shell"
     chmod 755 "$PAYLOAD/usr/local/mate/bin/reunix-desktop-shell"
 fi
+for f in UNote UDrive UCalculator UTerminal UFiles UEditor; do
+    [ -x "$OUTBIN/$f" ] || fail "$OUTBIN/$f was not built"
+    cp "$OUTBIN/$f" "$PAYLOAD/usr/local/mate/bin/$f"
+    chmod 755 "$PAYLOAD/usr/local/mate/bin/$f"
+done
+cp "$ROOT/tools/sysv/mate/apps/desktop/"*.desktop "$PAYLOAD/usr/share/applications/"
 if [ -f "$OUTBIN/caja" ]; then
     cp "$OUTBIN/caja" "$PAYLOAD/usr/local/mate/bin/caja"
     chmod 755 "$PAYLOAD/usr/local/mate/bin/caja"
@@ -218,37 +233,6 @@ exit 0
 RCEOF
 chmod 755 "$PAYLOAD/etc/rc2.d/S99reunix-desktop"
 
-cat > "$PAYLOAD/usr/share/applications/caja.desktop" <<'DESKEOF'
-[Desktop Entry]
-Type=Application
-Name=Files
-Comment=Browse files and folders (MATE Caja)
-Exec=/usr/local/mate/bin/caja --no-desktop --browser %U
-Icon=system-file-manager
-Terminal=false
-Categories=MATE;System;FileTools;FileManager;
-StartupNotify=true
-DESKEOF
-cat > "$PAYLOAD/usr/share/applications/caja-desktop.desktop" <<'DESKEOF'
-[Desktop Entry]
-Type=Application
-Name=Home Folder
-Exec=/usr/local/mate/bin/caja --no-desktop --browser /usr/local/mate/home
-Icon=user-home
-Terminal=false
-Categories=MATE;System;FileTools;FileManager;
-DESKEOF
-cat > "$PAYLOAD/usr/share/applications/xterm.desktop" <<'DESKEOF'
-[Desktop Entry]
-Type=Application
-Name=Terminal
-Comment=AT&T Unix xterm terminal emulator
-Exec=/usr/X/bin/xterm
-Icon=utilities-terminal
-Terminal=false
-Categories=MATE;System;TerminalEmulator;
-StartupNotify=true
-DESKEOF
 cat > "$PAYLOAD/usr/share/applications/marco.desktop" <<'DESKEOF'
 [Desktop Entry]
 Type=Application
@@ -268,17 +252,6 @@ X-MATE-Autostart-Phase=Panel
 X-MATE-Provides=panel
 X-MATE-Autostart-Notify=true
 DESKEOF
-cat > "$PAYLOAD/usr/share/applications/vi.desktop" <<'DESKEOF'
-[Desktop Entry]
-Type=Application
-Name=Text Editor (vi)
-Comment=AT&T Unix vi in a terminal
-Exec=/usr/X/bin/xterm -e /usr/bin/vi
-Icon=accessories-text-editor
-Terminal=false
-Categories=MATE;Utility;TextEditor;
-StartupNotify=true
-DESKEOF
 
 cat > "$PAYLOAD/usr/share/mate-panel/layouts/default.layout" <<'LAYOUTEOF'
 [Toplevel top]
@@ -294,21 +267,21 @@ locked=true
 
 [Object files]
 object-type=launcher
-launcher-location=/usr/share/applications/caja.desktop
+launcher-location=/usr/share/applications/UFiles.desktop
 toplevel-id=top
 position=150
 locked=true
 
 [Object terminal]
 object-type=launcher
-launcher-location=/usr/share/applications/xterm.desktop
+launcher-location=/usr/share/applications/UTerminal.desktop
 toplevel-id=top
 position=200
 locked=true
 
 [Object editor]
 object-type=launcher
-launcher-location=/usr/share/applications/vi.desktop
+launcher-location=/usr/share/applications/UEditor.desktop
 toplevel-id=top
 position=250
 locked=true
