@@ -359,3 +359,19 @@ The TLI socket fixes above are exercised end to end by a real session bus:
     `GKeyfileSettingsBackend`, `g_settings_set_string()` creates and
     round-trips through the keyfile, and `GtkSettings`/`GtkIconTheme` receive
     `Menta`/`menta` through the XSETTINGS bridge.
+
+Guest verification (2026-12-30):
+
+```sh
+sh tests/sysv/run-w3-svr4-mate-gsettings.sh
+```
+
+produced 19/19 PASS in the UnixWare 1.0 guest, including
+`REUNIX_APPEARANCE_BACKEND env=(unset) type=GKeyfileSettingsBackend`,
+`REUNIX_APPEARANCE_SET keyfile=/tmp/.config/glib-2.0/settings/keyfile exists=1 value=DejaVu Sans 11`,
+`REUNIX_APPEARANCE_GTK_THEME theme=Menta icon-theme=menta`,
+`REUNIX_APPEARANCE_GTK_ICON name=start-here loaded=1` and `W3_S4_RC=0`.
+The pre-existing appearance test still reports its unrelated
+`mate-session`/`marco`/`mate-panel` liveness markers as failed on the current
+develop binaries (marco theme warnings and the separate session-bus blocker);
+all GSettings/theme/icon markers in that test pass.
