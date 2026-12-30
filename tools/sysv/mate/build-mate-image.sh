@@ -1,0 +1,494 @@
+#!/bin/sh
+# ReUnix project code; not part of original AT&T Unix.
+# Build the ReUnix System V MATE desktop image (AT&T SVR4.2 / UnixWare 1.0,
+# 32-bit x86, plain C stack) from a clean tree.
+#
+# The script:
+#   1. builds the S4 X server, MATE session pieces (marco, mate-panel,
+#      mate-session, dbus-daemon) and the MATE appearance set using the
+#      existing tools/w3 and tools/sysv/mate builders;
+#   2. cross-compiles reunix-wallpaper and (when the GTK 3 package is staged)
+#      reunix-desktop-shell;
+#   3. stages a guest payload tree (binaries, wrapper, autostart, fonts,
+#      themes/icons/backgrounds, .desktop files, 800x600 raw wallpaper);
+#   4. boots a private copy of the UnixWare 1.0 base image with LEMU QEMU
+#      (wd8003 NIC + TFTP), uploads the payload through the QEMU user-net
+#      TFTP server and installs it inside the guest;
+#   5. writes <out>/reunix-sysv-mate-1.0.img and .iso with SHA-256 sums.
+#
+# usage: tools/sysv/mate/build-mate-image.sh [--base IMG] [--out DIR] [--no-iso]
+#
+# environment overrides:
+#   REUNIX_UW_BASE_IMG   UnixWare 1.0 qcow2 base (default: LEMU kit image)
+#   REUNIX_QEMU          LEMU qemu-system-i386 binary (wd8003 required)
+#   REUNIX_MATE_IMAGE_OUT  output directory (default: ~/.capy/work/reunix-run)
+#   REUNIX_MATE_WORK     scratch directory (default: ~/.capy/work/reunix-mate)
+#   REUNIX_LOGIN_TIMEOUT guest login timeout in seconds (default 150)
+set -eu
+
+ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/../../.." && pwd)
+WORK="${REUNIX_MATE_WORK:-$HOME/.capy/work/reunix-mate}"
+OUTBIN="${REUNIX_SVR4_OUT:-$ROOT/build-x86/svr4}"
+PREFIX="${REUNIX_W3_PREFIX:-$ROOT/build-x86/mate-s4}"
+SYSROOT="${REUNIX_SYSROOT:-$ROOT/build-x86/sysroot-s4}"
+CC="$ROOT/tools/w3/i386-reunix-cc"
+PKGCONF="$ROOT/tools/w3/i386-reunix-pkg-config"
+KIT="$HOME/.capy/work/sysv/unixware10/unixware10x86-lemu"
+BASE="${REUNIX_UW_BASE_IMG:-$KIT/unixware10.qcow2}"
+QEMU="${REUNIX_QEMU:-$KIT/bin/macos-arm64/qemu-system-i386}"
+OUTDIR="${REUNIX_MATE_IMAGE_OUT:-$HOME/.capy/work/reunix-run}"
+NAME="reunix-sysv-mate-1.0"
+MAKE_ISO=1
+FONTS="$ROOT/tools/sysv/fonts"
+MON_PORT="${REUNIX_MATE_MON_PORT:-4795}"
+TELNET_PORT="${REUNIX_MATE_TELNET_PORT:-26025}"
+
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --base) BASE="$2"; shift 2 ;;
+        --out) OUTDIR="$2"; shift 2 ;;
+        --no-iso) MAKE_ISO=0; shift ;;
+        -h|--help)
+            sed -n '2,27p' "$0"
+            exit 0
+            ;;
+        *)
+            echo "error: unknown option: $1" >&2
+            exit 2
+            ;;
+    esac
+done
+
+fail() {
+    echo "FAIL: $*" >&2
+    exit 1
+}
+
+[ -f "$BASE" ] || fail "UnixWare base image not found: $BASE (set REUNIX_UW_BASE_IMG)"
+[ -x "$QEMU" ] || fail "LEMU QEMU not found: $QEMU (set REUNIX_QEMU)"
+
+# ---------------------------------------------------------------- prerequisites
+if [ ! -f "$OUTBIN/Xorg" ] || [ ! -f "$OUTBIN/catbig" ]; then
+    echo "== building S4 X server"
+    sh "$ROOT/tools/w3/build-svr4-x11.sh"
+fi
+need_mate=0
+for f in marco mate-session mate-panel dbus-daemon; do
+    [ -f "$OUTBIN/$f" ] || need_mate=1
+done
+if [ "$need_mate" -eq 1 ]; then
+    echo "== building MATE session components"
+    sh "$ROOT/tools/sysv/mate/build-mate.sh" session
+fi
+if [ ! -f "$OUTBIN/appearance/usr/share/themes/Menta/gtk-3.0/gtk.css" ] || \
+   [ ! -f "$OUTBIN/appearance/usr/share/backgrounds/reunix/Flow.png" ]; then
+    echo "== building MATE appearance assets"
+    sh "$ROOT/tools/sysv/mate/build-appearance.sh" all
+fi
+for f in Xorg marco mate-session mate-panel dbus-daemon catbig; do
+    [ -f "$OUTBIN/$f" ] || fail "$OUTBIN/$f was not built"
+done
+[ -f "$OUTBIN/appearance/usr/share/themes/Menta/gtk-3.0/gtk.css" ] || \
+    fail "$OUTBIN/appearance is not staged"
+[ -f "$FONTS/DejaVuSans.ttf" ] || fail "$FONTS/DejaVuSans.ttf missing"
+
+# ---------------------------------------------- static image helper utilities
+echo "== building mural and desktop tools"
+export REUNIX_W3_PREFIX="$PREFIX" REUNIX_SYSROOT="$SYSROOT"
+"$CC" -w -std=c11 -O2 "$ROOT/tools/sysv/mate/reunix-wallpaper.c" \
+    -o "$OUTBIN/reunix-wallpaper" -lX11 || fail "reunix-wallpaper build failed"
+
+if [ -x "$PKGCONF" ] && "$PKGCONF" --exists gtk+-3.0 2>/dev/null; then
+    GTK_CFLAGS=$("$PKGCONF" --cflags gtk+-3.0)
+    GTK_LIBS=$("$PKGCONF" --libs gtk+-3.0)
+    # shellcheck disable=SC2086
+    "$CC" -w -std=c11 -O2 -DGLIB_VERSION_2_84=0x028400 $GTK_CFLAGS \
+        "$ROOT/tools/sysv/mate/reunix-desktop-shell.c" \
+        -o "$OUTBIN/reunix-desktop-shell" $GTK_LIBS || \
+        echo "WARN: reunix-desktop-shell build failed; image uses mate-panel" >&2
+else
+    echo "WARN: gtk+-3.0 not staged; skipping reunix-desktop-shell" >&2
+fi
+
+# ------------------------------------------------------------- guest payload
+PAYLOAD="$WORK/image-payload"
+PARTS="$WORK/image-parts"
+TFTP="$WORK/image-tftp"
+rm -rf "$PAYLOAD" "$PARTS" "$TFTP"
+mkdir -p "$PAYLOAD/usr/local/mate/bin" "$PAYLOAD/usr/local/mate/etc" \
+    "$PAYLOAD/usr/local/sbin" "$PAYLOAD/etc/rc2.d" \
+    "$PAYLOAD/usr/share/applications" "$PAYLOAD/usr/share/mate-panel/layouts" \
+    "$PAYLOAD/usr/share/fonts/reunix" "$PAYLOAD/etc/fonts" \
+    "$PAYLOAD/usr/local/mate/home/.config/gtk-3.0" \
+    "$PAYLOAD/usr/share/backgrounds/reunix" \
+    "$PARTS" "$TFTP"
+
+for f in Xorg marco mate-session mate-panel dbus-daemon reunix-wallpaper; do
+    cp "$OUTBIN/$f" "$PAYLOAD/usr/local/mate/bin/$f"
+    chmod 755 "$PAYLOAD/usr/local/mate/bin/$f"
+done
+if [ -x "$OUTBIN/reunix-desktop-shell" ]; then
+    cp "$OUTBIN/reunix-desktop-shell" "$PAYLOAD/usr/local/mate/bin/reunix-desktop-shell"
+    chmod 755 "$PAYLOAD/usr/local/mate/bin/reunix-desktop-shell"
+fi
+if [ -f "$OUTBIN/caja" ]; then
+    cp "$OUTBIN/caja" "$PAYLOAD/usr/local/mate/bin/caja"
+    chmod 755 "$PAYLOAD/usr/local/mate/bin/caja"
+elif [ -f "$ROOT/build-x86/mate-s4/usr/local/mate/bin/caja" ]; then
+    cp "$ROOT/build-x86/mate-s4/usr/local/mate/bin/caja" "$PAYLOAD/usr/local/mate/bin/caja"
+    chmod 755 "$PAYLOAD/usr/local/mate/bin/caja"
+else
+    echo "WARN: caja binary not built; image will not include the file manager" >&2
+fi
+
+cat > "$PAYLOAD/usr/local/mate/etc/session.conf" <<'DBUSEOF'
+<!DOCTYPE busconfig PUBLIC "-//freedesktop//DTD D-Bus Bus Configuration 1.0//EN" "http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd">
+<busconfig>
+  <type>session</type>
+  <listen>unix:path=/tmp/reunix-bus</listen>
+  <policy context="default">
+    <allow send_destination="*"/>
+    <allow own="*"/>
+    <allow eavesdrop="true"/>
+  </policy>
+</busconfig>
+DBUSEOF
+
+cat > "$PAYLOAD/usr/local/sbin/reunix-mate-desktop" <<'WRAPEOF'
+#!/bin/sh
+# ReUnix MATE desktop session (AT&T System V R4.2, 32-bit x86, plain C stack)
+mkdir -p /usr/share/fonts/reunix /etc/fonts /usr/share/applications /work /tmp/fonts-cache
+[ -f /usr/share/fonts/reunix/DejaVuSans.ttf ] || cp /usr/local/mate/share/fonts/DejaVuSans.ttf /usr/share/fonts/reunix/DejaVuSans.ttf
+[ -f /etc/fonts/fonts.conf ] || cp /usr/local/mate/share/fonts/fonts.conf /etc/fonts/fonts.conf
+if [ ! -d /usr/share/icons/Adwaita ] && [ -d /usr/share/icons/Mate ]; then
+    cp -r /usr/share/icons/Mate /usr/share/icons/Adwaita
+    sed 's/^Name=.*/Name=Adwaita/' /usr/share/icons/Mate/index.theme > /usr/share/icons/Adwaita/index.theme
+fi
+ulimit -f 32768
+ulimit -d unlimited
+ulimit -v 300000
+ulimit -m unlimited
+DISPLAY=:0; export DISPLAY
+XDG_DATA_DIRS=/usr/share:/usr/local/share; export XDG_DATA_DIRS
+XDG_CONFIG_DIRS=/etc/xdg; export XDG_CONFIG_DIRS
+XDG_CURRENT_DESKTOP=MATE; export XDG_CURRENT_DESKTOP
+GSETTINGS_SCHEMA_DIR=/usr/share/glib-2.0/schemas; export GSETTINGS_SCHEMA_DIR
+GSETTINGS_BACKEND=memory; export GSETTINGS_BACKEND
+GDK_BACKEND=x11; export GDK_BACKEND
+HOME=/usr/local/mate/home; export HOME
+XDG_CONFIG_HOME=/usr/local/mate/home/.config; export XDG_CONFIG_HOME
+LANG=C; export LANG
+GTK_THEME=Menta; export GTK_THEME
+rm -f /tmp/reunix-bus
+/usr/local/mate/bin/Xorg </dev/null > /work/xorg.log 2>&1 &
+sleep 2
+/usr/local/mate/bin/dbus-daemon --config-file=/usr/local/mate/etc/session.conf --nofork </dev/null > /work/dbus.log 2>&1 &
+sleep 1
+DBUS_SESSION_BUS_ADDRESS=unix:path=/tmp/reunix-bus; export DBUS_SESSION_BUS_ADDRESS
+/usr/local/mate/bin/marco </dev/null > /work/marco.log 2>&1 &
+sleep 1
+/usr/local/mate/bin/reunix-wallpaper > /work/wallpaper.log 2>&1 &
+(sleep 3; /usr/local/mate/bin/reunix-wallpaper) > /work/wallpaper2.log 2>&1 &
+/usr/local/mate/bin/mate-panel </dev/null > /work/mate-panel.log 2>&1 &
+sleep 1
+exit 0
+WRAPEOF
+chmod 755 "$PAYLOAD/usr/local/sbin/reunix-mate-desktop"
+
+cat > "$PAYLOAD/etc/rc2.d/S99reunix-desktop" <<'RCEOF'
+#!/bin/sh
+case "$1" in
+  start)
+    /usr/local/sbin/reunix-mate-desktop > /work/reunix-mate-boot.log 2>&1 &
+    ;;
+esac
+exit 0
+RCEOF
+chmod 755 "$PAYLOAD/etc/rc2.d/S99reunix-desktop"
+
+cat > "$PAYLOAD/usr/share/applications/caja.desktop" <<'DESKEOF'
+[Desktop Entry]
+Type=Application
+Name=Files
+Comment=Browse files and folders (MATE Caja)
+Exec=/usr/local/mate/bin/caja --no-desktop --browser %U
+Icon=system-file-manager
+Terminal=false
+Categories=MATE;System;FileTools;FileManager;
+StartupNotify=true
+DESKEOF
+cat > "$PAYLOAD/usr/share/applications/caja-desktop.desktop" <<'DESKEOF'
+[Desktop Entry]
+Type=Application
+Name=Home Folder
+Exec=/usr/local/mate/bin/caja --no-desktop --browser /usr/local/mate/home
+Icon=user-home
+Terminal=false
+Categories=MATE;System;FileTools;FileManager;
+DESKEOF
+cat > "$PAYLOAD/usr/share/applications/xterm.desktop" <<'DESKEOF'
+[Desktop Entry]
+Type=Application
+Name=Terminal
+Comment=AT&T Unix xterm terminal emulator
+Exec=/usr/X/bin/xterm
+Icon=utilities-terminal
+Terminal=false
+Categories=MATE;System;TerminalEmulator;
+StartupNotify=true
+DESKEOF
+cat > "$PAYLOAD/usr/share/applications/vi.desktop" <<'DESKEOF'
+[Desktop Entry]
+Type=Application
+Name=Text Editor (vi)
+Comment=AT&T Unix vi in a terminal
+Exec=/usr/X/bin/xterm -e /usr/bin/vi
+Icon=accessories-text-editor
+Terminal=false
+Categories=MATE;Utility;TextEditor;
+StartupNotify=true
+DESKEOF
+
+cat > "$PAYLOAD/usr/share/mate-panel/layouts/default.layout" <<'LAYOUTEOF'
+[Toplevel top]
+expand=true
+orientation=bottom
+size=32
+
+[Object menu-bar]
+object-type=menu-bar
+toplevel-id=top
+position=0
+locked=true
+
+[Object files]
+object-type=launcher
+launcher-location=/usr/share/applications/caja.desktop
+toplevel-id=top
+position=150
+locked=true
+
+[Object terminal]
+object-type=launcher
+launcher-location=/usr/share/applications/xterm.desktop
+toplevel-id=top
+position=200
+locked=true
+
+[Object editor]
+object-type=launcher
+launcher-location=/usr/share/applications/vi.desktop
+toplevel-id=top
+position=250
+locked=true
+
+[Object window-list]
+object-type=applet
+applet-iid=WnckletFactory::WindowListApplet
+toplevel-id=top
+position=300
+locked=true
+
+[Object workspace-switcher]
+object-type=applet
+applet-iid=WnckletFactory::WorkspaceSwitcherApplet
+toplevel-id=top
+position=140
+panel-right-stick=true
+locked=true
+
+[Object clock]
+object-type=applet
+applet-iid=ClockAppletFactory::ClockApplet
+toplevel-id=top
+position=0
+panel-right-stick=true
+locked=true
+LAYOUTEOF
+
+cat > "$PAYLOAD/usr/local/mate/home/.config/gtk-3.0/settings.ini" <<'GTKEOF'
+[Settings]
+gtk-theme-name=Menta
+gtk-icon-theme-name=Mate
+gtk-font-name=DejaVu Sans 10
+gtk-enable-animations=0
+gtk-button-images=1
+gtk-menu-images=1
+gtk-toolbar-style=GTK_TOOLBAR_ICONS
+GTKEOF
+
+# appearance (icons, themes, backgrounds, compiled schemas, dconf defaults)
+if [ -d "$OUTBIN/appearance/usr" ]; then
+    cp -R "$OUTBIN/appearance/usr/." "$PAYLOAD/usr/"
+fi
+if [ -d "$OUTBIN/appearance/etc" ]; then
+    cp -R "$OUTBIN/appearance/etc/." "$PAYLOAD/etc/"
+fi
+cp "$FONTS/DejaVuSans.ttf" "$PAYLOAD/usr/share/fonts/reunix/DejaVuSans.ttf"
+cp "$FONTS/fonts.conf" "$PAYLOAD/etc/fonts/fonts.conf"
+
+# 800x600 raw RGB wallpaper for reunix-wallpaper
+BG="$PAYLOAD/usr/share/backgrounds/reunix/Flow.png"
+if [ ! -f "$BG" ]; then
+    BG=$(find "$PAYLOAD/usr/share/backgrounds" -name '*.png' 2>/dev/null | head -1)
+fi
+[ -n "$BG" ] && [ -f "$BG" ] || fail "no PNG wallpaper found in appearance assets"
+if command -v magick >/dev/null 2>&1; then
+    magick "$BG" -resize 800x600! -depth 8 "rgb:$PAYLOAD/usr/share/backgrounds/reunix/wall.rgb"
+elif command -v convert >/dev/null 2>&1; then
+    convert "$BG" -resize 800x600! -depth 8 "rgb:$PAYLOAD/usr/share/backgrounds/reunix/wall.rgb"
+else
+    fail "ImageMagick (magick/convert) required to build wall.rgb"
+fi
+
+# extra raw 48x48 / 24x24 icons for reunix-desktop-shell (when MATE icons exist)
+icon_src="$PAYLOAD/usr/share/icons/Mate"
+if [ -d "$icon_src" ]; then
+    mkdir -p "$PAYLOAD/usr/share/reunix/icons"
+    for spec in \
+        "system-file-manager:files" "utilities-terminal:term" \
+        "accessories-text-editor:edit"; do
+        name=${spec%%:*}
+        out=${spec##*:}
+        for size in 48 24; do
+            src="$icon_src/${size}x${size}/apps/$name.png"
+            [ -f "$src" ] || continue
+            if command -v magick >/dev/null 2>&1; then
+                magick "$src" -resize "${size}x${size}!" -depth 8 \
+                    "rgba:$PAYLOAD/usr/share/reunix/icons/${out}${size}.raw"
+            else
+                convert "$src" -resize "${size}x${size}!" -depth 8 \
+                    "rgba:$PAYLOAD/usr/share/reunix/icons/${out}${size}.raw"
+            fi
+        done
+    done
+    for spec in "user-home:home" "folder:folder"; do
+        name=${spec%%:*}
+        out=${spec##*:}
+        src="$icon_src/48x48/places/$name.png"
+        [ -f "$src" ] || continue
+        if command -v magick >/dev/null 2>&1; then
+            magick "$src" -resize 48x48! -depth 8 \
+                "rgba:$PAYLOAD/usr/share/reunix/icons/${out}48.raw"
+        else
+            convert "$src" -resize 48x48! -depth 8 \
+                "rgba:$PAYLOAD/usr/share/reunix/icons/${out}48.raw"
+        fi
+    done
+fi
+
+# ---------------------------------------------------- pack payload for guest
+(cd "$PAYLOAD" && COPYFILE_DISABLE=1 tar --format ustar --uid 0 --gid 0 \
+    -czf "$PARTS/payload.tar.gz" .) || fail "payload archive failed"
+cp "$PARTS/payload.tar.gz" "$TFTP/payload.tar.gz"
+cp "$OUTBIN/catbig" "$TFTP/cb"
+cp "$OUTBIN/Xorg" "$TFTP/X"
+
+# ------------------------------------------------------------- build the image
+mkdir -p "$OUTDIR"
+IMG="$OUTDIR/$NAME.img"
+WORKIMG="$WORK/$NAME-build.qcow2"
+rm -f "$WORKIMG"
+cp "$BASE" "$WORKIMG"
+[ -f "$WORKIMG" ] || fail "could not copy base image $BASE"
+
+echo "== booting base image and installing the MATE desktop payload"
+REUNIX_ROOT="$ROOT" REUNIX_GUEST_IMG="$WORKIMG" REUNIX_GUEST_TFTP="$TFTP" \
+REUNIX_GUEST_QEMU="$QEMU" REUNIX_GUEST_MON="$MON_PORT" \
+REUNIX_GUEST_TEL="$TELNET_PORT" python3 - <<'PYEOF'
+import importlib.util, os, subprocess, time, socket
+
+ROOT = os.environ.get('REUNIX_ROOT', '')
+if not ROOT:
+    ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+spec = importlib.util.spec_from_file_location('w3probe', os.path.join(ROOT, 'tests/sysv/w3-s4-probe.py'))
+P = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(P)
+
+img = os.environ['REUNIX_GUEST_IMG']
+tftp = os.environ['REUNIX_GUEST_TFTP']
+qemu = os.environ['REUNIX_GUEST_QEMU']
+mon = int(os.environ['REUNIX_GUEST_MON'])
+tel = int(os.environ['REUNIX_GUEST_TEL'])
+
+q = subprocess.Popen([
+    qemu, '-name', 'reunix-mate-image-build', '-M', 'pc-i440fx-11.2',
+    '-cpu', 'pentium', '-m', '384', '-rtc', 'base=localtime', '-vga', 'std',
+    '-display', 'none',
+    '-drive', 'file=%s,if=none,id=hd0,format=qcow2' % img,
+    '-device', 'ide-hd,drive=hd0,bus=ide.0,unit=0,cyls=987,heads=16,secs=63,bios-chs-trans=none,cmd-during-drq=on',
+    '-drive', 'if=floppy,index=0,id=fd0',
+    '-global', 'isa-fdc.fallback=144', '-boot', 'order=c,menu=off',
+    '-serial', 'null',
+    '-netdev', 'user,id=n0,net=192.168.1.0/24,host=192.168.1.10,dns=192.168.1.1,'
+               'hostfwd=tcp:127.0.0.1:%d-192.168.1.112:23,tftp=%s' % (tel, tftp),
+    '-device', 'wd8003,netdev=n0,iobase=0x300,irq=3',
+    '-monitor', 'telnet:127.0.0.1:%d,server,nowait' % mon,
+], stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
+try:
+    g = P.Guest(tel)
+    assert g.login(), 'guest login failed'
+    g.send("su -\n")
+    _, ok = g.read_until(r'Password:', 20)
+    assert ok, 'root su password prompt missing'
+    g.send("root\n")
+    _, ok = g.read_until(r'# ', 30)
+    print('guest root shell ready', flush=True)
+    g.send("cd /; tftp 192.168.1.10 <<EOF\nbinary\nget cb\nget X\nget payload.tar.gz\nquit\nEOF\n")
+    out, ok = g.read_until(r'# ', 600)
+    print('tftp upload complete:', ok, flush=True)
+    g.send("ulimit -f 131072; cd /; /usr/bin/gzip -dc /payload.tar.gz | /opt/bin/tar xf -; echo INSTALL_RC=$?; sync; sync; echo INSTALL_DONE\n")
+    out, ok = g.read_until('INSTALL_DONE', 600)
+    print(out[-1200:], flush=True)
+    if 'INSTALL_RC=0' not in out:
+        raise SystemExit('guest payload extraction failed')
+    # shut the guest down cleanly
+    g.send("shutdown -y -g0 -i0 2>/dev/null || init 0\n")
+    time.sleep(5)
+finally:
+    try:
+        s = socket.create_connection(('127.0.0.1', mon), timeout=3)
+        s.sendall(b'quit\n')
+        s.close()
+    except Exception:
+        pass
+    time.sleep(2)
+    if q.poll() is None:
+        q.kill()
+PYEOF
+[ -f "$WORKIMG" ] || fail "image build did not produce $WORKIMG"
+mv "$WORKIMG" "$IMG"
+
+if [ "$MAKE_ISO" -eq 1 ]; then
+    ISODIR="$WORK/image-iso"
+    rm -rf "$ISODIR"
+    mkdir -p "$ISODIR"
+    cp "$IMG" "$ISODIR/$NAME.img"
+    cat > "$ISODIR/README.txt" <<'ISOEOF'
+ReUnix System V MATE 1.0 (AT&T SVR4.2 / UnixWare 1.0, 32-bit x86, plain C stack)
+Desktop environment: MATE components cross-built in C (marco, mate-panel, caja, dbus) with GTK 3 Menta theme.
+Boot the .img directly with LEMU QEMU (wd8003 NIC):
+  qemu-system-i386 ... -drive file=reunix-sysv-mate-1.0.img,if=none,id=hd0,format=qcow2 ...
+The .iso contains a copy of the qcow2 image.
+ISOEOF
+    if command -v xorriso >/dev/null 2>&1; then
+        xorriso -as mkisofs -R -J -V REUNIX_SYSV_MATE \
+            -o "$OUTDIR/$NAME.iso" "$ISODIR" >/dev/null 2>&1 || \
+            fail "ISO creation failed"
+    else
+        echo "WARN: xorriso not found; skipping ISO" >&2
+    fi
+fi
+
+sha256_of() {
+    if command -v shasum >/dev/null 2>&1; then
+        shasum -a 256 "$1" | awk '{print $1}'
+    else
+        sha256sum "$1" | awk '{print $1}'
+    fi
+}
+echo "== built images in $OUTDIR"
+echo "$IMG $(wc -c < "$IMG" | awk '{print $1}') bytes sha256 $(sha256_of "$IMG")"
+if [ -f "$OUTDIR/$NAME.iso" ]; then
+    echo "$OUTDIR/$NAME.iso $(wc -c < "$OUTDIR/$NAME.iso" | awk '{print $1}') bytes sha256 $(sha256_of "$OUTDIR/$NAME.iso")"
+fi
