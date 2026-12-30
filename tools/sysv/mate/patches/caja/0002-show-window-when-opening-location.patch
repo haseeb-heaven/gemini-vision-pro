@@ -1,0 +1,22 @@
+From: ReUnix project
+Subject: [PATCH] caja-application: map the location window before loading finishes
+
+The ReUnix X11 desktop runs without a window manager, and in the UnixWare
+guest the directory listing for a freshly opened location can take a while
+or be reported as already loaded.  A navigation/spatial window is normally
+only mapped once its view becomes visible, so with an incomplete directory
+load the window never appears at all.  Show the window as soon as its
+location has been set, so the folder window is visible on screen even while
+the view is still populating.
+--- a/src/caja-application.c
++++ b/src/caja-application.c
+@@ -270,6 +270,9 @@ open_window (CajaApplication *application,
+ 
+     caja_window_go_to (window, location);
+ 
++    if (!gtk_widget_get_visible (GTK_WIDGET (window)))
++        gtk_widget_show (GTK_WIDGET (window));
++
+     if (geometry != NULL && !gtk_widget_get_visible (GTK_WIDGET (window))) {
+         /* never maximize windows opened from shell if a
+          * custom geometry has been requested. */
