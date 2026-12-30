@@ -17,6 +17,7 @@
 #include <langinfo.h>
 #include "reunix_l10n.h"
 #include <pwd.h>
+#include <grp.h>
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <sys/wait.h>
@@ -2478,3 +2479,10 @@ void warn(const char *format, ...)
     va_end(ap);
     fprintf(stderr, ": warning\n");
 }
+
+void setpwent(void) { }
+struct passwd *getpwent(void) { return NULL; }
+void endpwent(void) { }
+void setgrent(void) { }
+struct group *getgrent(void) { return NULL; }
+void endgrent(void) { }

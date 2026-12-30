@@ -248,6 +248,8 @@ void x11_send_map_notify(struct x11_window *w, int synthetic);
 int x11_window_abs_xy(const struct x11_window *w, int *ax, int *ay);
 int x11_client_area_origin(struct x11_window *w, int *ox, int *oy);
 void x11_input_poll(void);
+void x11_inject_key(const struct reunix_kbd_event *kev);
+void x11_inject_mouse(const struct reunix_mouse_event *mev);
 int x11_current_ws_visible(const struct x11_window *frame);
 int x11_root_children_count(void);
 

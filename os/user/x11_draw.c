@@ -680,6 +680,10 @@ int x11_fb_init(void)
                 x11_screen_height = vh;
             }
         }
+        {
+            extern int reunix_s4_ps2_init(void);
+            reunix_s4_ps2_init();
+        }
 #endif
     } else {
         x11_screen_width = fb_info.width;

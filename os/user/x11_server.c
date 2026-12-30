@@ -3180,7 +3180,7 @@ static void server_tick(int srv_fd)
             client_flush(i);
     }
     build_poll_set(srv_fd, pfds, map_idx, &nfds);
-    if (v7_poll(pfds, nfds, 40) > 0)
+    if (v7_poll(pfds, nfds, 1) > 0)
         handle_poll_events(srv_fd, pfds, map_idx, nfds);
     for (int i = 0; i < X11_MAX_CLIENTS; i++) {
         if (x11_clients[i].used)
