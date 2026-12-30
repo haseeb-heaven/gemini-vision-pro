@@ -102,7 +102,7 @@ apps-qemu|userland|qemu|240|sh @ROOT@/tests/apps/run-qemu-apps-test.sh|PASS apps
 
 sysv-track-tooling|sysv|sysv|60|sh @ROOT@/tools/sysv/verify-track.sh|SYSV_TRACK_TOOLING_OK|bash
 sysv-unixware-media|sysv|sysv|60|sh @ROOT@/tools/sysv/check-media.sh unixware10|SYSV_UNIXWARE_MEDIA_OK|
-sysv-svr4v21-media|sysv|sysv|60|sh @ROOT@/tools/sysv/check-media.sh svr4v21|SYSV_SVR4V21_MEDIA_OK|sysv-svr4-disk
+sysv-svr4v21-media|sysv|sysv|60|sh @ROOT@/tools/sysv/check-media.sh svr4v21|SYSV_SVR4V21_MEDIA_OK|
 
 sysv-scripts-parse|sysv|sysv|60|bash @ROOT@/tests/sysv/run-sysv-script-check.sh|SYSV_SCRIPTS_PARSE_OK|bash
 sysv-e2e-att-tools|sysv|qemu|420|bash @ROOT@/tests/sysv/run-e2e-att-tools.sh|ATT_TOOLS_RESULT=PASS|qemu;bash

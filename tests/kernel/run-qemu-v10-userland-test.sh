@@ -62,6 +62,7 @@ exec 3>"$WORK/serial.in"
 
 (
     sleep 3
+    n=0
     for cmd in \
         "basename /usr/bin/cat" \
         "echo abc | wc -c" \
@@ -76,9 +77,16 @@ exec 3>"$WORK/serial.in"
         "yes | head -2" \
         "true; echo true_rc=\$?" \
         "false; echo false_rc=\$?" \
-        "echo V10_TEST_DONE"; do
-        printf '%s\n' "$cmd" >&3
-        sleep 0.5
+        "printf 'V10_TEST_%s\\n' DONE"; do
+        n=$((n + 1))
+        sync_marker="REUNIX_V10_SYNC_$n"
+        printf '%s; printf "REUNIX_V10_SYNC_%%s\\n" %s\n' "$cmd" "$n" >&3
+        tries=0
+        while ! grep -Fq -- "$sync_marker" "$WORK/raw.log" 2>/dev/null; do
+            tries=$((tries + 1))
+            [ "$tries" -ge 120 ] && break
+            sleep 0.25
+        done
     done
 ) >/dev/null 2>&1 &
 
