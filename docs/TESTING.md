@@ -271,7 +271,7 @@ Key facets:
 | auth | `auth-acceptance` | getty/login/logout, shadow protection, permissions |
 | userland | `userland-qemu`, `kernel-sysroot-posix`, `kernel-v10-userland` | shell, V7/V10 commands, libc, a.out/ELF32, dev tools |
 | desktop | `kernel-x11-fb`, `kernel-x11-w2`, `kernel-w6-ude`, `w3-zlib`, `ude-snake`, plus environment-blocked `kernel-marco`, `w3-gio`, `w3-glib` | Xorg framebuffer + libX11, X11 wire/WM, UDE guest, optional marco/W3 suites |
-| sysv | `sysv-track-tooling`, `sysv-scripts-parse`, plus environment-blocked `sysv-unixware-media`, `sysv-svr4v21-media`, `sysv-mate-session`, `sysv-marco-wm`; `sysv-e2e-att-tools`, `sysv-e2e-kde`, `sysv-e2e-xfce` run only in the guarded e2e job | script syntax/evidence, local media presence, real KDE 1.1.2 / Xfce 3.8 / AT&T tool / MATE e2e runs |
+| sysv | `sysv-track-tooling`, `sysv-scripts-parse`, plus environment-blocked `sysv-unixware-media`, `sysv-svr4v21-media`, `sysv-mate-session`, `sysv-marco-wm`, `sysv-dbus-session`, `sysv-glib-mainloop`, `sysv-mate-dbus-tli`, `sysv-gdbus-probe`; `sysv-e2e-att-tools`, `sysv-e2e-kde`, `sysv-e2e-xfce` run only in the guarded e2e job | script syntax/evidence, local media presence, real KDE 1.1.2 / Xfce 3.8 / AT&T tool / MATE / GLib / GDBus e2e runs |
 
 The System V track (`tools/sysv/`) is isolated from the V7 image and pipeline;
 its checks verify tooling syntax, stage-3 evidence, and out-of-tree media
@@ -343,11 +343,12 @@ wait up to 240 s for the desktop because a loaded host slows the guest boot.
   out-of-tree build products are absent. CI lists them explicitly as
   environment-blocked and never counts them as PASS; `w3-zlib` builds its
   pinned dependency and runs.
-- `sysv-unixware-media`, `sysv-svr4v21-media`, `sysv-mate-session` and
-  `sysv-marco-wm` depend on out-of-tree licensed UnixWare 1.0 / SVR4.0 v2.1
-  media. The hosted System V job lists them as environment-blocked; on a
-  machine with the media present the runner executes them and a `FAIL` still
-  fails the gate.
+- `sysv-unixware-media`, `sysv-svr4v21-media`, `sysv-mate-session`,
+  `sysv-marco-wm`, `sysv-dbus-session`, `sysv-glib-mainloop`,
+  `sysv-mate-dbus-tli` and `sysv-gdbus-probe` depend on out-of-tree licensed
+  UnixWare 1.0 / SVR4.0 v2.1 media. The hosted System V job lists them as
+  environment-blocked; on a machine with the media present the runner executes
+  them and a `FAIL` still fails the gate.
 - `tests/common/test_utrash.c` remains unwired (stale `ude/` headers); it is
   reported as `NOT_RUN`/excluded, not counted as a pass.
 - Host coverage is not 100%; the uncovered-function list in
@@ -382,7 +383,9 @@ explicitly in the report and are never counted as `PASS`. `kernel-marco` and
 the W3 GLib suites need separate out-of-tree build products and are
 listed as environment-blocked in the desktop job; `w3-zlib` builds its pinned
 dependency and runs. System V licensed-media suites (`sysv-unixware-media`,
-`sysv-svr4v21-media`, `sysv-mate-session`, `sysv-marco-wm`) are
+`sysv-svr4v21-media`, `sysv-mate-session`, `sysv-marco-wm`,
+`sysv-dbus-session`, `sysv-glib-mainloop`, `sysv-mate-dbus-tli`,
+`sysv-gdbus-probe`) are
 environment-blocked on hosted runners; the static System V checks still run,
 and a machine with the media executes them, with a non-PASS result failing the
 gate.
