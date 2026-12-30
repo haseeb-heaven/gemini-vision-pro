@@ -179,28 +179,30 @@ static int tli_open(void)
     return fd;
 }
 
-struct s4_raw_stat {
-    uint32_t st_dev;
-    uint32_t st_ino;
-    uint32_t rest[16];
-};
-
-static void build_bind_ux(struct s4_bind_ux *b, const char *path)
+static int build_bind_ux(struct s4_bind_ux *b, const char *path, int create)
 {
-    struct s4_raw_stat st;
+    struct v7_stat st;
 
     memset(b, 0, sizeof(*b));
     b->name.sun_family = S4_AF_UNIX;
-    if (path == NULL || path[0] == '\0')
-        return;
-    (void)v7_mknod(path, (int)(0010000U | 0600U), 0);
-    memset(&st, 0, sizeof(st));
-    if (v7_stat(path, (struct v7_stat *)&st) == 0) {
-        b->ext.size = 8U;
-        b->ext.dev = st.st_dev;
-        b->ext.ino = st.st_ino;
+    if (path == NULL || path[0] == '\0') {
+        if (create)
+            return 0;
+        v7_errno = 22;
+        return -1;
     }
+    if (create) {
+        if (v7_mknod(path, (int)(V7_S_IFIFO | 0600U), 0) < 0)
+            return -1;
+    }
+    memset(&st, 0, sizeof(st));
+    if (v7_stat(path, &st) < 0)
+        return -1;
+    b->ext.size = 8U;
+    b->ext.dev = (uint32_t)st.st_dev;
+    b->ext.ino = (uint32_t)st.st_ino;
     strncpy(b->name.sun_path, path, sizeof(b->name.sun_path) - 1U);
+    return 0;
 }
 
 static int tli_do_ioctl(int fd, void *buf, int len, int cmd)
@@ -226,7 +228,8 @@ static int tli_bind_common(struct s4_sock *sk, int fd, const char *path)
     struct s4_t_bind_req *req = (struct s4_t_bind_req *)buf;
     int alen;
 
-    build_bind_ux(&sk->laddr, path);
+    if (build_bind_ux(&sk->laddr, path, 1) < 0)
+        return -1;
     alen = (int)sizeof(struct s4_bind_ux);
     memset(buf, 0, sizeof(buf));
     req->prim_type = S4_T_BIND_REQ;
@@ -302,6 +305,14 @@ static int tli_listen(struct s4_sock *sk, int fd, int backlog)
     memcpy(buf + sizeof(*req), &sk->laddr, (size_t)alen);
     if (tli_do_ioctl(fd, buf, (int)sizeof(*req) + alen, S4_SI_LISTEN) < 0)
         return -1;
+    if (*(long *)buf == S4_T_ERROR_ACK) {
+        long *err = (long *)buf;
+        if (err[3] > 0)
+            v7_errno = (int)err[3];
+        return -1;
+    }
+    if (*(long *)buf != S4_T_BIND_ACK)
+        return -1;
     sk->listening = 1;
     return 0;
 }
@@ -316,7 +327,8 @@ static int tli_connect_request(struct s4_sock *sk, int fd, const char *path)
 
     if (!sk->bound && tli_bind(sk, fd, NULL) < 0)
         return -1;
-    build_bind_ux(&dest, path);
+    if (build_bind_ux(&dest, path, 0) < 0)
+        return -1;
     memset(buf, 0, sizeof(buf));
     req->prim_type = S4_T_CONN_REQ;
     req->dest_length = (long)alen;
@@ -353,10 +365,15 @@ static int tli_connect_confirm(struct s4_sock *sk, int fd)
         return -1;
     if ((long)cb.len < (long)sizeof(long))
         return -1;
-    if (*(long *)ctl == S4_T_DISCON_IND)
+    if (*(long *)ctl == S4_T_DISCON_IND) {
+        long *d = (long *)ctl;
+        v7_errno = (d[1] > 0 && d[1] < 200) ? (int)d[1] : 111;
         return -1;
-    if (*(long *)ctl != S4_T_CONN_CON)
+    }
+    if (*(long *)ctl != S4_T_CONN_CON) {
+        v7_errno = 111;
         return -1;
+    }
     sk->connected = 1;
     return 0;
 }

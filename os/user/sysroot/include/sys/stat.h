@@ -14,6 +14,7 @@ typedef long blkcnt_t;
 #define S_IFBLK  0060000
 #define S_IFREG  0100000
 #define S_IFLNK  0120000
+#define S_IFSOCK 0140000
 #define S_ISFIFO(m) (((m) & S_IFMT) == S_IFIFO)
 #define S_ISDIR(m) (((m) & S_IFMT) == S_IFDIR)
 #define S_ISREG(m) (((m) & S_IFMT) == S_IFREG)
@@ -64,7 +65,7 @@ int mkfifo(const char *path, mode_t mode);
 #define S_IREAD 00400
 #define S_IWRITE 00200
 #define S_IEXEC 00100
-#define S_ISSOCK(m) 0
+#define S_ISSOCK(m) (((m) & S_IFMT) == S_IFSOCK)
 
 struct statvfs {
     unsigned long f_bsize;
@@ -81,7 +82,6 @@ struct statvfs {
 };
 int statvfs(const char *path, struct statvfs *result);
 int fstatvfs(int fd, struct statvfs *result);
-#define S_IFSOCK 0140000
 int fstatat(int fd, const char *path, struct stat *st, int flags);
 #define AT_FDCWD (-100)
 #define AT_SYMLINK_NOFOLLOW 0x100
