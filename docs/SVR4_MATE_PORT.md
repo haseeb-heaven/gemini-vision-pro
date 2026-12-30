@@ -290,3 +290,29 @@ and session bus are up; the session binary itself is alive for the whole test.
   real upstream `dbus-daemon` and the real static `libdbus` client, checks
   connect-to-missing (`ENOENT`) and duplicate-bind (`EADDRINUSE`) semantics,
   and restarts the daemon over the stale FIFO node.
+
+### Session-bus bring-up test on the TLI shim (2026-12-30)
+
+The TLI socket fixes above are exercised end to end by a real session bus:
+
+- `tools/sysv/mate/build-mate-deps.sh` and `build-mate.sh` now stage
+  `dbus-daemon`, `dbus-send` and `dbus-launch` into `build-x86/svr4/`.
+- `tests/sysv/run-w3-svr4-dbus-session.sh` boots the UnixWare 1.0 guest,
+  writes a permissive session config to `/tmp/session.conf`, and starts the
+  bus with `dbus-launch --config-file=/tmp/session.conf --sh-syntax` on the
+  filesystem socket `unix:path=/tmp/reunix-bus` (UnixWare 1.0 has no abstract
+  socket namespace). The exported `DBUS_SESSION_BUS_ADDRESS` is checked
+  against `/tmp/reunix-bus` and the daemon pid is confirmed alive.
+- Real upstream `dbus-send --session --print-reply --dest=org.freedesktop.DBus`
+  runs `ListNames` (the daemon replies with its name array), `NameHasOwner`
+  for the test service (returns `boolean true`), and a method call to
+  `org.reunix.Test.Echo` returns `string "echo:hello"`.
+- `tests/sysv/dbus-service-probe.c` is a static libdbus service that owns
+  `org.reunix.TestService` on `/org/reunix/Test` and replies to `Echo`;
+  `tests/sysv/dbus-client-probe.c` is a libdbus client that completes a
+  round trip with `reply=echo:client`.
+- Host run (`REUNIX_LOGIN_TIMEOUT=400 sh tests/sysv/run-w3-svr4-dbus-session.sh`):
+  all PASS (`REUNIX_DBUS_ADDRESS_EXPORTED`, `REUNIX_DBUS_ADDRESS_TMP`,
+  `REUNIX_DBUS_DAEMON_ALIVE`, `REUNIX_DBUS_SEND_DAEMON_OK`,
+  `REUNIX_DBUS_SERVICE_OWNED_OK`, `REUNIX_DBUS_SEND_ECHO_OK`,
+  `REUNIX_DBUS_SEND_OWNER_OK`, `REUNIX_DBUS_CLIENT_OK`, `W3_S4_RC=0`).

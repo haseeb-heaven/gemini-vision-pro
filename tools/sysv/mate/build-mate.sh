@@ -144,11 +144,13 @@ stage_overlay() {
         llvm-ar d "$PREFIX/usr/lib/libgirepository-1.0.a" gi_stub.o 2>/dev/null || true
         llvm-ar rcs "$PREFIX/usr/lib/libgirepository-1.0.a" "$WORK/work/girepository_stub.o"
     fi
-    if [ -f "$PREFIX/usr/bin/dbus-daemon" ]; then
-        mkdir -p "$ROOT/build-x86/svr4"
-        cp "$PREFIX/usr/bin/dbus-daemon" "$ROOT/build-x86/svr4/dbus-daemon"
-        llvm-strip "$ROOT/build-x86/svr4/dbus-daemon" 2>/dev/null || true
-    fi
+    mkdir -p "$ROOT/build-x86/svr4"
+    for dbusbin in dbus-daemon dbus-send dbus-launch; do
+        if [ -f "$PREFIX/usr/bin/$dbusbin" ]; then
+            cp "$PREFIX/usr/bin/$dbusbin" "$ROOT/build-x86/svr4/$dbusbin"
+            llvm-strip "$ROOT/build-x86/svr4/$dbusbin" 2>/dev/null || true
+        fi
+    done
     echo "staged MATE overlay prefix: $PREFIX"
 }
 
@@ -452,11 +454,13 @@ ensure_deps() {
         echo "building MATE dependency libraries"
         sh "$ROOT/tools/sysv/mate/build-mate-deps.sh" all > "$LOGS/mate-deps.log" 2>&1
     fi
-    if [ -f "$PREFIX/usr/bin/dbus-daemon" ]; then
-        mkdir -p "$ROOT/build-x86/svr4"
-        cp "$PREFIX/usr/bin/dbus-daemon" "$ROOT/build-x86/svr4/dbus-daemon"
-        llvm-strip "$ROOT/build-x86/svr4/dbus-daemon" 2>/dev/null || true
-    fi
+    mkdir -p "$ROOT/build-x86/svr4"
+    for dbusbin in dbus-daemon dbus-send dbus-launch; do
+        if [ -f "$PREFIX/usr/bin/$dbusbin" ]; then
+            cp "$PREFIX/usr/bin/$dbusbin" "$ROOT/build-x86/svr4/$dbusbin"
+            llvm-strip "$ROOT/build-x86/svr4/$dbusbin" 2>/dev/null || true
+        fi
+    done
 }
 
 write_cross
