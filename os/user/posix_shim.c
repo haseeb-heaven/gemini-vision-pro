@@ -2232,10 +2232,7 @@ int sigemptyset(sigset_t *set)
 {
     if (set == NULL)
         return -1;
-    set->bits[0] = 0U;
-    set->bits[1] = 0U;
-    set->bits[2] = 0U;
-    set->bits[3] = 0U;
+    *set = 0U;
     return 0;
 }
 
@@ -2243,44 +2240,42 @@ int sigfillset(sigset_t *set)
 {
     if (set == NULL)
         return -1;
-    set->bits[0] = 0xFFFFFFFFU;
-    set->bits[1] = 0xFFFFFFFFU;
-    set->bits[2] = 0xFFFFFFFFU;
-    set->bits[3] = 0xFFFFFFFFU;
+    *set = 0xFFFFFFFFU;
     return 0;
 }
 
 int sigaddset(sigset_t *set, int sig)
 {
-    if (set == NULL || sig < 1 || sig > 128) {
+    if (set == NULL || sig < 1 || sig > 31) {
         errno = EINVAL;
         return -1;
     }
-    set->bits[(sig - 1) / 32] |= (1U << ((sig - 1) % 32));
+    *set |= (1U << (sig - 1));
     return 0;
 }
 
 int sigdelset(sigset_t *set, int sig)
 {
-    if (set == NULL || sig < 1 || sig > 128) {
+    if (set == NULL || sig < 1 || sig > 31) {
         errno = EINVAL;
         return -1;
     }
-    set->bits[(sig - 1) / 32] &= ~(1U << ((sig - 1) % 32));
+    *set &= ~(1U << (sig - 1));
     return 0;
 }
 
 int sigismember(const sigset_t *set, int sig)
 {
-    if (set == NULL || sig < 1 || sig > 128)
+    if (set == NULL || sig < 1 || sig > 31)
         return -1;
-    return (set->bits[(sig - 1) / 32] & (1U << ((sig - 1) % 32))) != 0U;
+    return (*set & (1U << (sig - 1))) != 0U;
 }
 
 int sigaction(int sig, const struct sigaction *act, struct sigaction *oldact)
 {
     static void (*handlers[17])(int);
     static int initialized = 0;
+    int old;
 
     if (sig <= 0 || sig >= 17 || sig == 9) {
         errno = EINVAL;
@@ -2294,7 +2289,7 @@ int sigaction(int sig, const struct sigaction *act, struct sigaction *oldact)
     }
     if (oldact != NULL) {
         oldact->sa_handler = handlers[sig];
-        sigemptyset(&oldact->sa_mask);
+        oldact->sa_mask = 0U;
         oldact->sa_flags = 0;
         oldact->sa_restorer = NULL;
     }
@@ -2306,6 +2301,8 @@ int sigaction(int sig, const struct sigaction *act, struct sigaction *oldact)
             return sync_err(r);
         handlers[sig] = act->sa_handler;
     }
+    old = 0;
+    (void)old;
     return 0;
 }
 
@@ -2314,34 +2311,64 @@ int raise(int sig)
     return kill(getpid(), sig);
 }
 
+#ifdef REUNIX_SVR4
+/*
+ * AT&T SVR4.2 (UnixWare 1.0) sigprocmask syscall #95 uses a 16-byte kernel
+ * sigset_t and the USG how codes (1 SIG_BLOCK, 2 SIG_UNBLOCK, 3 SIG_SETMASK).
+ * The 4-byte ReUnix sigset_t and POSIX how codes (0/1/2) would make the
+ * kernel copy 16 bytes over the caller's saved registers.  Widen both
+ * buffers and translate how.
+ */
 int sigprocmask(int how, const sigset_t *set, sigset_t *oldset)
 {
-    sigset_t s;
-    sigset_t old;
+    uint32_t kset[4];
+    uint32_t kold[4];
+    int khow;
     int r;
 
-    sigemptyset(&s);
-    sigemptyset(&old);
+    memset(kset, 0, sizeof(kset));
+    memset(kold, 0, sizeof(kold));
     if (set != NULL)
-        s = *set;
-#ifdef REUNIX_SVR4
+        kset[0] = (uint32_t)*set;
     switch (how) {
-    case SIG_BLOCK: how = 1; break;
-    case SIG_UNBLOCK: how = 2; break;
-    case SIG_SETMASK: how = 3; break;
+    case SIG_BLOCK: khow = 1; break;
+    case SIG_UNBLOCK: khow = 2; break;
+    case SIG_SETMASK: khow = 3; break;
     default:
         errno = EINVAL;
         return -1;
     }
-#endif
-    r = v7_sigprocmask(how, set != NULL ? s.bits : NULL,
-                       oldset != NULL ? old.bits : NULL);
+    r = v7_sigprocmask(khow, set != NULL ? kset : NULL,
+                       oldset != NULL ? kold : NULL);
     if (r < 0)
         return sync_err(r);
     if (oldset != NULL)
-        *oldset = old;
+        *oldset = (sigset_t)kold[0];
     return 0;
 }
+#else
+int sigprocmask(int how, const sigset_t *set, sigset_t *oldset)
+{
+    /*
+     * Keep the syscall buffer at the full kernel width.  Our sigset_t is a
+     * 32-bit mask, but the SVR4.2 kernel's signal set is 16 bytes
+     * (4 x unsigned long) and writes all of it back to the oldset pointer.
+     */
+    unsigned int s[4] = { 0U, 0U, 0U, 0U };
+    unsigned int old[4] = { 0U, 0U, 0U, 0U };
+    int r;
+
+    if (set != NULL)
+        s[0] = *set;
+    r = v7_sigprocmask(how, set != NULL ? s : NULL,
+                       oldset != NULL ? old : NULL);
+    if (r < 0)
+        return sync_err(r);
+    if (oldset != NULL)
+        *oldset = old[0];
+    return 0;
+}
+#endif
 
 /* ---- select() over the kernel poll() syscall ---- */
 
