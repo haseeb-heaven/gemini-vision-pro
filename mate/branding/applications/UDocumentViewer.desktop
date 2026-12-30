@@ -1,5 +1,5 @@
 [Desktop Entry]
-Name=UDocumentViewer
+Name=MODERN - UDocumentViewer
 GenericName=Document Viewer
 Comment=View PDF and documents on True Unix (powered by MATE Atril)
 Exec=atril %U

@@ -1,5 +1,5 @@
 [Desktop Entry]
-Name=UScreenshot
+Name=MODERN - UScreenshot
 GenericName=Screenshot
 Comment=Capture screen images on True Unix (powered by MATE Screenshot)
 Exec=mate-screenshot --interactive

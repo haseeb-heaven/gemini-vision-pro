@@ -1,5 +1,5 @@
 [Desktop Entry]
-Name=USettings
+Name=MODERN - USettings
 GenericName=Control Center
 Comment=Configure True Unix desktop settings (powered by MATE Control Center)
 Exec=mate-control-center

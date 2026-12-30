@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=MODERN - Pluma (MATE editor)
+Comment=Modern upstream MATE Pluma text editor
+Exec=/usr/local/mate/bin/pluma %U
+Icon=accessories-text-editor
+Terminal=false
+Categories=MATE;Utility;TextEditor;
+StartupNotify=true
+MimeType=text/plain;

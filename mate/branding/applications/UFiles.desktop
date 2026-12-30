@@ -1,5 +1,5 @@
 [Desktop Entry]
-Name=UFiles
+Name=MODERN - UFiles
 GenericName=File Manager
 Comment=Browse and manage files on True Unix (powered by MATE Caja)
 Exec=caja --no-desktop --browser %U

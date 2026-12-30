@@ -1,0 +1,57 @@
+# ReUnix MATE hybrid applications — ORIGINAL / MODERN / HYBRID labels
+
+Plain-C MATE-session applications with provenance labels. Every launcher entry
+and window states one of the three layers:
+
+| Label | Meaning | Entries |
+|---|---|---|
+| **ORIGINAL** | An AT&T UNIX System V tool shipped with the UnixWare 1.0 guest. | `ORIGINAL-ed`, `ORIGINAL-vi`, `ORIGINAL-sh`, `ORIGINAL-dc` |
+| **MODERN** | An upstream MATE desktop component (GTK 3 / C, third-party). | `MODERN-mate-terminal`, `MODERN-pluma`, `MODERN-caja`, `MODERN-mate-calc` |
+| **HYBRID** | A ReUnix C front-end driving the original AT&T UNIX System V tool. | `UNote`, `UDrive`, `UCalculator`, `UTerminal`, `UFiles`, `UEditor` |
+
+## Naming (owner, 2026-12-30)
+
+U + CamelCase with the app name's first letter capitalised:
+**UNote** (not Unote), **UDrive**, **UCalculator**, **UTerminal**, **UFiles**,
+**UEditor**. The exact casing is used for the wrapper binaries, the `.desktop`
+filenames, the menu labels and the acceptance-test markers.
+
+## Hybrid wrappers
+
+| Binary | Original AT&T System V tool driven | Notes |
+|---|---|---|
+| `UNote` | `/usr/bin/ed` | Appends/lists/clears notes through `ed` over a pipe |
+| `UDrive` | `/usr/bin/df`, `/usr/bin/du` | Filesystem list and `du -s` usage |
+| `UCalculator` | `/usr/bin/bc`, `/usr/bin/dc` | Expression evaluated by the original calculator |
+| `UTerminal` | `/bin/sh` | MATE Terminal (or `xterm`) running the original shell |
+| `UFiles` | `/usr/bin/ls`, `cp`, `mv`, `mkdir`, `rm`, `/usr/sbin/tar`, `compress` | Every operation runs the original binary |
+| `UEditor` | `/usr/bin/ed` | Open (`1,$p`) and save (change/append + `w`) through `ed` |
+
+All six are built from one plain-C source, `mate-apps.c`, compiled once per
+application with `-DMATE_APP_<NAME>`. The GTK 3 window is optional
+(`-DREUNIX_HAVE_GTK`); without it the binary still supports `--label`,
+`--about`, `--tools` and the headless `--cli <op>` operations used by the
+acceptance test.
+
+### Build
+
+```sh
+sh tools/sysv/mate/build-mate-apps.sh
+```
+
+Outputs `build-x86/svr4/<Name>` and stages the labelled `.desktop` files under
+`build-x86/svr4/applications/`. `tools/sysv/mate/build-mate-image.sh` copies
+both into the MATE image payload and points the default panel layout at
+`UFiles.desktop`, `UTerminal.desktop` and `UEditor.desktop`.
+
+### Acceptance test
+
+Host test (in CTest as `mate-apps-hybrid`):
+
+```sh
+sh tests/svr4/test_mate_apps.sh
+```
+
+It checks the exact casing of the binaries, `.desktop` entries, menu labels and
+`REUNIX_MATE_APP_*` markers, and drives every `--cli` operation against stub
+original tools under `REUNIX_TOOL_ROOT`.

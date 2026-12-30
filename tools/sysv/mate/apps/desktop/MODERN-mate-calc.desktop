@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=MODERN - MATE Calculator
+Comment=Modern upstream MATE Calculator
+Exec=/usr/local/mate/bin/mate-calc
+Icon=accessories-calculator
+Terminal=false
+Categories=MATE;Utility;Calculator;
+StartupNotify=true

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=ORIGINAL - dc (AT&T UNIX System V)
+Comment=Original AT&T UNIX System V /usr/bin/dc calculator
+Exec=/usr/X/bin/xterm -T "ORIGINAL - dc (AT&T System V)" -e /usr/bin/dc
+Icon=accessories-calculator
+Terminal=false
+Categories=MATE;Utility;Calculator;
+StartupNotify=true

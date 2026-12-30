@@ -25,3 +25,6 @@ add_executable(svr4-png-loader-config-test
 target_compile_definitions(svr4-png-loader-config-test
     PRIVATE REUNIX_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 add_test(NAME svr4-png-loader-config COMMAND svr4-png-loader-config-test)
+
+add_test(NAME mate-apps-hybrid
+    COMMAND /bin/sh "${CMAKE_SOURCE_DIR}/tests/svr4/test_mate_apps.sh")

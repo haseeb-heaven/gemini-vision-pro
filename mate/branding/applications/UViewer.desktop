@@ -1,5 +1,5 @@
 [Desktop Entry]
-Name=UViewer
+Name=MODERN - UViewer
 GenericName=Image Viewer
 Comment=View images on True Unix (powered by Eye of MATE)
 Exec=eom %U
