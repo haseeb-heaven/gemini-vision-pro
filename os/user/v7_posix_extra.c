@@ -2479,10 +2479,3 @@ void warn(const char *format, ...)
     va_end(ap);
     fprintf(stderr, ": warning\n");
 }
-
-void setpwent(void) { }
-struct passwd *getpwent(void) { return NULL; }
-void endpwent(void) { }
-void setgrent(void) { }
-struct group *getgrent(void) { return NULL; }
-void endgrent(void) { }
