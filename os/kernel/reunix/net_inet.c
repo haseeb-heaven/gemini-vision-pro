@@ -381,6 +381,10 @@ int net_inet_send(int id, caddr_t ubuf, int len)
 				u.u_error = EPIPE;
 				return done ? done : -1;
 			}
+			if (k->nonblock) {
+				u.u_error = 11; /* EAGAIN */
+				return done ? done : -1;
+			}
 			if (k->sndtimeo_ms >= 0 &&
 			    net_kernel_now_ms() - start >=
 			    (unsigned int)k->sndtimeo_ms) {

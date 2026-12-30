@@ -17,6 +17,7 @@
 #include <poll.h>
 #include <sys/select.h>
 #include <sys/time.h>
+#include <time.h>
 #include <sys/socket.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
@@ -63,6 +64,7 @@ int main(int argc, char **argv)
     int one = 1;
     int fl;
 
+    setvbuf(stdout, NULL, _IOLBF, 0);
     if (argc < 8) {
         printf("usage: sockapi <host-ip> <udp-port> <tcp-port> <half-port> <local-ip> <accept-port> <stall-port>\n");
         return 1;
@@ -239,6 +241,14 @@ int main(int argc, char **argv)
     check(fd >= 0, "half-close socket");
     check(connect(fd, (const struct sockaddr *)&half_addr,
         sizeof(half_addr)) == 0, "blocking connect half-close");
+    {
+        struct timeval tv;
+
+        tv.tv_sec = 3;
+        tv.tv_usec = 0;
+        check(setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv)) == 0,
+            "half-close SO_RCVTIMEO");
+    }
     check(send(fd, "HELLO", 5, 0) == 5, "half-close send");
     check(shutdown(fd, SHUT_WR) == 0, "shutdown SHUT_WR");
     memset(buf, 0, sizeof(buf));
@@ -285,12 +295,18 @@ int main(int argc, char **argv)
         static char big[2048];
         int iter;
         int sent_any = 0;
+        int filled = 0;
+        time_t deadline;
 
         tv.tv_sec = 0;
         tv.tv_usec = 300000;
         check(setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv)) == 0,
             "setsockopt SO_SNDTIMEO");
+        fl = fcntl(fd, F_GETFL, 0);
+        check(fl >= 0 && fcntl(fd, F_SETFL, fl | O_NONBLOCK) == 0,
+            "stall fcntl O_NONBLOCK");
         memset(big, 'A', sizeof(big));
+        deadline = time(NULL) + 5;
         r = 0;
         for (iter = 0; iter < 1000; iter++) {
             errno = 0;
@@ -299,9 +315,23 @@ int main(int argc, char **argv)
                 break;
             if (r > 0)
                 sent_any = 1;
+            if (time(NULL) > deadline)
+                break;
         }
         check(sent_any, "fill peer receive window");
-        check(r == -1 && errno == EAGAIN, "SO_SNDTIMEO send timeout EAGAIN");
+        check(r == -1 && errno == EAGAIN,
+            "nonblocking send EAGAIN when window full");
+        if (r == -1 && errno == EAGAIN)
+            filled = 1;
+        fl = fcntl(fd, F_GETFL, 0);
+        check(fl >= 0 && fcntl(fd, F_SETFL, fl & ~O_NONBLOCK) == 0,
+            "stall fcntl clear O_NONBLOCK");
+        if (filled) {
+            errno = 0;
+            r = (int)send(fd, big, sizeof(big), 0);
+            check(r == -1 && errno == EAGAIN,
+                "SO_SNDTIMEO send timeout EAGAIN");
+        }
     }
     close(fd);
 
