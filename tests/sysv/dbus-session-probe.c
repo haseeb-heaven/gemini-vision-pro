@@ -28,7 +28,7 @@ static int check_tli_semantics(void)
     }
     memset(&addr, 0, sizeof(addr));
     addr.sun_family = AF_UNIX;
-    strcpy(addr.sun_path, "/tmp/reunix-no-such-bus");
+    snprintf(addr.sun_path, sizeof(addr.sun_path), "%s", "/tmp/reunix-no-such-bus");
     errno = 0;
     rc = connect(fd, (const struct sockaddr *)&addr, sizeof(addr));
     err = errno;
@@ -46,7 +46,7 @@ static int check_tli_semantics(void)
     }
     memset(&addr, 0, sizeof(addr));
     addr.sun_family = AF_UNIX;
-    strcpy(addr.sun_path, "/tmp/reunix-tli-bind");
+    snprintf(addr.sun_path, sizeof(addr.sun_path), "%s", "/tmp/reunix-tli-bind");
     errno = 0;
     rc = bind(fd, (const struct sockaddr *)&addr, sizeof(addr));
     if (rc != 0) {
