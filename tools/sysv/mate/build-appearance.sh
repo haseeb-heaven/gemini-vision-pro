@@ -6,8 +6,9 @@
 #     mate-icon-theme 1.28.0)
 #   - Menta GTK 3 + Marco theme (mate-themes 3.22.26)
 #   - ReUnix wallpaper from mate-backgrounds 1.28.0
-#   - GSettings defaults compiled with the org.mate.* schema overrides and the
-#     matching dconf profile/keyfile
+#   - GSettings defaults compiled with the org.mate.* schema overrides, the
+#     matching dconf profile, and the GLib keyfile defaults
+#     (/etc/glib-2.0/settings/defaults) used with GSETTINGS_BACKEND=keyfile
 #   - the static GTK 3 mate-appearance-probe for the guest test
 #
 # Upstream COPYING files stay verbatim under
@@ -27,6 +28,7 @@ ASSET_WORK="$WORK/appearance-work"
 MANIFEST="$ROOT/tools/sysv/mate/appearance.sha256"
 PATCH_GSCHEMAS="$ROOT/tools/sysv/mate/gschemas"
 DCONF_DIR="$ROOT/tools/sysv/mate/dconf"
+KEYFILE_DIR="$ROOT/tools/sysv/mate/keyfile"
 CC="$ROOT/tools/w3/i386-reunix-cc"
 SYSROOT="$ROOT/build-x86/sysroot-s4"
 
@@ -190,10 +192,14 @@ stage_assets() {
         [ -f "$mb/COPYING.CCBY4.0" ] && cp "$mb/COPYING.CCBY4.0" "$doc/COPYING.mate-backgrounds.CCBY4.0"
     fi
 
-    mkdir -p "$ASSETS/etc/dconf/profile" "$ASSETS/etc/dconf/db/reunix.d"
+    mkdir -p "$ASSETS/etc/dconf/profile" "$ASSETS/etc/dconf/db/reunix.d" \
+             "$ASSETS/etc/glib-2.0/settings"
     cp "$DCONF_DIR/profile-user" "$ASSETS/etc/dconf/profile/user"
     cp "$DCONF_DIR/00-reunix-mate-appearance" \
        "$ASSETS/etc/dconf/db/reunix.d/00-reunix-mate-appearance"
+    cp "$KEYFILE_DIR/00-reunix-mate-appearance.keyfile" \
+       "$ASSETS/etc/glib-2.0/settings/defaults"
+    chmod 644 "$ASSETS/etc/glib-2.0/settings/defaults"
 
     rm -rf "$ASSET_WORK/src"
     echo "staged MATE appearance assets: $ASSETS"
@@ -294,6 +300,20 @@ build_probe() {
     echo "built $OUT/mate-appearance-probe"
 }
 
+build_keyfile_probe() {
+    mkdir -p "$OUT"
+    inc="$PREFIX/usr/include"
+    I="-I$inc -I$inc/glib-2.0 -I$inc/glib-2.0/glib"
+    L="-L$PREFIX/usr/lib -L$SYSROOT/usr/lib -Xlinker --start-group -lgio-2.0 -lgmodule-2.0 -lgobject-2.0 -lglib-2.0 -lpcre2-8 -lz -lexpat -lffi -lintl -lcharset -lgnulib -Xlinker --end-group"
+    REUNIX_W3_PREFIX="$PREFIX" REUNIX_SYSROOT="$SYSROOT" \
+        "$CC" -Os $I -c "$ROOT/tests/sysv/mate-keyfile-probe.c" \
+        -o "$WORK/mate-keyfile-probe.o"
+    REUNIX_LD_GC=1 REUNIX_W3_PREFIX="$PREFIX" REUNIX_SYSROOT="$SYSROOT" \
+        "$CC" "$WORK/mate-keyfile-probe.o" $L -o "$OUT/mate-keyfile-probe"
+    llvm-strip "$OUT/mate-keyfile-probe" 2>/dev/null || true
+    echo "built $OUT/mate-keyfile-probe"
+}
+
 build_bridge() {
     mkdir -p "$OUT"
     inc="$PREFIX/usr/include"
@@ -314,6 +334,7 @@ case "$MODE" in
     schemas) stage_schemas ;;
     probe) build_probe ;;
     bridge) build_bridge ;;
+    keyfile-probe) build_keyfile_probe ;;
     all)
         if ! prefix_assets_present; then
             fetch_appearance
@@ -322,6 +343,7 @@ case "$MODE" in
         stage_schemas
         build_probe
         build_bridge
+        build_keyfile_probe
         ;;
     *) echo "unknown mode: $MODE" >&2; exit 2 ;;
 esac

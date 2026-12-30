@@ -1,0 +1,97 @@
+# ReUnix project code; not part of original AT&T Unix.
+# GSettings keyfile for the GLib keyfile backend (GSETTINGS_BACKEND=keyfile)
+# on AT&T SVR4.2 / UnixWare 1.0. Installed as /etc/glib-2.0/settings/defaults
+# so every MATE process reads the same Menta appearance and panel layout
+# without a dconf daemon. User writes land in
+# $XDG_CONFIG_HOME/glib-2.0/settings/keyfile.
+
+[org/mate/interface]
+gtk-theme='Menta'
+icon-theme='menta'
+menus-have-icons=true
+buttons-have-icons=true
+font-name='DejaVu Sans 10'
+
+[org/mate/desktop/background]
+picture-filename='/usr/share/backgrounds/reunix/Flow.png'
+picture-options='zoom'
+primary-color='#2d5a27'
+secondary-color='#0e2a12'
+color-shading-type='vertical-gradient'
+
+[org/mate/marco/general]
+theme='Menta'
+
+[org/mate/panel/general]
+default-layout='default'
+toplevel-id-list=['top']
+object-id-list=['menu-bar', 'files', 'terminal', 'editor', 'window-list', 'workspace-switcher', 'clock']
+
+[org/mate/panel/menubar]
+show-icon=true
+icon-name='start-here'
+icon-size='24px'
+item-icon-size='24px'
+
+[org/mate/panel/toplevels/top]
+expand=true
+orientation='bottom'
+size=32
+screen=0
+monitor=0
+x=0
+y=0
+x-centered=false
+y-centered=false
+auto-hide=false
+enable-animations=false
+
+[org/mate/panel/objects/menu-bar]
+object-type='menu-bar'
+toplevel-id='top'
+position=0
+locked=true
+
+[org/mate/panel/objects/files]
+object-type='launcher'
+launcher-location='/usr/share/applications/caja.desktop'
+toplevel-id='top'
+position=150
+locked=true
+
+[org/mate/panel/objects/terminal]
+object-type='launcher'
+launcher-location='/usr/share/applications/xterm.desktop'
+toplevel-id='top'
+position=200
+locked=true
+
+[org/mate/panel/objects/editor]
+object-type='launcher'
+launcher-location='/usr/share/applications/vi.desktop'
+toplevel-id='top'
+position=250
+locked=true
+
+[org/mate/panel/objects/window-list]
+object-type='applet'
+applet-iid='WnckletFactory::WindowListApplet'
+toplevel-id='top'
+position=300
+locked=true
+
+[org/mate/panel/objects/workspace-switcher]
+object-type='applet'
+applet-iid='WnckletFactory::WorkspaceSwitcherApplet'
+toplevel-id='top'
+position=140
+panel-right-stick=true
+locked=true
+
+[org/mate/panel/objects/clock]
+object-type='applet'
+applet-iid='ClockAppletFactory::ClockApplet'
+toplevel-id='top'
+position=0
+panel-right-stick=true
+locked=true
