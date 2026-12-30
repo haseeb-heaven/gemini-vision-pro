@@ -1033,24 +1033,6 @@ ldiv_t ldiv(long x, long y)
     return r;
 }
 
-lldiv_t lldiv(long long x, long long y)
-{
-    lldiv_t r;
-    r.quot = x / y;
-    r.rem = x % y;
-    return r;
-}
-
-long random(void)
-{
-    return (long)rand();
-}
-
-void srandom(unsigned int seed)
-{
-    srand(seed);
-}
-
 char *initstate(unsigned int seed, char *state, size_t n)
 {
     (void)seed;

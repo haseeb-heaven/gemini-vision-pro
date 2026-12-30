@@ -2063,6 +2063,16 @@ void srand(unsigned int seed)
     reunix_rand_state = seed;
 }
 
+long random(void)
+{
+    return (long)rand();
+}
+
+void srandom(unsigned int seed)
+{
+    srand(seed);
+}
+
 long lrand48(void)
 {
     return (long)rand(); /* NOSONAR: C library rand() API */
