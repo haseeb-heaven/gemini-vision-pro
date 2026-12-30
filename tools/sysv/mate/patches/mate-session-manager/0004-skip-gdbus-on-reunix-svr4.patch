@@ -1,6 +1,16 @@
 --- a/mate-session/gsm-util.c
 +++ b/mate-session/gsm-util.c
-@@ -477,6 +477,9 @@
+@@ -382,6 +382,9 @@
+         va_start (args, format);
+         msg = g_strdup_vprintf (format, args);
+         va_end (args);
++
++        if (g_getenv ("MATE_SESSION_STDERR") != NULL)
++                g_printerr ("mate-session: FATAL: %s\n", msg);
+ 
+         /* If option parsing failed, Gtk won't have been initialized... */
+         if (!gdk_display_get_default ()) {
+@@ -477,6 +480,9 @@
          GError          *bus_error = NULL;
  
          environment_updated = FALSE;
@@ -10,7 +20,7 @@
          connection = g_bus_get_sync (G_BUS_TYPE_SESSION, NULL, error);
  
          if (connection == NULL) {
-@@ -519,6 +522,11 @@
+@@ -519,6 +525,11 @@
  gboolean
  gsm_util_export_activation_environment (GError     **error)
  {
@@ -22,7 +32,7 @@
          GDBusConnection *connection;
          gboolean         environment_updated = FALSE;
          char           **entry_names;
-@@ -595,6 +603,7 @@
+@@ -595,6 +606,7 @@
          g_clear_object (&connection);
  
          return environment_updated;
@@ -30,7 +40,7 @@
  }
  
  #ifdef HAVE_SYSTEMD
-@@ -679,6 +688,9 @@
+@@ -679,6 +691,9 @@
          GError          *bus_error = NULL;
  
          environment_updated = FALSE;
@@ -55,3 +65,51 @@
  
          priv->connection = g_bus_get_sync (G_BUS_TYPE_SESSION, NULL, &error);
          if (error != NULL) {
+--- a/mate-session/msm-gnome.c
++++ b/mate-session/msm-gnome.c
+@@ -152,6 +152,11 @@
+   if (gnome_compat_started == TRUE)
+     return;
+ 
++#ifdef REUNIX_MATE_NO_GDBUS
++  /* ReUnix SVR4 bring-up: gnome-keyring/smproxy compat startup is skipped. */
++  return;
++#endif
++
+   settings = g_settings_new (GSM_SCHEMA);
+   array = g_settings_get_strv (settings, GSM_GNOME_COMPAT_STARTUP_KEY);
+   if (array) {
+--- a/mate-session/main.c
++++ b/mate-session/main.c
+@@ -171,6 +171,11 @@
+ 
+ static gboolean acquire_name(void)
+ {
++#ifdef REUNIX_MATE_NO_GDBUS
++	/* ReUnix SVR4 bring-up: skip session-bus name registration until the
++	 * libdbus client can connect to the guest session bus. */
++	return TRUE;
++#endif
+ 	DBusGProxy* bus_proxy;
+ 	GError* error;
+ 	DBusGConnection* connection;
+--- a/mate-session/gsm-manager.c
++++ b/mate-session/gsm-manager.c
+@@ -2943,11 +2943,17 @@
+ 
+                 g_object_add_weak_pointer (manager_object,
+                                            (gpointer *) &manager_object);
++#ifndef REUNIX_MATE_NO_GDBUS
+                 res = register_manager (manager_object);
+                 if (! res) {
+                         g_object_unref (manager_object);
+                         return NULL;
+                 }
++#else
++                /* ReUnix SVR4 bring-up: GDBus is not usable in the guest yet;
++                 * the session runs without exporting the manager object. */
++                (void) res;
++#endif
+         }
+ 
+         return GSM_MANAGER (manager_object);

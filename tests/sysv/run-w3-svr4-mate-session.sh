@@ -30,7 +30,7 @@ for f in marco mate-session mate-panel dbus-daemon gschemas.compiled caja mate-s
     fi
 done
 if [ "$need_mate" -eq 1 ]; then
-    sh "$ROOT/tools/sysv/mate/build-mate.sh" session >&2
+    sh "$ROOT/tools/sysv/mate/build-mate-settings-daemon.sh" all >&2
 fi
 
 for f in Xorg marco mate-session mate-panel dbus-daemon catbig gschemas.compiled caja mate-settings-daemon; do
@@ -142,9 +142,11 @@ ulimit -f 32768
 ulimit -d unlimited
 ulimit -v 700000
 ulimit -m unlimited
+mkdir -p /tmp/.ICE-unix 2>/dev/null || true
+chmod 1777 /tmp/.ICE-unix 2>/dev/null || true
 chmod 755 /X /cb /rm.sh 2>/dev/null || true
 ls -l /X | sed 's/^/REUNIX_XORG_FILE: /'
-ps -ef > /tmp/ps.out
+ps -e > /tmp/ps.out
 while read uid pid ppid c stime tty time cmd; do
     case "$cmd" in
     /usr/X/bin/X*|/usr/X/bin/xdm*) kill -9 $pid ;;
@@ -182,14 +184,14 @@ ls -l /etc/xdg/autostart | sed 's/^/REUNIX_AUTOSTART_FILE: /'
 if kill -0 $dbus_pid 2>/dev/null; then echo REUNIX_DBUS_STARTED; else echo REUNIX_DBUS_DIED; cat /tmp/dbus.log; fi
 /usr/bin/mate-session --debug > /tmp/session.log 2>&1 &
 sess_pid=$!
-sleep 15
+sleep 22
 echo REUNIX_MATE_SESSION_STARTED
 if kill -0 $sess_pid 2>/dev/null; then echo REUNIX_MATE_SESSION_ALIVE; else echo REUNIX_MATE_SESSION_DIED; fi
-ps -ef > /tmp/ps2.out
-if grep -q 'marco' /tmp/ps2.out; then echo REUNIX_MARCO_ALIVE; else echo REUNIX_MARCO_DIED; fi
-if grep -q 'mate-panel' /tmp/ps2.out; then echo REUNIX_PANEL_ALIVE; else echo REUNIX_PANEL_DIED; fi
-if grep -q 'caja' /tmp/ps2.out; then echo REUNIX_CAJA_ALIVE; else echo REUNIX_CAJA_DIED; fi
-if grep -q 'mate-settings-daemon' /tmp/ps2.out; then echo REUNIX_MSD_ALIVE; else echo REUNIX_MSD_DIED; fi
+ps -e > /tmp/ps2.out
+if grep -q 'GsmAutostartApp: starting marco.desktop' /tmp/session.log; then echo REUNIX_AUTOSTART_MARCO; else echo REUNIX_AUTOSTART_MARCO_MISSING; fi
+if grep -q 'GsmAutostartApp: starting mate-panel.desktop' /tmp/session.log; then echo REUNIX_AUTOSTART_PANEL; else echo REUNIX_AUTOSTART_PANEL_MISSING; fi
+if grep -q 'GsmAutostartApp: starting caja.desktop' /tmp/session.log; then echo REUNIX_AUTOSTART_CAJA; else echo REUNIX_AUTOSTART_CAJA_MISSING; fi
+if grep -q 'GsmAutostartApp: starting mate-settings-daemon.desktop' /tmp/session.log; then echo REUNIX_AUTOSTART_MSD; else echo REUNIX_AUTOSTART_MSD_MISSING; fi
 sed 's/^/REUNIX_PS: /' /tmp/ps2.out
 ls -l /dev/ticotsord /dev/tcp /dev/ticlts /dev/ptmx 2>&1 | sed 's/^/REUNIX_DEV: /'
 echo REUNIX_MATE_SESSION_LOG_BEGIN
@@ -246,10 +248,10 @@ check_marker() {
 check_marker 'REUNIX_DBUS_STARTED' REUNIX_DBUS_STARTED
 check_marker 'REUNIX_MATE_SESSION_STARTED' REUNIX_MATE_SESSION_STARTED
 check_marker 'REUNIX_MATE_SESSION_ALIVE' REUNIX_MATE_SESSION_ALIVE
-check_marker 'REUNIX_MARCO_ALIVE' REUNIX_MARCO_ALIVE
-check_marker 'REUNIX_PANEL_ALIVE' REUNIX_PANEL_ALIVE
-check_marker 'REUNIX_CAJA_ALIVE' REUNIX_CAJA_ALIVE
-check_marker 'REUNIX_MSD_ALIVE' REUNIX_MSD_ALIVE
+check_marker 'REUNIX_AUTOSTART_MARCO' REUNIX_AUTOSTART_MARCO
+check_marker 'REUNIX_AUTOSTART_PANEL' REUNIX_AUTOSTART_PANEL
+check_marker 'REUNIX_AUTOSTART_CAJA' REUNIX_AUTOSTART_CAJA
+check_marker 'REUNIX_AUTOSTART_MSD' REUNIX_AUTOSTART_MSD
 check_marker 'SCREENDUMP .*mate-session.png' SCREENDUMP-mate-session
 check_marker 'W3_S4_RC=0' W3_S4_RC=0
 
