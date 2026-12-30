@@ -160,6 +160,7 @@ DBUSEOF
 cat > "$PAYLOAD/usr/local/sbin/reunix-mate-desktop" <<'WRAPEOF'
 #!/bin/sh
 # ReUnix MATE desktop session (AT&T System V R4.2, 32-bit x86, plain C stack)
+trap '' HUP
 mkdir -p /usr/share/fonts/reunix /etc/fonts /usr/share/applications /work /tmp/fonts-cache
 [ -f /usr/share/fonts/reunix/DejaVuSans.ttf ] || cp /usr/local/mate/share/fonts/DejaVuSans.ttf /usr/share/fonts/reunix/DejaVuSans.ttf
 [ -f /etc/fonts/fonts.conf ] || cp /usr/local/mate/share/fonts/fonts.conf /etc/fonts/fonts.conf
@@ -168,9 +169,6 @@ if [ ! -d /usr/share/icons/Adwaita ] && [ -d /usr/share/icons/Mate ]; then
     sed 's/^Name=.*/Name=Adwaita/' /usr/share/icons/Mate/index.theme > /usr/share/icons/Adwaita/index.theme
 fi
 ulimit -f 32768
-ulimit -d unlimited
-ulimit -v 300000
-ulimit -m unlimited
 DISPLAY=:0; export DISPLAY
 XDG_DATA_DIRS=/usr/share:/usr/local/share; export XDG_DATA_DIRS
 XDG_CONFIG_DIRS=/etc/xdg; export XDG_CONFIG_DIRS
@@ -188,13 +186,13 @@ sleep 2
 /usr/local/mate/bin/dbus-daemon --config-file=/usr/local/mate/etc/session.conf --nofork </dev/null > /work/dbus.log 2>&1 &
 sleep 1
 DBUS_SESSION_BUS_ADDRESS=unix:path=/tmp/reunix-bus; export DBUS_SESSION_BUS_ADDRESS
-/usr/local/mate/bin/marco </dev/null > /work/marco.log 2>&1 &
-sleep 1
 /usr/local/mate/bin/reunix-wallpaper > /work/wallpaper.log 2>&1 &
 (sleep 3; /usr/local/mate/bin/reunix-wallpaper) > /work/wallpaper2.log 2>&1 &
-/usr/local/mate/bin/mate-panel </dev/null > /work/mate-panel.log 2>&1 &
+/usr/local/mate/bin/marco </dev/null > /work/marco.log 2>&1 &
 sleep 1
-exit 0
+/usr/local/mate/bin/mate-panel </dev/null > /work/mate-panel.log 2>&1 &
+sleep 2
+sleep 86400
 WRAPEOF
 chmod 755 "$PAYLOAD/usr/local/sbin/reunix-mate-desktop"
 
@@ -202,7 +200,12 @@ cat > "$PAYLOAD/etc/rc2.d/S99reunix-desktop" <<'RCEOF'
 #!/bin/sh
 case "$1" in
   start)
-    /usr/local/sbin/reunix-mate-desktop > /work/reunix-mate-boot.log 2>&1 &
+    mkdir -p /work
+    if [ -x /usr/bin/nohup ]; then
+        nohup /usr/local/sbin/reunix-mate-desktop > /work/reunix-mate-boot.log 2>&1 &
+    else
+        /usr/local/sbin/reunix-mate-desktop > /work/reunix-mate-boot.log 2>&1 &
+    fi
     ;;
 esac
 exit 0
@@ -239,6 +242,25 @@ Icon=utilities-terminal
 Terminal=false
 Categories=MATE;System;TerminalEmulator;
 StartupNotify=true
+DESKEOF
+cat > "$PAYLOAD/usr/share/applications/marco.desktop" <<'DESKEOF'
+[Desktop Entry]
+Type=Application
+Name=Marco
+Exec=/usr/local/mate/bin/marco
+X-MATE-Autostart-Phase=WindowManager
+X-MATE-Provides=windowmanager
+X-MATE-Autostart-Notify=true
+DESKEOF
+cat > "$PAYLOAD/usr/share/applications/mate-panel.desktop" <<'DESKEOF'
+[Desktop Entry]
+Type=Application
+Name=Panel
+Exec=/usr/local/mate/bin/mate-panel
+X-MATE-AutoRestart=true
+X-MATE-Autostart-Phase=Panel
+X-MATE-Provides=panel
+X-MATE-Autostart-Notify=true
 DESKEOF
 cat > "$PAYLOAD/usr/share/applications/vi.desktop" <<'DESKEOF'
 [Desktop Entry]
@@ -326,6 +348,12 @@ if [ -d "$OUTBIN/appearance/usr" ]; then
 fi
 if [ -d "$OUTBIN/appearance/etc" ]; then
     cp -R "$OUTBIN/appearance/etc/." "$PAYLOAD/etc/"
+fi
+EOS_THEME="$WORK/work/marco-1.28.2/src/themes/eOS"
+if [ -d "$EOS_THEME" ]; then
+    rm -f "$PAYLOAD/usr/share/themes/Menta/metacity-1/"*
+    cp "$EOS_THEME"/metacity-theme-3.xml "$PAYLOAD/usr/share/themes/Menta/metacity-1/"
+    cp "$EOS_THEME"/*.png "$PAYLOAD/usr/share/themes/Menta/metacity-1/" 2>/dev/null || true
 fi
 cp "$FONTS/DejaVuSans.ttf" "$PAYLOAD/usr/share/fonts/reunix/DejaVuSans.ttf"
 cp "$FONTS/fonts.conf" "$PAYLOAD/etc/fonts/fonts.conf"
@@ -441,6 +469,9 @@ try:
     g.send("cd /; tftp 192.168.1.10 <<EOF\nbinary\nget cb\nget X\n" + gets + "quit\nEOF\n")
     out, ok = g.read_until(r'# ', 900)
     print('tftp upload complete:', ok, flush=True)
+    if not ok:
+        print(out[-800:], flush=True)
+        raise SystemExit('guest TFTP upload failed')
     g.send("cd /; ls -l /p?? | tail -3; echo LIST_DONE\n")
     out, _ = g.read_until('LIST_DONE', 30)
     print(out[-600:], flush=True)
