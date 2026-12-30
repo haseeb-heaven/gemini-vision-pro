@@ -83,14 +83,37 @@ PCAP="${WORK_DIR}/net.pcap"
     printf '/usr/bin/sockapi 10.0.2.2 %s %s %s 10.0.2.15 %s %s\n' \
         "${UDP_PORT}" "${TCP_PORT}" "${HALF_PORT}" "${ACCEPT_PORT}" \
         "${STALL_PORT}"
-    sleep 12
-) | timeout 70 qemu-system-i386 -M pc -m 1024 -rtc base=utc \
+    sleep 20
+) | qemu-system-i386 -M pc -m 1024 -rtc base=utc \
         -drive file="${WORK_DIR}/test.img",format=raw,media=disk \
         -nic none -netdev user,id=n0 \
         -device ne2k_isa,netdev=n0,iobase=0x300,irq=9 \
         -object filter-dump,id=f1,netdev=n0,file="${PCAP}" \
-        -vga std -display none -serial stdio -monitor none > "${LOG}" 2>&1 || true
-
+        -vga std -display none -serial stdio -monitor none > "${LOG}" 2>&1 &
+QEMU_PID=$!
+guest_done=0
+waited=0
+while [ "${waited}" -lt 60 ]; do
+    if grep -q 'REUNIX_SOCKAPI_OK' "${LOG}" 2>/dev/null ||
+       grep -q 'SOCKAPI_FAILURES' "${LOG}" 2>/dev/null ||
+       grep -q 'SOCKAPI_BAD_ARGS' "${LOG}" 2>/dev/null; then
+        guest_done=1
+        break
+    fi
+    if ! kill -0 "${QEMU_PID}" 2>/dev/null; then
+        break
+    fi
+    sleep 1
+    waited=$((waited + 1))
+done
+if [ "${guest_done}" -eq 1 ]; then
+    sleep 7
+fi
+kill "${QEMU_PID}" 2>/dev/null || true
+wait "${QEMU_PID}" 2>/dev/null || true
+if [ "${guest_done}" -ne 1 ]; then
+    echo "TIMEOUT kernel-net-sockapi: guest did not complete within 60s" >&2
+fi
 sleep 1
 if [ -n "${REUNIX_EVIDENCE_DIR:-}" ]; then
     mkdir -p "${REUNIX_EVIDENCE_DIR}"
