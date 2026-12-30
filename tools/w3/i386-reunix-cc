@@ -26,7 +26,8 @@ case "$SYSROOT" in
     *sysroot-s4*) TLSFLAG="-femulated-tls" ;;
 esac
 
-BASE="-target i386-unknown-none-elf -march=i486 -m32 -ffreestanding -fno-stack-protector -fno-pic -fno-pie $TLSFLAG -nostdinc -I$OVERLAY/usr/include -I$SYSROOT/usr/include"
+BASE="-target i386-unknown-none-elf -march=i486 -m32 -ffreestanding -fno-stack-protector -fno-pic -fno-pie $TLSFLAG -nostdinc"
+SYSINC="-I$OVERLAY/usr/include -I$SYSROOT/usr/include"
 
 is_compile=0
 for arg in "$@"; do
@@ -34,7 +35,7 @@ for arg in "$@"; do
 done
 
 if [ "$is_compile" -eq 1 ]; then
-    exec $CLANG $BASE "$@"
+    exec $CLANG $BASE "$@" $SYSINC
 fi
 
 OUT="a.out"
@@ -66,7 +67,7 @@ IDX=0
 for src in $SRCS; do
     IDX=$((IDX + 1))
     obj="$TMP/src_$IDX.o"
-    $CLANG $BASE $CPPFLAGS -c "$src" -o "$obj"
+    $CLANG $BASE $CPPFLAGS $SYSINC -c "$src" -o "$obj"
     OBJS="$OBJS $obj"
 done
 
