@@ -6,7 +6,7 @@
 # stale socket node left behind by the killed daemon.
 set -eu
 
-ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
+ROOT=$(unset CDPATH; cd -- "$(dirname -- "$0")/../.." && pwd)
 OUT="${REUNIX_SVR4_OUT:-$ROOT/build-x86/svr4}"
 OVERLAY="${REUNIX_MATE_PREFIX:-$ROOT/build-x86/mate-s4}"
 WORK="${REUNIX_SVR4_WORK:-$OUT/guest-dbus-tli}"
