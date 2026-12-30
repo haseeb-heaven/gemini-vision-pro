@@ -32,6 +32,15 @@ fetch_if_missing() {
     fi
 }
 
+ensure_svr4_sysroot() {
+    # The SVR4 libc carries the fork() child-return fix that mate-session's
+    # autostart spawn depends on; rebuild it when the shim changed.
+    libc="$ROOT/build-x86/sysroot-s4/usr/lib/libc.a"
+    if [ ! -f "$libc" ] || find "$ROOT/os/user/posix_shim.c" -newer "$libc" | grep -q .; then
+        sh "$ROOT/tools/w3/build-svr4-sysroot.sh"
+    fi
+}
+
 ensure_mate_menus() {
     # The shared build-mate.sh invokes mate-menus' configure without
     # --disable-introspection, which enables the typelib build when a host
@@ -71,6 +80,7 @@ install_marco_private() {
 }
 
 build_session() {
+    ensure_svr4_sysroot
     ensure_deps
     ensure_mate_menus
     CPPFLAGS="$SESSION_CPPFLAGS" sh "$BUILD_MATE" mate-session-manager
@@ -114,6 +124,7 @@ build_schemas() {
 }
 
 build_components() {
+    ensure_svr4_sysroot
     ensure_deps
     ensure_mate_menus
     CPPFLAGS="$SESSION_CPPFLAGS" sh "$BUILD_MATE" marco
