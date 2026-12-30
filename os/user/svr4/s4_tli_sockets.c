@@ -119,6 +119,7 @@ struct s4_sock {
     int bound;
     int listening;
     int connected;
+    int nonblock;
     struct s4_bind_ux laddr;
 };
 
@@ -620,6 +621,12 @@ int v7_socketcall(const struct v7_sock_req *req)
         if (sk == NULL)
             return -1;
         return tli_shutdown(req->a0, req->a1);
+    case V7_SOCKOP_NONBLOCK:
+        sk = sock_at(req->a0);
+        if (sk == NULL)
+            return -1;
+        sk->nonblock = req->a1 != 0;
+        return 0;
     case V7_SOCKOP_SOCKETPAIR:
         if (req->a0 != V7_AF_UNIX || req->out_fds == NULL)
             return -1;
