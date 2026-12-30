@@ -172,6 +172,18 @@ echo "--- host udp ---" >&2; cat "${WORK_DIR}/host_udp.log" >&2 || true
 echo "--- host tcp ---" >&2; cat "${WORK_DIR}/host_tcp.log" >&2 || true
 echo "--- host half ---" >&2; cat "${WORK_DIR}/host_half.log" >&2 || true
 echo "--- host stall ---" >&2; cat "${WORK_DIR}/host_stall.log" >&2 || true
+failing_step="$(tr -d '\000' < "${LOG}" | grep -m1 'SOCKAPI_STEP_FAIL' || true)"
+if [ -n "${failing_step}" ]; then
+    echo "--- failing steps ---" >&2
+    tr -d '\000' < "${LOG}" | grep 'SOCKAPI_STEP_FAIL' >&2 || true
+fi
 echo "--- serial tail ---" >&2
-tr -d '\000' < "${LOG}" | tail -100 >&2
+tr -d '\000' < "${LOG}" |
+    grep -v 'qemu-system-i386: terminating on signal' |
+    tail -100 >&2
+if [ -n "${failing_step}" ]; then
+    echo "FAIL kernel-net-sockapi: ${failing_step}" >&2
+else
+    echo "FAIL kernel-net-sockapi: no failing step marker (guest did not finish)" >&2
+fi
 exit 1
