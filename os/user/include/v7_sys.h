@@ -240,6 +240,8 @@ struct v7_pollfd {
 
 int v7_poll(struct v7_pollfd *fds, uint32_t nfds, int32_t timeout_ms);
 
+int v7_times(void *tms);
+
 #define V7_TIOCGWINSZ 0x5413
 #define V7_TIOCSWINSZ 0x5414
 

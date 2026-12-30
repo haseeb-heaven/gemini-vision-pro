@@ -83,6 +83,10 @@ static void reunix_sock_reset(int fd)
     }
 }
 
+#ifdef REUNIX_SVR4
+static long long reunix_poll_now_ms(void);
+#endif
+
 #define REUNIX_FD_MAX 64
 static unsigned int reunix_fd_status[REUNIX_FD_MAX];
 static unsigned char reunix_fd_cloexec[REUNIX_FD_MAX];
@@ -1361,7 +1365,45 @@ int poll(struct pollfd *fds, nfds_t nfds, int timeout_ms)
         kfds[i].events = (int16_t)fds[i].events;
         kfds[i].revents = 0;
     }
-    r = sync_err(v7_poll(kfds, (uint32_t)nfds, (int32_t)timeout_ms));
+#ifdef REUNIX_SVR4
+    /*
+     * SVR4.2 threads are cooperative user-space threads.  A blocking poll()
+     * in one thread would stall every other thread in the process, so polling
+     * threads sleep in short kernel slices and yield between slices.
+     */
+    if (v7_thread_multi() && timeout_ms != 0) {
+        long long deadline = 0;
+
+        if (timeout_ms > 0)
+            deadline = reunix_poll_now_ms() + (long long)timeout_ms;
+        for (;;) {
+            int slice = 5;
+
+            if (timeout_ms > 0) {
+                long long left = deadline - reunix_poll_now_ms();
+
+                if (left <= 0) {
+                    r = 0;
+                    break;
+                }
+                if (left < (long long)slice)
+                    slice = (int)left;
+            }
+            r = sync_err(v7_poll(kfds, (uint32_t)nfds, slice));
+            if (r > 0 || (r < 0 && errno != EINTR))
+                break;
+            r = 0;
+            v7_thread_yield();
+            if (timeout_ms > 0 && reunix_poll_now_ms() >= deadline) {
+                r = 0;
+                break;
+            }
+        }
+    } else
+#endif
+    {
+        r = sync_err(v7_poll(kfds, (uint32_t)nfds, (int32_t)timeout_ms));
+    }
     if (r >= 0) {
         for (i = 0; i < nfds; i++)
             fds[i].revents = (short)kfds[i].revents;
@@ -2259,18 +2301,23 @@ int raise(int sig)
 
 int sigprocmask(int how, const sigset_t *set, sigset_t *oldset)
 {
-    unsigned int s = 0U;
-    unsigned int old = 0U;
+    /*
+     * Keep the syscall buffer at the full kernel width.  Our sigset_t is a
+     * 32-bit mask, but the SVR4.2 kernel's signal set is 16 bytes
+     * (4 x unsigned long) and writes all of it back to the oldset pointer.
+     */
+    unsigned int s[4] = { 0U, 0U, 0U, 0U };
+    unsigned int old[4] = { 0U, 0U, 0U, 0U };
     int r;
 
     if (set != NULL)
-        s = *set;
-    r = v7_sigprocmask(how, set != NULL ? &s : NULL,
-                       oldset != NULL ? &old : NULL);
+        s[0] = *set;
+    r = v7_sigprocmask(how, set != NULL ? s : NULL,
+                       oldset != NULL ? old : NULL);
     if (r < 0)
         return sync_err(r);
     if (oldset != NULL)
-        *oldset = old;
+        *oldset = old[0];
     return 0;
 }
 
@@ -2348,11 +2395,33 @@ int select(int nfds, fd_set *readfds, fd_set *writefds, fd_set *exceptfds,
     return r;
 }
 
+#ifdef REUNIX_SVR4
+static long long reunix_poll_now_ms(void)
+{
+    struct timeval tv;
+
+    gettimeofday(&tv, NULL);
+    return (long long)tv.tv_sec * 1000LL + (long long)tv.tv_usec / 1000LL;
+}
+#endif
+
 int gettimeofday(struct timeval *tv, void *tz)
 {
     (void)tz;
     if (tv == NULL)
         return 0;
+#ifdef REUNIX_SVR4
+    {
+        long tms[4];
+        long ticks = v7_times(tms);
+
+        if (ticks >= 0) {
+            tv->tv_sec = (time_t)v7_time(NULL);
+            tv->tv_usec = (int32_t)((ticks % 100L) * 10000L);
+            return 0;
+        }
+    }
+#endif
     tv->tv_sec = (time_t)v7_time(NULL);
     tv->tv_usec = 0;
     return 0;

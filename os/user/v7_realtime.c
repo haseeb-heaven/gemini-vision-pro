@@ -27,6 +27,18 @@ int clock_gettime(int clk_id, struct timespec *tp)
         errno = EFAULT;
         return -1;
     }
+#ifdef REUNIX_SVR4
+    if (clk_id == CLOCK_MONOTONIC) {
+        long tms[4];
+        long ticks = v7_times(tms);
+
+        if (ticks >= 0) {
+            tp->tv_sec = (time_t)(ticks / 100L);
+            tp->tv_nsec = (long)((ticks % 100L) * 10000000L);
+            return 0;
+        }
+    }
+#endif
     if (rt_call(V7_RT_CLOCK_GETTIME, clk_id, (int)(size_t)tp, 0, 0, 0) == 0)
         return 0;
     if (clk_id == CLOCK_REALTIME || clk_id == CLOCK_MONOTONIC) {
@@ -82,6 +94,20 @@ int nanosleep(const struct timespec *request, struct timespec *remaining)
         errno = EINVAL;
         return -1;
     }
+#ifdef REUNIX_SVR4
+    {
+        long ms = (long)request->tv_sec * 1000L +
+                  (long)(request->tv_nsec + 999999L) / 1000000L;
+
+        if (ms > 0)
+            v7_poll(NULL, 0U, (int32_t)ms);
+        if (remaining != NULL) {
+            remaining->tv_sec = 0;
+            remaining->tv_nsec = 0;
+        }
+        return 0;
+    }
+#endif
     return rt_call(V7_RT_NANOSLEEP, 0, 0, (int)(size_t)request,
                    (int)(size_t)remaining, 0) < 0 ? -1 : 0;
 }
