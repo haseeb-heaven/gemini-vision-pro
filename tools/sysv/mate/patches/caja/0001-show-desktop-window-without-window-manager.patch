@@ -1,0 +1,23 @@
+From: ReUnix project
+Subject: [PATCH] caja-desktop-window: show the desktop window on X11
+
+The ReUnix System V desktop has no window manager/compositor running, so the
+X11 desktop window created by `caja --force-desktop` is realized but never
+mapped and its desktop icons never appear.  Map the window directly after
+realization so the desktop icon view is visible without a window manager.
+--- a/src/caja-desktop-window.c
++++ b/src/caja-desktop-window.c
+@@ -261,10 +261,12 @@ caja_desktop_window_new (CajaApplication *application,
+     /* Special sawmill setting*/
+     GdkWindow *gdkwin;
+-    if ((GDK_IS_X11_DISPLAY (display)))
++    if ((GDK_IS_X11_DISPLAY (display))) {
+         gtk_widget_realize (GTK_WIDGET (window));
+-    else
+         gtk_widget_show (GTK_WIDGET (window));
++    } else {
++        gtk_widget_show (GTK_WIDGET (window));
++    }
+
+     gdkwin = gtk_widget_get_window (GTK_WIDGET (window));
+     if ((GDK_IS_X11_DISPLAY (display)) && (gdk_window_ensure_native (gdkwin)))
