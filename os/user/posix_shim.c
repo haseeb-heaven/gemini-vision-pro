@@ -1351,7 +1351,27 @@ int poll(struct pollfd *fds, nfds_t nfds, int timeout_ms)
         kfds[i].events = (int16_t)fds[i].events;
         kfds[i].revents = 0;
     }
+#ifdef REUNIX_SVR4
+    if (timeout_ms != 0) {
+        int32_t start = v7_time(NULL);
+        int infinite = timeout_ms < 0;
+
+        for (;;) {
+            r = sync_err(v7_poll(kfds, (uint32_t)nfds, 0));
+            if (r != 0)
+                break;
+            v7_thread_yield();
+            if (!infinite && v7_time(NULL) != start) {
+                r = 0;
+                break;
+            }
+        }
+    } else {
+        r = sync_err(v7_poll(kfds, (uint32_t)nfds, 0));
+    }
+#else
     r = sync_err(v7_poll(kfds, (uint32_t)nfds, (int32_t)timeout_ms));
+#endif
     if (r >= 0) {
         for (i = 0; i < nfds; i++)
             fds[i].revents = (short)kfds[i].revents;

@@ -127,9 +127,9 @@ sed 's/^/REUNIX_PLUMA_VERSION: /' /tmp/pluma-version.log
 /usr/bin/mate-terminal --version > /tmp/terminal-version.log 2>&1
 echo REUNIX_TERMINAL_VERSION_RC=$?
 sed 's/^/REUNIX_TERMINAL_VERSION: /' /tmp/terminal-version.log
-/usr/bin/pluma --new-window /tmp/reunix-pluma.txt > /tmp/pluma.log 2>&1 &
+/usr/bin/pluma > /tmp/pluma.log 2>&1 &
 pluma_pid=$!
-sleep 8
+sleep 90
 if kill -0 $pluma_pid 2>/dev/null; then echo REUNIX_PLUMA_ALIVE; else echo REUNIX_PLUMA_DIED; wait $pluma_pid; echo REUNIX_PLUMA_EXIT=$?; fi
 echo CAPTURE_PLUMA_SCREEN
 sleep 4
@@ -138,7 +138,7 @@ kill $pluma_pid 2>/dev/null || true
 sleep 1
 /usr/bin/mate-terminal --disable-factory > /tmp/terminal.log 2>&1 &
 term_pid=$!
-sleep 8
+sleep 15
 if kill -0 $term_pid 2>/dev/null; then echo REUNIX_TERMINAL_ALIVE; else echo REUNIX_TERMINAL_DIED; wait $term_pid; echo REUNIX_TERMINAL_EXIT=$?; fi
 echo CAPTURE_TERMINAL_SCREEN
 sleep 4
