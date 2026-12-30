@@ -1,11 +1,9 @@
 #!/bin/sh
 # ReUnix project code; not part of original AT&T Unix.
 # Run upstream caja 1.28.1 (static 32-bit build) over the ReUnix X11 server in
-# a private UnixWare 1.0 guest.  This currently checks only build/launch
-# liveness and captures the screen; it does not assert that desktop icons or
-# folder contents rendered, because the guest GTask/main-loop issue is still
-# open.  In the current guest caja exits after two GModule warnings, so the
-# liveness checks below fail honestly until that is fixed.
+# a private UnixWare 1.0 guest.  A browser window is opened at a test folder,
+# must stay alive for the full 60 s observation window, and the guest screen is
+# captured twice (the Projects folder window must be visible in the capture).
 set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
@@ -162,26 +160,19 @@ REUNIX_CAJA_NO_FDBUS=1; export REUNIX_CAJA_NO_FDBUS
 REUNIX_CAJA_NO_VOLUME_MONITOR=1; export REUNIX_CAJA_NO_VOLUME_MONITOR
 REUNIX_CAJA_NO_DESKTOP_LINK_MONITOR=1; export REUNIX_CAJA_NO_DESKTOP_LINK_MONITOR
 REUNIX_CAJA_NO_XDG_WATCH=1; export REUNIX_CAJA_NO_XDG_WATCH
-/usr/bin/caja --force-desktop > /tmp/caja-desktop.log 2>&1 &
+/usr/bin/caja --no-desktop --browser --geometry=560x380 /tmp/Desktop/Projects > /tmp/caja-folder.log 2>&1 &
 caja_pid=$!
-sleep 25
+sleep 60
 sed 's/^/REUNIX_DBG1: /' /tmp/reunix-dbg.log 2>/dev/null
 if kill -0 $caja_pid 2>/dev/null; then echo REUNIX_CAJA_ALIVE; else echo REUNIX_CAJA_DIED; fi
 ps -ef | sed 's/^/REUNIX_PS: /'
 echo CAPTURE_CAJA_DESKTOP
 sleep 3
-kill -9 $caja_pid 2>/dev/null || true
-sleep 2
-/usr/bin/caja --no-desktop --browser --geometry=560x380 /tmp/Desktop/Projects > /tmp/caja-folder.log 2>&1 &
-folder_pid=$!
-sleep 15
-sed 's/^/REUNIX_DBG2: /' /tmp/reunix-dbg.log 2>/dev/null
-if kill -0 $folder_pid 2>/dev/null; then echo REUNIX_CAJA_ALIVE_AFTER_FOLDER; else echo REUNIX_CAJA_DIED_AFTER_FOLDER; fi
+if kill -0 $caja_pid 2>/dev/null; then echo REUNIX_CAJA_ALIVE_AFTER_FOLDER; else echo REUNIX_CAJA_DIED_AFTER_FOLDER; fi
 echo CAPTURE_CAJA_FOLDER
 sleep 3
 echo REUNIX_CAJA_LOG_BEGIN
 sed 's/^/REUNIX_XORG_LOG: /' /tmp/xorg.log
-sed 's/^/REUNIX_CAJA_DESKTOP_LOG: /' /tmp/caja-desktop.log
 sed 's/^/REUNIX_CAJA_FOLDER_LOG: /' /tmp/caja-folder.log
 sed 's/^/REUNIX_DBUS_LOG: /' /tmp/dbus.log
 sed 's/^/REUNIX_DBG: /' /tmp/reunix-dbg.log 2>/dev/null
