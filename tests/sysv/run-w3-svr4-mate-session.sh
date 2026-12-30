@@ -186,10 +186,15 @@ HOME=/tmp; export HOME
 XDG_CURRENT_DESKTOP=MATE; export XDG_CURRENT_DESKTOP
 /X > /tmp/xorg.log 2>&1 &
 xorg_pid=$!
-sleep 2
+n=0
+while [ $n -lt 30 ]; do
+    grep REUNIX_XORG_READY /tmp/xorg.log >/dev/null 2>&1 && break
+    sleep 1
+    n=`expr $n + 1`
+done
 /usr/bin/dbus-daemon --config-file=/tmp/session.conf --nofork > /tmp/dbus.log 2>&1 &
 dbus_pid=$!
-sleep 1
+sleep 2
 DBUS_SESSION_BUS_ADDRESS=unix:path=/tmp/reunix-bus
 export DBUS_SESSION_BUS_ADDRESS
 G_MESSAGES_DEBUG=all; export G_MESSAGES_DEBUG
