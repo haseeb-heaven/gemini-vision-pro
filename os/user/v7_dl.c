@@ -78,6 +78,7 @@ struct dl_rel {
 
 struct dl_handle {
 	int used;
+	int is_self;
 	uint32_t map_base;
 	uint32_t map_len;
 	uint32_t load_bias;
@@ -166,6 +167,22 @@ void *v7_dlopen(const char *path)
 	uint32_t pltrelsz = 0;
 	uint32_t nsyms = 0;
 
+	if (path == NULL) {
+		for (i = 0; i < DL_MAX_HANDLES; i++) {
+			if (!dl_handles[i].used) {
+				dl_handles[i].map_base = 0;
+				dl_handles[i].map_len = 0;
+				dl_handles[i].load_bias = 0;
+				dl_handles[i].symtab = NULL;
+				dl_handles[i].strtab = NULL;
+				dl_handles[i].nsyms = 0;
+				dl_handles[i].used = 1;
+				dl_handles[i].is_self = 1;
+				return &dl_handles[i];
+			}
+		}
+		return NULL;
+	}
 	for (i = 0; i < DL_MAX_HANDLES; i++) {
 		if (!dl_handles[i].used) {
 			slot = (int)i;
@@ -287,6 +304,8 @@ void *v7_dlsym(void *handle, const char *name)
 
 	if (h == NULL || !h->used || name == NULL)
 		return NULL;
+	if (h->is_self)
+		return NULL;
 	for (i = 0; i < h->nsyms; i++) {
 		if (h->symtab[i].st_shndx == 0)
 			continue;
@@ -302,6 +321,11 @@ int v7_dlclose(void *handle)
 
 	if (h == NULL || !h->used)
 		return -1;
+	if (h->is_self) {
+		h->used = 0;
+		h->is_self = 0;
+		return 0;
+	}
 	v7_munmap(h->map_base, h->map_len);
 	h->used = 0;
 	h->map_base = 0;

@@ -22,8 +22,15 @@
 
 set -eu
 
-ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-IMAGE="${ROOT_DIR}/build-x86/reunix-0.0.2-x86.img"
+ROOT_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
+VERSION_STR=$(tr -d '[:space:]' < "$ROOT_DIR/VERSION")
+VERSION_NUM=$(printf '%s' "$VERSION_STR" | sed -n '1s/-[^-]*$//p')
+ARTIFACT_ID="$VERSION_NUM"
+case "$VERSION_STR" in
+    *-v[0-9]*) ARTIFACT_ID="${VERSION_STR##*-}-${VERSION_NUM}" ;;
+    *) ;;
+esac
+IMAGE="${REUNIX_IMAGE:-$ROOT_DIR/build-x86/reunix-${ARTIFACT_ID}-x86.img}"
 V7FS="${ROOT_DIR}/build/v7fs_tool"
 ELF2AOUT="${ROOT_DIR}/build/elf2aout"
 
@@ -53,7 +60,7 @@ fi
 #    rebuild the subset that lives in this repo so the test is self-contained
 #    for the loader/sysroot bits.
 # ----------------------------------------------------------------------
-cmake -S "$ROOT_DIR" -B "$WORK/build" -DCMAKE_BUILD_TYPE=MinSizeRel
+cmake -S "$ROOT_DIR" -B "$WORK/build"
 cmake --build "$WORK/build" --parallel
 
 echo "==> built host tools: v7fs_tool + elf2aout"

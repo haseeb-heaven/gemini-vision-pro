@@ -375,3 +375,25 @@ The pre-existing appearance test still reports its unrelated
 `mate-session`/`marco`/`mate-panel` liveness markers as failed on the current
 develop binaries (marco theme warnings and the separate session-bus blocker);
 all GSettings/theme/icon markers in that test pass.
+
+### mate-panel panel-shell registration fix (2026-12-31)
+
+- Root cause: GLib's `GSocket` always puts client sockets in non-blocking
+  mode, so `g_socket_connect()` calls `connect()` on a socket with the
+  `posix_shim` `st->nonblock` flag set. The shim sent `V7_SOCKOP_NONBLOCK`
+  ahead of `V7_SOCKOP_CONNECT`, but `os/user/svr4/s4_tli_sockets.c` had no
+  case for that op and returned `-1`, leaving the stale `v7_errno=38`
+  (`ENOSYS`) from an earlier unsupported realtime call. `g_bus_get_sync()`
+  surfaced it as `Could not connect: Function not implemented`, so
+  mate-panel could not register `org.mate.Panel`.
+- Fix: `s4_tli_sockets.c` now handles `V7_SOCKOP_NONBLOCK`, records the
+  non-blocking flag in the TLI socket state and returns success, so the
+  subsequent TLI `T_CONN_REQ`/`T_CONN_CON` handshake proceeds.
+- Guest verification (UnixWare 1.0, 320 MiB): Xorg up, session `dbus-daemon`
+  up, real mate-panel 1.28.8 started with the default layout:
+  `REUNIX_PANEL_ALIVE`, a GDBus `NameHasOwner("org.mate.Panel")` query
+  returned `REUNIX_NAME_PROBE org.mate.Panel=1`, and the screen capture in
+  `docs/screenshots/mate-panel.png` shows the bottom panel with the
+  workspace-switcher applet and clock. The panel log no longer contains the
+  `Cannot register the panel shell` warning; upstream `GModule` warnings
+  (`g_module_symbol: module != NULL failed`) remain a separate issue.
