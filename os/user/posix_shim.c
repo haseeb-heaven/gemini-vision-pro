@@ -1536,14 +1536,16 @@ int pthread_cond_broadcast(pthread_cond_t *cond)
     return 0;
 }
 
-static uint32_t next_pthread_key = 1U;
-
 int pthread_key_create(pthread_key_t *key, void (*destructor)(void *))
 {
-    (void)destructor;
+    int slot;
+
     if (key == NULL)
         return EINVAL;
-    *key = next_pthread_key++;
+    slot = v7_tls_create_key_dtor(destructor);
+    if (slot < 0)
+        return EAGAIN;
+    *key = (pthread_key_t)slot;
     return 0;
 }
 

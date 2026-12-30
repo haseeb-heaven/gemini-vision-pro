@@ -55,5 +55,18 @@ if [ -f "$B/gio/libgio-2.0.a" ]; then
         "$B/glib/libcharset/libcharset.a" "$B/glib/gnulib/libgnulib.a" \
         "$REUNIX_W3_PREFIX/usr/lib/libffi.a" "$REUNIX_W3_PREFIX/usr/lib/libz.a"
     llvm-strip "$OUT/w3gio"
+    "$CC" -o "$OUT/w3glibthreads" "$ROOT/os/user/cmd_w3_s4_glib_threads_test.c" \
+        -I"$G" -I"$B" -I"$G/glib" -I"$B/glib" -I"$G/gobject" -I"$B/gobject" \
+        -I"$G/gio" -I"$B/gio" -I"$G/gmodule" -I"$B/gmodule" -I"$G/subprojects/proxy-libintl" \
+        "$B/gio/libgio-2.0.a" "$B/gobject/libgobject-2.0.a" "$B/gmodule/libgmodule-2.0.a" \
+        "$B/glib/libglib-2.0.a" "$B/gio/xdgmime/libxdgmime.a" \
+        "$B/subprojects/pcre2-10.40/libpcre2-8.a" "$B/subprojects/proxy-libintl/libintl.a" \
+        "$B/glib/libcharset/libcharset.a" "$B/glib/gnulib/libgnulib.a" \
+        "$REUNIX_W3_PREFIX/usr/lib/libffi.a" "$REUNIX_W3_PREFIX/usr/lib/libz.a"
+    llvm-strip "$OUT/w3glibthreads"
 fi
-ls -la "$OUT"/w3zlib "$OUT"/w3glib "$OUT"/w3gio 2>/dev/null
+"$CC" -o "$OUT/w3tlstest" "$ROOT/os/user/cmd_w3_s4_tls_test.c"
+llvm-strip "$OUT/w3tlstest"
+"$CC" -o "$OUT/w3threads" "$ROOT/os/user/cmd_w3_s4threads_test.c"
+llvm-strip "$OUT/w3threads"
+ls -la "$OUT"/w3zlib "$OUT"/w3glib "$OUT"/w3gio "$OUT"/w3glibthreads "$OUT"/w3tlstest "$OUT"/w3threads 2>/dev/null

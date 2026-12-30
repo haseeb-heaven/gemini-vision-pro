@@ -21,7 +21,12 @@ case " $* " in
     *" -Wl,--version "*|*" -print-file-name="*) echo "LLD 18.0 (ReUnix i386)"; exit 0 ;;
 esac
 
-BASE="-target i386-unknown-none-elf -march=i486 -m32 -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdinc -I$OVERLAY/usr/include -I$SYSROOT/usr/include"
+TLSFLAG=""
+case "$SYSROOT" in
+    *sysroot-s4*) TLSFLAG="-femulated-tls" ;;
+esac
+
+BASE="-target i386-unknown-none-elf -march=i486 -m32 -ffreestanding -fno-stack-protector -fno-pic -fno-pie $TLSFLAG -nostdinc -I$OVERLAY/usr/include -I$SYSROOT/usr/include"
 
 is_compile=0
 for arg in "$@"; do
