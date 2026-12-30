@@ -326,7 +326,7 @@ build_freetype() {
     rm -rf freetype-2.13.2
     tar xzf "$SOURCES/freetype-2.13.2.tar.gz"
     cd freetype-2.13.2
-    meson setup build-i386 --cross-file "$CROSS" --prefix="$OVERLAY/usr" -Doptimization=s -Ddebug=false \
+    PATH="/usr/local/bin:$PATH" meson setup build-i386 --cross-file "$CROSS" --prefix="$OVERLAY/usr" -Doptimization=s -Ddebug=false \
         -Ddefault_library=static -Dtests=disabled -Dharfbuzz=disabled \
         -Dbrotli=disabled -Dbzip2=disabled -Dpng=disabled -Dzlib=system \
         > "$LOGS/freetype-setup.log" 2>&1
@@ -624,29 +624,6 @@ new = """#ifdef XINPUT_2
 if old in s:
     s = s.replace(old, new, 1)
     open(p, 'w').write(s)
-PYEOF
-    python3 - <<'PYEOF'
-import os
-p = 'gtk/gen-gtk-gresources-xml.py'
-files = [
-    'theme/Adwaita/gtk.css',
-    'theme/Adwaita/gtk-contained.css',
-]
-src = """#!/usr/bin/env python3
-import os, sys
-srcdir = sys.argv[1]
-files = %r
-xml = "<?xml version='1.0' encoding='UTF-8'?>\\n<gresources>\\n  <gresource prefix='/org/gtk/libgtk'>\\n"
-for f in files:
-    if os.path.exists(os.path.join(srcdir, f)):
-        xml += "    <file compressed='true'>%%s</file>\\n" %% f
-xml += '  </gresource>\\n</gresources>\\n'
-if len(sys.argv) > 2:
-    open(sys.argv[2], 'w').write(xml)
-else:
-    sys.stdout.write(xml)
-""" % (files,)
-open(p, 'w').write(src)
 PYEOF
     python3 - <<'PYEOF'
 p = 'gdk/x11/meson.build'

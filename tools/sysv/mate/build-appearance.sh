@@ -246,6 +246,7 @@ stage_schemas() {
     ma=$(base_schema_src marco-1.28.2 marco-1.28.2.tar.xz)
     ms=$(base_schema_src mate-session-manager-1.28.2 mate-session-manager-1.28.2.tar.xz)
     sd=$(base_schema_src mate-settings-daemon-1.28.0 mate-settings-daemon-1.28.0.tar.xz)
+    ca=$(base_schema_src caja-1.28.1 caja-1.28.1.tar.xz)
 
     cp "$md"/schemas/*.gschema.xml "$schemas/"
     cp "$ma"/src/*.gschema.xml "$schemas/"
@@ -271,6 +272,7 @@ stage_schemas() {
         sed -e 's/@GETTEXT_PACKAGE@/mate-settings-daemon/g' "$f" > "$schemas/$base"
     done
 
+    cp "$ca"/libcaja-private/*.gschema.xml "$schemas/"
     cp "$PATCH_GSCHEMAS"/*.gschema.xml "$schemas/"
     cp "$PATCH_GSCHEMAS"/*.gschema.override "$schemas/"
 

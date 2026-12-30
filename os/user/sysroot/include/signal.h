@@ -25,7 +25,9 @@
 #define SIG_UNBLOCK 1
 #define SIG_SETMASK 2
 
-typedef unsigned int sigset_t;
+typedef struct {
+    unsigned int bits[4];
+} sigset_t;
 
 struct sigaction {
     void (*sa_handler)(int);
