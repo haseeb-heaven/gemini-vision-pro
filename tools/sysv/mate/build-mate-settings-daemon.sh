@@ -60,6 +60,13 @@ ensure_mate_menus() {
 }
 
 ensure_deps() {
+    # Stage the GTK 3 chain first on a clean tree: build-mate.sh's overlay
+    # builds w3-s4 (GTK 3, expat, glib, ...) when missing and copies it into
+    # the mate-s4 prefix so the dependency configure steps can find it.
+    if [ ! -f "$ROOT/build-x86/w3-s4/usr/lib/libgtk-3.a" ] \
+            || [ ! -f "$PREFIX/usr/lib/libgtk-3.a" ]; then
+        sh "$BUILD_MATE" overlay
+    fi
     # Same dependency gate as tools/sysv/mate/build-mate.sh: if any upstream
     # library is missing (e.g. a clean tree), build the whole dependency set
     # so libxml2, dbus-glib, libwnck, etc. are present before libxklavier.
