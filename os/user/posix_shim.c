@@ -542,8 +542,18 @@ pid_t fork(void)
 {
     pid_t parent = (pid_t)v7_getpid();
     pid_t r = (pid_t)sync_err(v7_fork());
+    if (r < 0)
+        return r;
+#ifdef REUNIX_SVR4
+    /* SVR4 fork returns the parent pid in the child; normalize to 0. */
+    if ((pid_t)v7_getpid() != parent) {
+        reunix_known_ppid = parent;
+        return 0;
+    }
+#else
     if (r == 0)
         reunix_known_ppid = parent;
+#endif
     return r;
 }
 

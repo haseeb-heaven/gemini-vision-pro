@@ -1,0 +1,14 @@
+--- a/mate-session/gsm-autostart-app.c
++++ b/mate-session/gsm-autostart-app.c
+@@ -892,9 +892,11 @@
+ 
+         if (success) {
+                 g_debug ("GsmAutostartApp: started pid:%d", priv->pid);
++#ifndef REUNIX_MATE_NO_CHILD_WATCH
+                 priv->child_watch_id = g_child_watch_add (priv->pid,
+                                                           (GChildWatchFunc)app_exited,
+                                                           app);
++#endif
+         } else {
+                 g_set_error (error,
+                              GSM_APP_ERROR,

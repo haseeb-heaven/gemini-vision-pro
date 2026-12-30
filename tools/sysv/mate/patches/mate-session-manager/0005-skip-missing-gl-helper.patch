@@ -1,0 +1,13 @@
+--- a/mate-session/main.c
++++ b/mate-session/main.c
+@@ -578,6 +578,10 @@
+ {
+ 	int status;
+ 	char *argv[] = { LIBEXECDIR "/mate-session-check-accelerated", NULL };
++
++	/* ReUnix bring-up: the GL helper is not installed in the guest. */
++	if (!g_file_test (argv[0], G_FILE_TEST_IS_EXECUTABLE))
++		return TRUE;
+ 
+ 	if (getenv ("DISPLAY") == NULL) {
+ 		/* Not connected to X11, someone else will take care of checking GL */

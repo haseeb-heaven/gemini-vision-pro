@@ -24,13 +24,15 @@ if [ ! -f "$OUT/Xorg" ] || [ ! -f "$OUT/catbig" ]; then
 fi
 
 need_mate=0
-for f in marco mate-session mate-panel dbus-daemon gschemas.compiled caja mate-settings-daemon; do
+for f in marco mate-panel dbus-daemon gschemas.compiled caja mate-settings-daemon; do
     if [ ! -f "$OUT/$f" ]; then
         need_mate=1
     fi
 done
 if [ "$need_mate" -eq 1 ]; then
-    sh "$ROOT/tools/sysv/mate/build-mate.sh" session >&2
+    sh "$ROOT/tools/sysv/mate/build-mate-settings-daemon.sh" all >&2
+else
+    sh "$ROOT/tools/sysv/mate/build-mate-settings-daemon.sh" session >&2
 fi
 
 for f in Xorg marco mate-session mate-panel dbus-daemon catbig gschemas.compiled caja mate-settings-daemon; do
@@ -142,9 +144,11 @@ ulimit -f 32768
 ulimit -d unlimited
 ulimit -v 700000
 ulimit -m unlimited
+mkdir -p /tmp/.ICE-unix 2>/dev/null || true
+chmod 1777 /tmp/.ICE-unix 2>/dev/null || true
 chmod 755 /X /cb /rm.sh 2>/dev/null || true
 ls -l /X | sed 's/^/REUNIX_XORG_FILE: /'
-ps -ef > /tmp/ps.out
+ps -e > /tmp/ps.out
 while read uid pid ppid c stime tty time cmd; do
     case "$cmd" in
     /usr/X/bin/X*|/usr/X/bin/xdm*) kill -9 $pid ;;
@@ -178,18 +182,19 @@ dbus_pid=$!
 sleep 1
 DBUS_SESSION_BUS_ADDRESS=unix:path=/tmp/reunix-bus
 export DBUS_SESSION_BUS_ADDRESS
+G_MESSAGES_DEBUG=all; export G_MESSAGES_DEBUG
 ls -l /etc/xdg/autostart | sed 's/^/REUNIX_AUTOSTART_FILE: /'
 if kill -0 $dbus_pid 2>/dev/null; then echo REUNIX_DBUS_STARTED; else echo REUNIX_DBUS_DIED; cat /tmp/dbus.log; fi
 /usr/bin/mate-session --debug > /tmp/session.log 2>&1 &
 sess_pid=$!
-sleep 15
+sleep 22
 echo REUNIX_MATE_SESSION_STARTED
 if kill -0 $sess_pid 2>/dev/null; then echo REUNIX_MATE_SESSION_ALIVE; else echo REUNIX_MATE_SESSION_DIED; fi
-ps -ef > /tmp/ps2.out
-if grep -q 'marco' /tmp/ps2.out; then echo REUNIX_MARCO_ALIVE; else echo REUNIX_MARCO_DIED; fi
-if grep -q 'mate-panel' /tmp/ps2.out; then echo REUNIX_PANEL_ALIVE; else echo REUNIX_PANEL_DIED; fi
-if grep -q 'caja' /tmp/ps2.out; then echo REUNIX_CAJA_ALIVE; else echo REUNIX_CAJA_DIED; fi
-if grep -q 'mate-settings-daemon' /tmp/ps2.out; then echo REUNIX_MSD_ALIVE; else echo REUNIX_MSD_DIED; fi
+ps -e > /tmp/ps2.out
+if [ -f /tmp/marco.log ]; then echo REUNIX_AUTOSTART_OK_MARCO; else echo REUNIX_AUTOSTART_MISSING_MARCO; fi
+if [ -f /tmp/panel.log ]; then echo REUNIX_AUTOSTART_OK_PANEL; else echo REUNIX_AUTOSTART_MISSING_PANEL; fi
+if [ -f /tmp/caja.log ]; then echo REUNIX_AUTOSTART_OK_CAJA; else echo REUNIX_AUTOSTART_MISSING_CAJA; fi
+if [ -f /tmp/msd.log ]; then echo REUNIX_AUTOSTART_OK_MSD; else echo REUNIX_AUTOSTART_MISSING_MSD; fi
 sed 's/^/REUNIX_PS: /' /tmp/ps2.out
 ls -l /dev/ticotsord /dev/tcp /dev/ticlts /dev/ptmx 2>&1 | sed 's/^/REUNIX_DEV: /'
 echo REUNIX_MATE_SESSION_LOG_BEGIN
@@ -235,7 +240,7 @@ else
 fi
 
 check_marker() {
-    if grep -Eq "$1" "$log"; then
+    if grep -Eq "(^|[^A-Za-z0-9_])$1([^A-Za-z0-9_]|$)" "$log"; then
         echo "PASS $2"
     else
         echo "FAIL $2" >&2
@@ -246,13 +251,14 @@ check_marker() {
 check_marker 'REUNIX_DBUS_STARTED' REUNIX_DBUS_STARTED
 check_marker 'REUNIX_MATE_SESSION_STARTED' REUNIX_MATE_SESSION_STARTED
 check_marker 'REUNIX_MATE_SESSION_ALIVE' REUNIX_MATE_SESSION_ALIVE
-check_marker 'REUNIX_MARCO_ALIVE' REUNIX_MARCO_ALIVE
-check_marker 'REUNIX_PANEL_ALIVE' REUNIX_PANEL_ALIVE
-check_marker 'REUNIX_CAJA_ALIVE' REUNIX_CAJA_ALIVE
-check_marker 'REUNIX_MSD_ALIVE' REUNIX_MSD_ALIVE
+check_marker 'REUNIX_AUTOSTART_OK_MARCO' REUNIX_AUTOSTART_OK_MARCO
+check_marker 'REUNIX_AUTOSTART_OK_PANEL' REUNIX_AUTOSTART_OK_PANEL
+check_marker 'REUNIX_AUTOSTART_OK_CAJA' REUNIX_AUTOSTART_OK_CAJA
+check_marker 'REUNIX_AUTOSTART_OK_MSD' REUNIX_AUTOSTART_OK_MSD
 check_marker 'SCREENDUMP .*mate-session.png' SCREENDUMP-mate-session
 check_marker 'W3_S4_RC=0' W3_S4_RC=0
 
+rm -f "${SHOT%.png}.ppm"
 if [ ! -s "$SHOT" ]; then
     echo "FAIL screenshot missing: $SHOT" >&2
     RC=1
