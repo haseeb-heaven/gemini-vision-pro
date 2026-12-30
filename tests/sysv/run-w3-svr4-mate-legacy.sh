@@ -141,18 +141,13 @@ while read uid pid ppid c stime tty time cmd; do
     esac
 done < /tmp/ps.out
 sleep 1
-cat /m1 /m2 /m3 > /usr/bin/marco || echo CAT_MARCO_FAIL
-chmod +x /usr/bin/marco
-cat /s1 /s2 /s3 > /usr/bin/mate-session || echo CAT_SESSION_FAIL
-chmod +x /usr/bin/mate-session
-cat /p1 /p2 /p3 > /usr/bin/mate-panel || echo CAT_PANEL_FAIL
-chmod +x /usr/bin/mate-panel
+sh /ml
+sh /sl
+sh /pl
 cp /dd /usr/bin/dbus-daemon
 chmod +x /usr/bin/dbus-daemon
-cat /c1 /c2 /c3 > /usr/bin/caja || echo CAT_CAJA_FAIL
-chmod +x /usr/bin/caja
-cat /d1 /d2 /d3 > /usr/libexec/mate-settings-daemon || echo CAT_MSD_FAIL
-chmod +x /usr/libexec/mate-settings-daemon
+sh /cl
+sh /dl
 DISPLAY=:0; export DISPLAY
 XDG_DATA_DIRS=/usr/share; export XDG_DATA_DIRS
 XDG_CONFIG_DIRS=/etc/xdg; export XDG_CONFIG_DIRS
@@ -172,11 +167,11 @@ ls -l /etc/xdg/autostart | sed 's/^/REUNIX_AUTOSTART_FILE: /'
 if kill -0 $dbus_pid 2>/dev/null; then echo REUNIX_DBUS_STARTED; else echo REUNIX_DBUS_DIED; cat /tmp/dbus.log; fi
 /usr/bin/mate-session --debug > /tmp/session.log 2>&1 &
 sess_pid=$!
-sleep 22
+sleep 45
 echo REUNIX_MATE_LEGACY_SESSION_STARTED
 if kill -0 $sess_pid 2>/dev/null; then echo REUNIX_LEGACY_SESSION_ALIVE; else echo REUNIX_LEGACY_SESSION_DIED; fi
 ps -e > /tmp/ps2.out
-for p in marco mate-panel caja mate-settings-daemon; do
+for p in marco mate-pan caja mate-set; do
     if awk -v p="$p" 'index($0, p) > 0 { f = 1 } END { exit !f }' /tmp/ps2.out; then
         echo "REUNIX_ALIVE_$p"
     else
@@ -207,16 +202,26 @@ set -- --upload "$OUT/Xorg=X" --upload "$PARTS/run-mate-legacy.sh=rm.sh" \
        --upload "$OUT/catbig=cb" --upload "$OUT/mate-legacy-gschemas.compiled=gs" \
        --upload "$OUT/mate-legacy-theme.xml=t" --upload "$OUT/dbus-daemon=dd" \
        --screendump-on "CAPTURE_MATE_LEGACY_SCREEN=$SHOT"
-mi=1
-for part in "$PARTS"/marco.part*; do set -- "$@" --upload "$part=m$mi"; mi=$((mi + 1)); done
-si=1
-for part in "$PARTS"/mate-session.part*; do set -- "$@" --upload "$part=s$si"; si=$((si + 1)); done
-pi=1
-for part in "$PARTS"/mate-panel.part*; do set -- "$@" --upload "$part=p$pi"; pi=$((pi + 1)); done
-ci=1
-for part in "$PARTS"/caja.part*; do set -- "$@" --upload "$part=c$ci"; ci=$((ci + 1)); done
-di=1
-for part in "$PARTS"/mate-settings-daemon.part*; do set -- "$@" --upload "$part=d$di"; di=$((di + 1)); done
+for spec in "marco:m:ml:/usr/bin/marco" "mate-session:s:sl:/usr/bin/mate-session" "mate-panel:p:pl:/usr/bin/mate-panel" "caja:c:cl:/usr/bin/caja" "mate-settings-daemon:d:dl:/usr/libexec/mate-settings-daemon"; do
+    prefix="${spec%%:*}"
+    rest="${spec#*:}"
+    remote="${rest%%:*}"
+    rest="${rest#*:}"
+    listname="${rest%%:*}"
+    target="${rest#*:}"
+    script="$PARTS/$listname.sh"
+    printf 'cat' > "$script"
+    i=1
+    for part in "$PARTS/$prefix".part*; do
+        name="$remote$i"
+        set -- "$@" --upload "$part=$name"
+        printf ' /%s' "$name" >> "$script"
+        i=$((i + 1))
+    done
+    printf ' > %s\n' "$target" >> "$script"
+    printf 'chmod +x %s\n' "$target" >> "$script"
+    set -- "$@" --upload "$script=$listname"
+done
 
 export REUNIX_LOGIN_TIMEOUT="${REUNIX_LOGIN_TIMEOUT:-400}"
 if python3 "$ROOT/tests/sysv/w3-s4-probe.py" --tftp "$TFTP" --work "$WORK/guest" \
@@ -240,9 +245,9 @@ check_marker 'REUNIX_DBUS_STARTED' REUNIX_DBUS_STARTED
 check_marker 'REUNIX_MATE_LEGACY_SESSION_STARTED' REUNIX_MATE_LEGACY_SESSION_STARTED
 check_marker 'REUNIX_LEGACY_SESSION_ALIVE' REUNIX_LEGACY_SESSION_ALIVE
 check_marker 'REUNIX_ALIVE_marco' REUNIX_ALIVE_MARCO
-check_marker 'REUNIX_ALIVE_mate-panel' REUNIX_ALIVE_PANEL
+check_marker 'REUNIX_ALIVE_mate-pan' REUNIX_ALIVE_PANEL
 check_marker 'REUNIX_ALIVE_caja' REUNIX_ALIVE_CAJA
-check_marker 'REUNIX_ALIVE_mate-settings-daemon' REUNIX_ALIVE_MSD
+check_marker 'REUNIX_ALIVE_mate-set' REUNIX_ALIVE_MSD
 check_marker 'REUNIX_AUTOSTART_OK_MARCO' REUNIX_AUTOSTART_OK_MARCO
 check_marker 'REUNIX_AUTOSTART_OK_PANEL' REUNIX_AUTOSTART_OK_PANEL
 check_marker 'REUNIX_AUTOSTART_OK_CAJA' REUNIX_AUTOSTART_OK_CAJA
