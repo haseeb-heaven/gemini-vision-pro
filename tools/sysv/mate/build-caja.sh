@@ -100,32 +100,19 @@ apply_patches() {
     done
 }
 
-build_libnotify() {
-    if [ ! -f "$PREFIX/usr/lib/libnotify.a" ] || [ ! -f "$PREFIX/usr/lib/pkgconfig/libnotify.pc" ]; then
-        if [ ! -f "$DEPS_SOURCES/libnotify-0.8.3.tar.xz" ]; then
-            sh "$ROOT/tools/sysv/mate/fetch-sources.sh"
-        fi
-        dir="$CAJA_WORK/libnotify-0.8.3"
-        if [ ! -d "$dir" ]; then
-            mkdir -p "$CAJA_WORK/libnotify-src"
-            tar xJf "$DEPS_SOURCES/libnotify-0.8.3.tar.xz" -C "$CAJA_WORK/libnotify-src"
-        fi
-        rm -rf "$dir"
-        dir="$CAJA_WORK/libnotify-src/libnotify-0.8.3"
-        rm -rf "$dir/build-i386"
-        write_cross
-        meson setup "$dir/build-i386" "$dir" --cross-file "$CAJA_WORK/cross.txt" \
-            -Ddefault_library=static --buildtype=debug -Dprefix=/usr -Dlibdir=lib \
-            -Dtests=false -Dintrospection=disabled -Dman=false -Dgtk_doc=false \
-            -Ddocbook_docs=disabled > "$LOGS/libnotify-setup.log" 2>&1
-        (cd "$dir/build-i386" && ninja -j4 > "$LOGS/libnotify-build.log" 2>&1 \
-            && DESTDIR="$PREFIX" meson install > "$LOGS/libnotify-install.log" 2>&1)
-    fi
-    # libnotify's meson install embeds the build-tree path in a link script;
-    # drop it so the staged .pc links from any checkout.
-    pc="$PREFIX/usr/lib/pkgconfig/libnotify.pc"
-    if [ -f "$pc" ] && grep -q -- '-Wl,--version-script' "$pc"; then
-        sed -i.bak -e 's|-Wl,--version-script,[^ ]*||' "$pc" && rm -f "$pc.bak"
+ensure_deps() {
+    # MATE dependencies (libxml2, libnotify, libwnck, ...), including the
+    # libnotify static-library patch, are built by the shared MATE dependency
+    # script so a clean tree can build caja.
+    if [ ! -f "$PREFIX/usr/lib/libxml2.a" ] || [ ! -f "$PREFIX/usr/lib/libnotify.a" ] \
+            || [ ! -f "$PREFIX/usr/lib/libdbus-glib-1.a" ] \
+            || [ ! -f "$PREFIX/usr/lib/libwnck-3.a" ] \
+            || [ ! -f "$PREFIX/usr/lib/libmateweather.a" ] \
+            || [ ! -f "$PREFIX/usr/lib/libxklavier.a" ] \
+            || [ ! -f "$PREFIX/usr/lib/libmatekbd.a" ] \
+            || [ ! -f "$PREFIX/usr/lib/libgtksourceview-4.a" ]; then
+        echo "building MATE dependency libraries"
+        sh "$ROOT/tools/sysv/mate/build-mate-deps.sh" all > "$LOGS/mate-deps.log" 2>&1
     fi
 }
 
@@ -224,7 +211,7 @@ build_caja_schemas() {
     echo "compiled GSettings schemas incl. caja ($OUT/gschemas.compiled)"
 }
 
-build_libnotify
+ensure_deps
 build_gail
 build_caja
 build_caja_schemas

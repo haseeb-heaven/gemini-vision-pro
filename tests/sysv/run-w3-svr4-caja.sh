@@ -4,7 +4,8 @@
 # a private UnixWare 1.0 guest.  This currently checks only build/launch
 # liveness and captures the screen; it does not assert that desktop icons or
 # folder contents rendered, because the guest GTask/main-loop issue is still
-# open.
+# open.  In the current guest caja exits after two GModule warnings, so the
+# liveness checks below fail honestly until that is fixed.
 set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
