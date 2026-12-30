@@ -285,7 +285,7 @@ build_probe() {
     mkdir -p "$OUT"
     inc="$PREFIX/usr/include"
     I="-I$inc -I$inc/gtk-3.0 -I$inc/glib-2.0 -I$inc/glib-2.0/glib -I$inc/atk-1.0 -I$inc/cairo -I$inc/pango-1.0 -I$inc/gdk-pixbuf-2.0 -I$inc/pixman-1 -I$inc/epoxy -I$inc/harfbuzz -I$inc/fribidi -I$inc/freetype2 -I$inc/mate-desktop-2.0"
-    L="-L$PREFIX/usr/lib -L$SYSROOT/usr/lib -Xlinker --start-group -lgtk-3 -lgdk-3 -latk-bridge-2.0 -latk-1.0 -lgdk_pixbuf-2.0 -lpangocairo-1.0 -lpangoft2-1.0 -lpango-1.0 -lcairo-gobject -lcairo -lgobject-2.0 -lglib-2.0 -lgmodule-2.0 -lgio-2.0 -lX11 -lepoxy -lpcre2-8 -lz -lexpat -lffi -lpixman-1 -lfribidi -lharfbuzz -lfreetype -lfontconfig -lintl -lgtk-3 -lgdk-3 -lcairo -lgtk-3 -lgdk-3 -lgdk_pixbuf-2.0 -lcairo -lpango-1.0 -lgobject-2.0 -lglib-2.0 -Xlinker --end-group"
+    L="-L$PREFIX/usr/lib -L$SYSROOT/usr/lib -Xlinker --start-group -lgtk-3 -lgdk-3 -latk-bridge-2.0 -latk-1.0 -lgdk_pixbuf-2.0 -lpng16 -lpangocairo-1.0 -lpangoft2-1.0 -lpango-1.0 -lcairo-gobject -lcairo -lgobject-2.0 -lglib-2.0 -lgmodule-2.0 -lgio-2.0 -lX11 -lepoxy -lpcre2-8 -lz -lexpat -lffi -lpixman-1 -lfribidi -lharfbuzz -lfreetype -lfontconfig -lintl -lgtk-3 -lgdk-3 -lcairo -lgtk-3 -lgdk-3 -lgdk_pixbuf-2.0 -lpng16 -lcairo -lpango-1.0 -lgobject-2.0 -lglib-2.0 -Xlinker --end-group"
     REUNIX_W3_PREFIX="$PREFIX" REUNIX_SYSROOT="$SYSROOT" \
         "$CC" -Os $I -c "$ROOT/tests/sysv/mate-appearance-probe.c" -o "$WORK/mate-appearance-probe.o"
     REUNIX_LD_GC=1 REUNIX_W3_PREFIX="$PREFIX" REUNIX_SYSROOT="$SYSROOT" \
