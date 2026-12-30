@@ -113,6 +113,7 @@ sysv-marco-wm|sysv|sysv|3600|sh @ROOT@/tests/sysv/run-w3-svr4-marco.sh|PASS MARC
 sysv-dbus-session|sysv|sysv|3600|sh @ROOT@/tests/sysv/run-w3-svr4-dbus-session.sh|PASS REUNIX_DBUS_ADDRESS_EXPORTED;PASS REUNIX_DBUS_ADDRESS_TMP;PASS REUNIX_DBUS_DAEMON_ALIVE;PASS REUNIX_DBUS_SEND_DAEMON_OK;PASS REUNIX_DBUS_SERVICE_OWNED_OK;PASS REUNIX_DBUS_SEND_ECHO_OK;PASS REUNIX_DBUS_SEND_OWNER_OK;PASS REUNIX_DBUS_CLIENT_OK;PASS W3_S4_RC=0|qemu;sysv-unixware-disk
 sysv-glib-mainloop|sysv|sysv|1800|sh @ROOT@/tests/sysv/run-w3-svr4-glib-mainloop.sh|PASS REUNIX_GLIB_MAINLOOP_OK;PASS REUNIX_GLIB_MAINLOOP_APP_RUN;PASS W3_S4_RC=0|qemu;sysv-unixware-disk
 sysv-mate-dbus-tli|sysv|sysv|3600|sh @ROOT@/tests/sysv/run-w3-svr4-dbus-tli.sh|PASS REUNIX_TLI_SEMANTICS_OK;PASS REUNIX_DBUS1_ALIVE;PASS REUNIX_CLIENT1_OK;PASS REUNIX_DBUS2_ALIVE;PASS REUNIX_CLIENT2_OK;PASS W3_S4_RC=0|qemu;sysv-unixware-disk
+sysv-gdbus-probe|sysv|sysv|1800|sh @ROOT@/tests/sysv/run-w3-svr4-gdbus-probe.sh|PASS REUNIX_GDBUS_PROBE_START;PASS REUNIX_GDBUS_PROBE_DONE;PASS W3_S4_RC=0|qemu;sysv-unixware-disk
 
 security-fuzz-guest|security|qemu|180|sh @ROOT@/tests/security/fuzz/run-qemu-fuzz-tests.sh|PASS kernel-fuzz-guest;PASS fuzz-net-stack|qemu;image;host-tools;clang;ld.lld
 kernel-reliability|kernel|qemu|600|sh @ROOT@/tests/kernel/run-qemu-reliability-test.sh|RELIABILITY_TESTS_PASSED|qemu;image;host-tools;clang;ld.lld
