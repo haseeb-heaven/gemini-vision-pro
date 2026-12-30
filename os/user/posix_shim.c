@@ -2257,6 +2257,42 @@ int raise(int sig)
     return kill(getpid(), sig);
 }
 
+#ifdef REUNIX_SVR4
+/*
+ * AT&T SVR4.2 (UnixWare 1.0) sigprocmask syscall #95 uses a 16-byte kernel
+ * sigset_t and the USG how codes (1 SIG_BLOCK, 2 SIG_UNBLOCK, 3 SIG_SETMASK).
+ * The 4-byte ReUnix sigset_t and POSIX how codes (0/1/2) would make the
+ * kernel copy 16 bytes over the caller's saved registers.  Widen both
+ * buffers and translate how.
+ */
+int sigprocmask(int how, const sigset_t *set, sigset_t *oldset)
+{
+    uint32_t kset[4];
+    uint32_t kold[4];
+    int khow;
+    int r;
+
+    memset(kset, 0, sizeof(kset));
+    memset(kold, 0, sizeof(kold));
+    if (set != NULL)
+        kset[0] = (uint32_t)*set;
+    switch (how) {
+    case SIG_BLOCK: khow = 1; break;
+    case SIG_UNBLOCK: khow = 2; break;
+    case SIG_SETMASK: khow = 3; break;
+    default:
+        errno = EINVAL;
+        return -1;
+    }
+    r = v7_sigprocmask(khow, set != NULL ? kset : NULL,
+                       oldset != NULL ? kold : NULL);
+    if (r < 0)
+        return sync_err(r);
+    if (oldset != NULL)
+        *oldset = (sigset_t)kold[0];
+    return 0;
+}
+#else
 int sigprocmask(int how, const sigset_t *set, sigset_t *oldset)
 {
     unsigned int s = 0U;
@@ -2273,6 +2309,7 @@ int sigprocmask(int how, const sigset_t *set, sigset_t *oldset)
         *oldset = old;
     return 0;
 }
+#endif
 
 /* ---- select() over the kernel poll() syscall ---- */
 
