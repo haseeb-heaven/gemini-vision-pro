@@ -263,3 +263,30 @@ and session bus are up; the session binary itself is alive for the whole test.
 - `tests/suites.manifest`: registered `sysv-mate-session`.
 - Guest test with the fresh daemon: all PASS (`REUNIX_DBUS_STARTED` ...
   `W3_S4_RC=0`).
+
+### Session-bus TLI socket fixes (2026-12-30)
+
+- `os/user/svr4/s4_tli_sockets.c`: fixed the AF_UNIX bind/connect address to
+  use the SVID Issue 2 stat layout returned by UnixWare 1.0 (16-bit `st_dev`
+  and `st_ino`). The earlier 32-bit raw read picked up `st_mode` as part of
+  the TLI `ux_extaddr` inode, so dbus-daemon's `chmod(path, 0777)` changed the
+  address after bind and every client connect was rejected with
+  `T_DISCON_IND` (surfaced as `EADDRINUSE` from the stale error state).
+- `build_bind_ux()` is now split by operation: bind creates the socket FIFO
+  node, while connect only stats the destination and never creates or mutates
+  the socket path. `listen()` verifies the `T_BIND_ACK` response instead of
+  ignoring errors; connect reports the `T_DISCON_IND` reason to `v7_errno`
+  instead of leaving a stale `EEXIST`.
+- `os/user/sysroot/include/sys/stat.h`: `S_ISSOCK()` now checks the file type
+  instead of always returning false.
+- `tools/sysv/mate/patches/dbus/0002-unlink-stale-socket-node.patch`: on SVR4,
+  AF_UNIX socket nodes are FIFO vnodes, so dbus-daemon's `S_ISSOCK()` check
+  skipped cleanup and a killed session left a stale `/tmp/reunix-bus` that
+  blocked the next bind with `EADDRINUSE`. The daemon now unlinks any
+  non-directory at the configured path before binding.
+- UnixWare 1.0 has no Linux abstract socket namespace; the session bus uses
+  the filesystem path `unix:path=/tmp/reunix-bus`, which this shim supports.
+- `tests/sysv/run-w3-svr4-dbus-tli.sh` boots the UnixWare 1.0 guest, runs a
+  real upstream `dbus-daemon` and the real static `libdbus` client, checks
+  connect-to-missing (`ENOENT`) and duplicate-bind (`EADDRINUSE`) semantics,
+  and restarts the daemon over the stale FIFO node.

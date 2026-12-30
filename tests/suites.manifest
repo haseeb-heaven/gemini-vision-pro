@@ -111,6 +111,7 @@ sysv-e2e-xfce|sysv|qemu|700|bash @ROOT@/tests/sysv/run-e2e-xfce.sh|E2E_XFCE_RESU
 sysv-mate-session|sysv|sysv|3600|sh @ROOT@/tests/sysv/run-w3-svr4-mate-session.sh|PASS REUNIX_DBUS_STARTED;PASS REUNIX_MATE_SESSION_STARTED;PASS REUNIX_MATE_SESSION_ALIVE;PASS REUNIX_AUTOSTART_OK_MARCO;PASS REUNIX_AUTOSTART_OK_PANEL;PASS REUNIX_AUTOSTART_OK_CAJA;PASS REUNIX_AUTOSTART_OK_MSD;PASS W3_S4_RC=0|qemu;sysv-unixware-disk
 sysv-marco-wm|sysv|sysv|3600|sh @ROOT@/tests/sysv/run-w3-svr4-marco.sh|PASS MARCO_STARTED;PASS MARCO_PROBE_OK;PASS PIXELS-marco;PASS W3_S4_RC=0|qemu;sysv-unixware-disk
 sysv-glib-mainloop|sysv|sysv|1800|sh @ROOT@/tests/sysv/run-w3-svr4-glib-mainloop.sh|PASS REUNIX_GLIB_MAINLOOP_OK;PASS REUNIX_GLIB_MAINLOOP_APP_RUN;PASS W3_S4_RC=0|qemu;sysv-unixware-disk
+sysv-mate-dbus-tli|sysv|sysv|3600|sh @ROOT@/tests/sysv/run-w3-svr4-dbus-tli.sh|PASS REUNIX_TLI_SEMANTICS_OK;PASS REUNIX_DBUS1_ALIVE;PASS REUNIX_CLIENT1_OK;PASS REUNIX_DBUS2_ALIVE;PASS REUNIX_CLIENT2_OK;PASS W3_S4_RC=0|qemu;sysv-unixware-disk
 
 security-fuzz-guest|security|qemu|180|sh @ROOT@/tests/security/fuzz/run-qemu-fuzz-tests.sh|PASS kernel-fuzz-guest;PASS fuzz-net-stack|qemu;image;host-tools;clang;ld.lld
 kernel-reliability|kernel|qemu|600|sh @ROOT@/tests/kernel/run-qemu-reliability-test.sh|RELIABILITY_TESTS_PASSED|qemu;image;host-tools;clang;ld.lld
