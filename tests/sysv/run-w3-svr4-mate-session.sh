@@ -192,6 +192,8 @@ while [ $n -lt 30 ]; do
     sleep 1
     n=`expr $n + 1`
 done
+sleep 5
+echo REUNIX_DISPLAY_PRE=$DISPLAY
 /usr/bin/dbus-daemon --config-file=/tmp/session.conf --nofork > /tmp/dbus.log 2>&1 &
 dbus_pid=$!
 sleep 2
