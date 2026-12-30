@@ -61,6 +61,14 @@ struct reunix_sock_state {
     int sndtimeo_ms;
     int family;
     int connected;
+    int pair;
+    int pair_rd;
+    int pair_wr;
+    int placeholder;
+    int unix_listen;
+    int listen_q;
+    int alive_wr;
+    char unix_path[108];
 };
 static struct reunix_sock_state reunix_socks[REUNIX_SOCK_FD_MAX];
 
@@ -80,6 +88,10 @@ static void reunix_sock_reset(int fd)
         st->inited = 1;
         st->rcvtimeo_ms = -1;
         st->sndtimeo_ms = -1;
+        st->pair_rd = -1;
+        st->pair_wr = -1;
+        st->listen_q = -1;
+        st->alive_wr = -1;
     }
 }
 
@@ -91,6 +103,15 @@ static long long reunix_poll_now_ms(void);
 static unsigned int reunix_fd_status[REUNIX_FD_MAX];
 static unsigned char reunix_fd_cloexec[REUNIX_FD_MAX];
 static char reunix_fd_path[REUNIX_FD_MAX][128];
+
+static struct reunix_sock_state *reunix_pair_state(int fd)
+{
+    struct reunix_sock_state *st = reunix_sock_state(fd);
+
+    if (st != NULL && st->inited && st->pair)
+        return st;
+    return NULL;
+}
 
 static void reunix_fd_forget(int fd)
 {
@@ -425,22 +446,74 @@ static int sync_err(int ret)
 
 ssize_t read(int fd, void *buf, size_t count)
 {
+    struct reunix_sock_state *pst = reunix_pair_state(fd);
+    int rfd = pst != NULL ? pst->pair_rd : fd;
+
+    if (rfd < 0) {
+        errno = EBADF;
+        return -1;
+    }
     if (reunix_fd_wait(fd, POLLIN) != 0)
         return -1;
-    return (ssize_t)sync_err(v7_read(fd, buf, count));
+    return (ssize_t)sync_err(v7_read(rfd, buf, count));
 }
 
 ssize_t write(int fd, const void *buf, size_t count)
 {
-    if (fd >= 0 && fd < REUNIX_FD_MAX && (reunix_fd_status[fd] & O_APPEND) != 0)
+    struct reunix_sock_state *pst = reunix_pair_state(fd);
+    int wfd = pst != NULL ? pst->pair_wr : fd;
+
+    if (wfd < 0) {
+        errno = EBADF;
+        return -1;
+    }
+    if (pst == NULL && fd >= 0 && fd < REUNIX_FD_MAX &&
+        (reunix_fd_status[fd] & O_APPEND) != 0)
         v7_lseek(fd, 0, SEEK_END);
     if (reunix_fd_wait(fd, POLLOUT) != 0)
         return -1;
-    return (ssize_t)sync_err(v7_write(fd, buf, count));
+    return (ssize_t)sync_err(v7_write(wfd, buf, count));
 }
 
 int close(int fd)
 {
+    struct reunix_sock_state *pst = reunix_pair_state(fd);
+
+#ifdef REUNIX_SVR4
+    if (fd >= 0 && fd < REUNIX_SOCK_FD_MAX) {
+        struct reunix_sock_state *lst = reunix_sock_state(fd);
+
+        if (lst != NULL && lst->inited && lst->unix_listen) {
+            if (lst->listen_q >= 0)
+                (void)v7_close(lst->listen_q);
+            if (lst->alive_wr >= 0)
+                (void)v7_close(lst->alive_wr);
+            if (lst->unix_path[0] != '\0')
+                (void)v7_unlink(lst->unix_path);
+            reunix_sock_reset(fd);
+            reunix_fd_forget(fd);
+            return sync_err(v7_close(fd));
+        }
+    }
+#endif
+    if (pst != NULL) {
+        int rd = pst->pair_rd;
+        int wr = pst->pair_wr;
+        int ph = (pst->placeholder && fd != rd && fd != wr) ? fd : -1;
+
+        pst->pair = 0;
+        pst->pair_rd = -1;
+        pst->pair_wr = -1;
+        reunix_sock_reset(fd);
+        reunix_fd_forget(fd);
+        if (rd >= 0)
+            (void)v7_close(rd);
+        if (wr >= 0 && wr != rd)
+            (void)v7_close(wr);
+        if (ph >= 0)
+            (void)v7_close(ph);
+        return 0;
+    }
     reunix_sock_reset(fd);
     reunix_fd_forget(fd);
     return sync_err(v7_close(fd));
@@ -921,6 +994,284 @@ int mprotect(void *addr, size_t len, int prot)
     return sync_err(v7_mprotect((uint32_t)addr, (uint32_t)len, (int32_t)prot));
 }
 
+
+#ifdef REUNIX_SVR4
+static void reunix_buf_write(int fd, const char *buf, int len)
+{
+    int off = 0;
+
+    while (off < len) {
+        int n = (int)v7_write(fd, buf + off, (uint32_t)(len - off));
+        if (n <= 0)
+            break;
+        off += n;
+    }
+}
+
+static int reunix_read_line(int fd, char *line, int maxlen)
+{
+    int n = 0;
+
+    while (n < maxlen - 1) {
+        char c;
+        int r = (int)v7_read(fd, &c, 1U);
+        if (r <= 0)
+            return -1;
+        if (c == '\n')
+            break;
+        line[n++] = c;
+    }
+    line[n] = '\0';
+    return n;
+}
+
+static int reunix_parse_pair(char *msg, char **a, char **b)
+{
+    char *p = msg;
+
+    if (strncmp(p, "OK ", 3) != 0)
+        return -1;
+    p += 3;
+    while (*p == ' ')
+        p++;
+    *a = p;
+    while (*p != '\0' && *p != ' ')
+        p++;
+    if (*p == '\0')
+        return -1;
+    *p++ = '\0';
+    while (*p == ' ')
+        p++;
+    *b = p;
+    while (*p != '\0' && *p != ' ')
+        p++;
+    *p = '\0';
+    return (**a != '\0' && **b != '\0') ? 0 : -1;
+}
+
+static void reunix_broker_handle(char *line, int qwr, int *seq)
+{
+    char reply[160];
+    char c2s[160];
+    char s2c[160];
+    char msg[512];
+    int rf;
+    int len;
+    int n1;
+    int n2;
+
+    if (line[0] != 'R' || line[1] != ' ')
+        return;
+    strncpy(reply, line + 2, sizeof(reply) - 1U);
+    reply[sizeof(reply) - 1U] = '\0';
+    n1 = (int)getpid();
+    n2 = *seq;
+    (*seq)++;
+    snprintf(c2s, sizeof(c2s), "/tmp/.ruxc-%d-%d", n1, n2);
+    snprintf(s2c, sizeof(s2c), "/tmp/.ruxs-%d-%d", n1, n2);
+    (void)v7_unlink(c2s);
+    (void)v7_unlink(s2c);
+    if (v7_mknod(c2s, V7_S_IFIFO | 0666U, 0) < 0)
+        return;
+    if (v7_mknod(s2c, V7_S_IFIFO | 0666U, 0) < 0) {
+        (void)v7_unlink(c2s);
+        return;
+    }
+    len = snprintf(msg, sizeof(msg), "OK %s %s\n", c2s, s2c);
+    rf = v7_open(reply, O_WRONLY);
+    if (rf < 0) {
+        (void)v7_unlink(c2s);
+        (void)v7_unlink(s2c);
+        return;
+    }
+    reunix_buf_write(rf, msg, len);
+    (void)v7_close(rf);
+    if (v7_write(qwr, msg, (uint32_t)len) != len) {
+        (void)v7_unlink(c2s);
+        (void)v7_unlink(s2c);
+    }
+}
+
+static void reunix_broker_loop(const char *listen_path, int qwr, int alive_rd)
+{
+    char buf[512];
+    int blen = 0;
+    int seq = 0;
+    int lfd = v7_open(listen_path, O_RDWR);
+
+    if (lfd < 0)
+        _exit(1);
+    for (;;) {
+        struct v7_pollfd pf[2];
+        int rc;
+        int n;
+
+        pf[0].fd = lfd;
+        pf[0].events = V7_POLLIN;
+        pf[0].revents = 0;
+        pf[1].fd = alive_rd;
+        pf[1].events = V7_POLLIN;
+        pf[1].revents = 0;
+        rc = v7_poll(pf, 2U, -1);
+        if (rc < 0)
+            break;
+        if ((pf[1].revents & (V7_POLLIN | V7_POLLHUP | V7_POLLERR)) != 0) {
+            char tmp[8];
+            if ((int)v7_read(alive_rd, tmp, sizeof(tmp)) <= 0)
+                break;
+        }
+        if ((pf[0].revents & V7_POLLIN) != 0 && blen < (int)sizeof(buf) - 1) {
+            n = (int)v7_read(lfd, buf + blen, (uint32_t)(sizeof(buf) - 1U - (uint32_t)blen));
+            if (n > 0) {
+                char *nl;
+                blen += n;
+                buf[blen] = '\0';
+                while ((nl = strchr(buf, '\n')) != NULL) {
+                    int consumed = (int)(nl - buf) + 1;
+                    int rest;
+
+                    *nl = '\0';
+                    reunix_broker_handle(buf, qwr, &seq);
+                    rest = blen - consumed;
+                    memmove(buf, nl + 1, (size_t)rest);
+                    blen = rest;
+                    buf[blen] = '\0';
+                }
+            }
+        }
+    }
+    (void)v7_close(lfd);
+    _exit(0);
+}
+
+static int reunix_unix_connect(struct reunix_sock_state *st, const char *path)
+{
+    char reply[128];
+    char msg[256];
+    char line[512];
+    char *c2s;
+    char *s2c;
+    static int seq;
+    int rfd;
+    int lfd;
+    int wr;
+    int rd;
+    int len;
+    pid_t pid = getpid();
+
+    snprintf(reply, sizeof(reply), "/tmp/.ruxr-%d-%d", (int)pid, seq++);
+    (void)v7_unlink(reply);
+    if (v7_mknod(reply, V7_S_IFIFO | 0666U, 0) < 0) {
+        errno = EACCES;
+        return -1;
+    }
+    rfd = v7_open(reply, O_RDWR);
+    if (rfd < 0) {
+        errno = v7_errno;
+        (void)v7_unlink(reply);
+        return -1;
+    }
+    lfd = v7_open(path, O_WRONLY);
+    if (lfd < 0) {
+        errno = ECONNREFUSED;
+        (void)v7_close(rfd);
+        (void)v7_unlink(reply);
+        return -1;
+    }
+    len = snprintf(msg, sizeof(msg), "R %s\n", reply);
+    reunix_buf_write(lfd, msg, len);
+    (void)v7_close(lfd);
+    if (reunix_read_line(rfd, line, (int)sizeof(line)) < 0) {
+        errno = ECONNREFUSED;
+        (void)v7_close(rfd);
+        (void)v7_unlink(reply);
+        return -1;
+    }
+    (void)v7_close(rfd);
+    (void)v7_unlink(reply);
+    if (reunix_parse_pair(line, &c2s, &s2c) < 0) {
+        errno = ECONNREFUSED;
+        return -1;
+    }
+    wr = v7_open(c2s, O_WRONLY);
+    if (wr < 0) {
+        errno = ECONNREFUSED;
+        return -1;
+    }
+    rd = v7_open(s2c, O_RDONLY);
+    if (rd < 0) {
+        errno = ECONNREFUSED;
+        (void)v7_close(wr);
+        return -1;
+    }
+    (void)v7_unlink(c2s);
+    (void)v7_unlink(s2c);
+    st->pair = 1;
+    st->connected = 1;
+    st->placeholder = 1;
+    st->pair_rd = rd;
+    st->pair_wr = wr;
+    return 0;
+}
+
+static int reunix_unix_accept(struct reunix_sock_state *st)
+{
+    char line[512];
+    char *c2s;
+    char *s2c;
+    int rd;
+    int wr;
+    struct reunix_sock_state *nst;
+
+    if (st->nonblock) {
+        struct pollfd pfd;
+        pfd.fd = st->listen_q;
+        pfd.events = POLLIN;
+        pfd.revents = 0;
+        if (poll(&pfd, 1, 0) <= 0) {
+            errno = EAGAIN;
+            return -1;
+        }
+    }
+    if (reunix_read_line(st->listen_q, line, (int)sizeof(line)) < 0) {
+        errno = EINVAL;
+        return -1;
+    }
+    if (reunix_parse_pair(line, &c2s, &s2c) < 0) {
+        errno = EINVAL;
+        return -1;
+    }
+    rd = v7_open(c2s, O_RDONLY);
+    if (rd < 0) {
+        errno = EINVAL;
+        return -1;
+    }
+    wr = v7_open(s2c, O_WRONLY);
+    if (wr < 0) {
+        errno = EINVAL;
+        (void)v7_close(rd);
+        return -1;
+    }
+    (void)v7_unlink(c2s);
+    (void)v7_unlink(s2c);
+    reunix_sock_reset(rd);
+    nst = reunix_sock_state(rd);
+    if (nst == NULL) {
+        (void)v7_close(rd);
+        (void)v7_close(wr);
+        errno = EMFILE;
+        return -1;
+    }
+    nst->family = AF_UNIX;
+    nst->connected = 1;
+    nst->placeholder = 0;
+    nst->pair = 1;
+    nst->pair_rd = rd;
+    nst->pair_wr = wr;
+    return rd;
+}
+#endif
+
 static void init_sock_req(struct v7_sock_req *req, int32_t op)
 {
     memset(req, 0, sizeof(*req));
@@ -960,6 +1311,15 @@ static int copy_sockaddr_path(struct v7_sock_req *req, const struct sockaddr *ad
         const struct sockaddr_un *un = (const struct sockaddr_un *)addr;
         size_t max_copy = addrlen - sizeof(sa_family_t);
         size_t i;
+        if (max_copy > sizeof(un->sun_path))
+            max_copy = sizeof(un->sun_path);
+        if (max_copy > 0 && un->sun_path[0] == '\0') {
+            unsigned int h = 5381U;
+            for (i = 1; i < max_copy; i++)
+                h = ((h << 5) + h) ^ (unsigned char)un->sun_path[i];
+            snprintf(req->path, sizeof(req->path), "/tmp/.ruxabs-%08x", h);
+            return 0;
+        }
         if (max_copy > sizeof(req->path) - 1U)
             max_copy = sizeof(req->path) - 1U;
         for (i = 0; i < max_copy && un->sun_path[i] != '\0'; i++)
@@ -1016,6 +1376,29 @@ int socket(int domain, int type, int protocol)
     type &= ~SOCK_NONBLOCK;
 #endif
 
+#ifdef REUNIX_SVR4
+    if (domain == AF_UNIX && type == SOCK_STREAM) {
+        int pp[2];
+
+        if (v7_pipe(pp) < 0) {
+            errno = v7_errno;
+            return -1;
+        }
+        (void)v7_close(pp[1]);
+        fd = pp[0];
+        reunix_sock_reset(fd);
+        if (fd >= 0 && fd < REUNIX_SOCK_FD_MAX) {
+            struct reunix_sock_state *ust = reunix_sock_state(fd);
+            if (ust != NULL) {
+                ust->family = AF_UNIX;
+                ust->placeholder = 1;
+            }
+        }
+        if (cloexec && fd >= 0 && fd < REUNIX_FD_MAX)
+            reunix_fd_cloexec[fd] = 1;
+        return fd;
+    }
+#endif
     init_sock_req(&req, V7_SOCKOP_SOCKET);
     req.a0 = domain;
     req.a1 = type;
@@ -1048,6 +1431,48 @@ int socketpair(int domain, int type, int protocol, int sv[2])
     type &= ~SOCK_NONBLOCK;
 #endif
 
+#ifdef REUNIX_SVR4
+    if (domain == AF_UNIX && type == SOCK_STREAM) {
+        int p1[2], p2[2];
+        if (pipe(p1) < 0)
+            return -1;
+        if (pipe(p2) < 0) {
+            v7_close(p1[0]);
+            v7_close(p1[1]);
+            return -1;
+        }
+        sv[0] = p1[0];
+        sv[1] = p2[0];
+        {
+            struct reunix_sock_state *st;
+            reunix_sock_reset(sv[0]);
+            st = reunix_sock_state(sv[0]);
+            st->family = domain;
+            st->connected = 1;
+            st->pair = 1;
+            st->pair_rd = p1[0];
+            st->pair_wr = p2[1];
+            reunix_sock_reset(sv[1]);
+            st = reunix_sock_state(sv[1]);
+            st->family = domain;
+            st->connected = 1;
+            st->pair = 1;
+            st->pair_rd = p2[0];
+            st->pair_wr = p1[1];
+        }
+        if (p1[1] < REUNIX_FD_MAX)
+            reunix_fd_cloexec[p1[1]] = (unsigned char)(cloexec ? 1 : 0);
+        if (p2[1] < REUNIX_FD_MAX)
+            reunix_fd_cloexec[p2[1]] = (unsigned char)(cloexec ? 1 : 0);
+        if (cloexec) {
+            if (sv[0] < REUNIX_FD_MAX)
+                reunix_fd_cloexec[sv[0]] = 1;
+            if (sv[1] < REUNIX_FD_MAX)
+                reunix_fd_cloexec[sv[1]] = 1;
+        }
+        return 0;
+    }
+#endif
     init_sock_req(&req, V7_SOCKOP_SOCKETPAIR);
     req.a0 = domain;
     req.a1 = type;
@@ -1080,6 +1505,34 @@ int bind(int sockfd, const struct sockaddr *addr, socklen_t addrlen)
     req.a0 = sockfd;
     if (copy_sockaddr_path(&req, addr, addrlen) < 0)
         return -1;
+#ifdef REUNIX_SVR4
+    {
+        struct reunix_sock_state *st = reunix_sock_state(sockfd);
+
+        if (st != NULL && st->inited && st->family == AF_UNIX && !st->pair) {
+            struct v7_stat vst;
+
+            if (req.path[0] == '\0') {
+                errno = EINVAL;
+                return -1;
+            }
+            if (strlen(req.path) >= sizeof(st->unix_path)) {
+                errno = ENAMETOOLONG;
+                return -1;
+            }
+            if (v7_stat(req.path, &vst) == 0) {
+                errno = EADDRINUSE;
+                return -1;
+            }
+            if (v7_mknod(req.path, V7_S_IFIFO | 0666U, 0) < 0) {
+                errno = EACCES;
+                return -1;
+            }
+            strcpy(st->unix_path, req.path);
+            return 0;
+        }
+    }
+#endif
     {
         int r = sync_err(v7_socketcall(&req));
         if (r < 0 && (errno == EEXIST || errno == EBUSY))
@@ -1091,6 +1544,47 @@ int bind(int sockfd, const struct sockaddr *addr, socklen_t addrlen)
 int listen(int sockfd, int backlog)
 {
     struct v7_sock_req req;
+#ifdef REUNIX_SVR4
+    {
+        struct reunix_sock_state *st = reunix_sock_state(sockfd);
+
+        if (st != NULL && st->inited && st->family == AF_UNIX &&
+            st->unix_path[0] != '\0') {
+            int q[2];
+            int alive[2];
+            pid_t pid;
+
+            if (pipe(q) < 0)
+                return -1;
+            if (pipe(alive) < 0) {
+                (void)v7_close(q[0]);
+                (void)v7_close(q[1]);
+                return -1;
+            }
+            pid = fork();
+            if (pid < 0) {
+                (void)v7_close(q[0]);
+                (void)v7_close(q[1]);
+                (void)v7_close(alive[0]);
+                (void)v7_close(alive[1]);
+                return -1;
+            }
+            if (pid == 0) {
+                (void)v7_close(q[0]);
+                (void)v7_close(alive[1]);
+                reunix_broker_loop(st->unix_path, q[1], alive[0]);
+                _exit(0);
+            }
+            (void)v7_close(q[1]);
+            (void)v7_close(alive[0]);
+            st->unix_listen = 1;
+            st->listen_q = q[0];
+            st->alive_wr = alive[1];
+            (void)backlog;
+            return 0;
+        }
+    }
+#endif
     init_sock_req(&req, V7_SOCKOP_LISTEN);
     req.a0 = sockfd;
     req.a1 = backlog;
@@ -1104,6 +1598,14 @@ int accept(int sockfd, struct sockaddr *addr, socklen_t *addrlen)
 
     (void)addr;
     (void)addrlen;
+#ifdef REUNIX_SVR4
+    {
+        struct reunix_sock_state *st = reunix_sock_state(sockfd);
+
+        if (st != NULL && st->inited && st->unix_listen)
+            return reunix_unix_accept(st);
+    }
+#endif
     if (reunix_sock_precheck(sockfd, POLLIN) < 0)
         return -1;
     init_sock_req(&req, V7_SOCKOP_ACCEPT);
@@ -1127,6 +1629,14 @@ int connect(int sockfd, const struct sockaddr *addr, socklen_t addrlen)
     struct v7_sock_req req;
     struct reunix_sock_state *st = reunix_sock_state(sockfd);
 
+#ifdef REUNIX_SVR4
+    if (st != NULL && st->inited && st->family == AF_UNIX && !st->pair &&
+        !st->unix_listen) {
+        if (copy_sockaddr_path(&req, addr, addrlen) < 0)
+            return -1;
+        return reunix_unix_connect(st, req.path);
+    }
+#endif
     if (st != NULL && st->nonblock) {
         struct v7_sock_req nb;
 
@@ -1156,6 +1666,10 @@ ssize_t send(int sockfd, const void *buf, size_t len, int flags)
 
     if (reunix_sock_sendprecheck(sockfd) < 0)
         return -1;
+    if (reunix_pair_state(sockfd) != NULL) {
+        (void)flags;
+        return write(sockfd, buf, len);
+    }
     init_sock_req(&req, V7_SOCKOP_SEND);
     req.a0 = sockfd;
     req.a1 = (int32_t)len;
@@ -1170,6 +1684,10 @@ ssize_t recv(int sockfd, void *buf, size_t len, int flags)
 
     if (reunix_sock_precheck(sockfd, POLLIN) < 0)
         return -1;
+    if (reunix_pair_state(sockfd) != NULL) {
+        (void)flags;
+        return read(sockfd, buf, len);
+    }
     init_sock_req(&req, V7_SOCKOP_RECV);
     req.a0 = sockfd;
     req.a1 = (int32_t)len;
@@ -1319,6 +1837,21 @@ int setsockopt(int sockfd, int level, int optname, const void *optval, socklen_t
 int shutdown(int sockfd, int how)
 {
     struct v7_sock_req req;
+    struct reunix_sock_state *pst = reunix_pair_state(sockfd);
+
+    if (pst != NULL) {
+        if (how == SHUT_RD || how == SHUT_RDWR) {
+            if (pst->pair_rd >= 0)
+                (void)v7_close(pst->pair_rd);
+            pst->pair_rd = -1;
+        }
+        if (how == SHUT_WR || how == SHUT_RDWR) {
+            if (pst->pair_wr >= 0)
+                (void)v7_close(pst->pair_wr);
+            pst->pair_wr = -1;
+        }
+        return 0;
+    }
     init_sock_req(&req, V7_SOCKOP_SHUTDOWN);
     req.a0 = sockfd;
     req.a1 = how;
@@ -1331,6 +1864,16 @@ int getsockopt(int sockfd, int level, int optname, void *optval, socklen_t *optl
     struct v7_ucred vcred;
     int r;
 
+    if (reunix_pair_state(sockfd) != NULL && level == SOL_SOCKET &&
+        optname == SO_PEERCRED && optval != NULL && optlen != NULL &&
+        *optlen >= sizeof(struct ucred)) {
+        struct ucred *uc = (struct ucred *)optval;
+        uc->pid = getpid();
+        uc->uid = getuid();
+        uc->gid = getgid();
+        *optlen = sizeof(struct ucred);
+        return 0;
+    }
     if (level != SOL_SOCKET || optname != SO_PEERCRED ||
         optval == NULL || optlen == NULL || *optlen < sizeof(struct ucred)) {
         errno = EINVAL;
@@ -1352,8 +1895,11 @@ int getsockopt(int sockfd, int level, int optname, void *optval, socklen_t *optl
 
 int poll(struct pollfd *fds, nfds_t nfds, int timeout_ms)
 {
-    struct v7_pollfd kfds[32];
+    struct v7_pollfd kfds[64];
+    short map_orig[64];
+    unsigned char map_kind[64];
     nfds_t i;
+    int nk = 0;
     int r;
 
     if (nfds > 32U) {
@@ -1361,9 +1907,50 @@ int poll(struct pollfd *fds, nfds_t nfds, int timeout_ms)
         return -1;
     }
     for (i = 0; i < nfds; i++) {
-        kfds[i].fd = (int32_t)fds[i].fd;
-        kfds[i].events = (int16_t)fds[i].events;
-        kfds[i].revents = 0;
+        struct reunix_sock_state *pst = reunix_pair_state(fds[i].fd);
+        fds[i].revents = 0;
+#ifdef REUNIX_SVR4
+        {
+            struct reunix_sock_state *lst = reunix_sock_state(fds[i].fd);
+
+            if (lst != NULL && lst->inited && lst->unix_listen &&
+                lst->listen_q >= 0) {
+                kfds[nk].fd = (int32_t)lst->listen_q;
+                kfds[nk].events = (int16_t)(fds[i].events & POLLIN);
+                kfds[nk].revents = 0;
+                map_orig[nk] = (short)i;
+                map_kind[nk] = 1;
+                nk++;
+                continue;
+            }
+        }
+#endif
+        if (pst != NULL) {
+            short ev = fds[i].events;
+            if ((ev & POLLIN) != 0 || (ev & POLLOUT) == 0) {
+                kfds[nk].fd = (int32_t)pst->pair_rd;
+                kfds[nk].events = (int16_t)POLLIN;
+                kfds[nk].revents = 0;
+                map_orig[nk] = (short)i;
+                map_kind[nk] = 1;
+                nk++;
+            }
+            if ((ev & POLLOUT) != 0) {
+                kfds[nk].fd = (int32_t)pst->pair_wr;
+                kfds[nk].events = (int16_t)(ev & POLLOUT);
+                kfds[nk].revents = 0;
+                map_orig[nk] = (short)i;
+                map_kind[nk] = 2;
+                nk++;
+            }
+        } else {
+            kfds[nk].fd = (int32_t)fds[i].fd;
+            kfds[nk].events = (int16_t)fds[i].events;
+            kfds[nk].revents = 0;
+            map_orig[nk] = (short)i;
+            map_kind[nk] = 0;
+            nk++;
+        }
     }
 #ifdef REUNIX_SVR4
     /*
@@ -1389,7 +1976,7 @@ int poll(struct pollfd *fds, nfds_t nfds, int timeout_ms)
                 if (left < (long long)slice)
                     slice = (int)left;
             }
-            r = sync_err(v7_poll(kfds, (uint32_t)nfds, slice));
+            r = sync_err(v7_poll(kfds, (uint32_t)nk, slice));
             if (r > 0 || (r < 0 && errno != EINTR))
                 break;
             r = 0;
@@ -1402,11 +1989,20 @@ int poll(struct pollfd *fds, nfds_t nfds, int timeout_ms)
     } else
 #endif
     {
-        r = sync_err(v7_poll(kfds, (uint32_t)nfds, (int32_t)timeout_ms));
-    }
-    if (r >= 0) {
-        for (i = 0; i < nfds; i++)
-            fds[i].revents = (short)kfds[i].revents;
+        r = sync_err(v7_poll(kfds, (uint32_t)nk, (int32_t)timeout_ms));
+    }    if (r >= 0) {
+        int k;
+        for (k = 0; k < nk; k++) {
+            int idx = map_orig[k];
+            short rev = (short)kfds[k].revents;
+            if (map_kind[k] == 0) {
+                fds[idx].revents = rev;
+            } else if (map_kind[k] == 1) {
+                fds[idx].revents |= (short)(rev & (POLLIN | POLLHUP | POLLERR | POLLNVAL));
+            } else {
+                fds[idx].revents |= (short)(rev & (POLLOUT | POLLHUP | POLLERR | POLLNVAL));
+            }
+        }
     }
     return r;
 }

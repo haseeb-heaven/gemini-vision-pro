@@ -192,7 +192,7 @@ static int build_bind_ux(struct s4_bind_ux *b, const char *path, int create)
         return -1;
     }
     if (create) {
-        if (v7_mknod(path, (int)(V7_S_IFIFO | 0600U), 0) < 0)
+        if (v7_mknod(path, (int)(V7_S_IFIFO | 0777U), 0) < 0)
             return -1;
     }
     memset(&st, 0, sizeof(st));
@@ -421,7 +421,7 @@ static int tli_accept(struct s4_sock *sk, int fd)
     cres->prim_type = S4_T_CONN_RES;
     cres->opt_length = 0;
     cres->opt_offset = 0;
-    cres->seq_number = *(long *)(ctl + 20);
+    cres->seq_number = ((long *)ctl)[1];
     memset(&sfi, 0, sizeof(sfi));
     sfi.ctlbuf.maxlen = (int)sizeof(resbuf);
     sfi.ctlbuf.len = (int)sizeof(*cres);
