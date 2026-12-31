@@ -1,0 +1,47 @@
+ReUnix: skip the session-bus and volume monitors that cannot run on SVR4.2.
+
+caja's fdbus interface, desktop link monitor and volume monitor require
+D-Bus services / GIO monitors that are absent or fail in the UnixWare
+1.0 guest, aborting caja at startup. Gate each behind the REUNIX_CAJA_NO_*
+environment variables already used by the caja guest test.
+
+--- a/src/caja-application.c
++++ b/src/caja-application.c
+@@ -2175,7 +2175,8 @@
+ init_desktop (CajaApplication *self)
+ {
+     /* Initialize the desktop link monitor singleton */
+-    caja_desktop_link_monitor_get ();
++    if (g_getenv ("REUNIX_CAJA_NO_DESKTOP_LINK_MONITOR") == NULL)
++        caja_desktop_link_monitor_get ();
+ 
+     if (!self->priv->no_desktop &&
+         !g_settings_get_boolean (mate_background_preferences,
+@@ -2254,7 +2255,8 @@
+     G_APPLICATION_CLASS (caja_application_parent_class)->startup (app);
+ 
+     /* Start the File Manager DBus Interface */
+-    fdb_manager = caja_freedesktop_dbus_new (self);
++    if (g_getenv ("REUNIX_CAJA_NO_FDBUS") == NULL)
++        fdb_manager = caja_freedesktop_dbus_new (self);
+ 
+     /* Initialize preferences. This is needed so that proper
+      * defaults are available before any preference peeking
+@@ -2302,7 +2304,8 @@
+ 
+     /* Watch for unmounts so we can close open windows */
+     /* TODO-gio: This should be using the UNMOUNTED feature of GFileMonitor instead */
+-     self->priv->volume_monitor = g_volume_monitor_get ();
++    if (g_getenv ("REUNIX_CAJA_NO_VOLUME_MONITOR") == NULL) {
++    self->priv->volume_monitor = g_volume_monitor_get ();
+     g_signal_connect_object ( self->priv->volume_monitor, "mount_removed",
+                              G_CALLBACK (mount_removed_callback), self, 0);
+     g_signal_connect_object ( self->priv->volume_monitor, "mount_pre_unmount",
+@@ -2321,6 +2324,7 @@
+     g_idle_add_full (G_PRIORITY_LOW,
+                      automount_all_volumes_idle_cb,
+                      self, NULL);
++    }
+ 
+     /* Check the user's ~/.caja directories and post warnings
+      * if there are problems.

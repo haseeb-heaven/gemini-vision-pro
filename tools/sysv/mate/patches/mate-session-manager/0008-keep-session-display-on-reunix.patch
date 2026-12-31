@@ -1,0 +1,24 @@
+ReUnix: keep the caller's DISPLAY for autostarted session children.
+
+gdk_display_get_name() on the ReUnix X11 server returns the
+hostname-qualified name "reunix:0". Autostart children (caja,
+mate-settings-daemon) then fail to open the display, while the session
+itself was started with DISPLAY=:0. Preserve an explicit DISPLAY from the
+environment and fall back to the GDK name only when it is unset.
+
+--- a/mate-session/main.c
++++ b/mate-session/main.c
+@@ -708,7 +708,12 @@
+ 	/* Set DISPLAY explicitly for all our children, in case --display
+ 	 * was specified on the command line.
+ 	 */
+-	display_str = gdk_display_get_name (gdk_display_get_default());
++	display_str = g_getenv ("DISPLAY");
++	if (display_str == NULL || display_str[0] == '\0') {
++		display_str = gdk_display_get_name (gdk_display_get_default());
++		if (display_str == NULL)
++			display_str = ":0";
++	}
+ 	gsm_util_setenv("DISPLAY", display_str);
+ 
+ 	/* Some third-party programs rely on MATE_DESKTOP_SESSION_ID to

@@ -269,7 +269,7 @@ build_mate_session_manager() {
             > "$LOGS/mate-session-configure.log" 2>&1 && \
             REUNIX_W3_PREFIX="$PREFIX" REUNIX_SYSROOT="$SYSROOT" \
             make -C mate-submodules/libegg -j4 > "$LOGS/mate-libegg-build.log" 2>&1 && \
-            REUNIX_W3_PREFIX="$PREFIX" REUNIX_SYSROOT="$SYSROOT" \
+            REUNIX_LD_GC=1 REUNIX_W3_PREFIX="$PREFIX" REUNIX_SYSROOT="$SYSROOT" \
             make -C mate-session -j4 > "$LOGS/mate-session-build.log" 2>&1); then
         echo "BLOCKED mate-session: build failed, see $LOGS/mate-session-build.log" >&2
         return 1
@@ -294,7 +294,7 @@ build_mate_panel() {
             --disable-nls --disable-schemas-compile --disable-gtk-doc --disable-docbook-docs \
             --disable-shared --enable-static --with-in-process-applets=all \
             > "$LOGS/mate-panel-configure.log" 2>&1 && \
-            REUNIX_W3_PREFIX="$PREFIX" REUNIX_SYSROOT="$SYSROOT" \
+            REUNIX_LD_GC=1 REUNIX_W3_PREFIX="$PREFIX" REUNIX_SYSROOT="$SYSROOT" \
             make -C mate-panel -j4 > "$LOGS/mate-panel-build.log" 2>&1); then
         echo "BLOCKED mate-panel: build failed, see $LOGS/mate-panel-build.log" >&2
         return 1
@@ -322,10 +322,10 @@ build_mate_settings_daemon() {
             > "$LOGS/msd-configure.log" 2>&1 && \
             REUNIX_W3_PREFIX="$PREFIX" REUNIX_SYSROOT="$SYSROOT" \
             make -C plugins/xsettings libxsettings.la > "$LOGS/msd-build.log" 2>&1 && \
-            REUNIX_W3_PREFIX="$PREFIX" REUNIX_SYSROOT="$SYSROOT" \
+            REUNIX_LD_GC=1 REUNIX_W3_PREFIX="$PREFIX" REUNIX_SYSROOT="$SYSROOT" \
             make -C mate-settings-daemon mate-settings-daemon \
                 LIBS="../plugins/xsettings/.libs/libxsettings.a" >> "$LOGS/msd-build.log" 2>&1 && \
-            REUNIX_W3_PREFIX="$PREFIX" REUNIX_SYSROOT="$SYSROOT" \
+            REUNIX_LD_GC=1 REUNIX_W3_PREFIX="$PREFIX" REUNIX_SYSROOT="$SYSROOT" \
             make -j4 >> "$LOGS/msd-build.log" 2>&1 && \
             make install DESTDIR="$PREFIX" > "$LOGS/msd-install.log" 2>&1); then
         echo "BLOCKED mate-settings-daemon: build failed, see $LOGS/msd-build.log" >&2
@@ -339,6 +339,7 @@ build_mate_settings_daemon() {
 build_caja() {
     name=caja-1.28.1
     extract "$name"
+    apply_patches caja "$WORK/work/$name"
     rm -rf "$WORK/work/$name-build"
     mkdir -p "$WORK/work/$name-build"
     if ! (cd "$WORK/work/$name-build" && \
@@ -349,7 +350,7 @@ build_caja() {
             --disable-shared --enable-static --disable-nls --disable-gtk-doc \
             --disable-schemas-compile --disable-introspection \
             > "$LOGS/caja-configure.log" 2>&1 && \
-            REUNIX_W3_PREFIX="$PREFIX" REUNIX_SYSROOT="$SYSROOT" \
+            REUNIX_LD_GC=1 REUNIX_W3_PREFIX="$PREFIX" REUNIX_SYSROOT="$SYSROOT" \
             make -j4 > "$LOGS/caja-build.log" 2>&1 && \
             make install DESTDIR="$PREFIX" UPDATE_MIME_DATABASE=true \
             UPDATE_DESKTOP_DATABASE=true UPDATE_ICON_CACHE=true \
@@ -436,6 +437,12 @@ build_schemas() {
         [ -f "$xml" ] || continue
         cp "$xml" "$schemas/$(basename "$xml")"
     done
+    glib-mkenums --comments '<!-- @comment@ -->' --fhead '<schemalist>' \
+        --vhead "  <@type@ id='org.mate.panel.@EnumName@'>" \
+        --vprod "    <value nick='@valuenick@' value='@valuenum@'/>" \
+        --vtail '  </@type@>' --ftail '</schemalist>' \
+        "$WORK/work/mate-panel-1.28.8/mate-panel/panel-enums-gsettings.h" \
+        > "$schemas/org.mate.panel.enums.xml"
     glib-compile-schemas "$schemas" --targetdir="$ROOT/build-x86/svr4"
     echo "compiled GSettings schemas ($ROOT/build-x86/svr4/gschemas.compiled)"
 }
