@@ -247,8 +247,20 @@ def main():
         get = ''.join('binary\nget %s\n' % n for n in names) + 'quit\n'
         g.send('tftp 192.168.1.10 <<EOF\n' + get + 'EOF\n')
         g.read_until(r'# ', 180)
-        prep = '; '.join('chmod +x /' + n for n in names)
-        g.send('cd /; ' + prep + '; ' + args.command + '\n')
+        # Keep every guest tty input line under the SVR4 canonical line buffer;
+        # a single long line is truncated before the shell sees the command.
+        g.send('cd /\n')
+        chmod_line = 'chmod +x'
+        for name in names:
+            entry = ' /' + name
+            if len(chmod_line) + len(entry) > 96:
+                g.send(chmod_line + '\n')
+                chmod_line = 'chmod +x' + entry
+            else:
+                chmod_line += entry
+        if chmod_line != 'chmod +x':
+            g.send(chmod_line + '\n')
+        g.send(args.command + '\n')
         pending = []
         for spec in args.screendump_on:
             marker, _, target = spec.partition('=')
