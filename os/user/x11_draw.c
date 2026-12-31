@@ -689,8 +689,8 @@ int x11_fb_init(void)
         x11_screen_width = fb_info.width;
         x11_screen_height = fb_info.height;
     }
-    x11_pointer_x = (int32_t)(fb_info.width / 2U);
-    x11_pointer_y = (int32_t)(fb_info.height / 2U);
+    x11_pointer_x = (int32_t)(x11_screen_width / 2U);
+    x11_pointer_y = (int32_t)(x11_screen_height / 2U);
 
     bytes = x11_screen_width * x11_screen_height * 4U;
     memset(&mreq, 0, sizeof(mreq));

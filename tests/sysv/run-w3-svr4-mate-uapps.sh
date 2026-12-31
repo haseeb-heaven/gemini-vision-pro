@@ -22,6 +22,12 @@ UAPPS="UNote UDrive UCalculator UTerminal UFiles UEditor"
 if [ ! -f "$OUT/Xorg" ] || [ ! -f "$OUT/catbig" ]; then
     sh "$ROOT/tools/w3/build-svr4-x11.sh" >&2
 fi
+MATE_PREFIX="${REUNIX_W3_PREFIX:-$ROOT/build-x86/mate-s4}"
+if [ ! -f "$MATE_PREFIX/usr/lib/libatk-bridge-2.0.a" ] || \
+   [ ! -f "$MATE_PREFIX/usr/lib/libgtk-3.a" ]; then
+    echo "staging MATE GTK 3 overlay (tools/sysv/mate/build-mate.sh overlay)"
+    sh "$ROOT/tools/sysv/mate/build-mate.sh" overlay >&2
+fi
 need=0
 for f in $UAPPS; do
     [ -x "$OUT/$f" ] || need=1

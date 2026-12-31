@@ -888,3 +888,64 @@ matching `tools/build-reunix-image.sh`. Tests: host CTest and
   layout id-list GSettings writes are deferred to an idle so the synchronous
   ReUnix GSettings change notification cannot re-enter the panel profile
   handler during layout application.
+
+## S4 heap growth and allocator (2026-12-31)
+
+- `os/user/svr4/s4_mmap.c`: anonymous mappings no longer come from a fixed
+  4 MB static arena (which capped any MAP_ANON user); they are now served by
+  `/dev/zero` with `MAP_SHARED` through the native SVR4 mmap(2) syscall
+  (`v7_s4_anon_map`).  `v7_munmap`/`v7_mprotect` forward directly to the
+  kernel.
+- `os/user/v7_libc.c`: `malloc()` fallback — once `brk(2)` refuses to
+  extend the data segment (UnixWare 1.0 caps the brk heap at ~22 MB past
+  `_end`), further heap growth is taken from `v7_s4_anon_map()` in 1 MB
+  chunks.  The allocator itself is now a boundary-tagged first-fit allocator
+  with 192 size-class free lists and physical block coalescing, replacing the
+  O(n) single-list linear scan (`malloc`/`free` were called millions of
+  times by GTK and dominated startup).
+- `tools/w3/build-svr4-sysroot.sh`: rebuilds `v7_libc.c` with
+  `-DREUNIX_SVR4` into `libc.a` (`s4_v7_libc.o`) so the S4 sysroot uses the
+  mmap-backed heap growth.
+- Guest evidence (UnixWare 1.0, 512 MiB): allocation probe allocates 2000
+  prompts of mixed sizes, then 32 MB in 64 KB blocks, and keeps allocating
+  the 256 KB block that previously failed with `GLib-ERROR: failed to
+  allocate 262144 bytes`; the panel now reaches `gtk_main()`, applies the
+  layout, materializes the object id list and calls every applet load.
+
+## MATE image plain boot (2026-12-31)
+
+- `tools/sysv/mate/build-mate-image.sh`: the guest session script raises the
+  data, address-space and descriptor limits, waits for the
+  `REUNIX_XORG_READY` marker instead of a fixed sleep, and starts
+  `mate-session` with `/etc/xdg/autostart` entries for mate-panel and caja
+  (the `marco.desktop` application entry is no longer staged: with the window
+  manager resident mate-panel aborts in `pthread_create`, so the ReUnix X
+  server supplies the window frames and the desktop panel).
+- The payload stages the ReUnix metacity frame theme for the Menta and Simple
+  themes and drops the upstream `metacity-theme-2.xml`/`-3.xml` so marco
+  accepts it.
+- The image install verifies the concatenated TFTP payload (size and
+  `gzip -t`), retries a dropped transfer and removes the payload parts before
+  extraction so the install fits the guest filesystem.
+- `os/user/x11_draw.c`: the X11 server places the pointer at the centre of the
+  active screen mode (the S4 VBE mode) instead of the zeroed framebuffer info.
+
+## Issue #573 (hybrid acceptance): SVR4 dup2 semantics and hybrid guest test (2026-12-31)
+
+- `os/user/svr4/s4_syscalls.S`: `v7_dup2()` now closes `newfd` before calling
+  `fcntl(F_DUPFD)` so the duplicate really replaces fd 0/1/2 (previously it
+  allocated another descriptor and every wrapper's tool pipe stayed
+  disconnected). Verified in the UnixWare 1.0 guest.
+- `tools/sysv/mate/apps/mate-apps.c`: hybrid wrappers retry `fork()` on
+  `EAGAIN`, place the window explicitly, and report the launcher failure stage
+  and errno; the window prints a draw marker after running the tool.
+- `tools/sysv/mate/build-mate-apps.sh`: export the S4 sysroot/prefix for the
+  cross driver so the GTK wrappers link against `build-x86/sysroot-s4`.
+- `tests/sysv/run-w3-svr4-mate-hybrid.sh`, `tests/sysv/w3-s4-probe.py`: run
+  the acceptance test in a live session after stopping the stock guest X/NFS
+  daemons (frees the process/memory slots the GTK session needs), install
+  DejaVu fonts for real text, replace `head` (absent on UnixWare 1.0) with
+  `sed`, wait for the window paint marker before the screendump, and allow a
+  configurable probe command timeout. All 12 markers PASS; screenshot
+  `docs/screenshots/mate-hybrid.png` shows the UFiles window with the output of
+  the original `/usr/bin/ls`.

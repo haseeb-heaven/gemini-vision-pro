@@ -477,6 +477,69 @@ menu-bar, launchers and window-list are not yet drawn.
   `REUNIX_MSD_ALIVE_AFTER_35S`, `REUNIX_XSETTINGS_THEME Menta`,
   `REUNIX_XSETTINGS_ICON menta`, `REUNIX_XSETTINGS_OK` and `W3_S4_RC=0`.
 
+
+### S4 heap growth and mate-panel materialization (2026-12-31)
+
+- Root cause of the mate-panel "failed to allocate 262144 bytes" GLib-ERROR
+  (and `failed to allocate 16384 bytes` on the image boot): the S4
+  `brk(2)` heap cannot grow past roughly 22 MB past `_end` on UnixWare
+  1.0, so a large static GTK/GLib process runs out of heap regardless of how
+  much RAM the guest has. The old allocator also scanned one global block
+  list on every `malloc`/`free`, which turned GTK startup into a
+  multi-minute stall.
+- Fix: `os/user/svr4/s4_mmap.c` serves anonymous mappings from
+  `/dev/zero` + `MAP_SHARED` via the native mmap(2) syscall; the old 4 MB
+  static arena is gone. `os/user/v7_libc.c` falls back to that mapping
+  when `brk` refuses to grow, and replaces the single-list allocator with
+  a boundary-tagged first-fit allocator backed by size-class free lists and
+  physical coalescing.
+- `tools/w3/build-svr4-sysroot.sh` compiles `v7_libc.c` with
+  `-DREUNIX_SVR4` into the S4 `libc.a`.
+- Guest evidence: an allocation probe on a 512 MiB UnixWare 1.0 guest now
+  allocates 32 MB in 64 KB blocks and the 256 KB block that used to fail;
+  with the fixed allocator the panel reaches `gtk_main()`, flushes the
+  deferred layout id lists, loads every object, and spends no time spinning
+  inside `malloc`/`free`. The top-level panel window is mapped at
+  800x33.
+- Still open in the test payload: the in-process applet modules
+  (`/usr/lib/mate-panel/*.so` + `/usr/share/mate-panel/applets`
+  descriptors) are not staged, so the loaded applets never produce widgets
+  and the panel only shows its background strip. Also the local
+  `gtk-3.24.38/gtk/gen-gtk-gresources-xml.py` used for the S4 GTK build had
+  been trimmed to the Adwaita CSS only, dropping `/org/gtk/libgtk/ui/*.ui`
+  templates (every GtkDialog/GtkBox template failed with Gtk-CRITICAL);
+  regenerating the resource bundle with the UI files included removed those
+  warnings.
+
+- `tools/w3/build-svr4-gtk.sh` now rewrites
+  `gtk/gen-gtk-gresources-xml.py` before the meson configure step so the
+  S4 GTK resource bundle keeps every `gtk/ui/*.ui` template plus the two
+  Adwaita CSS files; the previous generator only emitted the CSS, which is
+  why all libgtk widget templates were missing at runtime.
+
+### Applets exist but are never allocated (2026-12-31, still open)
+
+- Instrumented guest runs show the mate-panel toplevel is mapped at 800x33
+  and every built-in applet (menu-bar, launcher files/terminal/editor) is
+  created with `visible=1 mapped=1`, yet its allocation is still the
+  allocation-less default `-1,-1 1x1`, so nothing is painted inside the
+  panel. The nautilus-style module applets never reach applet registration
+  because the S4 build is static-only (`--disable-shared`), so no
+  `/usr/lib/mate-panel/lib*-applet.so` or `/usr/share/mate-panel/applets`
+  descriptors can be produced from it.
+- `panel_widget_size_allocate` runs exactly once, before any applet is
+  added (`n=0`), and never again even though the toplevel keeps
+  `alloc_needed=1` and `gtk_widget_queue_resize()` is called on it every
+  10 s from a panel timer. GTK's resize queue is processed by
+  `gtk_container_start_idle_sizer`, which waits on the GDK frame clock's
+  `layout` phase; hooking that clock shows no `layout` phase ever fires
+  even after `gdk_frame_clock_begin_updating()`.
+- The same failure explains why a minimal GTK3 test program
+  (GtkWindow + GtkButton + GtkLabel) prints `SHOWN` and ticks its main
+  loop but leaves only the X root gradient on screen: GDK's toplevel
+  update freeze/thaw (thawed on MapNotify, frozen on a pending configure
+  request from the WM) is the next thing to inspect.
+
 ### Session autostart liveness, child display and guest memory ceiling (2026-12-31)
 
 - Root cause of the `sysv-mate-session` gate failure at c974dd28: in a clean
@@ -495,13 +558,9 @@ menu-bar, launchers and window-list are not yet drawn.
   keeps an explicit `DISPLAY` from the environment instead of overwriting it
   with `gdk_display_get_name()` (`reunix:0` on the ReUnix X server), which
   caja and mate-settings-daemon could not open.
-- The SVR4.2 per-process memory ceiling is 16 MiB (`SVMMLIM`/`HVMMLIM`). Two
-  changes brought the static MATE binaries back under it: `s4_mmap.c` now
-  gives each anonymous mapping its own `malloc` block tracked in a small table
-  so `v7_munmap` really returns it to the allocator (the 4 MiB static BSS
-  arena counted against every binary and a bump-only arena never reused the X
-  server's window and pixmap buffers), and the component links now use
-  `REUNIX_LD_GC=1` (`--gc-sections`).
+- The static MATE component links use `REUNIX_LD_GC=1` (`--gc-sections`) to
+  stay well under the SVR4.2 per-process memory ceiling on top of the S4 heap
+  fix above.
 - The ReUnix X11 server's resource caps were sized for one or two clients
   (`X11_MAX_WINDOWS 40`, `X11_MAX_PIXMAPS 12`, `X11_MAX_GCS 24`,
   `X11_MAX_ATOMS 200`, `X11_MAX_CLIENTS 10`). With marco, mate-panel, caja,

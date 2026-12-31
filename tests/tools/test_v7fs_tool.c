@@ -383,6 +383,84 @@ static void test_cli_errors(void)
     UDE_CHECK(system(command) != 0);
 }
 
+static void test_nested_mkdir(void)
+{
+    char img_path[1024];
+    char payload_path[1024];
+    char ls_path[1024];
+    char cat_path[1024];
+    char command[3072];
+    char ls_out[512];
+    char read_back[64];
+    FILE *file;
+    size_t got;
+
+    snprintf(img_path, sizeof(img_path), "%s/nested_mkdir.img", REUNIX_TEST_OUTPUT_DIR);
+    snprintf(payload_path, sizeof(payload_path), "%s/nested_payload.txt", REUNIX_TEST_OUTPUT_DIR);
+    snprintf(ls_path, sizeof(ls_path), "%s/nested_ls.txt", REUNIX_TEST_OUTPUT_DIR);
+    snprintf(cat_path, sizeof(cat_path), "%s/nested_cat.txt", REUNIX_TEST_OUTPUT_DIR);
+
+    create_synthetic_v7_image(img_path);
+
+    file = fopen(payload_path, "wb");
+    UDE_CHECK(file != NULL);
+    if (file != NULL) {
+        fputs("nested\n", file);
+        fclose(file);
+    }
+
+    snprintf(command, sizeof(command),
+             "\"%s\" mkdir \"%s\" a /usr/share/glib-2.0 0755",
+             REUNIX_V7FS_TOOL_BIN, img_path);
+    UDE_CHECK_EQUAL_INT(0, system(command));
+
+    snprintf(command, sizeof(command),
+             "\"%s\" put \"%s\" a \"%s\" /usr/share/glib-2.0/marco.xml 0644",
+             REUNIX_V7FS_TOOL_BIN, img_path, payload_path);
+    UDE_CHECK_EQUAL_INT(0, system(command));
+
+    snprintf(command, sizeof(command),
+             "\"%s\" ls \"%s\" a /usr/share/glib-2.0 > \"%s\"",
+             REUNIX_V7FS_TOOL_BIN, img_path, ls_path);
+    UDE_CHECK_EQUAL_INT(0, system(command));
+    memset(ls_out, 0, sizeof(ls_out));
+    file = fopen(ls_path, "rb");
+    UDE_CHECK(file != NULL);
+    if (file != NULL) {
+        got = fread(ls_out, 1U, sizeof(ls_out) - 1U, file);
+        (void)got;
+        fclose(file);
+        UDE_CHECK(strstr(ls_out, "marco.xml") != NULL);
+    }
+
+    snprintf(command, sizeof(command),
+             "\"%s\" ls \"%s\" a /usr/share > \"%s\"",
+             REUNIX_V7FS_TOOL_BIN, img_path, ls_path);
+    UDE_CHECK_EQUAL_INT(0, system(command));
+    memset(ls_out, 0, sizeof(ls_out));
+    file = fopen(ls_path, "rb");
+    UDE_CHECK(file != NULL);
+    if (file != NULL) {
+        got = fread(ls_out, 1U, sizeof(ls_out) - 1U, file);
+        (void)got;
+        fclose(file);
+        UDE_CHECK(strstr(ls_out, "glib-2.0") != NULL);
+    }
+
+    snprintf(command, sizeof(command),
+             "\"%s\" cat \"%s\" a /usr/share/glib-2.0/marco.xml > \"%s\"",
+             REUNIX_V7FS_TOOL_BIN, img_path, cat_path);
+    UDE_CHECK_EQUAL_INT(0, system(command));
+    memset(read_back, 0, sizeof(read_back));
+    file = fopen(cat_path, "rb");
+    UDE_CHECK(file != NULL);
+    if (file != NULL) {
+        fread(read_back, 1U, sizeof(read_back) - 1U, file);
+        fclose(file);
+        UDE_CHECK_EQUAL_INT(0, strcmp(read_back, "nested\n"));
+    }
+}
+
 int main(void)
 {
     char img_path[1024];
@@ -470,6 +548,7 @@ int main(void)
     }
 
     run_large_image_tests();
+    test_nested_mkdir();
     test_cli_errors();
 
     return ude_test_finish("v7fs_tool");

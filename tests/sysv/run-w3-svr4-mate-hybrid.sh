@@ -13,6 +13,7 @@ WORK="${REUNIX_SVR4_WORK:-$OUT/guest-mate-hybrid}"
 TFTP="${REUNIX_SVR4_TFTP:-$OUT/tftp-mate-hybrid}"
 PARTS="$WORK/parts"
 DESKTOP="$ROOT/tools/sysv/mate/apps/desktop"
+FONTS="$ROOT/tools/sysv/fonts"
 SHOT="$ROOT/docs/screenshots/mate-hybrid.png"
 RAM="${REUNIX_SVR4_RAM:-320}"
 MON_PORT="${REUNIX_SVR4_MON_PORT:-4775}"
@@ -29,6 +30,12 @@ fi
 if [ ! -f "$OUT/appearance/usr/share/glib-2.0/schemas/gschemas.compiled" ]; then
     sh "$ROOT/tools/sysv/mate/build-appearance.sh" all >&2
 fi
+MATE_PREFIX="${REUNIX_W3_PREFIX:-$ROOT/build-x86/mate-s4}"
+if [ ! -f "$MATE_PREFIX/usr/lib/libatk-bridge-2.0.a" ] || \
+   [ ! -f "$MATE_PREFIX/usr/lib/libgtk-3.a" ]; then
+    echo "staging MATE GTK 3 overlay (tools/sysv/mate/build-mate.sh overlay)"
+    sh "$ROOT/tools/sysv/mate/build-mate.sh" overlay >&2
+fi
 need_apps=0
 for f in UNote UDrive UCalculator UTerminal UFiles UEditor; do
     [ -f "$OUT/$f" ] || need_apps=1
@@ -44,6 +51,12 @@ if [ "$need_cli" -eq 1 ]; then
     sh "$ROOT/tools/sysv/mate/build-mate-apps.sh" --no-gtk >&2
 fi
 
+for f in DejaVuSans.ttf DejaVuSans-Bold.ttf DejaVuSansMono.ttf fonts.conf; do
+    if [ ! -f "$FONTS/$f" ]; then
+        echo "FAIL font: $FONTS/$f missing" >&2
+        exit 1
+    fi
+done
 for f in Xorg catbig dbus-daemon mate-session \
          appearance/usr/share/glib-2.0/schemas/gschemas.compiled \
          UNote UDrive UCalculator UTerminal UFiles UEditor; do
@@ -81,11 +94,12 @@ cat > "$PARTS/run-mate-hybrid.sh" <<'RUNEOF'
 ulimit -f 65536
 ulimit -d unlimited
 ulimit -v 700000
-ulimit -m unlimited
+ulimit -n 256
 BIN=/usr/local/mate/bin
 mkdir -p $BIN /usr/bin /usr/share/applications \
          /usr/share/glib-2.0/schemas /tmp/.config /tmp/fonts-cache /work \
-         /tmp/hybridtest /tmp/.ICE-unix /etc/xdg/autostart /usr/share/mate/autostart
+         /tmp/hybridtest /tmp/.ICE-unix /etc/xdg/autostart /usr/share/mate/autostart \
+         /usr/share/fonts/reunix /etc/fonts
 chmod 1777 /tmp/.ICE-unix 2>/dev/null || true
 chmod +x /f_xorg /f_catbig /f_dbus /f_schemas
 cat /f_sess* > /usr/bin/mate-session
@@ -93,6 +107,9 @@ chmod +x /usr/bin/mate-session
 cp /f_dbus /usr/bin/dbus-daemon
 chmod +x /usr/bin/dbus-daemon
 cp /f_schemas /usr/share/glib-2.0/schemas/gschemas.compiled
+cp /f_ttf /usr/share/fonts/reunix/DejaVuSans.ttf
+chmod 644 /usr/share/fonts/reunix/DejaVuSans.ttf
+cp /f_fonts /etc/fonts/fonts.conf
 
 cp /cli_UNote $BIN/UNote
 cp /cli_UDrive $BIN/UDrive
@@ -128,6 +145,14 @@ XDG_CONFIG_HOME=/tmp/.config; export XDG_CONFIG_HOME
 XDG_CURRENT_DESKTOP=MATE; export XDG_CURRENT_DESKTOP
 GDK_BACKEND=x11; export GDK_BACKEND
 LANG=C; export LANG
+ps -ef > /tmp/ps.out
+while read uid pid ppid c stime tty time cmd; do
+    case "$cmd" in
+    /usr/X/bin/X*|/usr/X/bin/xdm*) kill -9 $pid ;;
+    *nfsd*|*biod*|*rpcbind*|*lockd*|*statd*|*mountd*|*pcnfsd*|*sprayd*|*bootparamd*|*rusersd*|*rwalld*|*in.routed*|*inetd*) kill -9 $pid ;;
+    esac
+done < /tmp/ps.out
+sleep 1
 /f_xorg > /tmp/xorg.log 2>&1 &
 xorg_pid=$!
 sleep 2
@@ -140,8 +165,8 @@ DBUS_SESSION_BUS_ADDRESS=unix:path=/tmp/reunix-bus; export DBUS_SESSION_BUS_ADDR
 sess_pid=$!
 sleep 6
 if kill -0 $sess_pid 2>/dev/null; then echo REUNIX_MATE_SESSION_ALIVE; else echo REUNIX_MATE_SESSION_DIED; fi
-sed 's/^/REUNIX_DIAG_SESSION: /' /tmp/session.log | head -20
-sed 's/^/REUNIX_DIAG_DBUS: /' /tmp/dbus.log | head -10
+sed 's/^/REUNIX_DIAG_SESSION: /' /tmp/session.log | sed -n '1,20p'
+sed 's/^/REUNIX_DIAG_DBUS: /' /tmp/dbus.log | sed -n '1,10p'
 
 prov_ok=1
 for name in UNote UDrive UCalculator UTerminal UFiles UEditor; do
@@ -167,6 +192,36 @@ for f in ORIGINAL-ed.desktop ORIGINAL-vi.desktop ORIGINAL-sh.desktop \
 done
 if [ "$prov_ok" = 1 ]; then echo REUNIX_MATE_HYBRID_PROVENANCE_OK; fi
 echo REUNIX_MATE_HYBRID_TOOLS_BEGIN
+mkdir -p /tmp/hybridtest
+cd /tmp/hybridtest
+echo gui-probe > /tmp/hybridtest/hybrid-gui-probe.txt
+REUNIX_MATE_AUTORUN_MS=1500 REUNIX_MATE_AUTOCLOSE_MS=20000 \
+    $BIN/UFiles > /tmp/gui.out 2>/tmp/gui.err &
+guipid=$!
+sleep 2
+if kill -0 $guipid 2>/dev/null; then
+    echo REUNIX_MATE_HYBRID_WINDOW_LAUNCHED
+else
+    echo REUNIX_MATE_HYBRID_WINDOW_DIED
+fi
+n=0
+while [ $n -lt 20 ]; do
+    if grep 'REUNIX_MATE_HYBRID_WINDOW_PAINTED' /tmp/gui.out >/dev/null 2>&1; then
+        break
+    fi
+    sleep 1
+    n=`expr $n + 1`
+done
+sleep 3
+echo CAPTURE_HYBRID_SCREEN
+wait $guipid
+if grep 'hybrid-gui-probe.txt' /tmp/gui.out >/dev/null 2>&1; then
+    echo REUNIX_MATE_HYBRID_WINDOW_OUTPUT_OK
+else
+    echo REUNIX_MATE_HYBRID_WINDOW_OUTPUT_FAIL
+    sed 's/^/REUNIX_DIAG_GUI_OUT: /' /tmp/gui.out | sed -n '1,10p'
+    sed 's/^/REUNIX_DIAG_GUI_ERR: /' /tmp/gui.err | sed -n '1,10p'
+fi
 
 cd /tmp/hybridtest || exit 1
 echo probe data > /tmp/hybridtest/file.txt
@@ -186,7 +241,7 @@ if kill -0 $np 2>/dev/null; then
 elif grep 'guest note unique' /tmp/hybridtest/notes >/dev/null 2>&1; then
     echo REUNIX_MATE_HYBRID_UNOTE_OK
 else
-    sed 's/^/REUNIX_DIAG_NOTE: /' /tmp/note.out | head -5
+    sed 's/^/REUNIX_DIAG_NOTE: /' /tmp/note.out | sed -n '1,5p'
 fi
 $BIN/UEditor --cli save /tmp/hybridtest/edited "editor text" >/tmp/edit.out 2>&1 &
 ep=$!
@@ -197,45 +252,30 @@ if kill -0 $ep 2>/dev/null; then
 elif grep 'editor text' /tmp/hybridtest/edited >/dev/null 2>&1; then
     echo REUNIX_MATE_HYBRID_UEDITOR_OK
 else
-    sed 's/^/REUNIX_DIAG_EDIT: /' /tmp/edit.out | head -5
+    sed 's/^/REUNIX_DIAG_EDIT: /' /tmp/edit.out | sed -n '1,5p'
 fi
 $BIN/UCalculator --cli eval "2 3 +" >/tmp/calc.out 2>&1
 if grep '^5' /tmp/calc.out >/dev/null 2>&1; then
     echo REUNIX_MATE_HYBRID_UCALCULATOR_OK
 else
-    sed 's/^/REUNIX_DIAG_CALC: /' /tmp/calc.out | head -5
+    sed 's/^/REUNIX_DIAG_CALC: /' /tmp/calc.out | sed -n '1,5p'
 fi
 $BIN/UDrive --cli drives >/tmp/drv.out 2>&1
 if grep '/' /tmp/drv.out >/dev/null 2>&1; then
     echo REUNIX_MATE_HYBRID_UDRIVE_OK
 else
-    sed 's/^/REUNIX_DIAG_DRV: /' /tmp/drv.out | head -5
+    sed 's/^/REUNIX_DIAG_DRV: /' /tmp/drv.out | sed -n '1,5p'
 fi
 
-echo gui-probe > /tmp/hybridtest/hybrid-gui-probe.txt
-REUNIX_MATE_AUTORUN_MS=1500 REUNIX_MATE_AUTOCLOSE_MS=5500 \
-    $BIN/UFiles > /tmp/gui.out 2>/tmp/gui.err &
-guipid=$!
-sleep 2
-if kill -0 $guipid 2>/dev/null; then
-    echo REUNIX_MATE_HYBRID_WINDOW_LAUNCHED
-else
-    echo REUNIX_MATE_HYBRID_WINDOW_DIED
-fi
-echo CAPTURE_HYBRID_SCREEN
-wait $guipid
-if grep 'hybrid-gui-probe.txt' /tmp/gui.out >/dev/null 2>&1; then
-    echo REUNIX_MATE_HYBRID_WINDOW_OUTPUT_OK
-else
-    echo REUNIX_MATE_HYBRID_WINDOW_OUTPUT_FAIL
-    sed 's/^/REUNIX_DIAG_GUI_ERR: /' /tmp/gui.err | head -10
-fi
 echo W3_S4_RC=0
 RUNEOF
 
+cp "$FONTS/DejaVuSans.ttf" "$PARTS/f_ttf"
+cp "$FONTS/fonts.conf" "$PARTS/f_fonts"
 set -- --upload "$PARTS/run-mate-hybrid.sh=rm.sh" \
        --upload "$PARTS/f_xorg=f_xorg" --upload "$PARTS/f_catbig=f_catbig" \
        --upload "$PARTS/f_dbus=f_dbus" --upload "$PARTS/f_schemas=f_schemas" \
+       --upload "$PARTS/f_ttf=f_ttf" --upload "$PARTS/f_fonts=f_fonts" \
        --screendump-on "CAPTURE_HYBRID_SCREEN=$SHOT"
 si=1
 for part in "$PARTS"/f_sess*; do set -- "$@" --upload "$part=f_sess$si"; si=$((si + 1)); done
@@ -252,6 +292,7 @@ for part in "$PARTS"/*.desktop; do
 done
 
 export REUNIX_LOGIN_TIMEOUT="${REUNIX_LOGIN_TIMEOUT:-400}"
+export REUNIX_PROBE_CMD_TIMEOUT="${REUNIX_PROBE_CMD_TIMEOUT:-600}"
 if python3 "$ROOT/tests/sysv/w3-s4-probe.py" --tftp "$TFTP" --work "$WORK/guest" \
         --mon-port "$MON_PORT" --telnet-port "$TELNET_PORT" --ram "$RAM" \
         "$@" --command "sh /rm.sh" --expect W3_S4_RC=0 > "$log" 2>&1; then
