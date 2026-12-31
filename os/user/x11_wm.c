@@ -650,8 +650,19 @@ void x11_focus_set(uint32_t win_id, int notify)
     struct x11_window *nw;
     uint32_t old = x11_focus_window;
 
-    if (win_id == old)
+    if (win_id == old) {
+        nw = x11_window_at(win_id);
+        if (notify && nw != NULL) {
+            uint8_t ev[32];
+            memset(ev, 0, sizeof(ev));
+            ev[0] = X11_EV_FOCUS_IN;
+            ev[1] = 0;
+            xw_put32(ev + 4, nw->id);
+            ev[8] = 0;
+            x11_emit_event(nw->id, ev, X11_MASK_FOCUS_CHANGE);
+        }
         return;
+    }
     oldw = x11_window_at(old);
     if (notify && oldw != NULL && old != 0U) {
         uint8_t ev[32];
@@ -1284,10 +1295,65 @@ static void handle_frame_button(int region, struct x11_window *top,
     }
 }
 
+static struct x11_window *pointer_child_target(struct x11_window *top, int px, int py,
+                                             uint32_t mask, int *tx, int *ty)
+{
+    struct x11_window *cur = top;
+    int guard = 0;
+
+    if (top == NULL)
+        return NULL;
+    while (cur != NULL && guard++ < 16) {
+        struct x11_window *next = NULL;
+        int bestz = -1;
+        for (int i = 0; i < X11_MAX_WINDOWS; i++) {
+            struct x11_window *c = &x11_windows[i];
+            int ax = 0;
+            int ay = 0;
+            if (!c->used || !c->mapped || c->parent != cur->id || c->is_root)
+                continue;
+            x11_window_abs_xy(c, &ax, &ay);
+            if (px >= ax && py >= ay && px < ax + (int)c->w &&
+                py < ay + (int)c->h && c->z > bestz) {
+                next = c;
+                bestz = c->z;
+            }
+        }
+        if (next == NULL)
+            break;
+        cur = next;
+    }
+    while (cur != NULL) {
+        int ax = 0;
+        int ay = 0;
+        if (cur->client >= 0 && cur->client < X11_MAX_CLIENTS &&
+            (cur->client_masks[cur->client] & mask) != 0U) {
+            x11_window_abs_xy(cur, &ax, &ay);
+            *tx = px - ax;
+            *ty = py - ay;
+            return cur;
+        }
+        if (cur == top)
+            break;
+        cur = x11_window_at(cur->parent);
+    }
+    if (top != NULL) {
+        int ax = 0;
+        int ay = 0;
+        x11_window_abs_xy(top, &ax, &ay);
+        *tx = px - ax;
+        *ty = py - ay;
+    }
+    return top;
+}
+
 static void handle_content_press(struct x11_window *top, struct x11_window *content,
                                  int px, int py, int lx, int ly, int button)
 {
     struct x11_point pt;
+    struct x11_window *target;
+    int tx = lx;
+    int ty = ly;
     x11_focus_set(content->id, 1);
     if (top != NULL && top->is_frame)
         x11_raise_window(top);
@@ -1295,11 +1361,18 @@ static void handle_content_press(struct x11_window *top, struct x11_window *cont
     drag_mode = 3;
     if (button == 0)
         return;
+    target = pointer_child_target(content, px, py, X11_MASK_BUTTON_PRESS, &tx, &ty);
+    if (target == NULL)
+        target = content;
+    button_target = target->id;
+    printf("REUNIX_X11_BUTTON_DOWN x=%d y=%d button=%d win=0x%lx\n",
+           px, py, button, (unsigned long)target->id);
+    fflush(stdout);
     pt.px = px;
     pt.py = py;
-    pt.ex = lx;
-    pt.ey = ly;
-    emit_pointer_event(content->id, X11_EV_BUTTON_PRESS, (uint8_t)button,
+    pt.ex = tx;
+    pt.ey = ty;
+    emit_pointer_event(target->id, X11_EV_BUTTON_PRESS, (uint8_t)button,
                        &pt, pointer_event_state());
 }
 
@@ -1334,6 +1407,9 @@ static void handle_button_release(int px, int py, uint32_t bit)
         int ox = 0;
         int oy = 0;
         struct x11_point pt;
+        printf("REUNIX_X11_BUTTON_UP x=%d y=%d button=%d win=0x%lx\n",
+               px, py, button, (unsigned long)button_target);
+        fflush(stdout);
         if (cw != NULL) {
             x11_client_area_origin(cw, &ox, &oy);
             pt.px = px;
@@ -1432,8 +1508,11 @@ static void update_hover(int px, int py)
     struct x11_point pt;
 
     if (top_hit(px, py, &region, &lx, &ly, &content) &&
-        (region == 7 || region == 8) && content != NULL)
-        new_hover = content->id;
+        (region == 7 || region == 8) && content != NULL) {
+        struct x11_window *ct = pointer_child_target(content, px, py, 0U, &lx, &ly);
+        if (ct != NULL)
+            new_hover = ct->id;
+    }
     if (new_hover != hover_window) {
         struct x11_window *oldw = x11_window_at(hover_window);
         if (oldw != NULL) {
@@ -1441,12 +1520,15 @@ static void update_hover(int px, int py)
             emit_crossing(X11_EV_LEAVE_NOTIFY, oldw->id, px - ox, py - oy);
         }
         hw = x11_window_at(new_hover);
-        if (hw != NULL)
-            emit_crossing(X11_EV_ENTER_NOTIFY, hw->id, lx, ly);
+        if (hw != NULL) {
+            x11_client_area_origin(hw, &ox, &oy);
+            emit_crossing(X11_EV_ENTER_NOTIFY, hw->id, px - ox, py - oy);
+        }
         hover_window = new_hover;
     }
     hw = x11_window_at(hover_window);
-    if (hw != NULL && (hw->event_mask & X11_MASK_POINTER_MOTION)) {
+    if (hw != NULL && (hw->client >= 0 && hw->client < X11_MAX_CLIENTS) &&
+        (hw->client_masks[hw->client] & X11_MASK_POINTER_MOTION) != 0U) {
         x11_client_area_origin(hw, &ox, &oy);
         pt.px = px;
         pt.py = py;
@@ -1559,6 +1641,16 @@ static void emit_key_event(const struct reunix_kbd_event *kev, uint16_t state)
     if (cw == NULL)
         return;
     keycode = (uint8_t)(kev->scancode + 8U);
+    {
+        uint32_t ks = x11_keycode_to_keysym(keycode, state);
+        char asc = 0;
+        if (kev->pressed)
+            (void)x11_keysym_to_ascii(ks, &asc, state);
+        printf("REUNIX_X11_KEY code=%u sym=0x%lx pressed=%d ascii=%d\n",
+               (unsigned)keycode, (unsigned long)ks,
+               (int)kev->pressed, (int)(unsigned char)asc);
+        fflush(stdout);
+    }
     x11_client_area_origin(cw, &ox, &oy);
     memset(ev, 0, sizeof(ev));
     ev[0] = kev->pressed ? X11_EV_KEY_PRESS : X11_EV_KEY_RELEASE;
@@ -1613,8 +1705,8 @@ static void handle_mouse_event(const struct reunix_mouse_event *mev)
     for (int bit = 0; bit < 3; bit++) {
         uint32_t mask = 1U << (unsigned)bit;
         if ((cur & mask) && !(mouse_prev_buttons & mask)) {
-            x11_buttons |= mask;
             handle_button_press(px, py, (uint32_t)bit);
+            x11_buttons |= mask;
         } else if (!(cur & mask) && (mouse_prev_buttons & mask)) {
             handle_button_release(px, py, (uint32_t)bit);
             x11_buttons &= ~mask;
