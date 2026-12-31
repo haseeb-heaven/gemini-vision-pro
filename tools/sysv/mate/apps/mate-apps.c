@@ -18,9 +18,12 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#include <fcntl.h>
+#include <sys/ioctl.h>
 #include <sys/stat.h>
 #include <sys/types.h>
 #include <sys/wait.h>
+#include <termios.h>
 
 #ifdef REUNIX_HAVE_GTK
 #include <gtk/gtk.h>
@@ -403,6 +406,348 @@ static const struct MateApp calc_app = {
 
 #if defined(MATE_APP_UTERMINAL)
 
+#ifdef REUNIX_HAVE_GTK
+
+struct MateTerm {
+    GtkWidget *win;
+    GtkWidget *view;
+    GtkTextBuffer *buf;
+    int to_shell;
+    int from_shell;
+    pid_t child;
+    int painted_printed;
+    int line_len;
+    char line[512];
+};
+
+static void mate_term_scroll(struct MateTerm *t)
+{
+    GtkTextIter end;
+    GtkTextMark *mark;
+
+    gtk_text_buffer_get_end_iter(t->buf, &end);
+    mark = gtk_text_buffer_get_mark(t->buf, "term-end");
+    if (!mark)
+        mark = gtk_text_buffer_create_mark(t->buf, "term-end", &end, FALSE);
+    else
+        gtk_text_buffer_move_mark(t->buf, mark, &end);
+    gtk_text_view_scroll_mark_onscreen(GTK_TEXT_VIEW(t->view), mark);
+}
+
+static void mate_term_insert_raw(struct MateTerm *t, const char *data, gint len)
+{
+    GtkTextIter end;
+
+    if (len <= 0)
+        return;
+    gtk_text_buffer_get_end_iter(t->buf, &end);
+    gtk_text_buffer_insert(t->buf, &end, data, len);
+    mate_term_scroll(t);
+}
+
+static void mate_term_append(struct MateTerm *t, const char *data, size_t len)
+{
+    char *clean = (char *)malloc(len + 1);
+    size_t i = 0;
+    size_t j = 0;
+
+    if (!clean)
+        return;
+    while (i < len) {
+        unsigned char c = (unsigned char)data[i];
+        if (c == 0x1b) {
+            i++;
+            if (i < len && data[i] == '[') {
+                i++;
+                while (i < len &&
+                       !((unsigned char)data[i] >= 0x40 &&
+                         (unsigned char)data[i] <= 0x7e))
+                    i++;
+                if (i < len)
+                    i++;
+            } else if (i < len) {
+                i++;
+            }
+            continue;
+        }
+        if (c == '\r') {
+            i++;
+            continue;
+        }
+        if (c == '\b') {
+            GtkTextIter end;
+            gtk_text_buffer_get_end_iter(t->buf, &end);
+            if (gtk_text_iter_get_offset(&end) > 0) {
+                gtk_text_iter_backward_char(&end);
+                gtk_text_buffer_backspace(t->buf, &end, TRUE, TRUE);
+            }
+            i++;
+            continue;
+        }
+        if (c == 0x07) {
+            i++;
+            continue;
+        }
+        clean[j++] = (char)c;
+        i++;
+    }
+    if (j > 0) {
+        mate_term_insert_raw(t, clean, (gint)j);
+    }
+    free(clean);
+}
+
+static gboolean mate_term_io(GIOChannel *src, GIOCondition cond, gpointer data)
+{
+    struct MateTerm *t = (struct MateTerm *)data;
+    char buf[512];
+    ssize_t n;
+
+    (void)src;
+    (void)cond;
+    n = read(t->from_shell, buf, sizeof(buf));
+    if (n > 0) {
+        mate_term_append(t, buf, (size_t)n);
+        return TRUE;
+    }
+    if (n < 0 && errno == EINTR)
+        return TRUE;
+    return FALSE;
+}
+
+static char mate_term_scan_char(int scan, int shift)
+{
+    static const char plain[64] = {
+        0, 0, '1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '=',
+        0, 0,
+        'q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p', '[', ']', 0, 0,
+        'a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', ';', '\'', '`', 0, '\\',
+        'z', 'x', 'c', 'v', 'b', 'n', 'm', ',', '.', '/', 0, '*', 0, ' ',
+        0, 0, 0, 0, 0, 0
+    };
+    static const char shifted[64] = {
+        0, 0, '!', '@', '#', '$', '%', '^', '&', '*', '(', ')', '_', '+',
+        0, 0,
+        'Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P', '{', '}', 0, 0,
+        'A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L', ':', '"', '~', 0, '|',
+        'Z', 'X', 'C', 'V', 'B', 'N', 'M', '<', '>', '?', 0, '*', 0, ' ',
+        0, 0, 0, 0, 0, 0
+    };
+
+    if (scan < 0 || scan >= 64)
+        return 0;
+    return shift ? shifted[scan] : plain[scan];
+}
+
+static gboolean mate_term_key(GtkWidget *w, GdkEventKey *ev, gpointer data)
+{
+    struct MateTerm *t = (struct MateTerm *)data;
+    gunichar uc;
+
+    (void)w;
+    if (t->to_shell < 0)
+        return TRUE;
+    switch (ev->keyval) {
+    case GDK_KEY_Return:
+    case GDK_KEY_KP_Enter:
+        mate_term_insert_raw(t, "\n", 1);
+        t->line[t->line_len++] = '\n';
+        (void)write(t->to_shell, t->line, (size_t)t->line_len);
+        t->line_len = 0;
+        return TRUE;
+    case GDK_KEY_BackSpace:
+        if (t->line_len > 0) {
+            GtkTextIter end;
+            t->line_len--;
+            gtk_text_buffer_get_end_iter(t->buf, &end);
+            if (gtk_text_iter_get_offset(&end) > 0) {
+                gtk_text_iter_backward_char(&end);
+                gtk_text_buffer_backspace(t->buf, &end, TRUE, TRUE);
+            }
+            mate_term_scroll(t);
+        }
+        return TRUE;
+    case GDK_KEY_Tab:
+        if (t->line_len < 510)
+            t->line[t->line_len++] = '\t';
+        mate_term_insert_raw(t, "\t", 1);
+        return TRUE;
+    case GDK_KEY_Escape:
+        return TRUE;
+    default: {
+        char ch;
+        if (ev->state & (GDK_CONTROL_MASK | GDK_MOD1_MASK))
+            return TRUE;
+        ch = mate_term_scan_char((int)ev->hardware_keycode - 8,
+                                 (ev->state & GDK_SHIFT_MASK) != 0);
+        if (ch == 0) {
+            uc = gdk_keyval_to_unicode(ev->keyval);
+            if (uc >= 0x20 && uc < 0x7f)
+                ch = (char)uc;
+        }
+        if (ch != 0 && t->line_len < 510) {
+            t->line[t->line_len++] = ch;
+            mate_term_insert_raw(t, &ch, 1);
+        }
+        return TRUE;
+    }
+    }
+}
+
+static gboolean mate_term_draw(GtkWidget *w, cairo_t *cr, gpointer data)
+{
+    struct MateTerm *t = (struct MateTerm *)data;
+
+    (void)w;
+    (void)cr;
+    if (!t->painted_printed) {
+        t->painted_printed = 1;
+        fputs("REUNIX_MATE_HYBRID_WINDOW_PAINTED\n", stdout);
+        fflush(stdout);
+    }
+    return FALSE;
+}
+
+static void mate_term_destroy(GtkWidget *w, gpointer data)
+{
+    struct MateTerm *t = (struct MateTerm *)data;
+
+    (void)w;
+    if (t->child > 0) {
+        kill(t->child, SIGHUP);
+        t->child = -1;
+    }
+    if (t->to_shell >= 0) {
+        close(t->to_shell);
+        t->to_shell = -1;
+    }
+    if (t->from_shell >= 0) {
+        close(t->from_shell);
+        t->from_shell = -1;
+    }
+    gtk_main_quit();
+}
+
+static int mate_terminal_run(void)
+{
+    struct MateTerm *t;
+    GtkWidget *win;
+    GtkWidget *scroller;
+    GtkWidget *view;
+    GtkTextBuffer *buf;
+    GtkCssProvider *css;
+    GtkSettings *gs;
+    char *theme_name = NULL;
+    char *icon_theme = NULL;
+    GIOChannel *chan;
+    int in_pipe[2];
+    int out_pipe[2];
+    pid_t pid;
+    char *argv[3];
+
+    t = (struct MateTerm *)calloc(1, sizeof(*t));
+    if (!t)
+        return 1;
+    t->to_shell = -1;
+    t->from_shell = -1;
+
+    if (pipe(in_pipe) != 0 || pipe(out_pipe) != 0) {
+        fprintf(stderr, "UTerminal: pipe failed (errno %d)\n", errno);
+        free(t);
+        return 1;
+    }
+    pid = fork();
+    if (pid == 0) {
+        char *shargv[2];
+        dup2(in_pipe[0], 0);
+        dup2(out_pipe[1], 1);
+        dup2(out_pipe[1], 2);
+        close(in_pipe[0]);
+        close(in_pipe[1]);
+        close(out_pipe[0]);
+        close(out_pipe[1]);
+        shargv[0] = "/bin/sh";
+        shargv[1] = NULL;
+        execv("/bin/sh", shargv);
+        _exit(127);
+    }
+    if (pid < 0) {
+        fprintf(stderr, "UTerminal: fork failed (errno %d)\n", errno);
+        free(t);
+        return 1;
+    }
+    close(in_pipe[0]);
+    close(out_pipe[1]);
+    t->child = pid;
+    t->to_shell = in_pipe[1];
+    t->from_shell = out_pipe[0];
+
+    win = gtk_window_new(GTK_WINDOW_TOPLEVEL);
+    gtk_window_set_title(GTK_WINDOW(win),
+        "[HYBRID] UTerminal - MATE terminal + AT&T System V /bin/sh");
+    gtk_window_set_icon_name(GTK_WINDOW(win), "utilities-terminal");
+    gtk_window_set_default_size(GTK_WINDOW(win), 700, 440);
+    gtk_window_move(GTK_WINDOW(win), 40, 40);
+
+    scroller = gtk_scrolled_window_new(NULL, NULL);
+    gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(scroller),
+                                   GTK_POLICY_AUTOMATIC, GTK_POLICY_AUTOMATIC);
+    view = gtk_text_view_new();
+    gtk_text_view_set_editable(GTK_TEXT_VIEW(view), FALSE);
+    gtk_text_view_set_monospace(GTK_TEXT_VIEW(view), TRUE);
+    gtk_text_view_set_wrap_mode(GTK_TEXT_VIEW(view), GTK_WRAP_CHAR);
+    gtk_container_add(GTK_CONTAINER(scroller), view);
+    gtk_container_add(GTK_CONTAINER(win), scroller);
+    buf = gtk_text_view_get_buffer(GTK_TEXT_VIEW(view));
+    t->win = win;
+    t->view = view;
+    t->buf = buf;
+
+    css = gtk_css_provider_new();
+    gtk_css_provider_load_from_data(css,
+        "textview { background-color: #10161e; color: #e6edf3;"
+        " font-family: 'DejaVu Sans Mono', monospace; font-size: 10pt; }\n",
+        -1, NULL);
+    gtk_style_context_add_provider_for_screen(
+        gdk_screen_get_default(), GTK_STYLE_PROVIDER(css),
+        GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
+
+    g_signal_connect(win, "destroy", G_CALLBACK(mate_term_destroy), t);
+    g_signal_connect(win, "key-press-event", G_CALLBACK(mate_term_key), t);
+    g_signal_connect(view, "key-press-event", G_CALLBACK(mate_term_key), t);
+    g_signal_connect_after(win, "draw", G_CALLBACK(mate_term_draw), t);
+    fprintf(stderr, "UTerminal: before show_all\n");
+    fflush(stderr);
+    gtk_widget_show_all(win);
+    fprintf(stderr, "UTerminal: after show_all\n");
+    fflush(stderr);
+    gtk_widget_grab_focus(view);
+
+    gs = gtk_settings_get_for_screen(gtk_widget_get_screen(win));
+    g_object_get(gs, "gtk-theme-name", &theme_name,
+                 "gtk-icon-theme-name", &icon_theme, NULL);
+    printf("REUNIX_MATE_HYBRID_THEME=%s\n", theme_name ? theme_name : "(unset)");
+    printf("REUNIX_MATE_HYBRID_ICON_THEME=%s\n", icon_theme ? icon_theme : "(unset)");
+    printf("REUNIX_MATE_HYBRID_ICON=utilities-terminal %s\n",
+           gtk_icon_theme_has_icon(gtk_icon_theme_get_default(),
+                                   "utilities-terminal") ? "FOUND" : "MISSING");
+    printf("REUNIX_MATE_UTERMINAL_SHELL=/bin/sh\n");
+    fflush(stdout);
+    g_free(theme_name);
+    g_free(icon_theme);
+
+    mate_term_insert_raw(t, "$ ", 2);
+    chan = g_io_channel_unix_new(t->from_shell);
+    g_io_add_watch(chan, (GIOCondition)(G_IO_IN | G_IO_HUP | G_IO_ERR
+                                        | G_IO_NVAL),
+                   mate_term_io, t);
+    (void)argv;
+    gtk_main();
+    return 0;
+}
+
+#endif /* REUNIX_HAVE_GTK */
+
 static int resident_file(const char *abs)
 {
     char path[1024];
@@ -713,6 +1058,23 @@ static const struct MateApp *mate_current_app(void)
 #endif
 }
 
+static const char *mate_app_icon(void)
+{
+#if defined(MATE_APP_UNOTE)
+    return "accessories-text-editor";
+#elif defined(MATE_APP_UDRIVE)
+    return "drive-harddisk";
+#elif defined(MATE_APP_UCALCULATOR)
+    return "accessories-calculator";
+#elif defined(MATE_APP_UTERMINAL)
+    return "utilities-terminal";
+#elif defined(MATE_APP_UFILES)
+    return "system-file-manager";
+#elif defined(MATE_APP_UEDITOR)
+    return "accessories-text-editor";
+#endif
+}
+
 /* ------------------------------------------------------------------- CLI */
 
 static int mate_cli(const struct MateApp *app, int argc, char *argv[])
@@ -860,7 +1222,7 @@ static gboolean on_autoclose(gpointer data)
     return FALSE;
 }
 
-static int mate_ui_run(const struct MateApp *app)
+static int mate_ui_run(const struct MateApp *app, const char *arg0)
 {
     struct MateUi *ui;
     GtkWidget *win;
@@ -879,6 +1241,7 @@ static int mate_ui_run(const struct MateApp *app)
     ui->app = app;
     win = gtk_window_new(GTK_WINDOW_TOPLEVEL);
     gtk_window_set_title(GTK_WINDOW(win), app->title);
+    gtk_window_set_icon_name(GTK_WINDOW(win), mate_app_icon());
     gtk_window_set_default_size(GTK_WINDOW(win), 660, 460);
     gtk_window_move(GTK_WINDOW(win), 40, 40);
     g_signal_connect(win, "destroy", G_CALLBACK(gtk_main_quit), NULL);
@@ -907,7 +1270,11 @@ static int mate_ui_run(const struct MateApp *app)
         gtk_label_set_xalign(GTK_LABEL(label), 0.0f);
         gtk_box_pack_start(GTK_BOX(row), label, FALSE, FALSE, 0);
         ui->entries[i] = gtk_entry_new();
-        gtk_entry_set_text(GTK_ENTRY(ui->entries[i]), app->fields[i].initial);
+        if (i == 0 && arg0 && arg0[0] != '\0')
+            gtk_entry_set_text(GTK_ENTRY(ui->entries[i]), arg0);
+        else
+            gtk_entry_set_text(GTK_ENTRY(ui->entries[i]),
+                               app->fields[i].initial);
         gtk_box_pack_start(GTK_BOX(row), ui->entries[i], TRUE, TRUE, 0);
         gtk_box_pack_start(GTK_BOX(vbox), row, FALSE, FALSE, 0);
     }
@@ -935,12 +1302,31 @@ static int mate_ui_run(const struct MateApp *app)
 
     gtk_widget_show_all(win);
     g_signal_connect_after(win, "draw", G_CALLBACK(on_win_draw), ui);
+    {
+        GtkSettings *gs = gtk_settings_get_for_screen(gtk_widget_get_screen(win));
+        char *theme_name = NULL;
+        char *icon_theme = NULL;
+        g_object_get(gs, "gtk-theme-name", &theme_name,
+                     "gtk-icon-theme-name", &icon_theme, NULL);
+        printf("REUNIX_MATE_HYBRID_THEME=%s\n",
+               theme_name ? theme_name : "(unset)");
+        printf("REUNIX_MATE_HYBRID_ICON_THEME=%s\n",
+               icon_theme ? icon_theme : "(unset)");
+        printf("REUNIX_MATE_HYBRID_ICON=%s %s\n", mate_app_icon(),
+               gtk_icon_theme_has_icon(gtk_icon_theme_get_default(),
+                                       mate_app_icon()) ? "FOUND" : "MISSING");
+        fflush(stdout);
+        g_free(theme_name);
+        g_free(icon_theme);
+    }
 
     autoclose = getenv("REUNIX_MATE_AUTOCLOSE_MS");
     if (autoclose && atoi(autoclose) > 0)
         g_timeout_add((guint)atoi(autoclose), on_autoclose, NULL);
     autoclose = getenv("REUNIX_MATE_AUTORUN_MS");
-    if (autoclose && atoi(autoclose) > 0)
+    if (!autoclose)
+        g_timeout_add(500, on_autorun, ui);
+    else if (atoi(autoclose) > 0)
         g_timeout_add((guint)atoi(autoclose), on_autorun, ui);
 
     gtk_main();
@@ -977,7 +1363,11 @@ int main(int argc, char *argv[])
     }
 #ifdef REUNIX_HAVE_GTK
     gtk_init(&argc, &argv);
-    return mate_ui_run(app);
+#if defined(MATE_APP_UTERMINAL)
+    return mate_terminal_run();
+#else
+    return mate_ui_run(app, argc >= 2 && argv[1][0] != '-' ? argv[1] : NULL);
+#endif
 #else
     printf("%s\n", app->title);
     printf("usage: %s [--label] [--about] [--tools] [--cli <op> ...]\n",
