@@ -642,3 +642,21 @@ menu-bar, launchers and window-list are not yet drawn.
   `REUNIX_S4_THREAD_STRESS_OK` (with `ulimit -v unlimited`); mate-panel and
   marco both stay alive past 68 s with `ulimit -v 700000` as set by the
   session script, and marco decorates the panel window and a client window.
+
+### Icon-theme fallback icons for caja (2026-12-31)
+
+- GTK 3's `gtkiconhelper.c:ensure_surface_for_gicon()` aborts the process when
+  its built-in fallback icon `image-missing` cannot be found in the active
+  icon theme or in `hicolor`; caja hit that assertion as a mate-session
+  autostart child and exited immediately.
+- `tools/sysv/mate/build-appearance.sh` now copies the MATE
+  `image-missing.png` and `image-loading.png` into the `menta` and `hicolor`
+  themes at 16/22/24/32/48 px, and `tests/sysv/run-w3-svr4-mate-session.sh`
+  stages the same pair into `hicolor/48x48/status`.
+- `tools/sysv/mate/build-mate-image.sh` now refers to the staged icon theme by
+  its real lowercase name (`mate`) in the Adwaita fallback copy, the GTK
+  settings `gtk-icon-theme-name`, and the desktop-shell raw icon source.
+- The session test waits for the autostart children before taking its `ps`
+  snapshot (and checks the session at least 40 s after start) and logs
+  gtk3app output, so a caja that starts after marco/panel is still in the
+  snapshot. With the S4 file-backed heap the session is green at 320 MiB.
