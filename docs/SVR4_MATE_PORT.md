@@ -516,3 +516,26 @@ menu-bar, launchers and window-list are not yet drawn.
   S4 GTK resource bundle keeps every `gtk/ui/*.ui` template plus the two
   Adwaita CSS files; the previous generator only emitted the CSS, which is
   why all libgtk widget templates were missing at runtime.
+
+### Applets exist but are never allocated (2026-12-31, still open)
+
+- Instrumented guest runs show the mate-panel toplevel is mapped at 800x33
+  and every built-in applet (menu-bar, launcher files/terminal/editor) is
+  created with `visible=1 mapped=1`, yet its allocation is still the
+  allocation-less default `-1,-1 1x1`, so nothing is painted inside the
+  panel. The nautilus-style module applets never reach applet registration
+  because the S4 build is static-only (`--disable-shared`), so no
+  `/usr/lib/mate-panel/lib*-applet.so` or `/usr/share/mate-panel/applets`
+  descriptors can be produced from it.
+- `panel_widget_size_allocate` runs exactly once, before any applet is
+  added (`n=0`), and never again even though the toplevel keeps
+  `alloc_needed=1` and `gtk_widget_queue_resize()` is called on it every
+  10 s from a panel timer. GTK's resize queue is processed by
+  `gtk_container_start_idle_sizer`, which waits on the GDK frame clock's
+  `layout` phase; hooking that clock shows no `layout` phase ever fires
+  even after `gdk_frame_clock_begin_updating()`.
+- The same failure explains why a minimal GTK3 test program
+  (GtkWindow + GtkButton + GtkLabel) prints `SHOWN` and ticks its main
+  loop but leaves only the X root gradient on screen: GDK's toplevel
+  update freeze/thaw (thawed on MapNotify, frozen on a pending configure
+  request from the WM) is the next thing to inspect.
