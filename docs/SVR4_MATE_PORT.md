@@ -397,3 +397,27 @@ all GSettings/theme/icon markers in that test pass.
   workspace-switcher applet and clock. The panel log no longer contains the
   `Cannot register the panel shell` warning; upstream `GModule` warnings
   (`g_module_symbol: module != NULL failed`) remain a separate issue.
+### mate-panel default layout and menus (2026-12-31)
+
+- `tools/sysv/mate/patches/mate-panel/0002-run-without-dconf-on-reunix.patch`
+  (renumbered from `0003` after the panel-shell fix landed): with
+  `REUNIX_MATE_NO_GDBUS`, `panel-layout.c` starts with an empty object /
+  toplevel id list instead of calling `mate_dconf_list_subdirs()`,
+  `panel_profile_find_new_id()` uses an in-process counter and
+  `panel_profile_delete_dir()` returns early. The guest has no dconf daemon.
+- `tools/sysv/mate/build-mate.sh`: passes
+  `CPPFLAGS="$CPPFLAGS -DREUNIX_MATE_NO_GDBUS"` to the mate-panel configure.
+- `tools/sysv/mate/build-mate-image.sh`: stages `/etc/xdg/menus/*.menu`,
+  `/usr/share/desktop-directories/*.directory` and
+  `/usr/share/mate-panel/layouts/default.layout` from mate-panel and
+  mate-menus so the Applications / Places / System menu bar and the launcher
+  icons can resolve their entries.
+
+Verification after #649/#650 (2026-12-31, UnixWare 1.0 guest, 320 MiB):
+with the new runtime, Xorg, `dbus-daemon`, `marco` and the rebuilt
+mate-panel, the panel registers its shell (no `Cannot register the panel
+shell` warning and no `GModule` symbol warnings), and its layout debug output
+reports `layout_file=/usr/share/mate-panel/layouts/default.layout` and the
+first group `Toplevel top`. It then stalls inside layout group application;
+the screen capture still shows only the workspace switcher and clock, so the
+menu-bar, launchers and window-list are not yet drawn.

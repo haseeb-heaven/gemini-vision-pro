@@ -289,7 +289,7 @@ build_mate_panel() {
     if ! (cd "$WORK/work/mp-build" && \
             REUNIX_W3_PREFIX="$PREFIX" REUNIX_SYSROOT="$SYSROOT" \
             CC="$CC" AR=llvm-ar RANLIB=llvm-ranlib PKG_CONFIG="$PKG_CONFIG" \
-            LDFLAGS="$LDFLAGS" CPPFLAGS="$CPPFLAGS" ITSTOOL=true XMLLINT=true \
+            LDFLAGS="$LDFLAGS" CPPFLAGS="$CPPFLAGS -DREUNIX_MATE_NO_GDBUS" ITSTOOL=true XMLLINT=true \
             "$WORK/work/$name/configure" --host=i386-pc-sysv4 --prefix=/usr --libdir=/usr/lib \
             --disable-nls --disable-schemas-compile --disable-gtk-doc --disable-docbook-docs \
             --disable-shared --enable-static --with-in-process-applets=all \

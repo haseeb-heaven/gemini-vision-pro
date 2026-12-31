@@ -131,6 +131,7 @@ rm -rf "$PAYLOAD" "$PARTS" "$TFTP"
 mkdir -p "$PAYLOAD/usr/local/mate/bin" "$PAYLOAD/usr/bin" "$PAYLOAD/usr/local/mate/etc" \
     "$PAYLOAD/usr/local/sbin" "$PAYLOAD/etc/rc2.d" \
     "$PAYLOAD/usr/share/applications" "$PAYLOAD/usr/share/mate-panel/layouts" \
+    "$PAYLOAD/etc/xdg/menus" "$PAYLOAD/usr/share/desktop-directories" \
     "$PAYLOAD/usr/share/fonts/reunix" "$PAYLOAD/etc/fonts" \
     "$PAYLOAD/usr/local/mate/home/.config/gtk-3.0" \
     "$PAYLOAD/usr/share/backgrounds/reunix" \
@@ -237,6 +238,22 @@ exit 0
 RCEOF
 chmod 755 "$PAYLOAD/etc/rc2.d/S99reunix-desktop"
 
+# XDG menu layout and directory entries for the mate-panel Applications,
+# Places and System menus (libmate-menu reads /etc/xdg/menus and
+# /usr/share/desktop-directories).
+MENUS_SRC="$WORK/work/mate-menus-1.28.1"
+if [ ! -d "$MENUS_SRC/layout" ]; then
+    mkdir -p "$WORK/work"
+    [ -f "$WORK/sources/mate-menus-1.28.1.tar.xz" ] || \
+        sh "$ROOT/tools/sysv/mate/fetch-sources.sh"
+    tar xJf "$WORK/sources/mate-menus-1.28.1.tar.xz" -C "$WORK/work" \
+        mate-menus-1.28.1/layout mate-menus-1.28.1/desktop-directories
+fi
+cp "$MENUS_SRC/layout/"*.menu "$PAYLOAD/etc/xdg/menus/"
+for f in "$MENUS_SRC/desktop-directories/"*.directory.in; do
+    [ -f "$f" ] || continue
+    cp "$f" "$PAYLOAD/usr/share/desktop-directories/$(basename "$f" .in)"
+done
 cat > "$PAYLOAD/usr/share/applications/marco.desktop" <<'DESKEOF'
 [Desktop Entry]
 Type=Application
