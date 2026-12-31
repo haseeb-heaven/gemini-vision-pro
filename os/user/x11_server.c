@@ -913,9 +913,12 @@ static const struct {
     { 800U, 600U, 0x00000101U, "800x600" },
     { 1024U, 768U, 0x00000102U, "1024x768" },
     { 1280U, 720U, 0x00000103U, "1280x720" },
+    { 1280U, 800U, 0x00000104U, "1280x800" },
+    { 1600U, 900U, 0x00000105U, "1600x900" },
+    { 1920U, 1080U, 0x00000106U, "1920x1080" },
 };
 
-#define RANDR_MODE_COUNT 4
+#define RANDR_MODE_COUNT 7
 
 static int randr_current_mode_index(void)
 {
@@ -923,7 +926,7 @@ static int randr_current_mode_index(void)
         if (randr_modes[i].w == x11_screen_width && randr_modes[i].h == x11_screen_height)
             return i;
     }
-    return 3;
+    return 0;
 }
 
 static void randr_set_mode_index(int idx)
