@@ -188,9 +188,9 @@ trap '' HUP
 mkdir -p /usr/share/fonts/reunix /etc/fonts /usr/share/applications /work /tmp/fonts-cache
 [ -f /usr/share/fonts/reunix/DejaVuSans.ttf ] || cp /usr/local/mate/share/fonts/DejaVuSans.ttf /usr/share/fonts/reunix/DejaVuSans.ttf
 [ -f /etc/fonts/fonts.conf ] || cp /usr/local/mate/share/fonts/fonts.conf /etc/fonts/fonts.conf
-if [ ! -d /usr/share/icons/Adwaita ] && [ -d /usr/share/icons/Mate ]; then
-    cp -r /usr/share/icons/Mate /usr/share/icons/Adwaita
-    sed 's/^Name=.*/Name=Adwaita/' /usr/share/icons/Mate/index.theme > /usr/share/icons/Adwaita/index.theme
+if [ ! -d /usr/share/icons/Adwaita ] && [ -d /usr/share/icons/mate ]; then
+    cp -r /usr/share/icons/mate /usr/share/icons/Adwaita
+    sed 's/^Name=.*/Name=Adwaita/' /usr/share/icons/mate/index.theme > /usr/share/icons/Adwaita/index.theme
 fi
 ulimit -f 32768
 ulimit -d unlimited
@@ -413,7 +413,7 @@ LAYOUTEOF
 cat > "$PAYLOAD/usr/local/mate/home/.config/gtk-3.0/settings.ini" <<'GTKEOF'
 [Settings]
 gtk-theme-name=Menta
-gtk-icon-theme-name=Mate
+gtk-icon-theme-name=mate
 gtk-font-name=DejaVu Sans 10
 gtk-enable-animations=0
 gtk-button-images=1
@@ -458,7 +458,7 @@ else
 fi
 
 # extra raw 48x48 / 24x24 icons for reunix-desktop-shell (when MATE icons exist)
-icon_src="$PAYLOAD/usr/share/icons/Mate"
+icon_src="$PAYLOAD/usr/share/icons/mate"
 if [ -d "$icon_src" ]; then
     mkdir -p "$PAYLOAD/usr/share/reunix/icons"
     for spec in \
