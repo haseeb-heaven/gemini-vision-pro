@@ -132,23 +132,11 @@ echo REUNIX_XSETTINGS_PRE_RC=$?
 mpid=$!
 sleep 10
 if kill -0 $mpid 2>/dev/null; then echo REUNIX_MSD_ALIVE_10; else wait $mpid; echo REUNIX_MSD_EXIT_10=$?; fi
-i=0
-while [ $i -lt 15 ]; do
-    out=$(/usr/bin/dbus-send --session --print-reply --dest=org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus.NameHasOwner string:org.mate.SettingsDaemon 2>&1)
-    case "$out" in
-    *"boolean true"*) echo REUNIX_MSD_NAME_OWNER true; break ;;
-    esac
-    sleep 2
-    i=$((i + 1))
-done
-if [ $i -ge 15 ]; then echo REUNIX_MSD_NAME_OWNER false; fi
-sleep 25
+sleep 10
+/usr/bin/dbus-send --session --print-reply --dest=org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus.NameHasOwner string:org.mate.SettingsDaemon 2>&1 | sed 's/^/REUNIX_NAMECHECK_20: /'
+sleep 22
 if kill -0 $mpid 2>/dev/null; then echo REUNIX_MSD_ALIVE_AFTER_35S; else wait $mpid; echo REUNIX_MSD_EXIT_AFTER_35S=$?; fi
-out=$(/usr/bin/dbus-send --session --print-reply --dest=org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus.NameHasOwner string:org.mate.SettingsDaemon 2>&1)
-case "$out" in
-*"boolean true"*) echo REUNIX_MSD_NAME_OWNER_35S true ;;
-*) echo REUNIX_MSD_NAME_OWNER_35S false ;;
-esac
+/usr/bin/dbus-send --session --print-reply --dest=org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus.NameHasOwner string:org.mate.SettingsDaemon 2>&1 | sed 's/^/REUNIX_NAMECHECK_42: /'
 echo REUNIX_XSETTINGS_POST
 /xsettings-probe
 echo REUNIX_XSETTINGS_POST_RC=$?
@@ -186,8 +174,14 @@ check_marker() {
 }
 check_marker 'REUNIX_XSETTINGS_OWNER none' REUNIX_XSETTINGS_PRE_NONE
 check_marker 'REUNIX_MSD_ALIVE_10' REUNIX_MSD_ALIVE_10
-check_marker 'REUNIX_MSD_NAME_OWNER true' REUNIX_MSD_NAME_OWNER
 check_marker 'REUNIX_MSD_ALIVE_AFTER_35S' REUNIX_MSD_ALIVE_AFTER_35S
+if grep -q 'REUNIX_NAMECHECK_20:.*boolean true' "$log" && \
+   grep -q 'REUNIX_NAMECHECK_42:.*boolean true' "$log"; then
+    echo "PASS REUNIX_MSD_NAME_OWNER"
+else
+    echo "FAIL REUNIX_MSD_NAME_OWNER" >&2
+    RC=1
+fi
 check_marker 'REUNIX_XSETTINGS_THEME Menta' REUNIX_XSETTINGS_THEME_MENTA
 check_marker 'REUNIX_XSETTINGS_ICON menta' REUNIX_XSETTINGS_ICON_MENTA
 check_marker 'REUNIX_XSETTINGS_OK' REUNIX_XSETTINGS_OK
