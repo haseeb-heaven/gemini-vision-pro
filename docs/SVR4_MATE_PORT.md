@@ -510,3 +510,9 @@ menu-bar, launchers and window-list are not yet drawn.
   templates (every GtkDialog/GtkBox template failed with Gtk-CRITICAL);
   regenerating the resource bundle with the UI files included removed those
   warnings.
+
+- `tools/w3/build-svr4-gtk.sh` now rewrites
+  `gtk/gen-gtk-gresources-xml.py` before the meson configure step so the
+  S4 GTK resource bundle keeps every `gtk/ui/*.ui` template plus the two
+  Adwaita CSS files; the previous generator only emitted the CSS, which is
+  why all libgtk widget templates were missing at runtime.

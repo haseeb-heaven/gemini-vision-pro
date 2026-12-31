@@ -626,6 +626,30 @@ if old in s:
     open(p, 'w').write(s)
 PYEOF
     python3 - <<'PYEOF'
+p = 'gtk/gen-gtk-gresources-xml.py'
+s = """#!/usr/bin/env python3
+import os, sys
+srcdir = sys.argv[1]
+files = []
+uipath = os.path.join(srcdir, 'ui')
+if os.path.isdir(uipath):
+    for f in sorted(os.listdir(uipath)):
+        if f.endswith('.ui'):
+            files.append(os.path.join('ui', f))
+files += ['theme/Adwaita/gtk.css', 'theme/Adwaita/gtk-contained.css']
+xml = "<?xml version='1.0' encoding='UTF-8'?>\\n<gresources>\\n  <gresource prefix='/org/gtk/libgtk'>\\n"
+for f in files:
+    if os.path.exists(os.path.join(srcdir, f)):
+        xml += "    <file compressed='true'>%s</file>\\n" % f
+xml += '  </gresource>\\n</gresources>\\n'
+if len(sys.argv) > 2:
+    open(sys.argv[2], 'w').write(xml)
+else:
+    sys.stdout.write(xml)
+"""
+open(p, 'w').write(s)
+PYEOF
+    python3 - <<'PYEOF'
 p = 'gdk/x11/meson.build'
 s = open(p).read()
 for src in ("  'gdkdevice-xi2.c',\n", "  'gdkdevicemanager-xi2.c',\n"):
