@@ -929,3 +929,23 @@ matching `tools/build-reunix-image.sh`. Tests: host CTest and
   extraction so the install fits the guest filesystem.
 - `os/user/x11_draw.c`: the X11 server places the pointer at the centre of the
   active screen mode (the S4 VBE mode) instead of the zeroed framebuffer info.
+
+## Issue #573 (hybrid acceptance): SVR4 dup2 semantics and hybrid guest test (2026-12-31)
+
+- `os/user/svr4/s4_syscalls.S`: `v7_dup2()` now closes `newfd` before calling
+  `fcntl(F_DUPFD)` so the duplicate really replaces fd 0/1/2 (previously it
+  allocated another descriptor and every wrapper's tool pipe stayed
+  disconnected). Verified in the UnixWare 1.0 guest.
+- `tools/sysv/mate/apps/mate-apps.c`: hybrid wrappers retry `fork()` on
+  `EAGAIN`, place the window explicitly, and report the launcher failure stage
+  and errno; the window prints a draw marker after running the tool.
+- `tools/sysv/mate/build-mate-apps.sh`: export the S4 sysroot/prefix for the
+  cross driver so the GTK wrappers link against `build-x86/sysroot-s4`.
+- `tests/sysv/run-w3-svr4-mate-hybrid.sh`, `tests/sysv/w3-s4-probe.py`: run
+  the acceptance test in a live session after stopping the stock guest X/NFS
+  daemons (frees the process/memory slots the GTK session needs), install
+  DejaVu fonts for real text, replace `head` (absent on UnixWare 1.0) with
+  `sed`, wait for the window paint marker before the screendump, and allow a
+  configurable probe command timeout. All 12 markers PASS; screenshot
+  `docs/screenshots/mate-hybrid.png` shows the UFiles window with the output of
+  the original `/usr/bin/ls`.

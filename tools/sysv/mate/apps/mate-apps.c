@@ -69,6 +69,8 @@ static void mate_root_path(const char *abs, char *buf, size_t cap)
     snprintf(buf, cap, "%s%s", root, abs);
 }
 
+static const char *mate_fail_stage = "none";
+
 static int mate_write_all(int fd, const char *text, size_t len)
 {
     size_t done = 0;
@@ -114,21 +116,33 @@ static int mate_run_tool(const char *tool_abs, const char *const args[],
     int n;
     int status;
     int i;
+    int tries;
     char *argv[10];
 
     if (out && cap > 0)
         out[0] = '\0';
     if (exit_code)
         *exit_code = -1;
-    if (pipe(inpipe) != 0)
+    if (pipe(inpipe) != 0) {
+        mate_fail_stage = "pipe-in";
         return -1;
+    }
     if (pipe(outpipe) != 0) {
+        mate_fail_stage = "pipe-out";
         close(inpipe[0]);
         close(inpipe[1]);
         return -1;
     }
-    pid = fork();
+    for (tries = 0; tries < 50; tries++) {
+        pid = fork();
+        if (pid >= 0)
+            break;
+        if (errno != EAGAIN)
+            break;
+        usleep(100000);
+    }
     if (pid < 0) {
+        mate_fail_stage = "fork";
         close(inpipe[0]);
         close(inpipe[1]);
         close(outpipe[0]);
@@ -185,7 +199,9 @@ static int mate_tool_op(const char *tool_abs, const char *const args[],
         return 0;
     }
     if (mate_run_tool(toolbuf, args, stdin_text, out, cap, exit_code) != 0) {
-        snprintf(out, cap, "Failed to launch %s\n", toolbuf);
+        int saved = errno;
+        snprintf(out, cap, "Failed to launch %s (%s errno %d)\n",
+                 toolbuf, mate_fail_stage, saved);
         *exit_code = 126;
         return 0;
     }
@@ -765,6 +781,8 @@ struct MateUi {
     const struct MateApp *app;
     GtkWidget *entries[MATE_FIELD_MAX];
     GtkWidget *log;
+    int op_done;
+    int painted_printed;
 };
 
 static void mate_ui_log(struct MateUi *ui, const char *text)
@@ -792,6 +810,8 @@ static void mate_ui_run_op(struct MateUi *ui, int idx)
     out[0] = '\0';
     op->run(fields, out, sizeof(out), &exit_code);
     mate_ui_log(ui, out);
+    ui->op_done = 1;
+    gtk_widget_queue_draw(ui->log);
     fputs(out, stdout);
     fflush(stdout);
 }
@@ -818,6 +838,19 @@ static void on_about_clicked(GtkButton *button, gpointer data)
     mate_ui_log(ui, "\n");
     mate_ui_log(ui, ui->app->about);
     mate_ui_log(ui, "\n");
+}
+
+static gboolean on_win_draw(GtkWidget *widget, cairo_t *cr, gpointer data)
+{
+    struct MateUi *ui = (struct MateUi *)data;
+    (void)widget;
+    (void)cr;
+    if (ui->op_done && !ui->painted_printed) {
+        ui->painted_printed = 1;
+        fputs("REUNIX_MATE_HYBRID_WINDOW_PAINTED\n", stdout);
+        fflush(stdout);
+    }
+    return FALSE;
 }
 
 static gboolean on_autoclose(gpointer data)
@@ -847,6 +880,7 @@ static int mate_ui_run(const struct MateApp *app)
     win = gtk_window_new(GTK_WINDOW_TOPLEVEL);
     gtk_window_set_title(GTK_WINDOW(win), app->title);
     gtk_window_set_default_size(GTK_WINDOW(win), 660, 460);
+    gtk_window_move(GTK_WINDOW(win), 40, 40);
     g_signal_connect(win, "destroy", G_CALLBACK(gtk_main_quit), NULL);
 
     vbox = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);
@@ -900,6 +934,7 @@ static int mate_ui_run(const struct MateApp *app)
     gtk_box_pack_start(GTK_BOX(vbox), scroller, TRUE, TRUE, 0);
 
     gtk_widget_show_all(win);
+    g_signal_connect_after(win, "draw", G_CALLBACK(on_win_draw), ui);
 
     autoclose = getenv("REUNIX_MATE_AUTOCLOSE_MS");
     if (autoclose && atoi(autoclose) > 0)
