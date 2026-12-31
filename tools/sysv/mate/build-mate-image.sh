@@ -332,12 +332,6 @@ fi
 if [ -d "$OUTBIN/appearance/etc" ]; then
     cp -R "$OUTBIN/appearance/etc/." "$PAYLOAD/etc/"
 fi
-EOS_THEME="$WORK/work/marco-1.28.2/src/themes/eOS"
-if [ -d "$EOS_THEME" ]; then
-    rm -f "$PAYLOAD/usr/share/themes/Menta/metacity-1/"*
-    cp "$EOS_THEME"/metacity-theme-3.xml "$PAYLOAD/usr/share/themes/Menta/metacity-1/"
-    cp "$EOS_THEME"/*.png "$PAYLOAD/usr/share/themes/Menta/metacity-1/" 2>/dev/null || true
-fi
 cp "$FONTS/DejaVuSans.ttf" "$PAYLOAD/usr/share/fonts/reunix/DejaVuSans.ttf"
 cp "$FONTS/fonts.conf" "$PAYLOAD/etc/fonts/fonts.conf"
 

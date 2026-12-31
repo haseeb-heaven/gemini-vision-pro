@@ -161,7 +161,8 @@ build_mate_desktop() {
     rm -rf "$WORK/work/$name-build"
     REUNIX_W3_PREFIX="$PREFIX" REUNIX_SYSROOT="$SYSROOT" \
         meson setup "$WORK/work/$name-build" "$WORK/work/$name" \
-        --cross-file "$WORK/cross.txt" -Ddefault_library=static \
+        --cross-file "$WORK/cross.txt" --prefix=/usr --libdir=/usr/lib \
+        --datadir=/usr/share -Ddefault_library=static \
         -Dgtk-doc=false -Dintrospection=false -Dmate-about=false \
         -Dstartup-notification=disabled > "$LOGS/mate-desktop-setup.log" 2>&1
     if ! (cd "$WORK/work/$name-build" && REUNIX_W3_PREFIX="$PREFIX" REUNIX_SYSROOT="$SYSROOT" \
@@ -215,7 +216,8 @@ build_marco() {
     rm -rf "$WORK/work/$name-build"
     if ! REUNIX_W3_PREFIX="$PREFIX" REUNIX_SYSROOT="$SYSROOT" \
             meson setup "$WORK/work/$name-build" "$WORK/work/$name" \
-            --cross-file "$WORK/cross.txt" -Ddefault_library=static \
+            --cross-file "$WORK/cross.txt" --prefix=/usr --libdir=/usr/lib \
+            --datadir=/usr/share -Ddefault_library=static \
             -Dbuildtype=release -Doptimization=s -Db_lto=true \
             -Dxsync=false -Dcompositor=false -Dxinerama=false \
             -Dverbose-mode=false -Dsm=false -Dstartup-notification=false -Drender=false \

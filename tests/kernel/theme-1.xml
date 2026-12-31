@@ -1,17 +1,77 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version="1.0"?>
 <metacity_theme>
-  <name>ClearlooksRe</name>
-  <title>ClearlooksRe theme</title>
-  <author>ReUnix bring-up</author>
-  <description>Minimal theme used by the marco regression test.</description>
-  <screenedge name="edge"/>
-  <frame style="normal">
-    <titlebar idle="normal" focus="normal"/>
-    <client_widget/>
-    <handle name="handle_top"/>
-  </frame>
-  <frame style="dialog">
-    <titlebar idle="normal" focus="normal"/>
-    <client_widget/>
-  </frame>
+<info>
+  <name>Menta</name>
+  <author>ReUnix</author>
+  <copyright>GPL</copyright>
+  <date>2026</date>
+  <description>Minimal Menta window theme for ReUnix</description>
+</info>
+<frame_geometry name="normal" has_title="true" rounded_top_left="false" rounded_top_right="false" rounded_bottom_left="false" rounded_bottom_right="false" title_scale="medium">
+  <distance name="left_width" value="5"/>
+  <distance name="right_width" value="5"/>
+  <distance name="bottom_height" value="5"/>
+  <distance name="left_titlebar_edge" value="5"/>
+  <distance name="right_titlebar_edge" value="5"/>
+  <distance name="title_vertical_pad" value="5"/>
+  <distance name="button_width" value="16"/>
+  <distance name="button_height" value="16"/>
+  <border name="title_border" left="0" right="0" top="4" bottom="0"/>
+  <border name="button_border" left="2" right="2" top="2" bottom="2"/>
+</frame_geometry>
+<draw_ops name="bg"><rectangle color="#2e4e2e" filled="true" x="0" y="0" width="width" height="height"/></draw_ops>
+<draw_ops name="titlebar"><rectangle color="#c8d8c8" filled="true" x="0" y="0" width="width" height="height"/></draw_ops>
+<draw_ops name="title_text"><title color="#101010" x="8" y="2"/></draw_ops>
+<draw_ops name="btn"><rectangle color="#9ab09a" filled="true" x="0" y="0" width="width" height="height"/><rectangle color="#4a6a4a" filled="false" x="0" y="0" width="width - 1" height="height - 1"/></draw_ops>
+<frame_style name="base" geometry="normal">
+  <piece position="entire_background" draw_ops="bg"/>
+  <piece position="titlebar" draw_ops="titlebar"/>
+  <piece position="title" draw_ops="title_text"/>
+  <button function="close" state="normal" draw_ops="btn"/>
+  <button function="close" state="pressed" draw_ops="btn"/>
+  <button function="close" state="prelight" draw_ops="btn"/>
+  <button function="maximize" state="normal" draw_ops="btn"/>
+  <button function="maximize" state="pressed" draw_ops="btn"/>
+  <button function="maximize" state="prelight" draw_ops="btn"/>
+  <button function="minimize" state="normal" draw_ops="btn"/>
+  <button function="minimize" state="pressed" draw_ops="btn"/>
+  <button function="minimize" state="prelight" draw_ops="btn"/>
+  <button function="menu" state="normal" draw_ops="btn"/>
+  <button function="menu" state="pressed" draw_ops="btn"/>
+  <button function="menu" state="prelight" draw_ops="btn"/>
+  <button function="left_left_background" state="normal" draw_ops="btn"/>
+  <button function="left_left_background" state="pressed" draw_ops="btn"/>
+  <button function="left_left_background" state="prelight" draw_ops="btn"/>
+  <button function="left_middle_background" state="normal" draw_ops="btn"/>
+  <button function="left_middle_background" state="pressed" draw_ops="btn"/>
+  <button function="left_middle_background" state="prelight" draw_ops="btn"/>
+  <button function="left_right_background" state="normal" draw_ops="btn"/>
+  <button function="left_right_background" state="pressed" draw_ops="btn"/>
+  <button function="left_right_background" state="prelight" draw_ops="btn"/>
+  <button function="right_left_background" state="normal" draw_ops="btn"/>
+  <button function="right_left_background" state="pressed" draw_ops="btn"/>
+  <button function="right_left_background" state="prelight" draw_ops="btn"/>
+  <button function="right_middle_background" state="normal" draw_ops="btn"/>
+  <button function="right_middle_background" state="pressed" draw_ops="btn"/>
+  <button function="right_middle_background" state="prelight" draw_ops="btn"/>
+  <button function="right_right_background" state="normal" draw_ops="btn"/>
+  <button function="right_right_background" state="pressed" draw_ops="btn"/>
+  <button function="right_right_background" state="prelight" draw_ops="btn"/>
+</frame_style>
+<frame_style_set name="base_set">
+  <frame focus="yes" state="normal" resize="both" style="base"/>
+  <frame focus="yes" state="maximized" style="base"/>
+  <frame focus="yes" state="shaded" style="base"/>
+  <frame focus="yes" state="maximized_and_shaded" style="base"/>
+  <frame focus="no" state="normal" resize="both" style="base"/>
+  <frame focus="no" state="maximized" style="base"/>
+  <frame focus="no" state="shaded" style="base"/>
+  <frame focus="no" state="maximized_and_shaded" style="base"/>
+</frame_style_set>
+<window type="normal" style_set="base_set"/>
+<window type="dialog" style_set="base_set"/>
+<window type="modal_dialog" style_set="base_set"/>
+<window type="menu" style_set="base_set"/>
+<window type="utility" style_set="base_set"/>
+<window type="border" style_set="base_set"/>
 </metacity_theme>
