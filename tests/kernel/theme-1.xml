@@ -60,13 +60,13 @@
 </frame_style>
 <frame_style_set name="base_set">
   <frame focus="yes" state="normal" resize="both" style="base"/>
-  <frame focus="yes" state="maximized" resize="both" style="base"/>
-  <frame focus="yes" state="shaded" resize="both" style="base"/>
-  <frame focus="yes" state="maximized_and_shaded" resize="both" style="base"/>
+  <frame focus="yes" state="maximized" style="base"/>
+  <frame focus="yes" state="shaded" style="base"/>
+  <frame focus="yes" state="maximized_and_shaded" style="base"/>
   <frame focus="no" state="normal" resize="both" style="base"/>
-  <frame focus="no" state="maximized" resize="both" style="base"/>
-  <frame focus="no" state="shaded" resize="both" style="base"/>
-  <frame focus="no" state="maximized_and_shaded" resize="both" style="base"/>
+  <frame focus="no" state="maximized" style="base"/>
+  <frame focus="no" state="shaded" style="base"/>
+  <frame focus="no" state="maximized_and_shaded" style="base"/>
 </frame_style_set>
 <window type="normal" style_set="base_set"/>
 <window type="dialog" style_set="base_set"/>
