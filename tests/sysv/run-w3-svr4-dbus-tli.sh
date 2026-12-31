@@ -36,6 +36,7 @@ fi
 REUNIX_SYSROOT="$ROOT/build-x86/sysroot-s4" REUNIX_W3_PREFIX="$OVERLAY" \
     "$ROOT/tools/w3/i386-reunix-cc" -Os \
     -I"$OVERLAY/usr/include/dbus-1.0" \
+    -I"$OVERLAY/usr/lib/dbus-1.0/include" \
     -o "$CLIENT" "$ROOT/tests/sysv/dbus-session-probe.c" -ldbus-1
 if [ ! -f "$CLIENT" ]; then
     echo "FAIL client: $CLIENT not built" >&2

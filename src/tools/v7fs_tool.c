@@ -1524,6 +1524,13 @@ static int cmd_mkdir(const char *image_path, const char *part, const char *v7_pa
             strcpy(child_name, component);
 
             if (lookup_in_dir(&fs, parent_ino, child_name, &child_ino) == 0) {
+                struct v7_dinode existing;
+                if (read_dinode(&fs, child_ino, &existing) != 0 ||
+                    (existing.di_mode & V7_IFMT) != V7_IFDIR) {
+                    fprintf(stderr, "v7fs_tool: not a directory: %s\n", v7_path);
+                    close_v7_fs(&fs);
+                    return 1;
+                }
                 parent_ino = child_ino;
             } else {
                 struct v7_dinode din_tmp;
@@ -1556,6 +1563,11 @@ static int cmd_mkdir(const char *image_path, const char *part, const char *v7_pa
         }
     }
 
+    if (flush_superblock(&fs) != 0) {
+        fprintf(stderr, "v7fs_tool: cannot flush superblock\n");
+        close_v7_fs(&fs);
+        return 1;
+    }
     close_v7_fs(&fs);
     return 0;
 }
