@@ -594,6 +594,17 @@ static gboolean mate_term_key(GtkWidget *w, GdkEventKey *ev, gpointer data)
     }
 }
 
+static gboolean mate_term_map(GtkWidget *w, GdkEvent *event, gpointer data)
+{
+    struct MateTerm *t = (struct MateTerm *)data;
+
+    (void)w;
+    (void)event;
+    if (t->line_len < 500)
+        mate_term_insert_raw(t, "$ ", 2);
+    return FALSE;
+}
+
 static gboolean mate_term_draw(GtkWidget *w, cairo_t *cr, gpointer data)
 {
     struct MateTerm *t = (struct MateTerm *)data;
@@ -716,11 +727,8 @@ static int mate_terminal_run(void)
     g_signal_connect(win, "key-press-event", G_CALLBACK(mate_term_key), t);
     g_signal_connect(view, "key-press-event", G_CALLBACK(mate_term_key), t);
     g_signal_connect_after(win, "draw", G_CALLBACK(mate_term_draw), t);
-    fprintf(stderr, "UTerminal: before show_all\n");
-    fflush(stderr);
+    g_signal_connect(win, "map-event", G_CALLBACK(mate_term_map), t);
     gtk_widget_show_all(win);
-    fprintf(stderr, "UTerminal: after show_all\n");
-    fflush(stderr);
     gtk_widget_grab_focus(view);
 
     gs = gtk_settings_get_for_screen(gtk_widget_get_screen(win));
@@ -736,7 +744,6 @@ static int mate_terminal_run(void)
     g_free(theme_name);
     g_free(icon_theme);
 
-    mate_term_insert_raw(t, "$ ", 2);
     chan = g_io_channel_unix_new(t->from_shell);
     g_io_add_watch(chan, (GIOCondition)(G_IO_IN | G_IO_HUP | G_IO_ERR
                                         | G_IO_NVAL),
@@ -1188,8 +1195,25 @@ static void on_op_clicked(GtkButton *button, gpointer data)
 static gboolean on_autorun(gpointer data)
 {
     struct MateUi *ui = (struct MateUi *)data;
-    if (ui->app->nops > 0)
+    if (!ui->op_done && ui->app->nops > 0)
         mate_ui_run_op(ui, 0);
+    return FALSE;
+}
+
+static gboolean on_win_map(GtkWidget *widget, GdkEvent *event, gpointer data)
+{
+    struct MateUi *ui = (struct MateUi *)data;
+    const char *delay = getenv("REUNIX_MATE_AUTORUN_MS");
+
+    (void)widget;
+    (void)event;
+    gtk_widget_queue_draw(ui->log);
+    if (delay && atoi(delay) == 0)
+        return FALSE;
+    if (delay && atoi(delay) > 0)
+        g_timeout_add((guint)atoi(delay), on_autorun, ui);
+    else
+        g_idle_add(on_autorun, ui);
     return FALSE;
 }
 
@@ -1320,14 +1344,10 @@ static int mate_ui_run(const struct MateApp *app, const char *arg0)
         g_free(icon_theme);
     }
 
+    g_signal_connect(win, "map-event", G_CALLBACK(on_win_map), ui);
     autoclose = getenv("REUNIX_MATE_AUTOCLOSE_MS");
     if (autoclose && atoi(autoclose) > 0)
         g_timeout_add((guint)atoi(autoclose), on_autoclose, NULL);
-    autoclose = getenv("REUNIX_MATE_AUTORUN_MS");
-    if (!autoclose)
-        g_timeout_add(500, on_autorun, ui);
-    else if (atoi(autoclose) > 0)
-        g_timeout_add((guint)atoi(autoclose), on_autorun, ui);
 
     gtk_main();
     return 0;
