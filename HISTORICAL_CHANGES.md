@@ -879,3 +879,12 @@ matching `tools/build-reunix-image.sh`. Tests: host CTest and
 - `tools/sysv/mate/build-mate-image.sh` now stages the mate-menus `.menu`
   files, the mate-menus `.directory` files and the default panel layout into
   the guest payload.
+
+## mate-panel deferred layout id-list writes (2026-12-31)
+
+- Added port patch
+  `tools/sysv/mate/patches/mate-panel/0003-defer-layout-id-list-updates-on-reunix.patch`
+  (guarded by `REUNIX_MATE_NO_GDBUS`, upstream mate-panel stays pristine): the
+  layout id-list GSettings writes are deferred to an idle so the synchronous
+  ReUnix GSettings change notification cannot re-enter the panel profile
+  handler during layout application.
