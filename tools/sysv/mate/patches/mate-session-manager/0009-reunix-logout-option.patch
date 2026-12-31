@@ -1,0 +1,69 @@
+--- a/mate-session/main.c
++++ b/mate-session/main.c
+@@ -600,7 +600,48 @@
+ 
+ 	return g_spawn_check_exit_status (status, error);
+ }
++
++
++static gboolean
++request_running_session_logout (int argc, char **argv)
++{
++	const char *pidfile;
++	char *contents = NULL;
++	gsize length = 0;
++	pid_t pid;
++	int i;
++
++	for (i = 1; i < argc; i++) {
++		if (strcmp (argv[i], "--logout") == 0)
++			break;
++	}
++	if (i >= argc)
++		return FALSE;
+ 
++	pidfile = g_getenv ("REUNIX_SESSION_PIDFILE");
++	if (pidfile == NULL || pidfile[0] == '\0')
++		pidfile = "/tmp/reunix-session.pid";
++
++	if (!g_file_get_contents (pidfile, &contents, &length, NULL)) {
++		g_printerr ("mate-session: no running session (%s missing)\n", pidfile);
++		exit (1);
++	}
++
++	pid = (pid_t) atoi (contents);
++	g_free (contents);
++	if (pid <= 1 || kill (pid, 0) != 0) {
++		g_printerr ("mate-session: no running session (stale pid %d)\n", (int) pid);
++		exit (1);
++	}
++	if (kill (pid, SIGTERM) != 0) {
++		g_printerr ("mate-session: could not signal session pid %d: %s\n",
++			    (int) pid, g_strerror (errno));
++		exit (1);
++	}
++	g_print ("mate-session: logout requested for pid %d\n", (int) pid);
++	return TRUE;
++}
++
+ int main(int argc, char** argv)
+ {
+ 	struct sigaction sa;
+@@ -618,6 +659,7 @@
+ 
+ 	static GOptionEntry entries[] = {
+ 		{"autostart", 'a', 0, G_OPTION_ARG_STRING_ARRAY, &override_autostart_dirs, N_("Override standard autostart directories"), NULL},
++		{"logout", 0, 0, G_OPTION_ARG_NONE, NULL, N_("Ask the running session to log out"), NULL},
+ 		{"debug", 0, 0, G_OPTION_ARG_NONE, &debug, N_("Enable debugging code"), NULL},
+ 		{"failsafe", 'f', 0, G_OPTION_ARG_NONE, &failsafe, N_("Do not load user-specified applications"), NULL},
+ 		{"version", 0, 0, G_OPTION_ARG_NONE, &show_version, N_("Version of this application"), NULL},
+@@ -625,6 +667,9 @@
+ 		{NULL, 0, 0, 0, NULL, NULL, NULL }
+ 	};
+ 
++	if (request_running_session_logout (argc, argv))
++		return 0;
++
+ 	/* Make sure that we have a session bus */
+ 	if (!require_dbus_session(argc, argv, &error))
+ 	{
