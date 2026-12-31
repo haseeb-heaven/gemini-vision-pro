@@ -126,7 +126,7 @@ def main():
                 P.monitor_cmd(args.mon_port, 'mouse_move 250 160', 0.5)
                 P.monitor_cmd(args.mon_port, 'mouse_button 1', 0.3)
                 for k in kseq:
-                    P.monitor_cmd(args.mon_port, 'sendkey %s 40' % k, 0.25)
+                    P.monitor_cmd(args.mon_port, 'sendkey %s 60' % k, 0.5)
                 print('\nKEYS_SENT', flush=True)
             if 'W3_S4_RC=' in text:
                 break

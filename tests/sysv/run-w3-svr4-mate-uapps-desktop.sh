@@ -159,9 +159,15 @@ GDK_BACKEND=x11; export GDK_BACKEND
 LANG=C; export LANG
 
 start_session() {
+  rm -f /tmp/xorg.log /tmp/bridge.log
   /tmp/xorg > /tmp/xorg.log 2>&1 &
   xpid=$!
-  sleep 3
+  n=0
+  while [ $n -lt 20 ]; do
+    if grep REUNIX_XORG_READY /tmp/xorg.log >/dev/null 2>&1; then break; fi
+    sleep 1
+    n=`expr $n + 1`
+  done
   /tmp/bridge > /tmp/bridge.log 2>&1 &
   bpid=$!
   sleep 2
