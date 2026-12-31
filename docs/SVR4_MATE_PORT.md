@@ -421,3 +421,19 @@ reports `layout_file=/usr/share/mate-panel/layouts/default.layout` and the
 first group `Toplevel top`. It then stalls inside layout group application;
 the screen capture still shows only the workspace switcher and clock, so the
 menu-bar, launchers and window-list are not yet drawn.
+
+### mate-panel deferred layout id-list writes (2026-12-31)
+
+- `tools/sysv/mate/patches/mate-panel/0003-defer-layout-id-list-updates-on-reunix.patch`:
+  under `REUNIX_MATE_NO_GDBUS`, `panel_layout_append_group_helper()` no
+  longer calls `g_settings_set_strv()` inline while applying the layout.
+  The ReUnix GSettings backends deliver `changed::toplevel-id-list` /
+  `changed::object-id-list` synchronously, which re-entered
+  `panel_profile_toplevel_id_list_notify()` mid-apply and spun forever.
+  Pending id-list appends are coalesced and flushed from a single idle after
+  every layout group has been applied.
+- Guest evidence: with the patch the panel applies all `Object` groups of
+  `default.layout` (menu-bar, files, terminal, editor, window-list,
+  workspace-switcher, clock) without hanging; the subsequent applet/object
+  materialization still does not draw the left-side objects in the current
+  payload, so menu-bar rendering remains open.

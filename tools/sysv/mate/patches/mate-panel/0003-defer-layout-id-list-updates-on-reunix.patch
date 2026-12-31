@@ -1,0 +1,71 @@
+--- a/mate-panel/panel-layout.c	2026-12-31 07:40:06
++++ b/mate-panel/panel-layout.c
+@@ -121,7 +121,52 @@
+     }
+ }
+ 
++#ifdef REUNIX_MATE_NO_GDBUS
++static GHashTable *reunix_pending_ids = NULL;
++static GHashTable *reunix_pending_sources = NULL;
++
+ static gboolean
++reunix_flush_pending_ids (gpointer data)
++{
++    const gchar *key = data;
++    GPtrArray *ids = g_hash_table_lookup (reunix_pending_ids, key);
++    GSettings *panel_settings = g_settings_new (PANEL_SCHEMA);
++    gchar **oldv = g_settings_get_strv (panel_settings, key);
++    gint n = 0;
++    gint m = ids ? (gint) ids->len : 0;
++    while (oldv && oldv[n]) n++;
++    gchar **newv = g_new0 (gchar *, n + m + 1);
++    for (gint k = 0; k < n; k++) newv[k] = g_strdup (oldv[k]);
++    for (gint k = 0; k < m; k++) newv[n + k] = g_strdup (g_ptr_array_index (ids, k));
++    g_settings_set_strv (panel_settings, key, (const gchar **) newv);
++    g_strfreev (oldv);
++    g_strfreev (newv);
++    g_object_unref (panel_settings);
++    g_hash_table_remove (reunix_pending_ids, key);
++    g_hash_table_remove (reunix_pending_sources, key);
++    return G_SOURCE_REMOVE;
++}
++
++static void
++reunix_schedule_append_strv (const gchar *key, const gchar *value)
++{
++    if (!reunix_pending_ids) {
++        reunix_pending_ids = g_hash_table_new_full (g_str_hash, g_str_equal, g_free, (GDestroyNotify) g_ptr_array_unref);
++        reunix_pending_sources = g_hash_table_new (g_str_hash, g_str_equal);
++    }
++    GPtrArray *ids = g_hash_table_lookup (reunix_pending_ids, key);
++    if (!ids) {
++        ids = g_ptr_array_new_with_free_func (g_free);
++        g_hash_table_insert (reunix_pending_ids, g_strdup (key), ids);
++    }
++    g_ptr_array_add (ids, g_strdup (value));
++    if (!g_hash_table_lookup (reunix_pending_sources, key))
++        g_hash_table_insert (reunix_pending_sources, g_strdup (key),
++                             GUINT_TO_POINTER (g_idle_add (reunix_flush_pending_ids, (gpointer) key)));
++}
++#endif
++
++static gboolean
+ panel_layout_append_group_helper (GKeyFile                  *keyfile,
+                                   const char                *group,
+                                   int                        set_screen_to,
+@@ -276,11 +321,15 @@
+                                 PANEL_TOPLEVEL_SCREEN_KEY,
+                                 set_screen_to);
+ 
++#ifdef REUNIX_MATE_NO_GDBUS
++        reunix_schedule_append_strv (id_list_key, unique_id);
++#else
+         GSettings *panel_settings = g_settings_new (PANEL_SCHEMA);
+         mate_gsettings_append_strv (panel_settings,
+                                     id_list_key,
+                                     unique_id);
+         g_object_unref (panel_settings);
++#endif
+ 
+         retval = TRUE;
+     }
