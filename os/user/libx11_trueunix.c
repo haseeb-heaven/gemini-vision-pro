@@ -3392,22 +3392,18 @@ KeySym *XGetKeyboardMapping(Display *display, KeyCode first_keycode, int keycode
             *keysyms_per_keycode_return = 0;
         return NULL;
     }
-    map = (KeySym *)calloc((size_t)keycode_count, sizeof(KeySym));
+    map = (KeySym *)calloc((size_t)keycode_count * 2U, sizeof(KeySym));
     if (map == NULL)
         return NULL;
     for (i = 0; i < keycode_count; i++) {
-        int kc = (int)first_keycode + i;
-        if (kc == 36)
-            map[i] = 0xff0d; /* Return */
-        else if (kc == 65)
-            map[i] = 0x0020; /* space */
-        else if (kc == 9)
-            map[i] = 0xff1b; /* Escape */
-        else
-            map[i] = (KeySym)kc;
+        uint8_t kc = (uint8_t)((unsigned int)first_keycode + (unsigned int)i);
+        uint32_t unshifted = x11_keycode_to_keysym(kc, 0U);
+        uint32_t shifted = x11_keycode_to_keysym(kc, X11_STATE_SHIFT);
+        map[2 * i] = (KeySym)unshifted;
+        map[2 * i + 1] = (KeySym)shifted;
     }
     if (keysyms_per_keycode_return != NULL)
-        *keysyms_per_keycode_return = 1;
+        *keysyms_per_keycode_return = 2;
     return map;
 }
 
@@ -3426,11 +3422,10 @@ XModifierKeymap *XGetModifierMapping(Display *display)
         return NULL;
     }
     map->modifiermap[0 * 8 + 0] = 50; /* Shift_L */
-    map->modifiermap[1 * 8 + 0] = 62; /* Shift_R */
+    map->modifiermap[0 * 8 + 1] = 62; /* Shift_R */
+    map->modifiermap[1 * 8 + 0] = 66; /* Caps_Lock */
     map->modifiermap[2 * 8 + 0] = 37; /* Control_L */
-    map->modifiermap[3 * 8 + 0] = 105; /* Control_R */
-    map->modifiermap[4 * 8 + 0] = 64; /* Meta_L */
-    map->modifiermap[6 * 8 + 0] = 66; /* Caps_Lock */
+    map->modifiermap[3 * 8 + 0] = 64; /* Alt_L */
     return map;
 }
 
@@ -3688,8 +3683,10 @@ XErrorHandler XSetErrorHandler(XErrorHandler handler)
 KeySym XKeycodeToKeysym(Display *display, KeyCode keycode, int index)
 {
     (void)display;
-    (void)keycode;
-    (void)index;
+    if (index <= 0)
+        return (KeySym)x11_keycode_to_keysym((uint8_t)keycode, 0U);
+    if (index == 1)
+        return (KeySym)x11_keycode_to_keysym((uint8_t)keycode, X11_STATE_SHIFT);
     return NoSymbol;
 }
 
@@ -5739,7 +5736,13 @@ Bool XkbChangeEnabledControls(Display *display, unsigned int deviceSpec, unsigne
 
 KeySym XkbKeycodeToKeysym(Display *display, KeyCode kc, int group, int level)
 {
-    (void)display; (void)kc; (void)group; (void)level;
+    (void)display;
+    if (group != 0)
+        return NoSymbol;
+    if (level == 0)
+        return (KeySym)x11_keycode_to_keysym((uint8_t)kc, 0U);
+    if (level == 1)
+        return (KeySym)x11_keycode_to_keysym((uint8_t)kc, X11_STATE_SHIFT);
     return NoSymbol;
 }
 

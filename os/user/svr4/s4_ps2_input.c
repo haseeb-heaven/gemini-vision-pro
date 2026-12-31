@@ -82,6 +82,8 @@ int reunix_s4_ps2_init(void)
     ps2_outb(0x21, (uint8_t)(ps2_inb(0x21) | 0x02U));
     ps2_outb(0xA1, (uint8_t)(ps2_inb(0xA1) | 0x10U));
     ps2_flush();
+    ps2_mouse_cmd(0xFFU);              /* reset to power-on defaults */
+    ps2_mouse_cmd(0xF6U);              /* standard 3-byte packet mode */
     ps2_mouse_cmd(0xF4U);              /* enable data reporting */
     ps2_flush();
     kbd_mods = 0U;
