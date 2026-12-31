@@ -39,103 +39,202 @@ v7_sbrk(int32_t increment)
     return previous;
 }
 
-typedef struct alloc_block {
-    size_t size;
-    int is_free;
-    struct alloc_block *next;
-} alloc_block;
-
 #define ALLOC_ALIGN(value) (((value) + 7U) & ~7U)
-#define ALLOC_HEADER_SIZE ALLOC_ALIGN(sizeof(alloc_block))
 #define ALLOC_MIN_CHUNK (64U * 1024U)
 
-static alloc_block *heap_head = NULL;
+#ifdef REUNIX_SVR4
+void *v7_s4_anon_map(uint32_t length);
 
-static void coalesce_free_blocks(void)
+/* AT&T SVR4.2 limits how far brk() may extend the data segment (about
+   22 MB past _end in UnixWare 1.0).  Once the brk heap is exhausted, take a
+   fresh anonymous /dev/zero mapping so malloc() keeps working. */
+static void *
+heap_grow(size_t *bytes)
 {
-    alloc_block *cursor = heap_head;
-    while (cursor != NULL && cursor->next != NULL) {
-        char *cursor_end = (char *)cursor + ALLOC_HEADER_SIZE + cursor->size;
-        if (cursor->is_free && cursor->next->is_free &&
-            cursor_end == (char *)cursor->next) {
-            cursor->size += ALLOC_HEADER_SIZE + cursor->next->size;
-            cursor->next = cursor->next->next;
-            continue;
-        }
-        cursor = cursor->next;
+    size_t chunk;
+    void *memory;
+
+    memory = v7_sbrk((int32_t)*bytes);
+    if (memory != (void *)-1) {
+        return memory;
     }
+    chunk = (*bytes + (1024U * 1024U - 1U)) & ~(1024U * 1024U - 1U);
+    memory = v7_s4_anon_map((uint32_t)chunk);
+    if (memory == NULL) {
+        return NULL;
+    }
+    *bytes = chunk;
+    return memory;
+}
+#else
+static void *
+heap_grow(size_t *bytes)
+{
+    return v7_sbrk((int32_t)*bytes);
+}
+#endif
+
+typedef struct alloc_block {
+    size_t size;
+    size_t prev_size;
+    struct alloc_block *next;
+    struct alloc_block *prev;
+} alloc_block;
+
+#define ALLOC_HEADER_SIZE ALLOC_ALIGN(sizeof(alloc_block))
+#define ALLOC_INUSE 1U
+#define ALLOC_MIN_BLOCK (ALLOC_HEADER_SIZE + 8U)
+#define ALLOC_SMALL_LIMIT 1024U
+#define ALLOC_BINS 192U
+
+#define BLOCK_SIZE(block) ((block)->size & ~(size_t)ALLOC_INUSE)
+#define BLOCK_USED(block) (((block)->size & ALLOC_INUSE) != 0)
+
+static alloc_block *alloc_bins[ALLOC_BINS];
+
+static unsigned int
+alloc_bin_index(size_t block_size)
+{
+    unsigned int index;
+    size_t scaled;
+
+    if (block_size <= ALLOC_SMALL_LIMIT) {
+        return (unsigned int)(block_size >> 3);
+    }
+    index = ALLOC_SMALL_LIMIT >> 3;
+    scaled = block_size >> 10;
+    while (scaled > 1U && index + 1U < ALLOC_BINS) {
+        scaled >>= 1;
+        index++;
+    }
+    return index;
+}
+
+static void
+alloc_bin_insert(alloc_block *block)
+{
+    unsigned int index = alloc_bin_index(BLOCK_SIZE(block));
+    block->prev = NULL;
+    block->next = alloc_bins[index];
+    if (alloc_bins[index] != NULL) {
+        alloc_bins[index]->prev = block;
+    }
+    alloc_bins[index] = block;
+}
+
+static void
+alloc_bin_remove(alloc_block *block)
+{
+    unsigned int index = alloc_bin_index(BLOCK_SIZE(block));
+    if (block->prev != NULL) {
+        block->prev->next = block->next;
+    } else {
+        alloc_bins[index] = block->next;
+    }
+    if (block->next != NULL) {
+        block->next->prev = block->prev;
+    }
+    block->next = NULL;
+    block->prev = NULL;
+}
+
+static alloc_block *
+alloc_new_chunk(size_t need)
+{
+    size_t want;
+    void *memory;
+    char *base;
+    alloc_block *block;
+    alloc_block *sentinel;
+    size_t block_total;
+
+    want = need < ALLOC_MIN_CHUNK ? ALLOC_MIN_CHUNK : ALLOC_ALIGN(need);
+    want = ALLOC_ALIGN(want + ALLOC_HEADER_SIZE);
+    memory = heap_grow(&want);
+    if (memory == NULL || memory == (void *)-1) {
+        return NULL;
+    }
+    base = (char *)memory;
+    block_total = want - ALLOC_HEADER_SIZE;
+    block = (alloc_block *)base;
+    block->size = block_total;
+    block->prev_size = 0;
+    block->next = NULL;
+    block->prev = NULL;
+    sentinel = (alloc_block *)(base + block_total);
+    sentinel->size = ALLOC_HEADER_SIZE | ALLOC_INUSE;
+    sentinel->prev_size = block_total;
+    sentinel->next = NULL;
+    sentinel->prev = NULL;
+    return block;
+}
+
+static alloc_block *
+alloc_split(alloc_block *block, size_t need)
+{
+    size_t total = BLOCK_SIZE(block);
+
+    if (total >= need + ALLOC_MIN_BLOCK) {
+        alloc_block *remainder = (alloc_block *)((char *)block + need);
+        alloc_block *after;
+        size_t rest = total - need;
+
+        remainder->size = rest;
+        remainder->prev_size = need;
+        remainder->next = NULL;
+        remainder->prev = NULL;
+        after = (alloc_block *)((char *)remainder + rest);
+        after->prev_size = rest;
+        alloc_bin_insert(remainder);
+        block->size = need | ALLOC_INUSE;
+    } else {
+        block->size = total | ALLOC_INUSE;
+    }
+    return block;
 }
 
 void *
 malloc(size_t size)
 {
-    size_t aligned_size;
-    alloc_block *cursor;
-    alloc_block *tail = NULL;
-    size_t request_bytes;
-    void *memory;
-    alloc_block *fresh;
+    size_t need;
+    alloc_block *block;
+    unsigned int index;
 
-    if (size == 0) {
-        size = 8;
+    if (size > (size_t)-1 - ALLOC_HEADER_SIZE - 8U) {
+        return NULL;
     }
-    aligned_size = ALLOC_ALIGN(size);
+    need = ALLOC_ALIGN(size + ALLOC_HEADER_SIZE);
+    if (need < ALLOC_MIN_BLOCK) {
+        need = ALLOC_MIN_BLOCK;
+    }
 
-    for (cursor = heap_head; cursor != NULL; cursor = cursor->next) {
-        tail = cursor;
-        if (cursor->is_free && cursor->size >= aligned_size) {
-            if (cursor->size >= aligned_size + ALLOC_HEADER_SIZE + 16U) {
-                alloc_block *split = (alloc_block *)((char *)cursor + ALLOC_HEADER_SIZE + aligned_size);
-                split->size = cursor->size - aligned_size - ALLOC_HEADER_SIZE;
-                split->is_free = 1;
-                split->next = cursor->next;
-                cursor->size = aligned_size;
-                cursor->next = split;
+    for (index = alloc_bin_index(need); index < ALLOC_BINS; index++) {
+        for (block = alloc_bins[index]; block != NULL; block = block->next) {
+            if (BLOCK_SIZE(block) >= need) {
+                alloc_bin_remove(block);
+                alloc_split(block, need);
+                return (char *)block + ALLOC_HEADER_SIZE;
             }
-            cursor->is_free = 0;
-            return (char *)cursor + ALLOC_HEADER_SIZE;
         }
     }
 
-    request_bytes = ALLOC_HEADER_SIZE + aligned_size;
-    if (request_bytes < ALLOC_MIN_CHUNK) {
-        request_bytes = ALLOC_MIN_CHUNK;
-    }
-    request_bytes = ALLOC_ALIGN(request_bytes);
-
-    memory = v7_sbrk((int32_t)request_bytes);
-    if (memory == (void *)-1) {
+    block = alloc_new_chunk(need);
+    if (block == NULL) {
         return NULL;
     }
-
-    fresh = (alloc_block *)memory;
-    fresh->size = request_bytes - ALLOC_HEADER_SIZE;
-    fresh->is_free = 0;
-    fresh->next = NULL;
-
-    if (fresh->size >= aligned_size + ALLOC_HEADER_SIZE + 16U) {
-        alloc_block *remainder = (alloc_block *)((char *)fresh + ALLOC_HEADER_SIZE + aligned_size);
-        remainder->size = fresh->size - aligned_size - ALLOC_HEADER_SIZE;
-        remainder->is_free = 1;
-        remainder->next = NULL;
-        fresh->size = aligned_size;
-        fresh->next = remainder;
-    }
-
-    if (heap_head == NULL) {
-        heap_head = fresh;
-    } else if (tail != NULL) {
-        tail->next = fresh;
-    }
-
-    return (char *)fresh + ALLOC_HEADER_SIZE;
+    alloc_split(block, need);
+    return (char *)block + ALLOC_HEADER_SIZE;
 }
 
 void *
 calloc(size_t count, size_t size)
 {
     size_t total = count * size;
-    void *pointer = malloc(total);
+    void *pointer;
+    if (size != 0 && total / size != count) {
+        return NULL;
+    }
+    pointer = malloc(total);
     if (pointer != NULL) {
         memset(pointer, 0, total);
     }
@@ -145,12 +244,30 @@ calloc(size_t count, size_t size)
 void free(void *pointer)
 {
     alloc_block *block;
+    alloc_block *next;
+    alloc_block *prev;
+
     if (pointer == NULL) {
         return;
     }
     block = (alloc_block *)((char *)pointer - ALLOC_HEADER_SIZE);
-    block->is_free = 1;
-    coalesce_free_blocks();
+    next = (alloc_block *)((char *)block + BLOCK_SIZE(block));
+    if (!BLOCK_USED(next)) {
+        alloc_bin_remove(next);
+        block->size = BLOCK_SIZE(block) + BLOCK_SIZE(next);
+    }
+    if (block->prev_size != 0) {
+        prev = (alloc_block *)((char *)block - block->prev_size);
+        if (!BLOCK_USED(prev)) {
+            alloc_bin_remove(prev);
+            prev->size = BLOCK_SIZE(prev) + BLOCK_SIZE(block);
+            block = prev;
+        }
+    }
+    block->size = BLOCK_SIZE(block);
+    next = (alloc_block *)((char *)block + BLOCK_SIZE(block));
+    next->prev_size = BLOCK_SIZE(block);
+    alloc_bin_insert(block);
 }
 
 void *
@@ -158,6 +275,7 @@ realloc(void *pointer, size_t size)
 {
     alloc_block *block;
     void *updated;
+    size_t capacity;
     size_t copy_bytes;
 
     if (pointer == NULL) {
@@ -167,17 +285,16 @@ realloc(void *pointer, size_t size)
         free(pointer);
         return NULL;
     }
-
     block = (alloc_block *)((char *)pointer - ALLOC_HEADER_SIZE);
-    if (block->size >= size) {
+    capacity = BLOCK_SIZE(block) - ALLOC_HEADER_SIZE;
+    if (capacity >= size) {
         return pointer;
     }
-
     updated = malloc(size);
     if (updated == NULL) {
         return NULL;
     }
-    copy_bytes = block->size < size ? block->size : size;
+    copy_bytes = capacity < size ? capacity : size;
     memcpy(updated, pointer, copy_bytes);
     free(pointer);
     return updated;

@@ -888,3 +888,26 @@ matching `tools/build-reunix-image.sh`. Tests: host CTest and
   layout id-list GSettings writes are deferred to an idle so the synchronous
   ReUnix GSettings change notification cannot re-enter the panel profile
   handler during layout application.
+
+## S4 heap growth and allocator (2026-12-31)
+
+- `os/user/svr4/s4_mmap.c`: anonymous mappings no longer come from a fixed
+  4 MB static arena (which capped any MAP_ANON user); they are now served by
+  `/dev/zero` with `MAP_SHARED` through the native SVR4 mmap(2) syscall
+  (`v7_s4_anon_map`).  `v7_munmap`/`v7_mprotect` forward directly to the
+  kernel.
+- `os/user/v7_libc.c`: `malloc()` fallback — once `brk(2)` refuses to
+  extend the data segment (UnixWare 1.0 caps the brk heap at ~22 MB past
+  `_end`), further heap growth is taken from `v7_s4_anon_map()` in 1 MB
+  chunks.  The allocator itself is now a boundary-tagged first-fit allocator
+  with 192 size-class free lists and physical block coalescing, replacing the
+  O(n) single-list linear scan (`malloc`/`free` were called millions of
+  times by GTK and dominated startup).
+- `tools/w3/build-svr4-sysroot.sh`: rebuilds `v7_libc.c` with
+  `-DREUNIX_SVR4` into `libc.a` (`s4_v7_libc.o`) so the S4 sysroot uses the
+  mmap-backed heap growth.
+- Guest evidence (UnixWare 1.0, 512 MiB): allocation probe allocates 2000
+  prompts of mixed sizes, then 32 MB in 64 KB blocks, and keeps allocating
+  the 256 KB block that previously failed with `GLib-ERROR: failed to
+  allocate 262144 bytes`; the panel now reaches `gtk_main()`, applies the
+  layout, materializes the object id list and calls every applet load.
