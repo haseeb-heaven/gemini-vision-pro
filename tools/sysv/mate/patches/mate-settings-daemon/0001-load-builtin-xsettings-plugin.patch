@@ -1,0 +1,30 @@
+--- a/mate-settings-daemon/mate-settings-module.c
++++ b/mate-settings-daemon/mate-settings-module.c
+@@ -46,6 +46,10 @@
+ 
+ G_DEFINE_TYPE (MateSettingsModule, mate_settings_module, G_TYPE_TYPE_MODULE)
+ 
++#ifdef REUNIX_STATIC_XSETTINGS
++extern GType register_mate_settings_plugin (GTypeModule *type_module);
++#endif
++
+ static gboolean
+ mate_settings_module_load (GTypeModule *gmodule)
+ {
+@@ -59,6 +63,16 @@
+ 
+         module->library = g_module_open (module->path, 0);
+ 
++#ifdef REUNIX_STATIC_XSETTINGS
++        if (module->library == NULL &&
++            (g_str_has_suffix (module->path, "libxsettings.so") ||
++             g_str_has_suffix (module->path, "libxsettings"))) {
++                g_debug ("Loading built-in xsettings plugin %s", module->path);
++                module->type = register_mate_settings_plugin (gmodule);
++                return module->type != 0;
++        }
++#endif
++
+         if (module->library == NULL) {
+                 g_warning ("%s", g_module_error ());
+ 

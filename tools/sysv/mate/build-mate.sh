@@ -309,18 +309,24 @@ build_mate_panel() {
 build_mate_settings_daemon() {
     name=mate-settings-daemon-1.28.0
     extract "$name"
+    apply_patches mate-settings-daemon "$WORK/work/$name"
     rm -rf "$WORK/work/$name-build"
     mkdir -p "$WORK/work/$name-build"
     if ! (cd "$WORK/work/$name-build" && \
             REUNIX_W3_PREFIX="$PREFIX" REUNIX_SYSROOT="$SYSROOT" \
             CC="$CC" AR=llvm-ar RANLIB=llvm-ranlib PKG_CONFIG="$PKG_CONFIG" \
-            LDFLAGS="$LDFLAGS" CPPFLAGS="$CPPFLAGS" \
+            LDFLAGS="$LDFLAGS" CPPFLAGS="$CPPFLAGS -DREUNIX_STATIC_XSETTINGS" \
             "$WORK/work/$name/configure" --host=i386-pc-sysv4 --prefix=/usr --libdir=/usr/lib \
             --disable-shared --enable-static --disable-nls --disable-schemas-compile \
             --disable-gtk-doc --disable-docbook-docs --disable-rfkill --disable-polkit \
             > "$LOGS/msd-configure.log" 2>&1 && \
             REUNIX_W3_PREFIX="$PREFIX" REUNIX_SYSROOT="$SYSROOT" \
-            make -j4 > "$LOGS/msd-build.log" 2>&1 && \
+            make -C plugins/xsettings libxsettings.la > "$LOGS/msd-build.log" 2>&1 && \
+            REUNIX_W3_PREFIX="$PREFIX" REUNIX_SYSROOT="$SYSROOT" \
+            make -C mate-settings-daemon mate-settings-daemon \
+                LIBS="../plugins/xsettings/.libs/libxsettings.a" >> "$LOGS/msd-build.log" 2>&1 && \
+            REUNIX_W3_PREFIX="$PREFIX" REUNIX_SYSROOT="$SYSROOT" \
+            make -j4 >> "$LOGS/msd-build.log" 2>&1 && \
             make install DESTDIR="$PREFIX" > "$LOGS/msd-install.log" 2>&1); then
         echo "BLOCKED mate-settings-daemon: build failed, see $LOGS/msd-build.log" >&2
         return 1

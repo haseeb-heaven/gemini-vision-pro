@@ -498,7 +498,8 @@ int XGetWindowProperty(Display *display, Window w, Atom property,
 {
     uint8_t req[24];
     uint8_t *rep;
-    uint32_t rep_cap = 32U + 1024U;
+    uint32_t req_units;
+    uint32_t rep_cap;
     int rc;
 
     if (actual_type_return) *actual_type_return = None;
@@ -508,6 +509,9 @@ int XGetWindowProperty(Display *display, Window w, Atom property,
     if (prop_return) *prop_return = NULL;
     if (display == NULL)
         return 1;
+    req_units = (long_length > 0 && long_length < 16384) ?
+        (uint32_t)long_length : 16384U;
+    rep_cap = 32U + req_units * 4U;
     rep = (uint8_t *)malloc(rep_cap);
     if (rep == NULL)
         return 1;
@@ -519,7 +523,7 @@ int XGetWindowProperty(Display *display, Window w, Atom property,
     xw_put32(req + 8, property);
     xw_put32(req + 12, req_type);
     xw_put32(req + 16, (uint32_t)long_offset);
-    xw_put32(req + 20, (uint32_t)long_length);
+    xw_put32(req + 20, req_units);
     rc = wait_reply(display, send_request(display, req, 24U), rep, rep_cap);
     if (rc < 0) {
         free(rep);
