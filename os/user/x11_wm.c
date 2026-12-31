@@ -870,6 +870,7 @@ static void destroy_client_gcs(int client)
 
 void x11_destroy_client_resources(int client)
 {
+    x11_ungrab_client_keys(client);
     for (int i = 0; i < X11_MAX_WINDOWS; i++) {
         if (x11_windows[i].used)
             x11_windows[i].client_masks[client] = 0;
@@ -1631,42 +1632,154 @@ static void handle_key_shortcut(int alt, int ctrl, uint8_t scan)
     }
 }
 
+#define X11_MAX_KEYGRABS 32
+
+struct x11_keygrab {
+    int used;
+    int client;
+    uint32_t window;
+    uint8_t keycode;
+    uint16_t modifiers;
+};
+
+static struct x11_keygrab x11_keygrabs[X11_MAX_KEYGRABS];
+static int active_grab_client = -1;
+static uint32_t active_grab_window = 0U;
+static uint8_t active_grab_keycode = 0U;
+static uint16_t active_grab_mods = 0U;
+
+void x11_grab_key(int client, uint32_t window, uint8_t keycode, uint16_t modifiers)
+{
+    int i;
+    int slot = -1;
+    if (client < 0 || client >= X11_MAX_CLIENTS)
+        return;
+    for (i = 0; i < X11_MAX_KEYGRABS; i++) {
+        if (x11_keygrabs[i].used && x11_keygrabs[i].client == client &&
+            x11_keygrabs[i].window == window &&
+            x11_keygrabs[i].keycode == keycode &&
+            x11_keygrabs[i].modifiers == modifiers)
+            return;
+        if (!x11_keygrabs[i].used && slot < 0)
+            slot = i;
+    }
+    if (slot < 0)
+        return;
+    x11_keygrabs[slot].used = 1;
+    x11_keygrabs[slot].client = client;
+    x11_keygrabs[slot].window = window;
+    x11_keygrabs[slot].keycode = keycode;
+    x11_keygrabs[slot].modifiers = modifiers;
+}
+
+void x11_ungrab_key(int client, uint32_t window, uint8_t keycode, uint16_t modifiers)
+{
+    int i;
+    for (i = 0; i < X11_MAX_KEYGRABS; i++) {
+        struct x11_keygrab *g = &x11_keygrabs[i];
+        if (!g->used || g->client != client)
+            continue;
+        if (window != 0U && g->window != window)
+            continue;
+        if (keycode != 0U && g->keycode != keycode)
+            continue;
+        if (modifiers != 0x8000U && g->modifiers != modifiers)
+            continue;
+        g->used = 0;
+    }
+}
+
+void x11_ungrab_client_keys(int client)
+{
+    int i;
+    for (i = 0; i < X11_MAX_KEYGRABS; i++) {
+        if (x11_keygrabs[i].used && x11_keygrabs[i].client == client)
+            x11_keygrabs[i].used = 0;
+    }
+    if (active_grab_client == client)
+        active_grab_client = -1;
+}
+
+static void fill_key_event(uint8_t ev[32], const struct reunix_kbd_event *kev,
+                           uint16_t state, uint32_t event_win, uint32_t child_win)
+{
+    memset(ev, 0, 32U);
+    ev[0] = kev->pressed ? X11_EV_KEY_PRESS : X11_EV_KEY_RELEASE;
+    ev[1] = (uint8_t)(kev->scancode + 8U);
+    xw_put32(ev + 4, x11_time_now * 1000U);
+    xw_put32(ev + 8, X11_ROOT_WINDOW);
+    xw_put32(ev + 12, event_win);
+    xw_put32(ev + 16, child_win);
+    xw_put16(ev + 20, (uint16_t)(int16_t)x11_pointer_x);
+    xw_put16(ev + 22, (uint16_t)(int16_t)x11_pointer_y);
+    xw_put16(ev + 24, (uint16_t)(int16_t)x11_pointer_x);
+    xw_put16(ev + 26, (uint16_t)(int16_t)x11_pointer_y);
+    xw_put16(ev + 28, state);
+    ev[30] = 1U;
+}
+
 static void emit_key_event(const struct reunix_kbd_event *kev, uint16_t state)
 {
     struct x11_window *cw = focused_content();
     uint8_t ev[32];
     int ox = 0;
     int oy = 0;
-    uint8_t keycode;
     if (cw == NULL)
         return;
-    keycode = (uint8_t)(kev->scancode + 8U);
-    {
-        uint32_t ks = x11_keycode_to_keysym(keycode, state);
-        char asc = 0;
-        if (kev->pressed)
-            (void)x11_keysym_to_ascii(ks, &asc, state);
-        printf("REUNIX_X11_KEY code=%u sym=0x%lx pressed=%d ascii=%d\n",
-               (unsigned)keycode, (unsigned long)ks,
-               (int)kev->pressed, (int)(unsigned char)asc);
-        fflush(stdout);
-    }
     x11_client_area_origin(cw, &ox, &oy);
-    memset(ev, 0, sizeof(ev));
-    ev[0] = kev->pressed ? X11_EV_KEY_PRESS : X11_EV_KEY_RELEASE;
-    ev[1] = keycode;
-    xw_put32(ev + 4, x11_time_now * 1000U);
-    xw_put32(ev + 8, X11_ROOT_WINDOW);
-    xw_put32(ev + 12, cw->id);
-    xw_put32(ev + 16, 0U);
-    xw_put16(ev + 20, (uint16_t)(int16_t)x11_pointer_x);
-    xw_put16(ev + 22, (uint16_t)(int16_t)x11_pointer_y);
+    fill_key_event(ev, kev, state, cw->id, 0U);
     xw_put16(ev + 24, (uint16_t)(int16_t)(x11_pointer_x - ox));
     xw_put16(ev + 26, (uint16_t)(int16_t)(x11_pointer_y - oy));
-    xw_put16(ev + 28, state);
-    ev[30] = 1U;
     x11_emit_event(cw->id, ev,
                    kev->pressed ? X11_MASK_KEY_PRESS : X11_MASK_KEY_RELEASE);
+}
+
+static void emit_grab_key_event(int client, uint32_t grab_win,
+                                const struct reunix_kbd_event *kev, uint16_t state)
+{
+    uint8_t ev[32];
+    if (client < 0 || client >= X11_MAX_CLIENTS || !x11_clients[client].used)
+        return;
+    fill_key_event(ev, kev, state, grab_win, 0U);
+    x11_send_event_to_client(client, ev);
+}
+
+static int keygrab_deliver(const struct reunix_kbd_event *kev, uint16_t state,
+                           uint8_t keycode)
+{
+    int i;
+    if (active_grab_client >= 0) {
+        if (!x11_clients[active_grab_client].used) {
+            active_grab_client = -1;
+        } else {
+            emit_grab_key_event(active_grab_client, active_grab_window, kev, state);
+            if (!kev->pressed &&
+                ((state & active_grab_mods) == 0U ||
+                 (active_grab_mods == 0U && keycode == active_grab_keycode)))
+                active_grab_client = -1;
+            return 1;
+        }
+    }
+    if (!kev->pressed)
+        return 0;
+    for (i = 0; i < X11_MAX_KEYGRABS; i++) {
+        struct x11_keygrab *g = &x11_keygrabs[i];
+        if (!g->used || !x11_clients[g->client].used)
+            continue;
+        if (g->keycode != 0U && g->keycode != keycode)
+            continue;
+        if ((state & (X11_STATE_SHIFT | X11_STATE_CONTROL | X11_STATE_MOD1)) !=
+            (g->modifiers & (X11_STATE_SHIFT | X11_STATE_CONTROL | X11_STATE_MOD1)))
+            continue;
+        active_grab_client = g->client;
+        active_grab_window = g->window;
+        active_grab_keycode = keycode;
+        active_grab_mods = (uint16_t)(g->modifiers &
+            (X11_STATE_SHIFT | X11_STATE_CONTROL | X11_STATE_MOD1));
+        emit_grab_key_event(g->client, g->window, kev, state);
+        return 1;
+    }
+    return 0;
 }
 
 static void handle_key(const struct reunix_kbd_event *kev)
@@ -1681,7 +1794,9 @@ static void handle_key(const struct reunix_kbd_event *kev)
     if (ctrl) state |= X11_STATE_CONTROL;
     if (alt) state |= X11_STATE_MOD1;
     x11_mod_state = state;
-    if (kev->pressed) {
+    if (keygrab_deliver(kev, state, (uint8_t)(scan + 8U)))
+        return;
+    if (kev->pressed && !x11_external_wm) {
         handle_key_shortcut(alt, ctrl, scan);
         if ((alt && (scan == 0x0fU || scan == 0x3eU)) ||
             (ctrl && alt && (scan == 0x4bU || scan == 0x4dU)))

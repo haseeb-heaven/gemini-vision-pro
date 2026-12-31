@@ -104,6 +104,21 @@ png(os.path.join(d, 'image-missing.png'), (192, 192, 192))
 png(os.path.join(d, 'image-loading.png'), (192, 192, 192))
 ICONPY
 
+MENTA_DIR="$OUT/appearance/usr/share/themes/Menta/metacity-1"
+if [ ! -f "$MENTA_DIR/metacity-theme-3.xml" ] || [ ! -f "$MENTA_DIR/close_focused_normal.png" ]; then
+    echo "staging Menta GTK + metacity appearance assets"
+    sh "$ROOT/tools/sysv/mate/build-appearance.sh" assets >&2
+fi
+for f in "$MENTA_DIR/metacity-theme-3.xml" "$MENTA_DIR/close_focused_normal.png" \
+         "$MENTA_DIR/minimize_focused_normal.png"; do
+    if [ ! -f "$f" ]; then
+        echo "FAIL Menta theme asset missing: $f" >&2
+        exit 1
+    fi
+done
+COPYFILE_DISABLE=1 tar --format=ustar --no-xattrs -cf "$PARTS/menta-theme.tar" \
+    -C "$OUT/appearance/usr/share/themes/Menta" metacity-1
+
 cat > "$PARTS/run-mate-session.sh" <<'RUNEOF'
 mkdir -p /usr/bin /usr/libexec /usr/share/fonts/reunix /etc/fonts /tmp/fonts-cache /tmp/Desktop \
          /usr/share/glib-2.0/schemas /usr/share/themes/Menta/metacity-1 \
@@ -130,7 +145,16 @@ cp /cd1 /usr/share/applications/caja.desktop
 cp /f.ttf /usr/share/fonts/reunix/DejaVuSans.ttf
 cp /f.conf /etc/fonts/fonts.conf
 cp /gs /usr/share/glib-2.0/schemas/gschemas.compiled
-cp /t /usr/share/themes/Menta/metacity-1/metacity-theme-1.xml
+mkdir -p /usr/share/themes/Menta
+cd /usr/share/themes/Menta
+tar xf /tm.tar
+cd /
+if [ -f /usr/share/themes/Menta/metacity-1/metacity-theme-3.xml ] && \
+   [ -f /usr/share/themes/Menta/metacity-1/close_focused_normal.png ]; then
+    echo REUNIX_MENTA_THEME_OK
+else
+    echo REUNIX_MENTA_THEME_MISSING
+fi
 cp /t /usr/share/themes/Simple/metacity-1/metacity-theme-1.xml
 ls -l /bin/sh /sbin/sh /usr/bin/sh 2>&1 | sed 's/^/REUNIX_SHELLS: /'
 cat > /usr/bin/marco-run <<'EOF'
@@ -276,9 +300,10 @@ while [ $n -lt 40 ]; do
     sleep 1
     n=`expr $n + 1`
 done
-sleep 20
+sleep 45
 echo REUNIX_MATE_SESSION_STARTED
 if kill -0 $sess_pid 2>/dev/null; then echo REUNIX_MATE_SESSION_ALIVE; else echo REUNIX_MATE_SESSION_DIED; fi
+if kill -0 $sess_pid 2>/dev/null; then echo REUNIX_MATE_SESSION_ALIVE_60S; fi
 ps -e > /tmp/ps2.out
 missing_procs=""
 for proc in dbus-daemon mate-session mate-panel caja mate-settings-daemon marco; do
@@ -317,6 +342,9 @@ sed 's/^/REUNIX_DISPLAY: /' <<EOF
 $DISPLAY
 EOF
 echo REUNIX_MATE_SESSION_LOG_END
+sleep 2
+echo CAPTURE_PANEL_BEFORE
+sleep 4
 rm -f /tmp/gtk3app-probed /tmp/gtk3app-painted
 /usr/bin/gtk3app --hold 100000 > /tmp/gtk3app.log 2>&1 &
 app_pid=$!
@@ -331,9 +359,8 @@ while [ ! -f /tmp/gtk3app-painted ] && [ $n -lt 60 ]; do
     n=`expr $n + 1`
 done
 sleep 5
-/usr/bin/marco-wm-probe > /tmp/probe.log 2>&1
 echo REUNIX_MARCO_PROBE_BEGIN
-cat /tmp/probe.log
+/usr/bin/marco-wm-probe
 echo REUNIX_MARCO_PROBE_END
 sed 's/^/REUNIX_GTK3APP_LOG: /' /tmp/gtk3app.log
 ps -ef > /tmp/ps3.out
@@ -365,6 +392,13 @@ set -- --upload "$OUT/Xorg=X" --upload "$PARTS/run-mate-session.sh=rm.sh" \
        --upload "$icon_dir/image-missing.png=ic4" \
        --upload "$icon_dir/image-loading.png=ic5" \
        --upload "$PREFIX/usr/share/applications/caja.desktop=cd1" \
+       --upload "$PARTS/menta-theme.tar=tm.tar" \
+       --monitor-on "MARCO_PROBE_ALT_START=qmp:down alt tab" \
+       --monitor-on "MARCO_PROBE_STEP switchnow=qmp:up tab alt" \
+       --screendump-on "CAPTURE_PANEL_BEFORE=$ROOT/docs/screenshots/mate-panel-before.png" \
+       --screendump-on "MARCO_PROBE_STEP decorated=$ROOT/docs/screenshots/marco-menta.png" \
+       --screendump-on "MARCO_PROBE_STEP maximized=$ROOT/docs/screenshots/marco-maximized.png" \
+       --screendump-on "MARCO_PROBE_STEP switcher=$ROOT/docs/screenshots/marco-alt-tab.png" \
        --screendump-on "CAPTURE_MATE_SCREEN=$SHOT"
 mi=1
 for part in "$PARTS"/marco.part*; do set -- "$@" --upload "$part=m$mi"; mi=$((mi + 1)); done
@@ -398,8 +432,10 @@ check_marker() {
 }
 
 check_marker 'REUNIX_DBUS_STARTED' REUNIX_DBUS_STARTED
+check_marker 'REUNIX_MENTA_THEME_OK' REUNIX_MENTA_THEME_OK
 check_marker 'REUNIX_MATE_SESSION_STARTED' REUNIX_MATE_SESSION_STARTED
 check_marker 'REUNIX_MATE_SESSION_ALIVE' REUNIX_MATE_SESSION_ALIVE
+check_marker 'REUNIX_MATE_SESSION_ALIVE_60S' REUNIX_MATE_SESSION_ALIVE_60S
 check_marker 'REUNIX_AUTOSTART_OK_MARCO' REUNIX_AUTOSTART_OK_MARCO
 check_marker 'REUNIX_AUTOSTART_OK_PANEL' REUNIX_AUTOSTART_OK_PANEL
 check_marker 'REUNIX_AUTOSTART_OK_CAJA' REUNIX_AUTOSTART_OK_CAJA
@@ -416,6 +452,16 @@ check_marker 'MARCO_PROBE_PASS RESIZE' PROBE_RESIZE
 check_marker 'MARCO_PROBE_PASS CLIENT_PIXELS' PROBE_CLIENT_PIXELS
 check_marker 'MARCO_PROBE_PASS ICONIFY' PROBE_ICONIFY
 check_marker 'MARCO_PROBE_PASS RESTORE' PROBE_RESTORE
+check_marker 'MARCO_PROBE_PASS TITLEBAR_DECORATION' PROBE_TITLEBAR_DECORATION
+check_marker 'MARCO_PROBE_PASS TITLEBAR_MENTA_GRADIENT' PROBE_TITLEBAR_MENTA_GRADIENT
+check_marker 'MARCO_PROBE_PASS TITLEBAR_BUTTONS' PROBE_TITLEBAR_BUTTONS
+check_marker 'MARCO_PROBE_PASS MAXIMIZE' PROBE_MAXIMIZE
+check_marker 'MARCO_PROBE_PASS RESTORE_MAX' PROBE_RESTORE_MAX
+check_marker 'MARCO_PROBE_PASS SECOND_WINDOW_FOCUS' PROBE_SECOND_WINDOW_FOCUS
+check_marker 'MARCO_PROBE_PASS CLIENT_LIST' PROBE_CLIENT_LIST
+check_marker 'MARCO_PROBE_PASS KEY_DELIVERY' PROBE_KEY_DELIVERY
+check_marker 'MARCO_PROBE_PASS ALT_TAB_SWITCHER' PROBE_ALT_TAB_SWITCHER
+check_marker 'MARCO_PROBE_PASS ALT_TAB_SWITCH' PROBE_ALT_TAB_SWITCH
 check_marker 'MARCO_PROBE_PASS CLOSE' PROBE_CLOSE
 check_marker 'MARCO_PROBE_OK' MARCO_PROBE_OK
 check_marker 'SCREENDUMP .*mate-session.png' SCREENDUMP-mate-session
@@ -430,6 +476,96 @@ if [ ! -s "$SHOT" ]; then
     echo "FAIL screenshot missing: $SHOT" >&2
     RC=1
 fi
+
+PANEL_BEFORE="$ROOT/docs/screenshots/mate-panel-before.png"
+if [ -s "$PANEL_BEFORE" ] && [ -s "$SHOT" ]; then
+    if python3 - "$PANEL_BEFORE" "$SHOT" <<'PANELPY'
+import struct
+import sys
+import zlib
+
+
+def read_png_rgb(path):
+    data = open(path, 'rb').read()
+    if not data.startswith(b'\x89PNG\r\n\x1a\n'):
+        return None
+    pos = 8
+    idat = b''
+    w = h = 0
+    while pos + 8 <= len(data):
+        ln, tag = struct.unpack('>I4s', data[pos:pos + 8])
+        body = data[pos + 8:pos + 8 + ln]
+        pos += 12 + ln
+        if tag == b'IHDR':
+            w, h = struct.unpack('>II', body[:8])
+            if body[8] != 8 or body[9] != 2:
+                return None
+        elif tag == b'IDAT':
+            idat += body
+        elif tag == b'IEND':
+            break
+    raw = zlib.decompress(idat)
+    stride = w * 3
+    rows = []
+    prev = bytearray(stride)
+    p = 0
+    for _ in range(h):
+        ft = raw[p]
+        p += 1
+        row = bytearray(raw[p:p + stride])
+        p += stride
+        if ft == 1:
+            for i in range(3, stride):
+                row[i] = (row[i] + row[i - 3]) & 0xff
+        elif ft == 2:
+            for i in range(stride):
+                row[i] = (row[i] + prev[i]) & 0xff
+        elif ft == 3:
+            for i in range(stride):
+                a = row[i - 3] if i >= 3 else 0
+                row[i] = (row[i] + ((a + prev[i]) >> 1)) & 0xff
+        elif ft == 4:
+            for i in range(stride):
+                a = row[i - 3] if i >= 3 else 0
+                b = prev[i]
+                c = prev[i - 3] if i >= 3 else 0
+                pa = abs(b - c)
+                pb = abs(a - c)
+                pc = abs(a + b - 2 * c)
+                pr = a if (pa <= pb and pa <= pc) else (b if pb <= pc else c)
+                row[i] = (row[i] + pr) & 0xff
+        rows.append(row)
+        prev = row
+    return w, h, rows
+
+
+a = read_png_rgb(sys.argv[1])
+b = read_png_rgb(sys.argv[2])
+if a is None or b is None or a[0] != b[0] or a[1] != b[1]:
+    sys.exit(1)
+w, h = a[0], a[1]
+changed = 0
+for y in range(max(0, h - 36), h):
+    ra, rb = a[2][y], b[2][y]
+    for x in range(130, w - 130):
+        o = x * 3
+        if abs(ra[o] - rb[o]) + abs(ra[o + 1] - rb[o + 1]) + \
+                abs(ra[o + 2] - rb[o + 2]) > 30:
+            changed += 1
+print("PANEL_WINDOW_LIST_DIFF %d" % changed)
+sys.exit(0 if changed >= 200 else 1)
+PANELPY
+    then
+        echo "PASS PANEL-window-list"
+    else
+        echo "FAIL PANEL-window-list: panel task area did not change when a window opened" >&2
+        RC=1
+    fi
+else
+    echo "FAIL PANEL-window-list: before/final screenshots missing" >&2
+    RC=1
+fi
+
 if [ "$RC" != 0 ]; then
     tail -60 "$log" >&2
 fi

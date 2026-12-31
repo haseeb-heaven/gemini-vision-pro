@@ -3421,11 +3421,13 @@ XModifierKeymap *XGetModifierMapping(Display *display)
         free(map);
         return NULL;
     }
-    map->modifiermap[0 * 8 + 0] = 50; /* Shift_L */
-    map->modifiermap[0 * 8 + 1] = 62; /* Shift_R */
-    map->modifiermap[1 * 8 + 0] = 66; /* Caps_Lock */
-    map->modifiermap[2 * 8 + 0] = 37; /* Control_L */
-    map->modifiermap[3 * 8 + 0] = 64; /* Alt_L */
+    map->modifiermap[0 * 8 + 0] = 50;  /* Shift_L (ShiftMask) */
+    map->modifiermap[0 * 8 + 1] = 62;  /* Shift_R */
+    map->modifiermap[1 * 8 + 0] = 66;  /* Caps_Lock (LockMask) */
+    map->modifiermap[2 * 8 + 0] = 37;  /* Control_L (ControlMask) */
+    map->modifiermap[2 * 8 + 1] = 105; /* Control_R */
+    map->modifiermap[3 * 8 + 0] = 64;  /* Alt_L (Mod1Mask) */
+    map->modifiermap[3 * 8 + 1] = 108; /* Alt_R */
     return map;
 }
 

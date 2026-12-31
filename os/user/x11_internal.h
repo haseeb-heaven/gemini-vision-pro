@@ -252,6 +252,9 @@ int x11_client_area_origin(struct x11_window *w, int *ox, int *oy);
 void x11_input_poll(void);
 void x11_inject_key(const struct reunix_kbd_event *kev);
 void x11_inject_mouse(const struct reunix_mouse_event *mev);
+void x11_grab_key(int client, uint32_t window, uint8_t keycode, uint16_t modifiers);
+void x11_ungrab_key(int client, uint32_t window, uint8_t keycode, uint16_t modifiers);
+void x11_ungrab_client_keys(int client);
 int x11_current_ws_visible(const struct x11_window *frame);
 int x11_root_children_count(void);
 

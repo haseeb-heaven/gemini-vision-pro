@@ -2410,7 +2410,7 @@ static void send_event_request(int c, const uint8_t *req, uint32_t len)
         if (ev[0] == X11_EV_CLIENT_MESSAGE) {
             uint32_t mtype = xw_u32(ev + 8);
             uint32_t state_atom = x11_atom_intern("_NET_WM_STATE", 0);
-            if (mtype != 0U && mtype == state_atom) {
+            if (mtype != 0U && mtype == state_atom && !x11_external_wm) {
                 x11_wm_net_wm_state(xw_u32(ev + 4), xw_u32(ev + 12),
                                     xw_u32(ev + 16), xw_u32(ev + 20));
                 return;
@@ -2482,11 +2482,15 @@ static void dispatch_input(int c, const uint8_t *req, uint32_t len, uint8_t op, 
     case X11_OP_UNGRAB_BUTTON:
     case X11_OP_CHANGE_ACTIVE_GRAB:
     case X11_OP_UNGRAB_KEYBOARD:
-    case X11_OP_GRAB_KEY:
-    case X11_OP_UNGRAB_KEY:
     case X11_OP_ALLOW_EVENTS:
     case X11_OP_GRAB_SERVER:
     case X11_OP_UNGRAB_SERVER:
+        break;
+    case X11_OP_GRAB_KEY:
+        x11_grab_key(c, xw_u32(req + 4), req[10], xw_u16(req + 8));
+        break;
+    case X11_OP_UNGRAB_KEY:
+        x11_ungrab_key(c, xw_u32(req + 4), req[1], xw_u16(req + 8));
         break;
     case X11_OP_GRAB_KEYBOARD: {
         uint8_t rep[32];
@@ -2512,7 +2516,7 @@ static void dispatch_input(int c, const uint8_t *req, uint32_t len, uint8_t op, 
             xw_put16(rep + 20, (uint16_t)(int16_t)(x11_pointer_x - ax));
             xw_put16(rep + 22, (uint16_t)(int16_t)(x11_pointer_y - ay));
         }
-        xw_put16(rep + 24, (uint16_t)(x11_buttons & 7U));
+        xw_put16(rep + 24, (uint16_t)((x11_buttons & 7U) | x11_mod_state));
         x11_send_reply_raw(c, rep);
         break;
     }
@@ -2844,7 +2848,7 @@ static void dispatch_misc_a(int c, const uint8_t *req, uint32_t len, uint8_t op,
     }
 }
 
-static void dispatch_misc_b(int c, const uint8_t *, uint32_t len, uint8_t op, uint32_t seq)
+static void dispatch_misc_b(int c, const uint8_t *req, uint32_t len, uint8_t op, uint32_t seq)
 {
     (void)len;
     (void)seq;
@@ -2881,6 +2885,46 @@ static void dispatch_misc_b(int c, const uint8_t *, uint32_t len, uint8_t op, ui
         rep[0] = 1;
         rep[1] = 0;
         x11_send_reply_raw(c, rep);
+        break;
+    }
+    case X11_OP_GET_KEYBOARD_MAP: {
+        uint8_t first = req[4];
+        uint8_t count = req[5];
+        uint8_t rep[32 + 256 * 8];
+        if (first < 8U)
+            first = 8U;
+        if (count == 0U)
+            count = 1U;
+        if ((uint32_t)first + (uint32_t)count > 256U)
+            count = (uint8_t)(256U - (uint32_t)first);
+        memset(rep, 0, sizeof(rep));
+        rep[0] = 1;
+        rep[1] = 2U;
+        xw_put32(rep + 4, (uint32_t)count * 2U);
+        for (uint32_t i = 0; i < (uint32_t)count; i++) {
+            uint32_t kc = (uint32_t)first + i;
+            xw_put32(rep + 32U + i * 8U,
+                     x11_keycode_to_keysym((uint8_t)kc, 0U));
+            xw_put32(rep + 32U + i * 8U + 4U,
+                     x11_keycode_to_keysym((uint8_t)kc, X11_STATE_SHIFT));
+        }
+        x11_send_reply(c, rep, 32U + (uint32_t)count * 8U);
+        break;
+    }
+    case X11_OP_GET_MODIFIER_MAP: {
+        uint8_t rep[48];
+        memset(rep, 0, sizeof(rep));
+        rep[0] = 1;
+        rep[1] = 2U;
+        xw_put32(rep + 4, 4U);
+        rep[32] = 50U;
+        rep[33] = 62U;
+        rep[34] = 66U;
+        rep[36] = 37U;
+        rep[37] = 105U;
+        rep[38] = 64U;
+        rep[39] = 108U;
+        x11_send_reply(c, rep, 48U);
         break;
     }
     default:
