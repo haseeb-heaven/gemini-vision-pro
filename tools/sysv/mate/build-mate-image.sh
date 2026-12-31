@@ -192,6 +192,9 @@ if [ ! -d /usr/share/icons/Adwaita ] && [ -d /usr/share/icons/Mate ]; then
     sed 's/^Name=.*/Name=Adwaita/' /usr/share/icons/Mate/index.theme > /usr/share/icons/Adwaita/index.theme
 fi
 ulimit -f 32768
+ulimit -d unlimited
+ulimit -v 700000
+ulimit -m unlimited
 DISPLAY=:0; export DISPLAY
 XDG_DATA_DIRS=/usr/share:/usr/local/share; export XDG_DATA_DIRS
 XDG_CONFIG_DIRS=/etc/xdg; export XDG_CONFIG_DIRS
@@ -204,8 +207,21 @@ XDG_CONFIG_HOME=/usr/local/mate/home/.config; export XDG_CONFIG_HOME
 mkdir -p "$XDG_CONFIG_HOME/glib-2.0/settings"
 LANG=C; export LANG
 rm -f /tmp/reunix-bus
+stop_stock_x() {
+    ps -e > /tmp/reunix-ps.out 2>/dev/null || ps -ef > /tmp/reunix-ps.out
+    while read uid pid ppid c stime tty time cmd; do
+        case "$cmd" in
+        /usr/X/bin/X*|/usr/X/bin/xdm*) kill -9 "$pid" 2>/dev/null ;;
+        esac
+    done < /tmp/reunix-ps.out
+}
+stop_stock_x
+sleep 1
 /usr/local/mate/bin/Xorg </dev/null > /work/xorg.log 2>&1 &
 sleep 2
+stop_stock_x
+( sleep 5; stop_stock_x; sleep 5; stop_stock_x ) </dev/null >/dev/null 2>&1 &
+sleep 1
 /usr/local/mate/bin/reunix-settings-bridge > /work/settings-bridge.log 2>&1 &
 sleep 1
 /usr/local/mate/bin/dbus-daemon --config-file=/usr/local/mate/etc/session.conf --nofork </dev/null > /work/dbus.log 2>&1 &
@@ -220,6 +236,14 @@ sleep 2
 sleep 86400
 WRAPEOF
 chmod 755 "$PAYLOAD/usr/local/sbin/reunix-mate-desktop"
+
+cat > "$PAYLOAD/etc/rc2.d/S69xdm" <<'XDMEOF'
+#!/bin/sh
+# ReUnix project code; not part of original AT&T Unix.
+# The ReUnix MATE session owns display :0; do not start the stock xdm/X server.
+exit 0
+XDMEOF
+chmod 755 "$PAYLOAD/etc/rc2.d/S69xdm"
 
 cat > "$PAYLOAD/etc/rc2.d/S99reunix-desktop" <<'RCEOF'
 #!/bin/sh
@@ -450,7 +474,7 @@ try:
     assert parts, 'no payload parts staged for TFTP'
     gets = ''.join('get %s\n' % part for part in parts)
     g.send("cd /; tftp 192.168.1.10 <<EOF\nbinary\nget cb\nget X\n" + gets + "quit\nEOF\n")
-    out, ok = g.read_until(r'# ', 900)
+    out, ok = g.read_until(r'# ', 2400)
     print('tftp upload complete:', ok, flush=True)
     if not ok:
         print(out[-800:], flush=True)
@@ -458,15 +482,15 @@ try:
     g.send("cd /; ls -l /p?? | tail -3; echo LIST_DONE\n")
     out, _ = g.read_until('LIST_DONE', 30)
     print(out[-600:], flush=True)
-    g.send("chmod 755 /cb /X; ulimit -f 131072; /cb /tmp/payload.tar.gz /p??; echo CAT_RC=$?; ls -l /tmp/payload.tar.gz; echo CAT_DONE\n")
-    out, _ = g.read_until('CAT_DONE', 120)
+    g.send("chmod 755 /cb /X; ulimit -f 131072; /cb /tmp/payload.tar.gz /p??; echo CAT_RC=$?; /usr/bin/gzip -t /tmp/payload.tar.gz; echo GZ_RC=$?; ls -l /tmp/payload.tar.gz; echo CAT_DONE\n")
+    out, _ = g.read_until('CAT_DONE', 420)
     print(out[-500:], flush=True)
-    if 'CAT_RC=0' not in out:
-        raise SystemExit('guest payload concatenation failed')
-    g.send("cd /; /usr/bin/gzip -dc /tmp/payload.tar.gz | /opt/bin/tar xf -; echo INSTALL_RC=$?; sync; sync; ls -l /usr/local/mate/bin/mate-panel /usr/share/themes/Menta/gtk-3.0/gtk.css; echo INSTALL_DONE\n")
-    out, _ = g.read_until('INSTALL_DONE', 600)
-    print(out[-1200:], flush=True)
-    if 'INSTALL_RC=0' not in out or 'mate-panel' not in out:
+    if 'CAT_RC=0' not in out or 'GZ_RC=0' not in out:
+        raise SystemExit('guest payload transfer corrupted')
+    g.send("cd /; rm -f /p?? /cb /X; df -v /; /usr/bin/gzip -dc /tmp/payload.tar.gz | /opt/bin/tar xf -; echo INSTALL_RC=$?; sync; sync; ls -l /usr/local/mate/bin/mate-panel /usr/share/themes/Menta/gtk-3.0/gtk.css && echo MATE_INSTALL_OK; echo INSTALL_DONE\n")
+    out, _ = g.read_until('INSTALL_DONE', 2400)
+    print(out[-3000:], flush=True)
+    if 'INSTALL_RC=0' not in out or 'MATE_INSTALL_OK' not in out:
         raise SystemExit('guest payload extraction failed')
     # shut the guest down cleanly
     g.send("shutdown -y -g0 -i0 2>/dev/null || init 0\n")
