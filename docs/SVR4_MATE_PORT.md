@@ -1,6 +1,7 @@
 # AT&T SVR4.2 upstream MATE port — status and evidence (issue #573)
 
-- **Date:** 2026-12-27
+- **Date:** 2026-12-27 (latest guest verification 2026-12-31 on `develop` at
+  `150f2841`, re-checked at `de574487`; see the last section)
 - **Agent:** Agent E2 (REUN-91), upstream MATE side (GTK 3 itself is Agent E / REUN-78)
 - **Target:** AT&T SVR4.2 / UnixWare 1.0, plain C, 32-bit x86
 - **Branch:** `feature/reun-91-mate-upstream`
@@ -41,11 +42,11 @@ sh tests/sysv/run-w3-svr4-mate.sh
 | mate-desktop | 1.28.3 | PASS | **PASS** (`libmate-desktop-2.a`, 32-bit ELF) | **PASS** (`REUNIX_MATE_DESKTOP_OK`, `W3_S4_RC=0`) |
 | mate-menus | 1.28.1 | PASS | **PASS** (`libmate-menu.a`) | not run yet |
 | marco | 1.28.2 | PASS (with patch series) | **PASS** (`libmarco-private.a`, static 32-bit `marco`) | **PASS (launch + lifecycle)** — `MARCO_STARTED`, `MARCO_ALIVE_EARLY`, `REUNIX_GTK3_APP_OK`, `MARCO_ALIVE_LATE`, `W3_S4_RC=0` via `tests/sysv/run-w3-svr4-marco.sh` |
-| mate-session-manager | 1.28.2 | **BLOCKED** — needs `dbus-glib-1` | — | — |
-| mate-settings-daemon | 1.28.0 | **BLOCKED** — needs `libxklavier` (after gthread fix) | — | — |
-| mate-panel | 1.28.8 | **BLOCKED** — needs `ice`, `sm` (X Session Management) | — | — |
-| mate-control-center | 1.28.2 | **BLOCKED** — needs `libmarco-private` (marco) | — | — |
-| caja | 1.28.1 | **BLOCKED** — needs `gail-3.0` (and session support) | — | — |
+| mate-session-manager | 1.28.2 | PASS (with `dbus-glib` dependency) | **PASS** (static 32-bit `mate-session`) | **PASS (starts and stays alive)** — `REUNIX_MATE_SESSION_STARTED`, `REUNIX_MATE_SESSION_ALIVE` and `REUNIX_MATE_SESSION_ALIVE_AFTER_PROBE` via `tests/sysv/run-w3-svr4-mate-session.sh`; autostart liveness markers still fail, see the 2026-12-31 snapshot |
+| mate-settings-daemon | 1.28.0 | PASS | **PASS** (static 32-bit `mate-settings-daemon` with the built-in xsettings plugin) | **PASS** — `sysv-mate-msd` 8/8 PASS (owns `org.mate.SettingsDaemon`, XSETTINGS `Menta`/`menta`) |
+| mate-panel | 1.28.8 | PASS (with `ice`/`sm`) | **PASS** (static 32-bit `mate-panel`, in-process applets) | **PASS for the panel itself** — registers `org.mate.Panel` and draws the bottom panel (workspace switcher, task button, clock) in `docs/screenshots/mate-session.png`; the `REUNIX_PANEL_ALIVE` marker of the appearance test races with the session-autostarted panel |
+| mate-control-center | 1.28.2 | not built (needs `libmarco-private` staging) | — | — |
+| caja | 1.28.1 | PASS | **PASS** (static 32-bit `caja`) | **FAIL (open)** — starts and takes a window, then aborts on `Icon 'image-missing' not present in theme Adwaita`; see `docs/screenshots/caja-folder.png` |
 | pluma | 1.28.1 | **BLOCKED** — needs `gtksourceview-4`, `libpeas-1.0`, `libpeas-gtk-1.0` | — | — |
 | mate-terminal | 1.28.3 | **BLOCKED** — needs `vte-2.91` | — | — |
 
@@ -660,3 +661,51 @@ menu-bar, launchers and window-list are not yet drawn.
   snapshot (and checks the session at least 40 s after start) and logs
   gtk3app output, so a caja that starts after marco/panel is still in the
   snapshot. With the S4 file-backed heap the session is green at 320 MiB.
+
+### Verification snapshot at develop 150f2841 (2026-12-31)
+
+Fresh guest verification of the MATE stack on `develop` at `150f2841`. The S4
+sysroot (libc with the #663 file-backed heap), the X11 server, the GTK 3 chain
+and the MATE components were rebuilt from this commit; each suite booted its
+own UnixWare 1.0 (AT&T SVR4.2) QEMU guest.
+
+| Suite / command | Result (2026-12-31, develop 150f2841) | Screenshot |
+| --- | --- | --- |
+| `sh tests/sysv/run-w3-svr4-mate-gsettings.sh` | **19/19 PASS** — default backend `GKeyfileSettingsBackend`, keyfile round-trip, `GtkSettings` theme `Menta` and icon theme `menta` through the XSETTINGS bridge, `W3_S4_RC=0` | — |
+| `sh tests/sysv/run-w3-svr4-mate-appearance.sh` | **24 PASS / 1 FAIL** — theme, icon, schema, dconf and GSettings checks, the settings bridge, probes, mate-session and marco all pass; `REUNIX_PANEL_ALIVE` fails because the session-autostarted mate-panel already owns `org.mate.Panel` when the test launches its own copy (`Cannot register the panel shell: there is already one running`) | `docs/screenshots/mate-appearance.png` |
+| `sh tests/sysv/run-w3-svr4-dbus-session.sh` (suite `sysv-dbus-session`) | **9/9 PASS** — real `dbus-daemon` on `unix:path=/tmp/reunix-bus` over the TLI shim, `ListNames`, `NameHasOwner`, method-call echo, libdbus client/service round trip | — |
+| `sh tests/sysv/run-w3-svr4-mate-msd.sh` (suite `sysv-mate-msd`) | **8/8 PASS** — msd owns `org.mate.SettingsDaemon`, alive after 35 s, XSETTINGS `Net/ThemeName=Menta` and `Net/IconThemeName=menta` | — |
+| `sh tests/sysv/run-w3-svr4-marco.sh` (suite `sysv-marco-wm`) | **19/19 PASS** — marco decorates, moves, resizes, iconifies, restores and closes a GTK 3 client; titlebar and client pixels verified | `docs/screenshots/marco-wm.png` |
+| `sh tests/sysv/run-w3-svr4-mate-hybrid.sh` (suite `sysv-mate-hybrid`) | **12/12 PASS** — MATE session alive, HYBRID provenance labels for UNote/UDrive/UCalculator/UTerminal/UFiles/UEditor, UFiles window shows original AT&T System V `/usr/bin/ls` output | `docs/screenshots/mate-hybrid.png` |
+| `sh tests/sysv/run-w3-svr4-mate-uapps.sh` (suite `sysv-mate-uapps`) | **32/32 PASS** — desktop entry, label, start and registry checks for the U* wrappers | — |
+| `sh tests/sysv/run-w3-svr4-thread-stress.sh` (suite `sysv-thread-stress`) | **8/8 PASS** — `REUNIX_S4_THREAD_STRESS_OK`: 32 slots, 200 detached + 200 joined threads, 30 MiB heap, alias check | — |
+| `sh tests/sysv/run-w3-svr4-caja.sh` | **3 PASS / 2 FAIL** — both screenshots captured, but `REUNIX_CAJA_ALIVE` and `REUNIX_CAJA_ALIVE_AFTER_FOLDER` fail: caja aborts on `Icon 'image-missing' not present in theme Adwaita` (same result when re-run at `de574487` after the #667 fallback-icon staging) | `docs/screenshots/caja-desktop.png`, `docs/screenshots/caja-folder.png` |
+| `sh tests/sysv/run-w3-svr4-mate-session.sh` (suite `sysv-mate-session`) | **11 PASS / 13 FAIL** (same result on two runs at `150f2841` and once at `de574487`) — dbus and mate-session start and stay alive, and the screenshot shows the landed session (marco-decorated GTK 3 client + bottom mate-panel); marco, mate-panel and caja are not yet running at the autostart check and the late-autostarted marco fails the decoration geometry/titlebar probe checks | `docs/screenshots/mate-session.png`, `docs/screenshots/mate-panel.png` |
+
+Open items after this snapshot:
+
+- **`sysv-mate-session` timing/liveness:** the session manager starts the
+  `INITIALIZATION` phase (mate-settings-daemon) but reaches the
+  `WINDOW_MANAGER`/`PANEL` phases only after the test's 34 s snapshot, so the
+  autostart markers fail; the marco probe then runs against a WM that has just
+  started and fails the decoration checks.
+- **caja:** the 1.28.1 file manager aborts while looking up the
+  `image-missing` icon in the Adwaita theme, so the folder window never draws.
+- **appearance test panel marker:** the test launches its own mate-panel while
+  mate-session has already autostarted one, so the second instance cannot
+  register the panel shell.
+- **Not built yet:** `mate-control-center` (needs `libmarco-private` staged),
+  `pluma` (needs `gtksourceview-4`/`libpeas`) and `mate-terminal` (needs
+  `vte-2.91`).
+
+Re-check after the #667/#668 merges (`de574487`, 2026-12-31): the S4 sysroot,
+X11 server, appearance assets, and MATE binaries were rebuilt from that head
+and `run-w3-svr4-mate-session.sh` and `run-w3-svr4-caja.sh` were re-run. Both
+results are unchanged (11 PASS / 13 FAIL and 3 PASS / 2 FAIL). In the session
+log `mate-settings-daemon` reports `Unable to register client: Timeout was
+reached`, so `mate-session` never leaves the `INITIALIZATION` phase and marco,
+mate-panel and caja are not autostarted before the probe; the caja test still
+hits `Icon 'image-missing' not present in theme Adwaita` with the new
+fallback-icon staging. The refreshed `docs/screenshots/mate-session.png`
+(1280x800) and the panel strip `docs/screenshots/mate-panel.png` come from
+this `de574487` run.
