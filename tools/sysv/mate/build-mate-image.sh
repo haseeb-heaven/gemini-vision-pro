@@ -198,6 +198,7 @@ ulimit -v 700000
 ulimit -m unlimited
 ulimit -n 256
 DISPLAY=:0; export DISPLAY
+REUNIX_VBE_MODE=1280x800; export REUNIX_VBE_MODE
 XDG_DATA_DIRS=/usr/share:/usr/local/share; export XDG_DATA_DIRS
 XDG_CONFIG_DIRS=/etc/xdg; export XDG_CONFIG_DIRS
 XDG_CURRENT_DESKTOP=MATE; export XDG_CURRENT_DESKTOP
