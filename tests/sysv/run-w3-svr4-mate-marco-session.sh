@@ -135,7 +135,7 @@ while [ $n -lt 30 ]; do
     sleep 1
     n=`expr $n + 1`
 done
-sleep 4
+sleep 8
 /usr/bin/dbus-daemon --config-file=/tmp/session.conf --nofork > /tmp/dbus.log 2>&1 &
 dbus_pid=$!
 sleep 2
@@ -149,6 +149,11 @@ echo REUNIX_MATE_SESSION_STARTED
 if kill -0 $sess_pid 2>/dev/null; then echo REUNIX_MATE_SESSION_ALIVE; else echo REUNIX_MATE_SESSION_DIED; fi
 ps -e > /tmp/ps1.out
 if grep 'marco' /tmp/ps1.out >/dev/null 2>&1; then echo REUNIX_MARCO_ALIVE_34S; else echo REUNIX_MARCO_DIED_34S; cat /tmp/marco.log; fi
+echo REUNIX_SESSION_LOG_BEGIN
+sed 's/^/REUNIX_SESSION_LOG: /' /tmp/session.log
+sed 's/^/REUNIX_DBUS_LOG: /' /tmp/dbus.log
+sed 's/^/REUNIX_XORG_LOG: /' /tmp/xorg.log
+echo REUNIX_SESSION_LOG_END
 echo REUNIX_MARCO_LOG_BEGIN
 sed 's/^/REUNIX_MARCO_LOG: /' /tmp/marco.log
 echo REUNIX_MARCO_LOG_END
