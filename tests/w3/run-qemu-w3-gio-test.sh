@@ -23,9 +23,22 @@ GLIB_WORK="${REUNIX_W3_WORK:-${ROOT_DIR}/build-x86/w3/upstream}"
 G="${GLIB_WORK}/glib-2.74.7"
 B="${G}/build-i386"
 OVERLAY="${REUNIX_W3_PREFIX:-${ROOT_DIR}/build-x86/w3}"
-if [ ! -f "${B}/gio/libgio-2.0.a" ]; then
-    echo "run tools/w3/build-deps.sh glib first" >&2
-    exit 2
+need_deps=0
+for f in "${B}/gio/libgio-2.0.a" "${B}/gobject/libgobject-2.0.a" \
+         "${B}/glib/libglib-2.0.a" "${B}/gmodule/libgmodule-2.0.a"; do
+    [ -f "$f" ] || need_deps=1
+done
+if [ ! -f "${OVERLAY}/usr/lib/libz.a" ]; then
+    echo "building W3 zlib overlay (tools/w3/build-deps.sh zlib)"
+    sh "${ROOT_DIR}/tools/w3/build-deps.sh" zlib
+fi
+if [ ! -f "${OVERLAY}/usr/lib/libffi.a" ]; then
+    echo "building W3 libffi overlay (tools/w3/build-deps.sh libffi)"
+    sh "${ROOT_DIR}/tools/w3/build-deps.sh" libffi
+fi
+if [ "$need_deps" -eq 1 ]; then
+    echo "building W3 GLib 2.74.7 (tools/w3/build-deps.sh glib)"
+    sh "${ROOT_DIR}/tools/w3/build-deps.sh" glib
 fi
 
 "${ROOT_DIR}/tools/w3/i386-reunix-cc" -o "${WORK_DIR}/w3gio" "${ROOT_DIR}/os/user/cmd_w3_gio_test.c" \

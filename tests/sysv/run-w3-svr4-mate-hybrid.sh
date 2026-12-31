@@ -29,6 +29,12 @@ fi
 if [ ! -f "$OUT/appearance/usr/share/glib-2.0/schemas/gschemas.compiled" ]; then
     sh "$ROOT/tools/sysv/mate/build-appearance.sh" all >&2
 fi
+MATE_PREFIX="${REUNIX_W3_PREFIX:-$ROOT/build-x86/mate-s4}"
+if [ ! -f "$MATE_PREFIX/usr/lib/libatk-bridge-2.0.a" ] || \
+   [ ! -f "$MATE_PREFIX/usr/lib/libgtk-3.a" ]; then
+    echo "staging MATE GTK 3 overlay (tools/sysv/mate/build-mate.sh overlay)"
+    sh "$ROOT/tools/sysv/mate/build-mate.sh" overlay >&2
+fi
 need_apps=0
 for f in UNote UDrive UCalculator UTerminal UFiles UEditor; do
     [ -f "$OUT/$f" ] || need_apps=1

@@ -115,8 +115,12 @@ PYEOF
         PYTHONPATH="${pyshim}" meson setup build-i386 --cross-file "${WORK}/cross-i386-reunix.txt" -Doptimization=s -Ddebug=false \
             -Dtests=false -Dnls=disabled -Dlibmount=disabled -Dselinux=disabled -Dxattr=false \
             -Ddefault_library=static && \
-        PYTHONPATH="${pyshim}" ninja -C build-i386 -k 0 glib/libglib-2.0.a gobject/libgobject-2.0.a)
-    echo "glib 2.74.7: core+GObject built -> ${WORK}/glib-2.74.7/build-i386/{glib,gobject}"
+        PYTHONPATH="${pyshim}" ninja -C build-i386 -k 0 \
+            glib/libglib-2.0.a gobject/libgobject-2.0.a gmodule/libgmodule-2.0.a \
+            gio/libgio-2.0.a gio/xdgmime/libxdgmime.a \
+            subprojects/pcre2-10.40/libpcre2-8.a subprojects/proxy-libintl/libintl.a \
+            glib/libcharset/libcharset.a glib/gnulib/libgnulib.a)
+    echo "glib 2.74.7: core+GObject+GIO built -> ${WORK}/glib-2.74.7/build-i386/{glib,gobject,gio,gmodule}"
 }
 
 case "${MODE}" in
