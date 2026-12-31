@@ -21,7 +21,7 @@
 #include "v7_sys.h"
 
 #define V7_THREAD_MAX 32
-#define V7_THREAD_STACK (64U * 1024U)
+#define V7_THREAD_STACK (2U * 1024U * 1024U)
 #define V7_THREAD_TLS 128
 #define V7_THREAD_TICK_SLICE 2
 #define V7_SIGTHREAD 16
@@ -64,6 +64,7 @@ static unsigned char v7_tls_key_used[V7_THREAD_TLS];
 static int v7_current = -1;
 static int v7_thread_count = 0;
 static int v7_tick_armed = 0;
+int v7_thread_preempt_disabled = 0;
 
 static void v7_thread_trampoline(void);
 static void v7_thread_tick_handler(int sig);
@@ -166,6 +167,8 @@ static void v7_thread_tick_handler(int sig)
 
     (void)sig;
     v7_thread_init_locked();
+    if (v7_thread_preempt_disabled > 0)
+        return;
     cur = v7_current;
     if (cur < 0 || v7_threads[cur].in_tick)
         return;

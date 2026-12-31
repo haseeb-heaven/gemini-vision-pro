@@ -590,3 +590,32 @@ menu-bar, launchers and window-list are not yet drawn.
   `PROBE_RESIZE`, `PROBE_CLIENT_PIXELS` (bright=8522), `PROBE_ICONIFY`,
   `PROBE_RESTORE`, `PROBE_CLOSE`, `MARCO_PROBE_OK`, `SCREENDUMP`,
   `W3_S4_RC=0`.
+### Frame clock layout stall: root cause and WM liveness (2026-12-31)
+
+- The GDK frame-clock layout phase never firing is a downstream symptom of the
+  external window manager dying. With a marco binary linked against the
+  pre-#657 S4 libc, marco failed right after MapRequest with
+  "failed to allocate 171859 bytes" and exited. The ReUnix X server never
+  cleared x11_external_wm on the WM disconnect, so the panel's MapRequest was
+  swallowed forever and GDK's toplevel update freeze (thawed by
+  MapNotify/ConfigureNotify) stayed frozen: allocations remained 1x1 and no
+  frame-clock layout phase ever ran.
+- After rebuilding marco against the #657 fixed S4 libc (heap growth via
+  v7_s4_anon_map), a minimal GTK3 window (GtkWindow 320x120 with a GtkButton and
+  GtkLabel) and the 800x33 dock test map, allocate and paint under marco.
+- ReUnix fix: x11_destroy_client_resources now clears the disconnecting
+  client's masks, recomputes x11_external_wm, and maps windows that were waiting
+  for a MapRequest (map_pending) itself when no WM remains. Verified in the
+  guest by killing marco between two GTK clients: the second client (started
+  after marco was killed) still maps and paints its menubar, button and label
+  (shot-wmkill.png).
+- Additional S4 libc fixes found while loading GTK applets: GLib's GSlice
+  posix_memalign()/free() pair corrupted the heap because free() did not
+  understand the aligned pointer; and the S4 user-thread default stack (64 KiB)
+  was too small for GLib/GIO worker threads.
+- Still open: mate-panel 1.28.8 loads and registers its menu-bar applet but
+  segfaults inside gtk_fixed_put() while adding the first launcher applet; the
+  process dies with SIGSEGV even with a SIGSEGV handler installed, so the fault
+  occurs where the S4 kernel cannot deliver the handler. A minimal GtkFixed
+  late-add probe (gwfix) succeeds, so this is specific to the mate-panel widget
+  stack.

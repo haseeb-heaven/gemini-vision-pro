@@ -27,6 +27,7 @@
 #define X11_PANEL_H 28
 
 extern int x11_external_wm;
+void x11_update_external_wm(void);
 #define X11_WORKSPACES 4
 
 struct x11_point {
@@ -101,6 +102,7 @@ struct x11_window {
     uint8_t depth;
     uint8_t class;
     int mapped;
+    int map_pending;
     int override_redirect;
     int has_bg;
     uint32_t bg_pixel;

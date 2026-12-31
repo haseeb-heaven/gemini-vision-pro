@@ -1025,23 +1025,11 @@ void tzset(void)
 
 #include <stdint.h>
 
+extern int v7_posix_memalign(void **pointer, size_t alignment, size_t size);
+
 int posix_memalign(void **pointer, size_t alignment, size_t size)
 {
-    void *block;
-
-    if (pointer == NULL || alignment == 0 || (alignment & (alignment - 1)) != 0 ||
-        alignment % sizeof(void *) != 0)
-        return EINVAL;
-    block = malloc(size + alignment + sizeof(void *));
-    if (block == NULL)
-        return ENOMEM;
-    {
-        uintptr_t address = (uintptr_t)block + sizeof(void *);
-        uintptr_t aligned = (address + alignment - 1) & ~(uintptr_t)(alignment - 1);
-        ((void **)(aligned))[-1] = block;
-        *pointer = (void *)aligned;
-    }
-    return 0;
+    return v7_posix_memalign(pointer, alignment, size);
 }
 
 void *memalign(size_t alignment, size_t size)
