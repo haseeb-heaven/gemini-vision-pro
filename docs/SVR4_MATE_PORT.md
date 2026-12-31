@@ -709,3 +709,45 @@ hits `Icon 'image-missing' not present in theme Adwaita` with the new
 fallback-icon staging. The refreshed `docs/screenshots/mate-session.png`
 (1280x800) and the panel strip `docs/screenshots/mate-panel.png` come from
 this `de574487` run.
+
+### Session polish: logout, notifications, deterministic autostart (2026-12-31)
+
+- `tools/sysv/mate/patches/mate-session-manager/0009-reunix-logout-option.patch`:
+  `mate-session --logout` reads the running session pid from
+  `/tmp/reunix-session.pid` (overridable via `REUNIX_SESSION_PIDFILE`) and
+  sends SIGTERM.  The running session handles SIGTERM as a forced logout and
+  exits; this works without the `org.gnome.SessionManager` D-Bus object that
+  the S4 build skips (`REUNIX_MATE_NO_GDBUS`).
+- `tools/sysv/mate/build-mate-image.sh`: the image now stages
+  `mate-session` (with the logout option), `mate-settings-daemon` and
+  `dbus-send` in the payload.  The wrapper waits for the session bus
+  (`ListNames`), records the session pid, and after the session exits kills
+  the remaining components and Xorg, removes the pid files and records
+  `REUNIX_SESSION_ENDED`.
+- Deterministic autostart: a single Initialization entry,
+  `/usr/local/mate/bin/reunix-session-components`, starts
+  settings daemon -> panel -> caja -> marco one at a time; each step waits
+  for the previous component (D-Bus name ownership for the settings daemon
+  and panel, process liveness for caja and marco) and records
+  `REUNIX_AUTOSTART_START` / `REUNIX_AUTOSTART_READY` in
+  `/work/reunix-session-order.log`.  The separate `mate-panel.desktop`
+  application entry was dropped so mate-session's required-component lookup
+  cannot start a second panel in parallel with the ordered sequence.
+- The image now carries the current GSettings schema bundle (including
+  `org.mate.caja.preferences`) and the current S4 X server build; without
+  those caja aborted on its missing schema and marco died on an X protocol
+  error.
+- Notification liveness: `tests/sysv/mate-notify-probe.c` calls
+  `notify_init` and attempts a libnotify notification in the guest.  The guest
+  has no notification daemon; the probe reports its outcome while the session
+  components (settings daemon owning `org.mate.SettingsDaemon`, panel, caja,
+  marco, session manager, dbus, Xorg) remain alive.
+- Verification: `sh tests/sysv/run-w3-svr4-mate-session-polish.sh` boots the
+  ReUnix MATE 1.0 image in UnixWare 1.0 and checks the ordered autostart log,
+  component liveness past 65 s, notification survival, and a clean
+  `mate-session --logout` teardown.  Raw markers from the passing run:
+  `REUNIX_AUTOSTART_ORDER_OK`, `REUNIX_ALIVE_60S` for dbus-daemon,
+  mate-session, mate-settings-daemon, mate-panel, caja, marco and Xorg,
+  `REUNIX_NAME_MSD boolean true`, `REUNIX_NOTIFY_SURVIVED`,
+  `REUNIX_LOGOUT_OUT: mate-session: logout requested for pid 278`,
+  `REUNIX_LOGOUT_ENDED`, `REUNIX_LOGOUT_CLEAN`, `W3_S4_RC=0`.

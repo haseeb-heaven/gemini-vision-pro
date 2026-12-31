@@ -137,7 +137,8 @@ mkdir -p "$PAYLOAD/usr/local/mate/bin" "$PAYLOAD/usr/bin" "$PAYLOAD/usr/local/ma
     "$PAYLOAD/usr/share/backgrounds/reunix" \
     "$PARTS" "$TFTP"
 
-for f in Xorg marco mate-session mate-panel dbus-daemon reunix-wallpaper reunix-settings-bridge; do
+for f in Xorg marco mate-session mate-panel dbus-daemon dbus-send mate-settings-daemon reunix-wallpaper reunix-settings-bridge; do
+    [ -f "$OUTBIN/$f" ] || fail "$OUTBIN/$f was not built"
     cp "$OUTBIN/$f" "$PAYLOAD/usr/local/mate/bin/$f"
     chmod 755 "$PAYLOAD/usr/local/mate/bin/$f"
 done
@@ -185,7 +186,7 @@ cat > "$PAYLOAD/usr/local/sbin/reunix-mate-desktop" <<'WRAPEOF'
 #!/bin/sh
 # ReUnix MATE desktop session (AT&T System V R4.2, 32-bit x86, plain C stack)
 trap '' HUP
-mkdir -p /usr/share/fonts/reunix /etc/fonts /usr/share/applications /work /tmp/fonts-cache
+mkdir -p /usr/share/fonts/reunix /etc/fonts /usr/share/applications /work /tmp/fonts-cache /tmp/Desktop
 [ -f /usr/share/fonts/reunix/DejaVuSans.ttf ] || cp /usr/local/mate/share/fonts/DejaVuSans.ttf /usr/share/fonts/reunix/DejaVuSans.ttf
 [ -f /etc/fonts/fonts.conf ] || cp /usr/local/mate/share/fonts/fonts.conf /etc/fonts/fonts.conf
 if [ ! -d /usr/share/icons/Adwaita ] && [ -d /usr/share/icons/mate ]; then
@@ -231,6 +232,7 @@ stop_stock_x
 stop_base_services
 sleep 1
 /usr/local/mate/bin/Xorg </dev/null > /work/xorg.log 2>&1 &
+xorg_pid=$!
 n=0
 while [ $n -lt 30 ]; do
     grep REUNIX_XORG_READY /work/xorg.log >/dev/null 2>&1 && break
@@ -241,14 +243,53 @@ stop_stock_x
 ( sleep 5; stop_stock_x; sleep 5; stop_stock_x ) </dev/null >/dev/null 2>&1 &
 sleep 1
 /usr/local/mate/bin/reunix-settings-bridge > /work/settings-bridge.log 2>&1 &
+bridge_pid=$!
 /usr/local/mate/bin/dbus-daemon --config-file=/usr/local/mate/etc/session.conf --nofork </dev/null > /work/dbus.log 2>&1 &
-sleep 2
+dbus_pid=$!
 DBUS_SESSION_BUS_ADDRESS=unix:path=/tmp/reunix-bus; export DBUS_SESSION_BUS_ADDRESS
+n=0
+while [ $n -lt 25 ]; do
+    /usr/local/mate/bin/dbus-send --session --print-reply \
+        --dest=org.freedesktop.DBus /org/freedesktop/DBus \
+        org.freedesktop.DBus.ListNames >/tmp/reunix-bus-ready.out 2>&1 && break
+    sleep 1
+    n=`expr $n + 1`
+done
+if [ $n -ge 25 ]; then
+    echo "REUNIX_AUTOSTART_TIMEOUT dbus" >> /work/reunix-session-order.log
+fi
 /usr/local/mate/bin/reunix-wallpaper > /work/wallpaper.log 2>&1 &
+wall_pid=$!
 /usr/local/mate/bin/mate-session --debug > /work/session.log 2>&1 &
+sess_pid=$!
+echo $sess_pid > /tmp/reunix-session.pid
 sleep 2
 (sleep 3; /usr/local/mate/bin/reunix-wallpaper) > /work/wallpaper2.log 2>&1 &
-sleep 86400
+while kill -0 $sess_pid 2>/dev/null; do
+    sleep 1
+done
+echo REUNIX_SESSION_EXITED >> /work/reunix-session-end.log
+for name in marco caja mate-panel mate-settings-daemon; do
+    if [ -f /tmp/reunix-$name.pid ]; then
+        kill `cat /tmp/reunix-$name.pid` 2>/dev/null
+    fi
+done
+sleep 2
+ps -e > /tmp/reunix-ps3.out 2>/dev/null || ps -ef > /tmp/reunix-ps3.out
+while read uid pid ppid c stime tty time cmd; do
+    case "$cmd" in
+    mate-ses*|mate-pan*|mate-set*|caja|marco|dbus-dae*)
+        kill -9 "$pid" 2>/dev/null ;;
+    esac
+done < /tmp/reunix-ps3.out
+kill $wall_pid 2>/dev/null
+kill $bridge_pid 2>/dev/null
+kill $dbus_pid 2>/dev/null
+kill $xorg_pid 2>/dev/null
+sleep 1
+kill -9 $xorg_pid 2>/dev/null
+rm -f /tmp/reunix-session.pid /tmp/reunix-*.pid
+echo REUNIX_SESSION_ENDED >> /work/reunix-session-end.log
 WRAPEOF
 chmod 755 "$PAYLOAD/usr/local/sbin/reunix-mate-desktop"
 
@@ -276,50 +317,74 @@ exit 0
 RCEOF
 chmod 755 "$PAYLOAD/etc/rc2.d/S99reunix-desktop"
 
-# mate-session autostart entries: the session manager launches the panel and
-# the file manager the way the MATE session test does.
+# Deterministic session autostart: mate-session runs one Initialization entry
+# which starts settings, panel, caja and marco strictly in order, waiting for
+# each D-Bus service to appear before launching the next component.
 mkdir -p "$PAYLOAD/etc/xdg/autostart" "$PAYLOAD/usr/local/mate/home/.config/autostart"
-cat > "$PAYLOAD/usr/local/mate/bin/marco-run" <<'RUNEOF'
+cat > "$PAYLOAD/usr/local/mate/bin/reunix-session-components" <<'COMPEOF'
 #!/bin/sh
-exec /usr/local/mate/bin/marco > /work/marco.log 2>&1
-RUNEOF
-cat > "$PAYLOAD/usr/local/mate/bin/mate-panel-run" <<'RUNEOF'
-#!/bin/sh
-exec /usr/local/mate/bin/mate-panel > /work/mate-panel.log 2>&1
-RUNEOF
-cat > "$PAYLOAD/usr/local/mate/bin/caja-run" <<'RUNEOF'
-#!/bin/sh
-exec /usr/local/mate/bin/caja > /work/caja.log 2>&1
-RUNEOF
-chmod 755 "$PAYLOAD/usr/local/mate/bin/marco-run" \
-    "$PAYLOAD/usr/local/mate/bin/mate-panel-run" \
-    "$PAYLOAD/usr/local/mate/bin/caja-run"
-# marco is staged but not autostarted: with the window manager resident the
-# mate-panel process fails its first pthread_create (ENOMEM) in this guest, and
-# without an external window manager the ReUnix X server supplies the window
-# frame and the desktop panel.
-cat > "$PAYLOAD/etc/xdg/autostart/mate-panel.desktop" <<'AUTOEOF'
+# ReUnix project code; not part of original AT&T Unix.
+trap '' HUP
+LOG=/work/reunix-session-order.log
+: > "$LOG"
+echo "REUNIX_AUTOSTART_ORDER_BEGIN" >> "$LOG"
+bus_has_name() {
+    /usr/local/mate/bin/dbus-send --session --print-reply \
+        --dest=org.freedesktop.DBus /org/freedesktop/DBus \
+        org.freedesktop.DBus.NameHasOwner string:$1 2>/dev/null | grep 'boolean true' >/dev/null 2>&1
+}
+wait_bus_name() {
+    n=0
+    while [ $n -lt 25 ]; do
+        if bus_has_name "$1"; then return 0; fi
+        sleep 1
+        n=`expr $n + 1`
+    done
+    return 1
+}
+start_component() {
+    name="$1"
+    service="$2"
+    shift 2
+    echo "REUNIX_AUTOSTART_START $name" >> "$LOG"
+    "$@" > "/work/$name.log" 2>&1 &
+    pid=$!
+    echo "$pid" > "/tmp/reunix-$name.pid"
+    if [ -n "$service" ]; then
+        if wait_bus_name "$service"; then
+            echo "REUNIX_AUTOSTART_READY $name" >> "$LOG"
+        else
+            echo "REUNIX_AUTOSTART_TIMEOUT $name" >> "$LOG"
+        fi
+    else
+        sleep 2
+        if kill -0 "$pid" 2>/dev/null; then
+            echo "REUNIX_AUTOSTART_READY $name" >> "$LOG"
+        else
+            echo "REUNIX_AUTOSTART_TIMEOUT $name" >> "$LOG"
+        fi
+    fi
+}
+REUNIX_CAJA_NO_FDBUS=1; export REUNIX_CAJA_NO_FDBUS
+REUNIX_CAJA_NO_VOLUME_MONITOR=1; export REUNIX_CAJA_NO_VOLUME_MONITOR
+REUNIX_CAJA_NO_DESKTOP_LINK_MONITOR=1; export REUNIX_CAJA_NO_DESKTOP_LINK_MONITOR
+REUNIX_CAJA_NO_XDG_WATCH=1; export REUNIX_CAJA_NO_XDG_WATCH
+[ -d /tmp/Desktop ] || mkdir /tmp/Desktop
+start_component mate-settings-daemon org.mate.SettingsDaemon /usr/local/mate/bin/mate-settings-daemon
+start_component mate-panel org.mate.Panel /usr/local/mate/bin/mate-panel
+start_component caja "" /usr/local/mate/bin/caja --no-desktop --browser --geometry=480x300+620+470 /tmp/Desktop
+start_component marco "" /usr/local/mate/bin/marco
+echo "REUNIX_AUTOSTART_ORDER_END" >> "$LOG"
+COMPEOF
+chmod 755 "$PAYLOAD/usr/local/mate/bin/reunix-session-components"
+cat > "$PAYLOAD/etc/xdg/autostart/reunix-session-components.desktop" <<'AUTOEOF'
 [Desktop Entry]
 Type=Application
-Name=Panel
-Exec=/usr/local/mate/bin/mate-panel-run
-X-MATE-AutoRestart=true
-X-MATE-Autostart-Phase=Panel
-X-MATE-Provides=panel
-X-MATE-Autostart-Notify=true
-AUTOEOF
-if [ -f "$PAYLOAD/usr/local/mate/bin/caja" ]; then
-    cat > "$PAYLOAD/etc/xdg/autostart/caja.desktop" <<'AUTOEOF'
-[Desktop Entry]
-Type=Application
-Name=Caja
-Exec=/usr/local/mate/bin/caja-run
+Name=ReUnix Session Components
+Exec=/usr/local/mate/bin/reunix-session-components
 NoDisplay=true
-X-MATE-Autostart-Phase=Desktop
-X-MATE-Autostart-Notify=true
-X-MATE-AutoRestart=true
+X-MATE-Autostart-Phase=Initialization
 AUTOEOF
-fi
 cp "$PAYLOAD/etc/xdg/autostart/"*.desktop "$PAYLOAD/usr/local/mate/home/.config/autostart/"
 
 # XDG menu layout and directory entries for the mate-panel Applications,
@@ -338,21 +403,6 @@ for f in "$MENUS_SRC/desktop-directories/"*.directory.in; do
     [ -f "$f" ] || continue
     cp "$f" "$PAYLOAD/usr/share/desktop-directories/$(basename "$f" .in)"
 done
-# No marco.desktop application entry: mate-session looks the window manager up
-# in the applications directories and starts it, and with the window manager
-# resident mate-panel cannot allocate its first thread in this guest.  The
-# ReUnix X server provides the window frames and the desktop panel instead.
-cat > "$PAYLOAD/usr/share/applications/mate-panel.desktop" <<'DESKEOF'
-[Desktop Entry]
-Type=Application
-Name=Panel
-Exec=/usr/local/mate/bin/mate-panel
-X-MATE-AutoRestart=true
-X-MATE-Autostart-Phase=Panel
-X-MATE-Provides=panel
-X-MATE-Autostart-Notify=true
-DESKEOF
-
 cat > "$PAYLOAD/usr/share/mate-panel/layouts/default.layout" <<'LAYOUTEOF'
 [Toplevel top]
 expand=true
