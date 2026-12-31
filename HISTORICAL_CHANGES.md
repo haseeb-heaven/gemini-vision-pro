@@ -911,3 +911,21 @@ matching `tools/build-reunix-image.sh`. Tests: host CTest and
   the 256 KB block that previously failed with `GLib-ERROR: failed to
   allocate 262144 bytes`; the panel now reaches `gtk_main()`, applies the
   layout, materializes the object id list and calls every applet load.
+
+## MATE image plain boot (2026-12-31)
+
+- `tools/sysv/mate/build-mate-image.sh`: the guest session script raises the
+  data, address-space and descriptor limits, waits for the
+  `REUNIX_XORG_READY` marker instead of a fixed sleep, and starts
+  `mate-session` with `/etc/xdg/autostart` entries for mate-panel and caja
+  (the `marco.desktop` application entry is no longer staged: with the window
+  manager resident mate-panel aborts in `pthread_create`, so the ReUnix X
+  server supplies the window frames and the desktop panel).
+- The payload stages the ReUnix metacity frame theme for the Menta and Simple
+  themes and drops the upstream `metacity-theme-2.xml`/`-3.xml` so marco
+  accepts it.
+- The image install verifies the concatenated TFTP payload (size and
+  `gzip -t`), retries a dropped transfer and removes the payload parts before
+  extraction so the install fits the guest filesystem.
+- `os/user/x11_draw.c`: the X11 server places the pointer at the centre of the
+  active screen mode (the S4 VBE mode) instead of the zeroed framebuffer info.
