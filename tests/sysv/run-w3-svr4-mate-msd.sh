@@ -92,6 +92,8 @@ rm -f "$PARTS/payload.tar"
 
 cat > "$PARTS/run-mate-msd.sh" <<'RUNEOF'
 ulimit -f 32768
+ulimit -d unlimited
+ulimit -v 700000
 mkdir -p /usr/libexec /usr/bin /usr/lib/mate-settings-daemon /usr/share/glib-2.0/schemas \
          /etc/glib-2.0/settings /tmp
 cat /p* > /tmp/mate-msd.tar
