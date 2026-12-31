@@ -967,3 +967,30 @@ matching `tools/build-reunix-image.sh`. Tests: host CTest and
   goes away. Previously a crashed WM left x11_external_wm set forever, so every
   later MapRequest went to nobody, GDK's toplevel update freeze never thawed,
   and the GTK frame clock never ran its layout phase.
+
+## S4 file-backed heap fallback for the UnixWare 1.0 guest (2026-12-31)
+
+- `os/user/svr4/s4_mmap.c`: `v7_s4_heap_map()` maps a
+  `/tmp/.reunix-anon.<pid>-<seq>` backing file with `MAP_SHARED`, sized and
+  zero-filled before mapping, so heap pages can be paged out to disk instead
+  of exhausting the guest's small anonymous memory budget.  The backing file
+  is deliberately left on disk while the mapping is live (unlinking it early
+  let VXFS release the blocks and the next refault segfaulted).  `v7_s4_anon_map()`
+  still tries `/dev/zero` first and falls back to the same file-backed mapping.
+  The session script removes stale `/tmp/.reunix-anon.*` files at startup and
+  stops unused NFS/RPC base services to free memory headroom.
+- `os/user/v7_libc.c`: SVR4 `heap_grow()` serves every heap chunk from
+  `v7_s4_heap_map()` in 64 KiB increments and sets `errno` to `ENOMEM` when the
+  heap cannot grow.
+- `os/user/v7_threads.c`, `os/user/include/v7_pthread.h`: expose
+  `v7_thread_active_count()` and `v7_thread_slot_limit()` for the guest
+  thread/heap probe (`os/user/cmd_w3_s4_thread_stress_test.c`).
+- `tests/sysv/run-w3-svr4-thread-stress.sh`: guest probe that loops 200
+  detached and 200 joined threads, reports slot limit/active slots, keeps
+  three workers alive, and allocates+touches 30 MiB in 64 KiB blocks.
+- Guest evidence (UnixWare 1.0 under LEMU QEMU, 384 MiB): the probe run with
+  `ulimit -v unlimited` reports `slots=32`, `detached=200`, `joined=200`,
+  `alive=3 active=4`, `alias_check=ok`, `64k_blocks=480 allocated=31457280`
+  and `REUNIX_S4_THREAD_STRESS_OK`; mate-panel and marco both stay alive
+  past 68 s with backing files in `/tmp/.reunix-anon.*`, and marco decorates
+  the panel window.

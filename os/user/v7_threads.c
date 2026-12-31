@@ -202,6 +202,24 @@ int v7_thread_multi(void)
     return v7_thread_count > 1;
 }
 
+int v7_thread_active_count(void)
+{
+    int i;
+    int used = 0;
+
+    v7_thread_init_locked();
+    for (i = 0; i < V7_THREAD_MAX; i++) {
+        if (v7_threads[i].used)
+            used++;
+    }
+    return used;
+}
+
+int v7_thread_slot_limit(void)
+{
+    return V7_THREAD_MAX;
+}
+
 void v7_thread_yield(void)
 {
     int cur;

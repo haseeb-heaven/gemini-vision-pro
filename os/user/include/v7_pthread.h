@@ -29,6 +29,8 @@ int v7_tls_delete_key(uint32_t key);
 /* User-space thread layer (os/user/v7_threads.c). */
 uint32_t v7_thread_self(void);
 int v7_thread_multi(void);
+int v7_thread_active_count(void);
+int v7_thread_slot_limit(void);
 void v7_thread_yield(void);
 void v7_thread_yield_if_multi(void);
 int v7_thread_create(uint32_t *thread, void *(*start)(void *), void *arg, unsigned int stacksize);

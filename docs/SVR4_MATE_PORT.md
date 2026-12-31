@@ -619,3 +619,26 @@ menu-bar, launchers and window-list are not yet drawn.
   occurs where the S4 kernel cannot deliver the handler. A minimal GtkFixed
   late-add probe (gwfix) succeeds, so this is specific to the mate-panel widget
   stack.
+
+### S4 file-backed heap for the no-swap 64 MiB guest (2026-12-31)
+
+- Root cause of `mate-panel` dying in `g_system_thread_new`/`pthread_create`
+  (`Cannot allocate memory`) and of `marco` + `mate-panel` failing to coexist:
+  the UnixWare 1.0 guest exposes a 64 MiB RAM ceiling with no configured swap
+  area.  `brk(2)`, `/dev/zero` mappings and thread stacks share one small
+  anonymous-memory budget, so once GTK 3, marco and a second static GTK
+  workload add up, the next 64 KiB or 256 KiB `malloc` fails and GLib aborts.
+  Thread-slot reclamation is not at fault: 200 detached + 200 joined threads
+  complete with slot limit 32 and three live workers.
+- Fix: `os/user/v7_libc.c` (`heap_grow`, `REUNIX_SVR4`) now serves every heap
+  chunk from `v7_s4_heap_map()` in `os/user/svr4/s4_mmap.c`, which maps a
+  temporary `/tmp/.reunix-anon.<pid>-<seq>` file with `MAP_SHARED` (sized and
+  zero-filled before mapping) so the VM pages the heap to disk and leaves the
+  anonymous budget for stacks.  The session wrapper removes stale backing
+  files and stops the NFS/RPC base services to free headroom.
+- Guest evidence (UnixWare 1.0 under LEMU QEMU, 384 MiB): the thread/heap
+  probe reports `slots=32`, `detached=200`, `joined=200`, `alive=3 active=4`,
+  `alias_check=ok`, `64k_blocks=480 allocated=31457280` and
+  `REUNIX_S4_THREAD_STRESS_OK` (with `ulimit -v unlimited`); mate-panel and
+  marco both stay alive past 68 s with `ulimit -v 700000` as set by the
+  session script, and marco decorates the panel window and a client window.

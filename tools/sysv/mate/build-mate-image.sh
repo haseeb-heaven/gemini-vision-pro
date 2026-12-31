@@ -208,7 +208,7 @@ HOME=/usr/local/mate/home; export HOME
 XDG_CONFIG_HOME=/usr/local/mate/home/.config; export XDG_CONFIG_HOME
 mkdir -p "$XDG_CONFIG_HOME/glib-2.0/settings"
 LANG=C; export LANG
-rm -f /tmp/reunix-bus
+rm -f /tmp/reunix-bus /tmp/.reunix-anon.*
 stop_stock_x() {
     ps -e > /tmp/reunix-ps.out 2>/dev/null || ps -ef > /tmp/reunix-ps.out
     while read uid pid ppid c stime tty time cmd; do
@@ -217,7 +217,17 @@ stop_stock_x() {
         esac
     done < /tmp/reunix-ps.out
 }
+stop_base_services() {
+    ps -e > /tmp/reunix-ps2.out 2>/dev/null || ps -ef > /tmp/reunix-ps2.out
+    while read uid pid ppid c stime tty time cmd; do
+        case "$cmd" in
+        nfs*|biod|rpc*|mountd|statd|lockd|sprayd|pcnfsd|bootpara*|inetd|cron|lpsched|lpNet|sac|keymaste*|cs|in.route)
+            kill -9 "$pid" 2>/dev/null ;;
+        esac
+    done < /tmp/reunix-ps2.out
+}
 stop_stock_x
+stop_base_services
 sleep 1
 /usr/local/mate/bin/Xorg </dev/null > /work/xorg.log 2>&1 &
 n=0
