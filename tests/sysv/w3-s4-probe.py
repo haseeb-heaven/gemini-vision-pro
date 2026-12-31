@@ -254,7 +254,7 @@ def main():
             marker, _, target = spec.partition('=')
             pending.append([marker, target])
         chunks = []
-        deadline = time.time() + 600
+        deadline = time.time() + int(os.environ.get('REUNIX_PROBE_CMD_TIMEOUT', '600'))
         while time.time() < deadline:
             r, _, _ = select.select([g.s], [], [], 0.2)
             if r:

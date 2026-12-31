@@ -193,28 +193,47 @@ v7_setsid:
     jc cerror
     ret
 
-/* dup2 via fcntl F_DUPFD (SVR4 has no dup2 syscall) */
+/*
+ * dup2 via fcntl F_DUPFD (SVR4.2 has no dup2 syscall).
+ * F_DUPFD returns the lowest free descriptor >= arg, so close newfd first
+ * to make F_DUPFD land exactly on it; otherwise fd 0/1/2 are never replaced.
+ * Call v7_close/v7_fcntl normally so the kernel sees a real C stack frame.
+ */
 .globl v7_dup2
 v7_dup2:
     push %ebx
     push %esi
     mov 12(%esp), %ebx
     mov 16(%esp), %esi
+    cmp %ebx, %esi
+    je 2f
+    push %esi
+    call v7_close
+    add $4, %esp
     push %esi
     push $0
     push %ebx
-    mov $62, %eax
-    lcall $0x7, $0
+    call v7_fcntl
     add $12, %esp
-    jc 1f
+    cmp %esi, %eax
+    je 1f
+    cmp $-1, %eax
+    je 1f
+    push %eax
+    call v7_close
+    add $4, %esp
+    mov $24, %eax
+    mov %eax, v7_errno
+    mov $-1, %eax
+1:
     pop %esi
     pop %ebx
     ret
-1:
-    mov %eax, %eax
+2:
+    mov %esi, %eax
     pop %esi
     pop %ebx
-    jmp cerror
+    ret
 
 S4_SYSCALL v7_getmsg, 85
 S4_SYSCALL v7_putmsg, 86
