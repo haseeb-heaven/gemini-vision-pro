@@ -1,7 +1,7 @@
 # AT&T SVR4.2 upstream MATE port — status and evidence (issue #573)
 
 - **Date:** 2026-12-27 (latest guest verification 2026-12-31 on `develop` at
-  `150f2841`, see the last section)
+  `150f2841`, re-checked at `de574487`; see the last section)
 - **Agent:** Agent E2 (REUN-91), upstream MATE side (GTK 3 itself is Agent E / REUN-78)
 - **Target:** AT&T SVR4.2 / UnixWare 1.0, plain C, 32-bit x86
 - **Branch:** `feature/reun-91-mate-upstream`
@@ -679,8 +679,8 @@ own UnixWare 1.0 (AT&T SVR4.2) QEMU guest.
 | `sh tests/sysv/run-w3-svr4-mate-hybrid.sh` (suite `sysv-mate-hybrid`) | **12/12 PASS** — MATE session alive, HYBRID provenance labels for UNote/UDrive/UCalculator/UTerminal/UFiles/UEditor, UFiles window shows original AT&T System V `/usr/bin/ls` output | `docs/screenshots/mate-hybrid.png` |
 | `sh tests/sysv/run-w3-svr4-mate-uapps.sh` (suite `sysv-mate-uapps`) | **32/32 PASS** — desktop entry, label, start and registry checks for the U* wrappers | — |
 | `sh tests/sysv/run-w3-svr4-thread-stress.sh` (suite `sysv-thread-stress`) | **8/8 PASS** — `REUNIX_S4_THREAD_STRESS_OK`: 32 slots, 200 detached + 200 joined threads, 30 MiB heap, alias check | — |
-| `sh tests/sysv/run-w3-svr4-caja.sh` | **3 PASS / 2 FAIL** — both screenshots captured, but `REUNIX_CAJA_ALIVE` and `REUNIX_CAJA_ALIVE_AFTER_FOLDER` fail: caja aborts on `Icon 'image-missing' not present in theme Adwaita` | `docs/screenshots/caja-desktop.png`, `docs/screenshots/caja-folder.png` |
-| `sh tests/sysv/run-w3-svr4-mate-session.sh` (suite `sysv-mate-session`) | **11 PASS / 13 FAIL** (same result on two runs) — dbus and mate-session start and stay alive, and the screenshot shows the landed session (marco-decorated GTK 3 client + bottom mate-panel); marco, mate-panel and caja are not yet running at the 34 s autostart check and the late-autostarted marco fails the decoration geometry/titlebar probe checks | `docs/screenshots/mate-session.png`, `docs/screenshots/mate-panel.png` |
+| `sh tests/sysv/run-w3-svr4-caja.sh` | **3 PASS / 2 FAIL** — both screenshots captured, but `REUNIX_CAJA_ALIVE` and `REUNIX_CAJA_ALIVE_AFTER_FOLDER` fail: caja aborts on `Icon 'image-missing' not present in theme Adwaita` (same result when re-run at `de574487` after the #667 fallback-icon staging) | `docs/screenshots/caja-desktop.png`, `docs/screenshots/caja-folder.png` |
+| `sh tests/sysv/run-w3-svr4-mate-session.sh` (suite `sysv-mate-session`) | **11 PASS / 13 FAIL** (same result on two runs at `150f2841` and once at `de574487`) — dbus and mate-session start and stay alive, and the screenshot shows the landed session (marco-decorated GTK 3 client + bottom mate-panel); marco, mate-panel and caja are not yet running at the autostart check and the late-autostarted marco fails the decoration geometry/titlebar probe checks | `docs/screenshots/mate-session.png`, `docs/screenshots/mate-panel.png` |
 
 Open items after this snapshot:
 
@@ -697,3 +697,15 @@ Open items after this snapshot:
 - **Not built yet:** `mate-control-center` (needs `libmarco-private` staged),
   `pluma` (needs `gtksourceview-4`/`libpeas`) and `mate-terminal` (needs
   `vte-2.91`).
+
+Re-check after the #667/#668 merges (`de574487`, 2026-12-31): the S4 sysroot,
+X11 server, appearance assets, and MATE binaries were rebuilt from that head
+and `run-w3-svr4-mate-session.sh` and `run-w3-svr4-caja.sh` were re-run. Both
+results are unchanged (11 PASS / 13 FAIL and 3 PASS / 2 FAIL). In the session
+log `mate-settings-daemon` reports `Unable to register client: Timeout was
+reached`, so `mate-session` never leaves the `INITIALIZATION` phase and marco,
+mate-panel and caja are not autostarted before the probe; the caja test still
+hits `Icon 'image-missing' not present in theme Adwaita` with the new
+fallback-icon staging. The refreshed `docs/screenshots/mate-session.png`
+(1280x800) and the panel strip `docs/screenshots/mate-panel.png` come from
+this `de574487` run.
