@@ -8,7 +8,11 @@ set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
 OUT="$ROOT/build-x86/svr4"
 FONTS="$ROOT/tools/sysv/fonts"
-THEME="$ROOT/tests/kernel/theme-1.xml"
+if [ -f "$OUT/theme.xml" ]; then
+    THEME="$OUT/theme.xml"
+else
+    THEME="$ROOT/tests/kernel/theme-1.xml"
+fi
 WORK="${REUNIX_SVR4_WORK:-$OUT/guest-mate-session}"
 TFTP="${REUNIX_SVR4_TFTP:-$OUT/tftp-mate-session}"
 PARTS="$WORK/parts"
@@ -67,11 +71,57 @@ split -b 6000000 "$OUT/caja" "$PARTS/caja.part"
 split -b 6000000 "$OUT/mate-settings-daemon" "$PARTS/mate-settings-daemon.part"
 split -b 6000000 "$OUT/gtk3app" "$PARTS/gtk3app.part"
 
+PREFIX="${REUNIX_W3_PREFIX:-$ROOT/build-x86/mate-s4}"
+icon_dir="$PARTS/icons"
+mkdir -p "$icon_dir"
+python3 - "$icon_dir" <<'ICONPY'
+import struct, sys, zlib, os
+
+def png(path, color):
+    w = h = 48
+    raw = b''
+    for y in range(h):
+        row = bytearray([0])
+        for x in range(w):
+            if x < 3 or y < 3 or x >= w - 3 or y >= h - 3:
+                row.extend((30, 30, 30))
+            else:
+                row.extend(color)
+        raw += bytes(row)
+    def chunk(tag, data):
+        return struct.pack('>I', len(data)) + tag + data + struct.pack('>I', zlib.crc32(tag + data) & 0xffffffff)
+    out = b'\x89PNG\r\n\x1a\n'
+    out += chunk(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 2, 0, 0, 0))
+    out += chunk(b'IDAT', zlib.compress(raw, 9))
+    out += chunk(b'IEND', b'')
+    open(path, 'wb').write(out)
+
+d = sys.argv[1]
+png(os.path.join(d, 'folder.png'), (232, 184, 48))
+png(os.path.join(d, 'text-x-generic.png'), (64, 144, 224))
+png(os.path.join(d, 'test-caja-icon.png'), (224, 64, 96))
+ICONPY
+
 cat > "$PARTS/run-mate-session.sh" <<'RUNEOF'
-mkdir -p /usr/bin /usr/libexec /usr/share/fonts/reunix /etc/fonts /tmp/fonts-cache \
+mkdir -p /usr/bin /usr/libexec /usr/share/fonts/reunix /etc/fonts /tmp/fonts-cache /tmp/Desktop \
          /usr/share/glib-2.0/schemas /usr/share/themes/Menta/metacity-1 \
          /usr/share/themes/Simple/metacity-1 /usr/share/applications \
+         /usr/share/caja/ui /usr/share/icons/hicolor/48x48/apps \
          /etc/xdg/autostart /usr/share/mate/autostart /tmp/.config/autostart /tmp
+cp /ui1 /usr/share/caja/ui/caja-spatial-window-ui.xml
+cp /ui2 /usr/share/caja/ui/caja-directory-view-ui.xml
+cp /ui3 /usr/share/caja/ui/caja-shell-ui.xml
+cp /ui4 /usr/share/caja/ui/caja-list-view-ui.xml
+cp /ui5 /usr/share/caja/ui/caja-icon-view-ui.xml
+cp /ui6 /usr/share/caja/ui/caja-desktop-icon-view-ui.xml
+cp /ui7 /usr/share/caja/ui/caja-navigation-window-ui.xml
+cp /cs1 /usr/share/caja/caja.css
+cp /cs2 /usr/share/caja/caja-desktop.css
+cp /cs3 /usr/share/caja/a11y-caja-desktop-base.css
+cp /ic1 /usr/share/icons/hicolor/48x48/apps/folder.png
+cp /ic2 /usr/share/icons/hicolor/48x48/apps/text-x-generic.png
+cp /ic3 /usr/share/icons/hicolor/48x48/apps/test-caja-icon.png
+cp /cd1 /usr/share/applications/caja.desktop
 cp /f.ttf /usr/share/fonts/reunix/DejaVuSans.ttf
 cp /f.conf /etc/fonts/fonts.conf
 cp /gs /usr/share/glib-2.0/schemas/gschemas.compiled
@@ -88,7 +138,11 @@ exec /usr/bin/mate-panel > /tmp/panel.log 2>&1
 EOF
 cat > /usr/bin/caja-run <<'EOF'
 #!/sbin/sh
-exec /usr/bin/caja > /tmp/caja.log 2>&1
+REUNIX_CAJA_NO_FDBUS=1; export REUNIX_CAJA_NO_FDBUS
+REUNIX_CAJA_NO_VOLUME_MONITOR=1; export REUNIX_CAJA_NO_VOLUME_MONITOR
+REUNIX_CAJA_NO_DESKTOP_LINK_MONITOR=1; export REUNIX_CAJA_NO_DESKTOP_LINK_MONITOR
+REUNIX_CAJA_NO_XDG_WATCH=1; export REUNIX_CAJA_NO_XDG_WATCH
+exec /usr/bin/caja --no-desktop --browser --geometry=480x300+620+470 /tmp/Desktop > /tmp/caja.log 2>&1
 EOF
 cat > /usr/bin/msd-run <<'EOF'
 #!/sbin/sh
@@ -258,13 +312,13 @@ while [ ! -f /tmp/gtk3app-painted ] && [ $n -lt 60 ]; do
     sleep 1
     n=`expr $n + 1`
 done
-sleep 2
+sleep 5
 /usr/bin/marco-wm-probe > /tmp/probe.log 2>&1
 echo REUNIX_MARCO_PROBE_BEGIN
 cat /tmp/probe.log
 echo REUNIX_MARCO_PROBE_END
-ps -e > /tmp/ps3.out
-if grep -q 'marco' /tmp/ps3.out; then echo REUNIX_MARCO_ALIVE_AFTER_PROBE; else echo REUNIX_MARCO_DIED; cat /tmp/marco.log; fi
+ps -ef > /tmp/ps3.out
+if grep 'marco' /tmp/ps3.out >/dev/null 2>&1; then echo REUNIX_MARCO_ALIVE_AFTER_PROBE; else echo REUNIX_MARCO_DIED; cat /tmp/marco.log; fi
 if kill -0 $sess_pid 2>/dev/null; then echo REUNIX_MATE_SESSION_ALIVE_AFTER_PROBE; else echo REUNIX_MATE_SESSION_DIED; fi
 echo CAPTURE_MATE_SCREEN
 sleep 4
@@ -276,6 +330,20 @@ set -- --upload "$OUT/Xorg=X" --upload "$PARTS/run-mate-session.sh=rm.sh" \
        --upload "$OUT/catbig=cb" --upload "$OUT/gschemas.compiled=gs" \
        --upload "$THEME=t" --upload "$OUT/dbus-daemon=dd" \
        --upload "$OUT/marco-wm-probe=pr" \
+       --upload "$PREFIX/usr/share/caja/ui/caja-spatial-window-ui.xml=ui1" \
+       --upload "$PREFIX/usr/share/caja/ui/caja-directory-view-ui.xml=ui2" \
+       --upload "$PREFIX/usr/share/caja/ui/caja-shell-ui.xml=ui3" \
+       --upload "$PREFIX/usr/share/caja/ui/caja-list-view-ui.xml=ui4" \
+       --upload "$PREFIX/usr/share/caja/ui/caja-icon-view-ui.xml=ui5" \
+       --upload "$PREFIX/usr/share/caja/ui/caja-desktop-icon-view-ui.xml=ui6" \
+       --upload "$PREFIX/usr/share/caja/ui/caja-navigation-window-ui.xml=ui7" \
+       --upload "$PREFIX/usr/share/caja/caja.css=cs1" \
+       --upload "$PREFIX/usr/share/caja/caja-desktop.css=cs2" \
+       --upload "$PREFIX/usr/share/caja/a11y-caja-desktop-base.css=cs3" \
+       --upload "$icon_dir/folder.png=ic1" \
+       --upload "$icon_dir/text-x-generic.png=ic2" \
+       --upload "$icon_dir/test-caja-icon.png=ic3" \
+       --upload "$PREFIX/usr/share/applications/caja.desktop=cd1" \
        --screendump-on "CAPTURE_MATE_SCREEN=$SHOT"
 mi=1
 for part in "$PARTS"/marco.part*; do set -- "$@" --upload "$part=m$mi"; mi=$((mi + 1)); done

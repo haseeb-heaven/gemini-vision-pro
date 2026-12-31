@@ -12,14 +12,14 @@
 #include "reunix/v7_devices.h"
 #include "x11_wire.h"
 
-#define X11_MAX_CLIENTS 10
-#define X11_MAX_WINDOWS 40
-#define X11_MAX_PIXMAPS 12
-#define X11_MAX_GCS 24
-#define X11_MAX_PROPS 40
-#define X11_MAX_ATOMS 200
+#define X11_MAX_CLIENTS 16
+#define X11_MAX_WINDOWS 128
+#define X11_MAX_PIXMAPS 48
+#define X11_MAX_GCS 96
+#define X11_MAX_PROPS 64
+#define X11_MAX_ATOMS 512
 #define X11_MAX_SHAPE_RECTS 24
-#define X11_MAX_SELECTIONS 12
+#define X11_MAX_SELECTIONS 16
 
 #define X11_FRAME_BORDER 3
 #define X11_TITLE_H 22

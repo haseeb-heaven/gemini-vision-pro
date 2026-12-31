@@ -134,9 +134,17 @@ build_schemas() {
             cp "$f" "$name/$(basename "$f" .in)"
         done
     done
-    # mate-panel's object/toplevel schemas reference enums produced by
-    # glib-mkenums at build time, so they cannot be compiled from source here.
-    rm -f "$name/org.mate.panel.object.gschema.xml" "$name/org.mate.panel.toplevel.gschema.xml"
+    # mate-panel's object/toplevel schemas reference GSettings enum ids that
+    # glib-mkenums generates from panel-enums-gsettings.h.
+    for f in "$name"/*.gschema.xml; do
+        sed 's/@GETTEXT_PACKAGE@/mate-panel/g' "$f" > "$f.tmp" && mv "$f.tmp" "$f"
+    done
+    glib-mkenums --comments '<!-- @comment@ -->' --fhead '<schemalist>' \
+        --vhead "  <@type@ id='org.mate.panel.@EnumName@'>" \
+        --vprod "    <value nick='@valuenick@' value='@valuenum@'/>" \
+        --vtail '  </@type@>' --ftail '</schemalist>' \
+        "$WORK/work/mate-panel-1.28.8/mate-panel/panel-enums-gsettings.h" \
+        > "$name/org.mate.panel.enums.xml"
     glib-compile-schemas "$name"
     cp "$name/gschemas.compiled" "$OUT/gschemas.compiled"
     echo "built GSettings schema bundle ($OUT/gschemas.compiled)"
