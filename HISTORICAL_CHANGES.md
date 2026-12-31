@@ -949,3 +949,21 @@ matching `tools/build-reunix-image.sh`. Tests: host CTest and
   configurable probe command timeout. All 12 markers PASS; screenshot
   `docs/screenshots/mate-hybrid.png` shows the UFiles window with the output of
   the original `/usr/bin/ls`.
+## S4 heap alignment, thread safety and X11 WM liveness (2026-12-31)
+
+- os/user/v7_libc.c: malloc() now returns 16-byte-aligned blocks, and
+  posix_memalign() is implemented by the allocator itself (v7_posix_memalign).
+  The returned aligned pointer now carries an allocator header immediately
+  before it and free() releases the owning block. GLib's GSlice calls
+  posix_memalign() and passes the result to free(); the old wrapper returned an
+  interior pointer that free() treated as a block, which corrupted the heap
+  (GSlice memory error).
+- os/user/v7_libc.c, os/user/v7_threads.c: the allocator disables preemptive
+  user-thread switching while it runs, and the default thread stack is 2 MiB
+  instead of 64 KiB so GLib/GIO worker threads have enough stack.
+- os/user/x11_wm.c, os/user/x11_internal.h: the X server now clears the event
+  masks of a disconnecting client, recomputes x11_external_wm, and maps
+  map_pending windows with the built-in WM when the external window manager
+  goes away. Previously a crashed WM left x11_external_wm set forever, so every
+  later MapRequest went to nobody, GDK's toplevel update freeze never thawed,
+  and the GTK frame clock never ran its layout phase.

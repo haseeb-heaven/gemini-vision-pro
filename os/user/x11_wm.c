@@ -19,6 +19,23 @@ static uint32_t mouse_prev_buttons = 0U;
 
 int x11_external_wm = 0;
 
+void x11_update_external_wm(void)
+{
+    struct x11_window *root = x11_window_at(X11_ROOT_WINDOW);
+    int i;
+
+    x11_external_wm = 0;
+    if (root == NULL)
+        return;
+    for (i = 0; i < X11_MAX_CLIENTS; i++) {
+        if (x11_clients[i].used &&
+            (root->client_masks[i] & X11_MASK_SUBSTRUCTURE_REDIRECT) != 0U) {
+            x11_external_wm = 1;
+            return;
+        }
+    }
+}
+
 uint32_t x11_now_sec(void)
 {
     static uint32_t base = 0U;
@@ -239,9 +256,8 @@ static int parse_cw_values(struct x11_window *w, int client, uint32_t mask,
             w->client_masks[client] = em;
         w->event_mask |= em;
         w->all_event_mask |= em;
-        if (w->is_root && (em & X11_MASK_SUBSTRUCTURE_REDIRECT) != 0U) {
-            x11_external_wm = 1;
-        }
+        if (w->is_root)
+            x11_update_external_wm();
         off += 4;
     }
     if (mask & X11_CW_DONT_PROPAGATE) {
@@ -681,6 +697,7 @@ void x11_map_window(struct x11_window *w, int requester)
         frame = x11_window_at(w->frame_id);
         if (frame == NULL)
             return;
+        w->map_pending = 0;
         w->mapped = 1;
         frame->mapped = 1;
         frame->workspace = x11_current_workspace;
@@ -695,9 +712,11 @@ void x11_map_window(struct x11_window *w, int requester)
     if (!w->override_redirect && par != NULL &&
         ((par->is_root && x11_external_wm) || !par->is_root) &&
         x11_other_client_mask(par, X11_MASK_SUBSTRUCTURE_REDIRECT, requester)) {
+        w->map_pending = 1;
         send_map_request(w, requester);
         return;
     }
+    w->map_pending = 0;
     w->mapped = 1;
     w->z = (int)(++z_counter);
     x11_send_map_notify(w, 0);
@@ -746,6 +765,7 @@ void x11_unmap_window(struct x11_window *w)
             frame->mapped = 0;
     }
     w->mapped = 0;
+    w->map_pending = 0;
     memset(ev, 0, sizeof(ev));
     ev[0] = X11_EV_UNMAP_NOTIFY;
     xw_put32(ev + 4, w->id);
@@ -839,6 +859,10 @@ static void destroy_client_gcs(int client)
 
 void x11_destroy_client_resources(int client)
 {
+    for (int i = 0; i < X11_MAX_WINDOWS; i++) {
+        if (x11_windows[i].used)
+            x11_windows[i].client_masks[client] = 0;
+    }
     for (int i = 0; i < X11_MAX_SELECTIONS; i++) {
         if (x11_selections[i].used && x11_selections[i].owner_client == client) {
             x11_selections[i].used = 0;
@@ -857,6 +881,17 @@ void x11_destroy_client_resources(int client)
         hover_window = 0U;
     if (button_target != 0U && x11_window_at(button_target) == NULL)
         button_target = 0U;
+    x11_update_external_wm();
+    if (!x11_external_wm) {
+        for (int i = 0; i < X11_MAX_WINDOWS; i++) {
+            struct x11_window *w = &x11_windows[i];
+            if (w->used && w->map_pending && !w->is_root && !w->is_frame &&
+                w->client >= 0) {
+                w->map_pending = 0;
+                x11_map_window(w, w->client);
+            }
+        }
+    }
 }
 
 void x11_switch_workspace(int ws)

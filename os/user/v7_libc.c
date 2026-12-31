@@ -39,7 +39,14 @@ v7_sbrk(int32_t increment)
     return previous;
 }
 
-#define ALLOC_ALIGN(value) (((value) + 7U) & ~7U)
+#ifndef ENOMEM
+#define ENOMEM 12
+#endif
+#ifndef EINVAL
+#define EINVAL 22
+#endif
+
+#define ALLOC_ALIGN(value) (((value) + 15U) & ~(size_t)15U)
 #define ALLOC_MIN_CHUNK (64U * 1024U)
 
 #ifdef REUNIX_SVR4
@@ -83,14 +90,16 @@ typedef struct alloc_block {
 
 #define ALLOC_HEADER_SIZE ALLOC_ALIGN(sizeof(alloc_block))
 #define ALLOC_INUSE 1U
-#define ALLOC_MIN_BLOCK (ALLOC_HEADER_SIZE + 8U)
+#define ALLOC_MIN_BLOCK ALLOC_ALIGN(ALLOC_HEADER_SIZE + 8U)
 #define ALLOC_SMALL_LIMIT 1024U
 #define ALLOC_BINS 192U
 
+#define ALLOC_ALIGNED_TAG ((size_t)0xa1160000U)
 #define BLOCK_SIZE(block) ((block)->size & ~(size_t)ALLOC_INUSE)
 #define BLOCK_USED(block) (((block)->size & ALLOC_INUSE) != 0)
 
 static alloc_block *alloc_bins[ALLOC_BINS];
+__attribute__((weak)) int v7_thread_preempt_disabled = 0;
 
 static unsigned int
 alloc_bin_index(size_t block_size)
@@ -154,8 +163,11 @@ alloc_new_chunk(size_t need)
     if (memory == NULL || memory == (void *)-1) {
         return NULL;
     }
-    base = (char *)memory;
-    block_total = want - ALLOC_HEADER_SIZE;
+    base = (char *)(((uintptr_t)memory + 15U) & ~(uintptr_t)15U);
+    if ((size_t)(base - (char *)memory) + ALLOC_HEADER_SIZE >= want) {
+        return NULL;
+    }
+    block_total = want - (size_t)(base - (char *)memory) - ALLOC_HEADER_SIZE;
     block = (alloc_block *)base;
     block->size = block_total;
     block->prev_size = 0;
@@ -200,7 +212,9 @@ malloc(size_t size)
     alloc_block *block;
     unsigned int index;
 
+    v7_thread_preempt_disabled++;
     if (size > (size_t)-1 - ALLOC_HEADER_SIZE - 8U) {
+        v7_thread_preempt_disabled--;
         return NULL;
     }
     need = ALLOC_ALIGN(size + ALLOC_HEADER_SIZE);
@@ -213,6 +227,7 @@ malloc(size_t size)
             if (BLOCK_SIZE(block) >= need) {
                 alloc_bin_remove(block);
                 alloc_split(block, need);
+                v7_thread_preempt_disabled--;
                 return (char *)block + ALLOC_HEADER_SIZE;
             }
         }
@@ -220,9 +235,11 @@ malloc(size_t size)
 
     block = alloc_new_chunk(need);
     if (block == NULL) {
+        v7_thread_preempt_disabled--;
         return NULL;
     }
     alloc_split(block, need);
+    v7_thread_preempt_disabled--;
     return (char *)block + ALLOC_HEADER_SIZE;
 }
 
@@ -247,10 +264,17 @@ void free(void *pointer)
     alloc_block *next;
     alloc_block *prev;
 
+    v7_thread_preempt_disabled++;
     if (pointer == NULL) {
+        v7_thread_preempt_disabled--;
         return;
     }
     block = (alloc_block *)((char *)pointer - ALLOC_HEADER_SIZE);
+    if (BLOCK_SIZE(block) == ALLOC_ALIGNED_TAG) {
+        free(block->prev);
+        v7_thread_preempt_disabled--;
+        return;
+    }
     next = (alloc_block *)((char *)block + BLOCK_SIZE(block));
     if (!BLOCK_USED(next)) {
         alloc_bin_remove(next);
@@ -268,6 +292,7 @@ void free(void *pointer)
     next = (alloc_block *)((char *)block + BLOCK_SIZE(block));
     next->prev_size = BLOCK_SIZE(block);
     alloc_bin_insert(block);
+    v7_thread_preempt_disabled--;
 }
 
 void *
@@ -278,26 +303,69 @@ realloc(void *pointer, size_t size)
     size_t capacity;
     size_t copy_bytes;
 
+    v7_thread_preempt_disabled++;
     if (pointer == NULL) {
+        v7_thread_preempt_disabled--;
         return malloc(size);
     }
     if (size == 0) {
+        v7_thread_preempt_disabled--;
         free(pointer);
         return NULL;
     }
     block = (alloc_block *)((char *)pointer - ALLOC_HEADER_SIZE);
     capacity = BLOCK_SIZE(block) - ALLOC_HEADER_SIZE;
     if (capacity >= size) {
+        v7_thread_preempt_disabled--;
         return pointer;
     }
     updated = malloc(size);
     if (updated == NULL) {
+        v7_thread_preempt_disabled--;
         return NULL;
     }
     copy_bytes = capacity < size ? capacity : size;
     memcpy(updated, pointer, copy_bytes);
     free(pointer);
+    v7_thread_preempt_disabled--;
     return updated;
+}
+
+int v7_posix_memalign(void **pointer, size_t alignment, size_t size)
+{
+    void *raw;
+    uintptr_t aligned;
+    alloc_block *shim;
+
+    if (pointer == NULL || alignment == 0U ||
+        (alignment & (alignment - 1U)) != 0U ||
+        alignment % sizeof(void *) != 0U) {
+        return EINVAL;
+    }
+    if (alignment <= 16U) {
+        void *block = malloc(size);
+        if (block == NULL) {
+            return ENOMEM;
+        }
+        *pointer = block;
+        return 0;
+    }
+    if (size > (size_t)-1 - alignment - ALLOC_HEADER_SIZE) {
+        return ENOMEM;
+    }
+    raw = malloc(size + alignment + ALLOC_HEADER_SIZE);
+    if (raw == NULL) {
+        return ENOMEM;
+    }
+    aligned = ((uintptr_t)raw + ALLOC_HEADER_SIZE + alignment - 1U) &
+        ~(uintptr_t)(alignment - 1U);
+    shim = (alloc_block *)(aligned - ALLOC_HEADER_SIZE);
+    shim->size = ALLOC_ALIGNED_TAG | ALLOC_INUSE;
+    shim->prev_size = 0;
+    shim->next = NULL;
+    shim->prev = (alloc_block *)raw;
+    *pointer = (void *)aligned;
+    return 0;
 }
 
 void exit(int status)
