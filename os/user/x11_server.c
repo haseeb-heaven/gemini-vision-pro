@@ -2321,14 +2321,16 @@ static void dispatch_atom_props(int c, const uint8_t *req, uint32_t len, uint8_t
         uint32_t long_off = xw_u32(req + 16);
         uint32_t long_len = xw_u32(req + 20);
         struct x11_prop *p = x11_find_prop(win_id, prop);
-        uint8_t rep[32 + 512];
         uint32_t total;
         uint32_t copy_bytes;
         uint32_t off;
+        uint32_t pad_bytes;
+        uint8_t *rep;
         if (p == NULL || (req_type != 0U && p->type != req_type)) {
-            memset(rep, 0, sizeof(rep));
-            rep[0] = 1;
-            x11_send_reply_raw(c, rep);
+            uint8_t empty[32];
+            memset(empty, 0, sizeof(empty));
+            empty[0] = 1;
+            x11_send_reply_raw(c, empty);
             if (del && p != NULL)
                 x11_delete_property(win_id, prop, 1);
             break;
@@ -2340,9 +2342,14 @@ static void dispatch_atom_props(int c, const uint8_t *req, uint32_t len, uint8_t
         copy_bytes = total - off;
         if (long_len != 0U && copy_bytes > long_len * 4U)
             copy_bytes = long_len * 4U;
-        if (copy_bytes > 512U)
-            copy_bytes = 512U;
-        memset(rep, 0, sizeof(rep));
+        if (copy_bytes > 65536U)
+            copy_bytes = 65536U;
+        pad_bytes = xw_pad4(copy_bytes);
+        rep = (uint8_t *)calloc(1U, 32U + pad_bytes);
+        if (rep == NULL) {
+            x11_send_error(c, X11_ERR_WINDOW, (uint16_t)seq, win_id, op, 0);
+            break;
+        }
         rep[0] = 1;
         rep[1] = p->format;
         xw_put32(rep + 8, p->type);
@@ -2350,8 +2357,9 @@ static void dispatch_atom_props(int c, const uint8_t *req, uint32_t len, uint8_t
         xw_put32(rep + 16, copy_bytes / (p->format / 8U));
         if (copy_bytes > 0U && p->data != NULL)
             memcpy(rep + 32, p->data + off, copy_bytes);
-        xw_put32(rep + 4, xw_pad4(copy_bytes) / 4U);
-        x11_send_reply(c, rep, 32U + xw_pad4(copy_bytes));
+        xw_put32(rep + 4, pad_bytes / 4U);
+        x11_send_reply(c, rep, 32U + pad_bytes);
+        free(rep);
         if (del)
             x11_delete_property(win_id, prop, 1);
         break;

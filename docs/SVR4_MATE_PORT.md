@@ -437,3 +437,42 @@ menu-bar, launchers and window-list are not yet drawn.
   workspace-switcher, clock) without hanging; the subsequent applet/object
   materialization still does not draw the left-side objects in the current
   payload, so menu-bar rendering remains open.
+
+### mate-settings-daemon liveness and XSETTINGS theme application (2026-12-31)
+
+- Root cause of the `libnotify-WARNING **: Name taken or bus went away -
+  shutting down` exit: `mate-settings-daemon` owns `org.mate.SettingsDaemon`
+  through `g_bus_own_name()`, which treats a failed GDBus client connection
+  exactly like a lost name. On the pre-#650 TLI shim, GLib's `GSocket` client
+  connect marked the socket non-blocking and `connect()` issued
+  `V7_SOCKOP_NONBLOCK`, which `os/user/svr4/s4_tli_sockets.c` rejected with
+  `ENOSYS`. `g_bus_get()` therefore failed and `name_lost_handler()` quit the
+  daemon before any D-Bus authentication happened (verified with
+  `G_DBUS_DEBUG=all`, which showed only `Address: Returning ...` and no
+  transport/auth lines). PR #650 added the missing `V7_SOCKOP_NONBLOCK` case;
+  with that fix `mate-settings-daemon` authenticates (EXTERNAL is rejected
+  because GLib reports unknown client credentials on S4, so GDBus falls back to
+  DBUS_COOKIE_SHA1), acquires the name and stays alive.
+- `mate-settings-daemon` plugins are GModule `.so` modules, but the S4 build
+  is static-only and cannot build loadable plugins. The isolated patch
+  `tools/sysv/mate/patches/mate-settings-daemon/0001-load-builtin-xsettings-plugin.patch`
+  makes `mate-settings-module.c` call the compiled-in xsettings plugin when no
+  `libxsettings.so` exists, and `build-mate.sh` links
+  `plugins/xsettings/libxsettings.a` into the daemon. The xsettings plugin now
+  owns `_XSETTINGS_S0` and publishes `Net/ThemeName=Menta` and
+  `Net/IconThemeName=menta` from the GSettings keyfile defaults.
+- Root cause of GDK's `Invalid XSETTINGS property (read off end)` warning: the
+  ReUnix X11 server capped GET_PROPERTY replies at 512 bytes and the ReUnix
+  Xlib `XGetWindowProperty()` only buffered 1 KiB, discarding larger replies.
+  The full XSETTINGS blob is ~1.4 KiB (41 settings). The server now sends up to
+  64 KiB and the client sizes its reply buffer to the request.
+- Guest verification (UnixWare 1.0, 320 MiB):
+
+  ```sh
+  sh tests/sysv/run-w3-svr4-mate-msd.sh
+  ```
+
+  verifies `REUNIX_XSETTINGS_OWNER none` before the daemon starts,
+  `REUNIX_MSD_ALIVE_10`, `REUNIX_MSD_NAME_OWNER true`,
+  `REUNIX_MSD_ALIVE_AFTER_35S`, `REUNIX_XSETTINGS_THEME Menta`,
+  `REUNIX_XSETTINGS_ICON menta`, `REUNIX_XSETTINGS_OK` and `W3_S4_RC=0`.
