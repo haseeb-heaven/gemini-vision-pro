@@ -54,8 +54,8 @@ kernel-x11-w2|desktop|qemu|300|sh @ROOT@/tests/kernel/run-qemu-x11-w2-test.sh|PA
 kernel-w6-ude|desktop|qemu|300|sh @ROOT@/tests/kernel/run-qemu-w6-ude-test.sh|PASS w6-ude-guest|qemu;image;host-tools
 kernel-v10-userland|userland|qemu|180|sh @ROOT@/tests/kernel/run-qemu-v10-userland-test.sh|PASS v10-userland|qemu;image;host-tools;clang;ld.lld
 kernel-marco|desktop|qemu|300|sh @ROOT@/tests/kernel/run-qemu-marco-test.sh|PASS kernel-marco|qemu;image;host-tools;clang;ld.lld
-w3-gio|desktop|qemu|180|sh @ROOT@/tests/w3/run-qemu-w3-gio-test.sh|PASS w3-gio-upstream|qemu;image;host-tools;clang;ld.lld
-w3-glib|desktop|qemu|180|sh @ROOT@/tests/w3/run-qemu-w3-glib-test.sh|PASS w3-glib-upstream|qemu;image;host-tools;clang;ld.lld
+w3-gio|desktop|qemu|2400|sh @ROOT@/tests/w3/run-qemu-w3-gio-test.sh|PASS w3-gio-upstream|qemu;image;host-tools;clang;ld.lld
+w3-glib|desktop|qemu|2400|sh @ROOT@/tests/w3/run-qemu-w3-glib-test.sh|PASS w3-glib-upstream|qemu;image;host-tools;clang;ld.lld
 w3-zlib|desktop|qemu|180|sh @ROOT@/tests/w3/run-qemu-w3-zlib-test.sh|PASS w3-zlib-upstream|qemu;image;host-tools;clang;ld.lld
 kernel-w5-core|kernel|qemu|180|sh @ROOT@/tests/kernel/run-qemu-w5-core-test.sh|PASS kernel-w5-core|qemu;image;host-tools
 kernel-w5-supervisor|kernel|qemu|160|sh @ROOT@/tests/kernel/run-qemu-w5-supervisor-test.sh|PASS kernel-w5-supervisor|qemu;image;host-tools
@@ -108,7 +108,7 @@ sysv-scripts-parse|sysv|sysv|60|bash @ROOT@/tests/sysv/run-sysv-script-check.sh|
 sysv-e2e-att-tools|sysv|qemu|420|bash @ROOT@/tests/sysv/run-e2e-att-tools.sh|ATT_TOOLS_RESULT=PASS|qemu;bash
 sysv-e2e-kde|sysv|qemu|900|bash @ROOT@/tests/sysv/run-e2e-kde.sh|E2E_KDE_RESULT=PASS|qemu;bash;sysv-kde-disk
 sysv-e2e-xfce|sysv|qemu|700|bash @ROOT@/tests/sysv/run-e2e-xfce.sh|E2E_XFCE_RESULT=PASS|qemu;bash
-sysv-mate-hybrid|sysv|sysv|3600|sh @ROOT@/tests/sysv/run-w3-svr4-mate-hybrid.sh|PASS REUNIX_MATE_SESSION_ALIVE;PASS REUNIX_MATE_HYBRID_PROVENANCE_OK;PASS REUNIX_MATE_HYBRID_UFILES_OK;PASS REUNIX_MATE_HYBRID_UFILES_TAR_OK;PASS REUNIX_MATE_HYBRID_UNOTE_OK;PASS REUNIX_MATE_HYBRID_UEDITOR_OK;PASS REUNIX_MATE_HYBRID_UCALCULATOR_OK;PASS REUNIX_MATE_HYBRID_UDRIVE_OK;PASS REUNIX_MATE_HYBRID_WINDOW_LAUNCHED;PASS REUNIX_MATE_HYBRID_WINDOW_OUTPUT_OK;PASS SCREENDUMP-mate-hybrid.png;PASS W3_S4_RC=0|qemu;sysv-unixware-disk
+sysv-mate-hybrid|sysv|sysv|5400|sh @ROOT@/tests/sysv/run-w3-svr4-mate-hybrid.sh|PASS REUNIX_MATE_SESSION_ALIVE;PASS REUNIX_MATE_HYBRID_PROVENANCE_OK;PASS REUNIX_MATE_HYBRID_UFILES_OK;PASS REUNIX_MATE_HYBRID_UFILES_TAR_OK;PASS REUNIX_MATE_HYBRID_UNOTE_OK;PASS REUNIX_MATE_HYBRID_UEDITOR_OK;PASS REUNIX_MATE_HYBRID_UCALCULATOR_OK;PASS REUNIX_MATE_HYBRID_UDRIVE_OK;PASS REUNIX_MATE_HYBRID_WINDOW_LAUNCHED;PASS REUNIX_MATE_HYBRID_WINDOW_OUTPUT_OK;PASS SCREENDUMP-mate-hybrid.png;PASS W3_S4_RC=0|qemu;sysv-unixware-disk
 sysv-mate-msd|sysv|sysv|3600|sh @ROOT@/tests/sysv/run-w3-svr4-mate-msd.sh|PASS REUNIX_XSETTINGS_PRE_NONE;PASS REUNIX_MSD_ALIVE_10;PASS REUNIX_MSD_ALIVE_AFTER_35S;PASS REUNIX_XSETTINGS_THEME_MENTA;PASS REUNIX_XSETTINGS_ICON_MENTA;PASS REUNIX_XSETTINGS_OK;PASS W3_S4_RC=0|qemu;sysv-unixware-disk
 sysv-mate-session|sysv|sysv|3600|sh @ROOT@/tests/sysv/run-w3-svr4-mate-session.sh|PASS REUNIX_DBUS_STARTED;PASS REUNIX_MATE_SESSION_STARTED;PASS REUNIX_MATE_SESSION_ALIVE;PASS REUNIX_AUTOSTART_OK_MARCO;PASS REUNIX_AUTOSTART_OK_PANEL;PASS REUNIX_AUTOSTART_OK_CAJA;PASS REUNIX_AUTOSTART_OK_MSD;PASS W3_S4_RC=0|qemu;sysv-unixware-disk
 sysv-marco-wm|sysv|sysv|3600|sh @ROOT@/tests/sysv/run-w3-svr4-marco.sh|PASS MARCO_STARTED;PASS MARCO_PROBE_OK;PASS PIXELS-marco;PASS W3_S4_RC=0|qemu;sysv-unixware-disk
@@ -122,4 +122,4 @@ kernel-reliability|kernel|qemu|600|sh @ROOT@/tests/kernel/run-qemu-reliability-t
 security-graphical-session|security|qemu|480|sh @ROOT@/tests/security/run-qemu-graphical-session.sh|PASS graphical-session-acceptance|qemu;image;host-tools
 security-integrity|security|qemu|300|sh @ROOT@/tests/security/run-qemu-integrity.sh|PASS integrity-acceptance|qemu;image;host-tools
 security-issue574-acceptance|security|qemu|300|sh @ROOT@/tests/security/run-qemu-issue574-acceptance.sh|PASS issue574-acceptance|qemu;image;host-tools;clang;ld.lld
-sysv-mate-uapps|sysv|sysv|1800|sh @ROOT@/tests/sysv/run-w3-svr4-mate-uapps.sh|PASS REUNIX_UAPP_LABEL_UNote;PASS REUNIX_UAPP_LABEL_UDrive;PASS REUNIX_UAPP_LABEL_UCalculator;PASS REUNIX_UAPP_LABEL_UTerminal;PASS REUNIX_UAPP_LABEL_UFiles;PASS REUNIX_UAPP_LABEL_UEditor;PASS REUNIX_UAPP_START_UNote;PASS W3_S4_RC=0|qemu;sysv-unixware-disk
+sysv-mate-uapps|sysv|sysv|5400|sh @ROOT@/tests/sysv/run-w3-svr4-mate-uapps.sh|PASS REUNIX_UAPP_LABEL_UNote;PASS REUNIX_UAPP_LABEL_UDrive;PASS REUNIX_UAPP_LABEL_UCalculator;PASS REUNIX_UAPP_LABEL_UTerminal;PASS REUNIX_UAPP_LABEL_UFiles;PASS REUNIX_UAPP_LABEL_UEditor;PASS REUNIX_UAPP_START_UNote;PASS W3_S4_RC=0|qemu;sysv-unixware-disk

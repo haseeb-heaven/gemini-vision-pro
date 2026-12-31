@@ -35,6 +35,7 @@ fi
     echo "FAIL: cross compiler not found: $CC" >&2
     exit 1
 }
+export REUNIX_W3_PREFIX="$PREFIX" REUNIX_SYSROOT="$SYSROOT"
 mkdir -p "$OUT" "$OUT/applications"
 
 DEFS=""
