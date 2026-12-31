@@ -7,7 +7,7 @@
 # env: REUNIX_SVR4_WORK (scratch dir), REUNIX_SVR4_TFTP, REUNIX_SVR4_RAM (128)
 set -eu
 
-ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
+ROOT=$(CDPATH='' cd -- "$(dirname -- "$0")/../.." && pwd)
 OUT="$ROOT/build-x86/svr4"
 WORK="${REUNIX_SVR4_WORK:-$OUT/guest-thread-stress}"
 TFTP="${REUNIX_SVR4_TFTP:-$OUT/tftp-thread-stress}"
