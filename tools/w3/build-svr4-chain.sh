@@ -69,4 +69,6 @@ fi
 llvm-strip "$OUT/w3tlstest"
 "$CC" -o "$OUT/w3threads" "$ROOT/os/user/cmd_w3_s4threads_test.c"
 llvm-strip "$OUT/w3threads"
-ls -la "$OUT"/w3zlib "$OUT"/w3glib "$OUT"/w3gio "$OUT"/w3glibthreads "$OUT"/w3tlstest "$OUT"/w3threads 2>/dev/null
+"$CC" -o "$OUT/w3threadstress" "$ROOT/os/user/cmd_w3_s4_thread_stress_test.c"
+llvm-strip "$OUT/w3threadstress"
+ls -la "$OUT"/w3zlib "$OUT"/w3glib "$OUT"/w3gio "$OUT"/w3glibthreads "$OUT"/w3tlstest "$OUT"/w3threads "$OUT"/w3threadstress 2>/dev/null

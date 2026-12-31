@@ -5,6 +5,8 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+extern int errno;
+#define V7_ENOMEM 12
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -50,27 +52,26 @@ v7_sbrk(int32_t increment)
 #define ALLOC_MIN_CHUNK (64U * 1024U)
 
 #ifdef REUNIX_SVR4
-void *v7_s4_anon_map(uint32_t length);
+void *v7_s4_heap_map(uint32_t length);
 
-/* AT&T SVR4.2 limits how far brk() may extend the data segment (about
-   22 MB past _end in UnixWare 1.0).  Once the brk heap is exhausted, take a
-   fresh anonymous /dev/zero mapping so malloc() keeps working. */
+/* UnixWare 1.0 caps the guest at 64 MiB with no swap area: brk() and
+   /dev/zero mappings share a small anonymous budget that also has to cover
+   process stacks.  Serve every heap chunk from a file-backed MAP_SHARED
+   mapping instead, so the VM can page heap pages to disk and leave the
+   anonymous budget for stacks and other mappings. */
 static void *
 heap_grow(size_t *bytes)
 {
-    size_t chunk;
+    size_t aligned;
     void *memory;
 
-    memory = v7_sbrk((int32_t)*bytes);
-    if (memory != (void *)-1) {
-        return memory;
+    aligned = (*bytes + 65535U) & ~65535U;
+    if (aligned < 65536U)
+        aligned = 65536U;
+    memory = v7_s4_heap_map((uint32_t)aligned);
+    if (memory != NULL) {
+        *bytes = aligned;
     }
-    chunk = (*bytes + (1024U * 1024U - 1U)) & ~(1024U * 1024U - 1U);
-    memory = v7_s4_anon_map((uint32_t)chunk);
-    if (memory == NULL) {
-        return NULL;
-    }
-    *bytes = chunk;
     return memory;
 }
 #else
@@ -161,6 +162,9 @@ alloc_new_chunk(size_t need)
     want = ALLOC_ALIGN(want + ALLOC_HEADER_SIZE);
     memory = heap_grow(&want);
     if (memory == NULL || memory == (void *)-1) {
+#ifdef REUNIX_SVR4
+        errno = V7_ENOMEM;
+#endif
         return NULL;
     }
     base = (char *)(((uintptr_t)memory + 15U) & ~(uintptr_t)15U);
