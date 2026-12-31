@@ -11,7 +11,9 @@
 # --environment-blocked names optional suites that require out-of-tree media or
 # build products unavailable on a hosted runner.  They are reported with an
 # explicit ENVIRONMENT_BLOCKED status and are never counted as PASS; every
-# other suite must be PASS for the gate to succeed.
+# other suite must be PASS for the gate to succeed.  Suites registered in
+# tests/environment-blocked.txt are always environment-blocked with their
+# recorded reason.
 #
 # Writes DIR/results.tsv, DIR/logs/<suite>.log, DIR/summary.md and DIR/header.txt.
 set -u
@@ -22,6 +24,7 @@ NO_BUILD=0
 TIMEOUT_SCALE=1
 SELECTORS=""
 ENV_BLOCKED=","
+ENV_ALLOWLIST="${ROOT}/tests/environment-blocked.txt"
 
 while [ "$#" -gt 0 ]; do
     case "$1" in
@@ -44,6 +47,15 @@ done
 
 [ -n "${REPORT_DIR}" ] || { echo "verify-ci-suites: --report-dir is required" >&2; exit 2; }
 [ -n "${SELECTORS}" ] || { echo "verify-ci-suites: at least one selector is required" >&2; exit 2; }
+
+if [ -r "${ENV_ALLOWLIST}" ]; then
+    while IFS='|' read -r blocked_id blocked_reason; do
+        case "${blocked_id}" in
+            ''|\#*) continue ;;
+        esac
+        ENV_BLOCKED="${ENV_BLOCKED}${blocked_id},"
+    done < "${ENV_ALLOWLIST}"
+fi
 
 mkdir -p "${REPORT_DIR}/logs"
 RESULTS="${REPORT_DIR}/results.tsv"
@@ -114,7 +126,7 @@ done < "${RESULTS}"
 FINAL_RC=0
 if [ "${RUNNER_RC}" -ne 0 ] || [ "${FAIL_N}" -gt 0 ] || [ "${REMAINING_SKIP}" -gt 0 ] || \
    [ "${REMAINING_UNSUP}" -gt 0 ] || [ "${REMAINING_BLOCKED}" -gt 0 ] || \
-   [ "${NOTRUN_N}" -gt 0 ] || [ "${PASS_N}" -eq 0 ]; then
+   [ "${NOTRUN_N}" -gt 0 ] || { [ "${PASS_N}" -eq 0 ] && [ "${ENV_BLOCKED_N}" -eq 0 ]; }; then
     FINAL_RC=1
 fi
 
@@ -143,6 +155,18 @@ fi
         if ((st == "BLOCKED" || st == "SKIP" || st == "UNSUPPORTED") && index(blocked, "," $2 ",") > 0) st = "ENVIRONMENT_BLOCKED"
         printf "| %s | %s | %s | **%s** | %s | %s |\n", $2, $3, $4, st, $5, $6
     }' "${RESULTS}"
+    if [ "${ENV_BLOCKED_N}" -gt 0 ] && [ -r "${ENV_ALLOWLIST}" ]; then
+        echo
+        echo "Environment-blocked suites:"
+        while IFS='|' read -r blocked_id blocked_reason; do
+            case "${blocked_id}" in
+                ''|\#*) continue ;;
+            esac
+            if awk -F'\t' -v id="${blocked_id}" '($1 == "BLOCKED" || $1 == "SKIP" || $1 == "UNSUPPORTED") && $2 == id { found = 1 } END { exit found ? 0 : 1 }' "${RESULTS}"; then
+                echo "- ${blocked_id}: ${blocked_reason}"
+            fi
+        done < "${ENV_ALLOWLIST}"
+    fi
     echo
     if [ "${FINAL_RC}" -ne 0 ]; then
         echo "Result: **FAIL** — required suites must be PASS; non-PASS required suites are listed above."

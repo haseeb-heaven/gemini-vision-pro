@@ -343,6 +343,13 @@ wait up to 240 s for the desktop because a loaded host slows the guest boot.
   out-of-tree build products are absent. CI lists them explicitly as
   environment-blocked and never counts them as PASS; `w3-zlib` builds its
   pinned dependency and runs.
+- `kernel-marco` is registered in `tests/environment-blocked.txt` with its
+  reason: it requires an out-of-tree V7 dynamic marco build that this
+  repository does not produce. The in-tree MATE marco is a static SVR4 binary
+  (its `lcall $0x7,$0` syscall gate is absent from the V7 kernel) and exceeds
+  the V7 filesystem double-indirect file size limit. The gate reports it as
+  `ENVIRONMENT_BLOCKED` rather than counting it as PASS; V7 window-manager
+  coverage stays with the S4 suites.
 - `sysv-unixware-media`, `sysv-svr4v21-media`, `sysv-mate-session`, `sysv-mate-hybrid`,
   `sysv-marco-wm`, `sysv-dbus-session`, `sysv-glib-mainloop`,
   `sysv-mate-dbus-tli` and `sysv-gdbus-probe` depend on out-of-tree licensed

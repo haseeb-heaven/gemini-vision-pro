@@ -1,0 +1,4 @@
+# ReUnix project code; not part of original Research Unix V7.
+# Suites that require build products this repository does not produce.
+# Format: <suite-id>|<reason>
+kernel-marco|requires an out-of-tree V7 dynamic marco build (the in-tree MATE build is static SVR4 and cannot run on the V7 kernel)
