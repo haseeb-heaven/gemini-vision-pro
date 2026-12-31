@@ -121,3 +121,4 @@ kernel-reliability|kernel|qemu|600|sh @ROOT@/tests/kernel/run-qemu-reliability-t
 security-graphical-session|security|qemu|480|sh @ROOT@/tests/security/run-qemu-graphical-session.sh|PASS graphical-session-acceptance|qemu;image;host-tools
 security-integrity|security|qemu|300|sh @ROOT@/tests/security/run-qemu-integrity.sh|PASS integrity-acceptance|qemu;image;host-tools
 security-issue574-acceptance|security|qemu|300|sh @ROOT@/tests/security/run-qemu-issue574-acceptance.sh|PASS issue574-acceptance|qemu;image;host-tools;clang;ld.lld
+sysv-mate-uapps|sysv|sysv|1800|sh @ROOT@/tests/sysv/run-w3-svr4-mate-uapps.sh|PASS REUNIX_UAPP_LABEL_UNote;PASS REUNIX_UAPP_LABEL_UDrive;PASS REUNIX_UAPP_LABEL_UCalculator;PASS REUNIX_UAPP_LABEL_UTerminal;PASS REUNIX_UAPP_LABEL_UFiles;PASS REUNIX_UAPP_LABEL_UEditor;PASS REUNIX_UAPP_START_UNote;PASS W3_S4_RC=0|qemu;sysv-unixware-disk

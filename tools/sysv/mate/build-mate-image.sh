@@ -128,7 +128,7 @@ PAYLOAD="$WORK/image-payload"
 PARTS="$WORK/image-parts"
 TFTP="$WORK/image-tftp"
 rm -rf "$PAYLOAD" "$PARTS" "$TFTP"
-mkdir -p "$PAYLOAD/usr/local/mate/bin" "$PAYLOAD/usr/local/mate/etc" \
+mkdir -p "$PAYLOAD/usr/local/mate/bin" "$PAYLOAD/usr/bin" "$PAYLOAD/usr/local/mate/etc" \
     "$PAYLOAD/usr/local/sbin" "$PAYLOAD/etc/rc2.d" \
     "$PAYLOAD/usr/share/applications" "$PAYLOAD/usr/share/mate-panel/layouts" \
     "$PAYLOAD/usr/share/fonts/reunix" "$PAYLOAD/etc/fonts" \
@@ -148,8 +148,12 @@ for f in UNote UDrive UCalculator UTerminal UFiles UEditor; do
     [ -x "$OUTBIN/$f" ] || fail "$OUTBIN/$f was not built"
     cp "$OUTBIN/$f" "$PAYLOAD/usr/local/mate/bin/$f"
     chmod 755 "$PAYLOAD/usr/local/mate/bin/$f"
+    ln -sf "/usr/local/mate/bin/$f" "$PAYLOAD/usr/bin/$f"
 done
-cp "$ROOT/tools/sysv/mate/apps/desktop/"*.desktop "$PAYLOAD/usr/share/applications/"
+for f in "$ROOT/tools/sysv/mate/apps/desktop/"U*.desktop \
+         "$ROOT/tools/sysv/mate/apps/desktop/"ORIGINAL-*.desktop; do
+    cp "$f" "$PAYLOAD/usr/share/applications/"
+done
 if [ -f "$OUTBIN/caja" ]; then
     cp "$OUTBIN/caja" "$PAYLOAD/usr/local/mate/bin/caja"
     chmod 755 "$PAYLOAD/usr/local/mate/bin/caja"

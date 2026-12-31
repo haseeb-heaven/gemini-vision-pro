@@ -54,21 +54,21 @@ locked=true
 
 [org/mate/panel/objects/files]
 object-type='launcher'
-launcher-location='/usr/share/applications/caja.desktop'
+launcher-location='/usr/share/applications/UFiles.desktop'
 toplevel-id='top'
 position=150
 locked=true
 
 [org/mate/panel/objects/terminal]
 object-type='launcher'
-launcher-location='/usr/share/applications/xterm.desktop'
+launcher-location='/usr/share/applications/UTerminal.desktop'
 toplevel-id='top'
 position=200
 locked=true
 
 [org/mate/panel/objects/editor]
 object-type='launcher'
-launcher-location='/usr/share/applications/vi.desktop'
+launcher-location='/usr/share/applications/UEditor.desktop'
 toplevel-id='top'
 position=250
 locked=true
