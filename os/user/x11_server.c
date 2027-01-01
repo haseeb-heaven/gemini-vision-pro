@@ -297,6 +297,7 @@ int x11_set_property(const struct x11_prop_set *ps)
     }
     if (notify)
         property_notify(win_id, atom, 0);
+    x11_mark_dirty();
     return 0;
 }
 
@@ -311,6 +312,7 @@ int x11_delete_property(uint32_t win_id, uint32_t atom, int notify)
     p->used = 0;
     if (notify)
         property_notify(win_id, atom, 1);
+    x11_mark_dirty();
     return 0;
 }
 
@@ -722,6 +724,7 @@ static void shape_handle_rectangles(int c, const uint8_t *req, uint32_t len)
         rects[i].h = xw_u16(req + 22U + (uint32_t)i * 8U);
     }
     shape_store_rects(w, kind, op, rects, n);
+    x11_mark_dirty();
     (void)c;
 }
 
@@ -763,6 +766,7 @@ static void shape_handle_mask(int c, const uint8_t *req)
     int n = shape_bbox_from_pixmap(x11_pixmap_at(xw_u32(req + 16)),
                                    xw_i16(req + 12), xw_i16(req + 14), rects);
     shape_store_rects(w, kind, op, rects, n);
+    x11_mark_dirty();
     (void)c;
 }
 
@@ -935,6 +939,7 @@ static void randr_set_mode_index(int idx)
         return;
     if (x11_fb_set_mode(randr_modes[idx].w, randr_modes[idx].h) < 0)
         return;
+    x11_mark_dirty();
     for (int i = 0; i < X11_MAX_WINDOWS; i++) {
         struct x11_window *w = &x11_windows[i];
         if (!w->used)
@@ -2023,6 +2028,8 @@ static void handle_draw_request(int c, const uint8_t *req, uint32_t len)
     default:
         break;
     }
+    if (op != X11_OP_GET_IMAGE)
+        x11_mark_dirty();
 }
 
 static void dispatch_win_create(int c, const uint8_t *req, uint32_t len, uint8_t op, uint32_t seq)
@@ -2564,6 +2571,7 @@ static void dispatch_input(int c, const uint8_t *req, uint32_t len, uint8_t op, 
         if (py >= (int)x11_screen_height) py = (int)x11_screen_height - 1;
         x11_pointer_x = px;
         x11_pointer_y = py;
+        x11_mark_dirty();
         break;
     }
     case X11_OP_SET_INPUT_FOCUS: {
@@ -3184,6 +3192,7 @@ static void server_tick(int srv_fd)
 {
     struct v7_pollfd pfds[X11_MAX_CLIENTS + 1];
     int map_idx[X11_MAX_CLIENTS + 1];
+    static uint32_t panel_clock_sec = ~0U;
     uint32_t nfds = 0;
 
     for (int i = 0; i < X11_MAX_CLIENTS; i++) {
@@ -3198,7 +3207,12 @@ static void server_tick(int srv_fd)
             client_flush(i);
     }
     x11_input_poll();
-    x11_render_all();
+    if (!x11_external_wm && x11_time_now != panel_clock_sec) {
+        panel_clock_sec = x11_time_now;
+        x11_mark_dirty();
+    }
+    if (x11_dirty)
+        x11_render_all();
 }
 
 int x11_server_main(void)

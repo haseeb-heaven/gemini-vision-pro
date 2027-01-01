@@ -217,6 +217,7 @@ static void resize_pixels(struct x11_window *w, uint16_t nw, uint16_t nh)
     w->pixels_mmapped = mm;
     w->w = nw;
     w->h = nh;
+    x11_mark_dirty();
 }
 
 static int parse_cw_values(struct x11_window *w, int client, uint32_t mask,
@@ -289,6 +290,7 @@ int x11_apply_window_attrs(struct x11_window *w, int client, uint32_t mask,
         x11_fill_rect_px(x11_surface_make(w->pixels, w->w, w->h), 0, 0,
                          (int)w->w, (int)w->h, w->bg_pixel);
     }
+    x11_mark_dirty();
     return 0;
 }
 
@@ -313,6 +315,7 @@ static struct x11_window *create_frame_for(struct x11_window *cw)
     cw->parent = fr->id;
     cw->x = X11_FRAME_BORDER;
     cw->y = X11_TITLE_H;
+    x11_mark_dirty();
     return fr;
 }
 
@@ -371,6 +374,7 @@ struct x11_window *x11_create_window(const struct x11_win_create *cr)
         win->used = 0;
         return NULL;
     }
+    x11_mark_dirty();
     return win;
 }
 
@@ -478,6 +482,7 @@ static void configure_managed_window(struct x11_window *w, const struct cfg_valu
     }
     if (cv->raise)
         x11_raise_window(frame);
+    x11_mark_dirty();
     x11_send_configure_notify(w);
     if (w->mapped && (cv->have_w || cv->have_h))
         send_expose(w);
@@ -606,6 +611,7 @@ void x11_reparent_window(struct x11_window *w, uint32_t new_parent,
         x11_send_map_notify(w, 0);
         send_expose(w);
     }
+    x11_mark_dirty();
 }
 
 int x11_configure_window(struct x11_window *w, uint32_t mask, const uint8_t *values)
@@ -626,6 +632,7 @@ int x11_configure_window(struct x11_window *w, uint32_t mask, const uint8_t *val
         resize_pixels(w, cv.nw, cv.nh);
     if (cv.raise)
         x11_raise_window(w);
+    x11_mark_dirty();
     x11_send_configure_notify(w);
     if (w->mapped && (cv.have_w || cv.have_h))
         send_expose(w);
@@ -642,6 +649,7 @@ void x11_raise_window(struct x11_window *w)
             fr->z = (int)(++z_counter);
     }
     w->z = (int)(++z_counter);
+    x11_mark_dirty();
 }
 
 void x11_focus_set(uint32_t win_id, int notify)
@@ -674,6 +682,7 @@ void x11_focus_set(uint32_t win_id, int notify)
         x11_emit_event(oldw->id, ev, X11_MASK_FOCUS_CHANGE);
     }
     x11_focus_window = win_id;
+    x11_mark_dirty();
     nw = x11_window_at(win_id);
     if (notify && nw != NULL) {
         uint8_t ev[32];
@@ -717,6 +726,7 @@ void x11_map_window(struct x11_window *w, int requester)
         x11_send_map_notify(w, 0);
         send_expose(w);
         x11_focus_set(w->id, 1);
+        x11_mark_dirty();
         return;
     }
     par = x11_window_at(w->parent);
@@ -734,6 +744,7 @@ void x11_map_window(struct x11_window *w, int requester)
     send_expose(w);
     if (!w->override_redirect)
         x11_focus_set(w->id, 1);
+    x11_mark_dirty();
 }
 
 static void focus_after_unmap(struct x11_window *gone)
@@ -784,6 +795,7 @@ void x11_unmap_window(struct x11_window *w)
     ev[12] = 0;
     x11_emit_event(w->id, ev, X11_MASK_STRUCTURE_NOTIFY);
     focus_after_unmap(w);
+    x11_mark_dirty();
 }
 
 static void free_props(struct x11_window *w)
@@ -831,6 +843,7 @@ void x11_destroy_window(uint32_t id, int notify)
     }
     if (w->is_frame) {
         w->used = 0;
+        x11_mark_dirty();
         return;
     }
     frame_id = w->frame_id;
@@ -846,6 +859,7 @@ void x11_destroy_window(uint32_t id, int notify)
         if (fr != NULL)
             fr->used = 0;
     }
+    x11_mark_dirty();
 }
 
 static void destroy_client_pixmaps(int client)
@@ -911,6 +925,7 @@ void x11_switch_workspace(int ws)
         return;
     x11_current_workspace = ws;
     drag_mode = 0;
+    x11_mark_dirty();
     printf("REUNIX_X11_WORKSPACE %d\n", ws);
     fflush(stdout);
     for (int i = 0; i < X11_MAX_WINDOWS; i++) {
@@ -1235,8 +1250,10 @@ void x11_wm_net_wm_state(uint32_t win_id, uint32_t action,
     if (frame == NULL)
         return;
     on = (action == 2U) ? !frame->fullscreen : (action == 1U);
-    if (on != frame->fullscreen)
+    if (on != frame->fullscreen) {
         apply_fullscreen(cw, frame, on);
+        x11_mark_dirty();
+    }
 }
 
 int x11_fullscreen_window_mapped(void)
@@ -1701,6 +1718,7 @@ static void handle_mouse_event(const struct reunix_mouse_event *mev)
     if (py >= (int)x11_screen_height) py = (int)x11_screen_height - 1;
     x11_pointer_x = px;
     x11_pointer_y = py;
+    x11_mark_dirty();
     handle_mouse_motion(px, py);
     for (int bit = 0; bit < 3; bit++) {
         uint32_t mask = 1U << (unsigned)bit;
@@ -1735,6 +1753,7 @@ static void poll_keyboard(void)
 
 void x11_inject_key(const struct reunix_kbd_event *kev)
 {
+    x11_mark_dirty();
     handle_key(kev);
 }
 

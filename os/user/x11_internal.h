@@ -213,6 +213,8 @@ void x11_text_px(struct x11_surface s, int x, int y,
                  const char *text, uint32_t len, uint32_t color);
 void x11_line_px(struct x11_surface s, int x0, int y0,
                  int x1, int y1, uint32_t color);
+extern int x11_dirty;
+void x11_mark_dirty(void);
 void x11_render_all(void);
 void x11_panel_click(int x, int y);
 void x11_wm_net_wm_state(uint32_t win_id, uint32_t action,
