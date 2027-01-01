@@ -947,3 +947,28 @@ parallel QEMU load, so the 11-minute soak took ~26 host minutes):
   (`<defunct>` pid, no component log created) while the other four stayed
   healthy for the whole soak; the binary-size check ruled out TFTP
   truncation in the later run.
+### Hybrid U applications launched from the MATE session (2026-12-31)
+
+- `tools/sysv/mate/apps/mate-apps.c`: the GTK 3 window sets its theme icon
+  (`gtk_window_set_icon_name`), takes an optional first positional argument as
+  the initial path/file field, and auto-runs the first original-tool operation
+  after 500 ms so a desktop launch shows the `ed`/`df`/`bc`/`ls` output at once.
+  It also prints `REUNIX_MATE_HYBRID_THEME`, `REUNIX_MATE_HYBRID_ICON_THEME` and
+  `REUNIX_MATE_HYBRID_ICON=<name> FOUND|MISSING` for the guest acceptance test.
+- `UTerminal` now opens a plain-C GTK terminal window in the MATE session: it
+  forks the guest's `/bin/sh` with pipes for stdin/stdout/stderr, renders its
+  output in a monospace `GtkTextView`, and maps PS/2 keycodes to US characters
+  itself (the ReUnix X server does not answer XGetKeyboardMapping, so GDK
+  delivers identity keyvals). The CLI `--cli open` fallback to
+  mate-terminal/xterm keeps its historical behaviour.
+- The icon theme names resolve in the session: `settings.ini` and the
+  XSETTINGS bridge publish the installed lowercase `mate`/`menta` theme
+  directories, so the desktop entries' `Icon=` names and the wrapper window
+  icons are found instead of falling back to Adwaita.
+- Guest acceptance: `sh tests/sysv/run-w3-svr4-mate-uapps-desktop.sh` boots the
+  UnixWare 1.0 base image, runs the `reunix-settings-bridge` XSETTINGS manager,
+  starts each app from its `/usr/share/applications/<Name>.desktop` Exec line,
+  and checks `REUNIX_UAPP_DESKTOP_OK` (Menta theme, menta icon theme, icon
+  FOUND, window painted), `REUNIX_UAPP_OUTPUT_OK` (original AT&T tool output in
+  the window), screendumps, and `REUNIX_UTERMINAL_KEYBOARD_OK` after QEMU
+  `sendkey` types `touch /tmp/k` into the running `/bin/sh`.
