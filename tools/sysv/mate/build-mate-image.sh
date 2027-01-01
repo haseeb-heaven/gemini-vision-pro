@@ -459,6 +459,7 @@ position=0
 panel-right-stick=true
 locked=true
 LAYOUTEOF
+
 cat > "$PAYLOAD/usr/local/mate/home/.config/gtk-3.0/settings.ini" <<'GTKEOF'
 [Settings]
 gtk-theme-name=Menta
