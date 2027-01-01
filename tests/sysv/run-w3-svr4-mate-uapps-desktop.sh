@@ -191,18 +191,26 @@ launch_app() {
   arg=$2
   cmd=`sed -n 's/^Exec=//p' /usr/share/applications/$name.desktop`
   echo "EXEC_$name=$cmd"
-  $cmd $arg > /tmp/$name.out 2>/tmp/$name.err &
-  pid=$!
-  n=0
-  while [ $n -lt 120 ]; do
+  attempt=0
+  while [ $attempt -lt 2 ]; do
+    $cmd $arg > /tmp/$name.out 2>/tmp/$name.err &
+    pid=$!
+    n=0
+    while [ $n -lt 90 ]; do
+      if grep REUNIX_MATE_HYBRID_WINDOW_PAINTED /tmp/$name.out >/dev/null 2>&1; then break; fi
+      sleep 1
+      n=`expr $n + 1`
+    done
     if grep REUNIX_MATE_HYBRID_WINDOW_PAINTED /tmp/$name.out >/dev/null 2>&1; then break; fi
-    sleep 1
-    n=`expr $n + 1`
+    kill $pid 2>/dev/null
+    wait $pid 2>/dev/null
+    attempt=`expr $attempt + 1`
+    sleep 3
   done
-  sleep 2
+  sleep 3
   echo "CAPTURE_$name"
   sleep 2
-  sed 's/^/OUT: /' /tmp/$name.out | sed -n '1,20p'
+  sed 's/^/OUT: /' /tmp/$name.out | sed -n '1,25p'
   sed 's/^/ERR: /' /tmp/$name.err | sed -n '1,3p'
   if grep 'REUNIX_MATE_HYBRID_THEME=Menta' /tmp/$name.out >/dev/null 2>&1 && \
      grep 'REUNIX_MATE_HYBRID_ICON_THEME=menta' /tmp/$name.out >/dev/null 2>&1 && \
