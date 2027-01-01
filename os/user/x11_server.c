@@ -2318,10 +2318,14 @@ static void dispatch_atom_props(int c, const uint8_t *req, uint32_t len, uint8_t
         cps.notify = 1;
         if (x11_set_property(&cps) < 0)
             x11_send_error(c, X11_ERR_WINDOW, (uint16_t)seq, win_id, op, 0);
+        else if (prop == x11_atom_intern("_NET_WM_WINDOW_TYPE", 1))
+            x11_wm_note_window_type(win_id);
         break;
     }
     case X11_OP_DELETE_PROPERTY:
         x11_delete_property(xw_u32(req + 4), xw_u32(req + 8), 1);
+        if (xw_u32(req + 8) == x11_atom_intern("_NET_WM_WINDOW_TYPE", 1))
+            x11_wm_note_window_type(xw_u32(req + 4));
         break;
     case X11_OP_GET_PROPERTY: {
         uint8_t del = req[1];

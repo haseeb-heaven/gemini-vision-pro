@@ -63,6 +63,19 @@ static void put_string_setting(const char *name, const char *value, unsigned int
     pad4();
 }
 
+static void put_int_setting(const char *name, unsigned int value, unsigned int serial)
+{
+    put_u8(0); /* XSETTINGS_TYPE_INTEGER */
+    put_u8(0);
+    put_u16((unsigned short)strlen(name));
+    memcpy(blob + blob_len, name, strlen(name));
+    blob_len += strlen(name);
+    pad4();
+    put_u32(serial);
+    put_u32(4);
+    put_u32(value);
+}
+
 static char *settings_string(GSettings *settings, const char *key, const char *fallback)
 {
     char *value = g_settings_get_string(settings, key);
@@ -81,7 +94,6 @@ static size_t build_blob(unsigned int serial)
     char *icon = settings_string(iface, "icon-theme", "menta");
     char *font = settings_string(iface, "font-name", "DejaVu Sans 10");
     gboolean menus_icons = g_settings_get_boolean(iface, "menus-have-icons");
-    char *buttons = g_strdup(menus_icons ? "true" : "false");
 
     blob_len = 0;
     put_u8(0); /* LSBFirst */
@@ -93,13 +105,12 @@ static size_t build_blob(unsigned int serial)
     put_string_setting("Net/ThemeName", theme, serial);
     put_string_setting("Net/IconThemeName", icon, serial);
     put_string_setting("Gtk/FontName", font, serial);
-    put_string_setting("Gtk/ButtonImages", buttons, serial);
-    put_string_setting("Gtk/MenuImages", buttons, serial);
+    put_int_setting("Gtk/ButtonImages", menus_icons ? 1U : 0U, serial);
+    put_int_setting("Gtk/MenuImages", menus_icons ? 1U : 0U, serial);
 
     g_free(theme);
     g_free(icon);
     g_free(font);
-    g_free(buttons);
     g_object_unref(iface);
     return blob_len;
 }

@@ -294,6 +294,67 @@ int x11_apply_window_attrs(struct x11_window *w, int client, uint32_t mask,
     return 0;
 }
 
+static int window_is_dock(const struct x11_window *w)
+{
+    uint32_t type_atom;
+    uint32_t dock_atom;
+    struct x11_prop *p;
+
+    if (w == NULL)
+        return 0;
+    type_atom = x11_atom_intern("_NET_WM_WINDOW_TYPE", 1);
+    dock_atom = x11_atom_intern("_NET_WM_WINDOW_TYPE_DOCK", 1);
+    if (type_atom == 0U || dock_atom == 0U)
+        return 0;
+    p = x11_find_prop(w->id, type_atom);
+    if (p == NULL || p->format != 32U || p->nbytes < 4U)
+        return 0;
+    for (uint32_t k = 0; k + 4U <= p->nbytes; k += 4U) {
+        if (xw_u32(p->data + k) == dock_atom)
+            return 1;
+    }
+    return 0;
+}
+
+int x11_dock_window_mapped(void)
+{
+    for (int i = 0; i < X11_MAX_WINDOWS; i++) {
+        struct x11_window *w = &x11_windows[i];
+        if (w->used && w->mapped && !w->is_root && !w->is_frame &&
+            window_is_dock(w))
+            return 1;
+    }
+    return 0;
+}
+
+/* The built-in WM frames top-level windows when no external WM is running.
+ * A dock (mate-panel) must stay undecorated and unmanaged so an external WM
+ * that starts later sees a plain root child. */
+static void drop_server_frame(struct x11_window *cw)
+{
+    struct x11_window *fr;
+    if (cw == NULL || cw->frame_id == 0U)
+        return;
+    fr = x11_window_at(cw->frame_id);
+    if (fr == NULL || fr->client >= 0)
+        return;
+    cw->x = fr->x;
+    cw->y = fr->y;
+    cw->parent = X11_ROOT_WINDOW;
+    cw->frame_id = 0U;
+    fr->used = 0;
+    x11_send_configure_notify(cw);
+}
+
+void x11_wm_note_window_type(uint32_t win_id)
+{
+    struct x11_window *w = x11_window_at(win_id);
+    if (w == NULL || w->is_frame || w->frame_id == 0U)
+        return;
+    if (window_is_dock(w))
+        drop_server_frame(w);
+}
+
 static struct x11_window *create_frame_for(struct x11_window *cw)
 {
     struct x11_window *fr = alloc_window_slot();
@@ -713,6 +774,7 @@ void x11_map_window(struct x11_window *w, int requester)
     struct x11_window *par;
     if (w == NULL || w->is_root)
         return;
+    x11_wm_note_window_type(w->id);
     if (w->frame_id != 0U) {
         frame = x11_window_at(w->frame_id);
         if (frame == NULL)
@@ -1403,7 +1465,8 @@ static void handle_button_press(int px, int py, uint32_t bit)
     struct x11_window *top;
     int button = mouse_to_xbutton(bit);
 
-    if (!x11_external_wm && py >= (int)x11_screen_height - X11_PANEL_H) {
+    if (x11_server_panel_shown() &&
+        py >= (int)x11_screen_height - X11_PANEL_H) {
         x11_panel_click(px, py);
         return;
     }
