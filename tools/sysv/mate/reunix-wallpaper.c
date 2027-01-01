@@ -6,11 +6,13 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
-int main(void)
+int main(int argc, char **argv)
 {
+    int hold = 0;
     Display *dpy;
-    int scr, w = 800, h = 600;
+    int scr, w = 800, h = 600, y;
     Window root;
     unsigned char *rgb;
     unsigned int *pix;
@@ -18,13 +20,17 @@ int main(void)
     FILE *f;
     XImage img;
     GC gc;
+    int depth;
 
     f = fopen("/usr/share/backgrounds/reunix/wall.rgb", "rb");
-    if (!f)
+    if (!f) {
+        perror("reunix-wallpaper: wall.rgb");
         return 1;
+    }
     n = (size_t)w * (size_t)h;
     rgb = malloc(n * 3);
     if (!rgb || fread(rgb, 1, n * 3, f) != n * 3) {
+        fprintf(stderr, "reunix-wallpaper: short read of wall.rgb\n");
         fclose(f);
         free(rgb);
         return 1;
@@ -32,13 +38,18 @@ int main(void)
     fclose(f);
 
     dpy = XOpenDisplay(NULL);
-    if (!dpy)
+    if (!dpy) {
+        fprintf(stderr, "reunix-wallpaper: cannot open display\n");
+        free(rgb);
         return 1;
+    }
     scr = DefaultScreen(dpy);
     root = RootWindow(dpy, scr);
+    depth = DefaultDepth(dpy, scr);
 
     pix = malloc(n * sizeof(unsigned int));
     if (!pix) {
+        fprintf(stderr, "reunix-wallpaper: out of memory\n");
         XCloseDisplay(dpy);
         free(rgb);
         return 1;
@@ -57,17 +68,33 @@ int main(void)
     img.bitmap_unit = 32;
     img.bitmap_bit_order = LSBFirst;
     img.bitmap_pad = 32;
-    img.depth = DefaultDepth(dpy, scr);
+    img.depth = depth;
     img.bytes_per_line = w * 4;
     img.bits_per_pixel = 32;
     img.red_mask = 0xff0000;
     img.green_mask = 0xff00;
     img.blue_mask = 0xff;
+    if (!XInitImage(&img)) {
+        fprintf(stderr, "reunix-wallpaper: XInitImage failed\n");
+        XCloseDisplay(dpy);
+        free(pix);
+        free(rgb);
+        return 1;
+    }
     gc = XCreateGC(dpy, root, 0, NULL);
-    XPutImage(dpy, root, gc, &img, 0, 0, 0, 0,
-              (unsigned int)w, (unsigned int)h);
+    for (y = 0; y < h; y += 64) {
+        int rows = h - y;
+        if (rows > 64)
+            rows = 64;
+        XPutImage(dpy, root, gc, &img, 0, y, 0, y,
+                  (unsigned int)w, (unsigned int)rows);
+    }
     XFlush(dpy);
     XSync(dpy, False);
+    if (argc > 2 && strcmp(argv[1], "--hold") == 0)
+        hold = atoi(argv[2]);
+    while (hold-- > 0)
+        sleep(1);
     XCloseDisplay(dpy);
     free(rgb);
     return 0;

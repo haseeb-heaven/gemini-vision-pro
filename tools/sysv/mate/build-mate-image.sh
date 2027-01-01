@@ -157,6 +157,9 @@ for f in "$ROOT/tools/sysv/mate/apps/desktop/"U*.desktop \
          "$ROOT/tools/sysv/mate/apps/desktop/"ORIGINAL-*.desktop; do
     cp "$f" "$PAYLOAD/usr/share/applications/"
 done
+mkdir -p "$PAYLOAD/usr/local/mate/home/Desktop"
+cp "$ROOT/tools/sysv/mate/apps/desktop/"U*.desktop \
+   "$PAYLOAD/usr/local/mate/home/Desktop/"
 if [ -f "$OUTBIN/caja" ]; then
     cp "$OUTBIN/caja" "$PAYLOAD/usr/local/mate/bin/caja"
     chmod 755 "$PAYLOAD/usr/local/mate/bin/caja"
@@ -209,7 +212,10 @@ GSETTINGS_BACKEND=keyfile; export GSETTINGS_BACKEND
 GDK_BACKEND=x11; export GDK_BACKEND
 HOME=/usr/local/mate/home; export HOME
 XDG_CONFIG_HOME=/usr/local/mate/home/.config; export XDG_CONFIG_HOME
-mkdir -p "$XDG_CONFIG_HOME/glib-2.0/settings"
+mkdir -p "$XDG_CONFIG_HOME/glib-2.0/settings" "$HOME/Desktop"
+cat > "$XDG_CONFIG_HOME/user-dirs.dirs" <<'XDGEOF'
+XDG_DESKTOP_DIR="$HOME/Desktop"
+XDGEOF
 LANG=C; export LANG
 rm -f /tmp/reunix-bus /tmp/.reunix-anon.*
 stop_stock_x() {
@@ -373,7 +379,7 @@ REUNIX_CAJA_NO_XDG_WATCH=1; export REUNIX_CAJA_NO_XDG_WATCH
 [ -d /tmp/Desktop ] || mkdir /tmp/Desktop
 start_component mate-settings-daemon org.mate.SettingsDaemon /usr/local/mate/bin/mate-settings-daemon
 start_component mate-panel org.mate.Panel /usr/local/mate/bin/mate-panel
-start_component caja "" /usr/local/mate/bin/caja --no-desktop --browser --geometry=480x300+620+470 /tmp/Desktop
+start_component caja "" /usr/local/mate/bin/caja --force-desktop --no-default-window
 start_component marco "" /usr/local/mate/bin/marco
 echo "REUNIX_AUTOSTART_ORDER_END" >> "$LOG"
 COMPEOF
