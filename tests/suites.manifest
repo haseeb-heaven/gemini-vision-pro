@@ -14,7 +14,10 @@
 #             stdout+stderr when exit status is 0 (empty = exit status only)
 #   requires  semicolon-separated prerequisites checked before running:
 #             qemu, image, host-tools, materials, clang, ld.lld, od, readelf,
-#             bash, timeout, sysv-svr4-disk, sysv-unixware-disk, sysv-kde-disk
+#             bash, timeout, sysv-svr4-disk, sysv-unixware-disk
+#             Out-of-tree desktop images (KDE 1.1.2, Xfce 3.8, AT&T tools) are
+#             not prerequisites: those suites run tools/sysv/check-media.sh
+#             themselves and report their own honest BLOCKED reason.
 #
 # Status vocabulary: PASS FAIL SKIP UNSUPPORTED BLOCKED NOT_RUN
 # Exit codes from a command: 0 = success, 2 = BLOCKED (missing prerequisite
@@ -106,7 +109,7 @@ sysv-svr4v21-media|sysv|sysv|60|sh @ROOT@/tools/sysv/check-media.sh svr4v21|SYSV
 
 sysv-scripts-parse|sysv|sysv|60|bash @ROOT@/tests/sysv/run-sysv-script-check.sh|SYSV_SCRIPTS_PARSE_OK|bash
 sysv-e2e-att-tools|sysv|qemu|420|bash @ROOT@/tests/sysv/run-e2e-att-tools.sh|ATT_TOOLS_RESULT=PASS|qemu;bash
-sysv-e2e-kde|sysv|qemu|900|bash @ROOT@/tests/sysv/run-e2e-kde.sh|E2E_KDE_RESULT=PASS|qemu;bash;sysv-kde-disk
+sysv-e2e-kde|sysv|qemu|900|bash @ROOT@/tests/sysv/run-e2e-kde.sh|E2E_KDE_RESULT=PASS|qemu;bash
 sysv-e2e-xfce|sysv|qemu|700|bash @ROOT@/tests/sysv/run-e2e-xfce.sh|E2E_XFCE_RESULT=PASS|qemu;bash
 sysv-mate-hybrid|sysv|sysv|5400|sh @ROOT@/tests/sysv/run-w3-svr4-mate-hybrid.sh|PASS REUNIX_MATE_SESSION_ALIVE;PASS REUNIX_MATE_HYBRID_PROVENANCE_OK;PASS REUNIX_MATE_HYBRID_UFILES_OK;PASS REUNIX_MATE_HYBRID_UFILES_TAR_OK;PASS REUNIX_MATE_HYBRID_UNOTE_OK;PASS REUNIX_MATE_HYBRID_UEDITOR_OK;PASS REUNIX_MATE_HYBRID_UCALCULATOR_OK;PASS REUNIX_MATE_HYBRID_UDRIVE_OK;PASS REUNIX_MATE_HYBRID_WINDOW_LAUNCHED;PASS REUNIX_MATE_HYBRID_WINDOW_OUTPUT_OK;PASS SCREENDUMP-mate-hybrid.png;PASS W3_S4_RC=0|qemu;sysv-unixware-disk
 sysv-mate-msd|sysv|sysv|3600|sh @ROOT@/tests/sysv/run-w3-svr4-mate-msd.sh|PASS REUNIX_XSETTINGS_PRE_NONE;PASS REUNIX_MSD_ALIVE_10;PASS REUNIX_MSD_ALIVE_AFTER_35S;PASS REUNIX_XSETTINGS_THEME_MENTA;PASS REUNIX_XSETTINGS_ICON_MENTA;PASS REUNIX_XSETTINGS_OK;PASS W3_S4_RC=0|qemu;sysv-unixware-disk

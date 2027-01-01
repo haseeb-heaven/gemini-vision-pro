@@ -37,6 +37,15 @@ case "${TARGET}" in
         sha="$(shasum -a 256 "${disk}" 2>/dev/null | awk '{print $1}')"
         echo "SYSV_SVR4V21_MEDIA_OK disk=${disk} sha256=${sha}"
         ;;
+    kde112)
+        img="${REUNIX_SYSV_E2E_KDE_IMAGE:-${REUNIX_KDE_IMAGE:-${WORKDIR}/kde112/unixware10.qcow2}}"
+        if [ ! -f "${img}" ]; then
+            echo "BLOCKED sysv-e2e-kde: missing ${img} (out-of-tree KDE 1.1.2 Stage 4 image; set REUNIX_SYSV_E2E_KDE_IMAGE)"
+            exit 2
+        fi
+        sha="$(shasum -a 256 "${img}" 2>/dev/null | awk '{print $1}')"
+        echo "SYSV_KDE_MEDIA_OK image=${img} sha256=${sha}"
+        ;;
     *)
         echo "check-media: unknown target: ${TARGET}" >&2
         exit 2
