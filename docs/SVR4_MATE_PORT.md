@@ -842,3 +842,48 @@ this `de574487` run.
   workspace-switcher pager cells and the clock's calendar popup open but paint
   black; and the second click on an active window-list button (iconify) only
   registers in some runs.
+
+### Full MATE session stability soak (2027-01-01)
+
+`tests/sysv/run-w3-svr4-mate-soak.sh` is the 11-minute stability soak for the
+complete MATE session in a private UnixWare 1.0 guest (320 MiB).  It stages
+the same binaries, autostart entries, icons and fonts as
+`run-w3-svr4-mate-session.sh`, then samples every 30 s for 660 s:
+`ps -el` PID and SZ (4 KiB pages) for `dbus-daemon`, `mate-session`, `marco`,
+`mate-panel`, `caja` and `mate-settings-daemon`, plus the line count of every
+component log at the start and at the end.  The guest also reports each
+staged binary's byte size so the host can reject a truncated TFTP upload
+before the soak starts.  After the soak the test launches the GTK 3 client,
+runs `marco-wm-probe` and captures `docs/screenshots/mate-soak.png`.
+
+Verified run on `develop` at `b74c361f` (S4 sysroot, X11 server, GTK 3 chain
+and the MATE components including the `0009-reunix-logout-option.patch`
+session manager rebuilt from that head; note the guest clock runs slow under
+parallel QEMU load, so the 11-minute soak took ~26 host minutes):
+
+- 22 samples over 630 s; all six PIDs were identical in every sample and at
+  the end: `dbus-dae 440`, `mate-ses 444`, `marco 447`, `mate-pan 448`,
+  `caja 449`, `mate-set 446`.  No component died or restarted during the
+  soak.
+- Memory (kernel SZ in 4 KiB pages, from the guest `ps -el`):
+  `dbus-dae` 210 flat; `mate-ses` 2348 flat; `marco` 3165 -> 3364
+  (+199 pages at startup, then flat); `mate-pan` 3527 flat; `caja`
+  4328 -> 5272 (+944 pages at startup, then flat); `mate-set` 2310 flat.
+- Log lines over the 630 s: session 263 -> 263, dbus 0 -> 0, marco 2 -> 3,
+  panel 4 -> 4, caja 14 -> 140, msd 7 -> 7, xorg 4 -> 4.  Caja keeps
+  emitting GTK widget criticals at a low rate; none of the logs flooded.
+- Final interaction probe (`gtk3app` + `marco-wm-probe`): the probe found
+  the client window (`0x10800001`) and marco was still alive, but on this
+  build the window was not reparented/mapped into a marco frame
+  (`MARCO_PROBE_FAIL REPARENTED parent=0x81 root=0x81`,
+  `MARCO_PROBE_FAIL VIEWABLE client_map=0 frame_map=2`), so the pixel,
+  move, resize, iconify and restore checks failed even though the component
+  liveness and the screenshot capture passed.  The earlier 150f2841 run of
+  the same soak (old X11 server, 800x600) passed the full probe, so this is
+  an open interaction regression to investigate with the X11 1280x800 and
+  input changes.
+- Two earlier runs of the soak on a heavily loaded host (load average
+  90-110) lost one autostart child at startup to a transient exec failure
+  (`<defunct>` pid, no component log created) while the other four stayed
+  healthy for the whole soak; the binary-size check ruled out TFTP
+  truncation in the later run.
