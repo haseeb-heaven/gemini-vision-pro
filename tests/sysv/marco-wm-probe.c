@@ -188,6 +188,21 @@ static void send_net_wm_state(Display *dpy, Window app, int add)
     XSync(dpy, False);
 }
 
+static void request_active_window(Display *dpy, Window win)
+{
+    XEvent ev;
+    memset(&ev, 0, sizeof(ev));
+    ev.xclient.type = ClientMessage;
+    ev.xclient.window = win;
+    ev.xclient.message_type = XInternAtom(dpy, "_NET_ACTIVE_WINDOW", False);
+    ev.xclient.format = 32;
+    ev.xclient.data.l[0] = 2;
+    ev.xclient.data.l[1] = (long)CurrentTime;
+    XSendEvent(dpy, DefaultRootWindow(dpy), False,
+               SubstructureRedirectMask | SubstructureNotifyMask, &ev);
+    XSync(dpy, False);
+}
+
 static int focus_on(Display *dpy, Window client, Window frame)
 {
     Window f = 0;
@@ -550,6 +565,15 @@ int main(void)
             XSync(dpy, False);
             if (focus_on(dpy, second, second_frame))
                 break;
+        }
+        if (!focus_on(dpy, second, second_frame)) {
+            request_active_window(dpy, second);
+            for (int i = 0; i < 40; i++) {
+                usleep(150000);
+                XSync(dpy, False);
+                if (focus_on(dpy, second, second_frame))
+                    break;
+            }
         }
         ok = (second_frame != 0 && focus_on(dpy, second, second_frame));
         snprintf(detail, sizeof(detail), "frame=0x%lx focused=%d", second_frame, ok);

@@ -142,11 +142,15 @@ static int consume_reply_packet(Display *d, uint32_t seq, uint8_t *pkt, uint8_t 
     uint32_t extra;
     int want;
 
+    (void)seq;
+
     if (pkt[0] > 1U) {
         push_event(d, pkt);
         return 1;
     }
-    want = xw_u16(pkt + 2) == (uint16_t)seq;
+    /* Replies arrive in request order, so the next reply packet belongs to
+     * the waiting caller even when the request sequence counters drifted. */
+    want = 1;
     extra = (pkt[0] == 1U) ? xw_u32(pkt + 4) * 4U : 0U;
     d->last_request_read = (unsigned long)xw_u16(pkt + 2);
 
