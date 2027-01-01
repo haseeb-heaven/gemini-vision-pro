@@ -10,6 +10,10 @@
 #define S4_AF_UNIX 1
 #define S4_SOCK_STREAM 1
 #define S4_O_RDWR 2
+#define S4_F_GETFL 3
+#define S4_F_SETFL 4
+#define S4_O_NONBLOCK 0x0800
+#define S4_EAGAIN 11
 
 #define S4_STR_IOCTL(c) ((int)(((uint32_t)('S') << 8) | (uint32_t)(c)))
 #define S4_SIMOD_IOCTL(c) ((int)(((uint32_t)('I') << 8) | (uint32_t)(c)))
@@ -136,6 +140,23 @@ static void sock_clear(int fd)
 {
     if (fd >= 0 && fd < S4_MAX_SOCKS)
         memset(&s4_socks[fd], 0, sizeof(s4_socks[fd]));
+}
+
+/* Drive the STREAMS file status flag so getmsg/putmsg honour O_NONBLOCK. */
+static void sock_apply_nonblock(int fd)
+{
+    struct s4_sock *sk = sock_at(fd);
+    int fl;
+    int want;
+
+    if (sk == NULL)
+        return;
+    fl = v7_fcntl(fd, S4_F_GETFL, 0);
+    if (fl < 0)
+        return;
+    want = sk->nonblock ? (fl | S4_O_NONBLOCK) : (fl & ~S4_O_NONBLOCK);
+    if (want != fl)
+        (void)v7_fcntl(fd, S4_F_SETFL, want);
 }
 
 static int sock_alloc(int fd)
@@ -613,6 +634,8 @@ int v7_socketcall(const struct v7_sock_req *req)
         if (sk == NULL)
             return -1;
         rc = tli_recv(req->a0, req->buf, req->a1);
+        if (rc < 0 && v7_errno == S4_EAGAIN)
+            return -1;
         if (rc <= 0 && sk->connected)
             sk->connected = 0;
         return rc;
@@ -626,6 +649,7 @@ int v7_socketcall(const struct v7_sock_req *req)
         if (sk == NULL)
             return -1;
         sk->nonblock = req->a1 != 0;
+        sock_apply_nonblock(req->a0);
         return 0;
     case V7_SOCKOP_SOCKETPAIR:
         if (req->a0 != V7_AF_UNIX || req->out_fds == NULL)
