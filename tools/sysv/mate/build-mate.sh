@@ -117,6 +117,15 @@ stage_overlay() {
     cp "$ROOT/tools/sysv/mate/pkgconfig/gmodule-export-2.0.pc" "$PREFIX/usr/lib/pkgconfig/gmodule-export-2.0.pc"
     cp "$ROOT/tools/sysv/mate/pkgconfig/gdk-x11-3.0.pc" "$PREFIX/usr/lib/pkgconfig/gdk-x11-3.0.pc"
     cp "$ROOT/tools/sysv/mate/pkgconfig/gail-3.0.pc" "$PREFIX/usr/lib/pkgconfig/gail-3.0.pc"
+    cp "$ROOT/tools/sysv/mate/pkgconfig/xcursor.pc" "$PREFIX/usr/lib/pkgconfig/xcursor.pc"
+    cp "$ROOT/tools/sysv/mate/pkgconfig/libmarco-private.pc" "$PREFIX/usr/lib/pkgconfig/libmarco-private.pc"
+    mkdir -p "$PREFIX/usr/include/X11/Xcursor"
+    cp "$ROOT/tools/sysv/mate/xcursor-stub/X11/Xcursor/Xcursor.h" "$PREFIX/usr/include/X11/Xcursor/Xcursor.h"
+    if [ ! -f "$PREFIX/usr/lib/libXcursor.a" ]; then
+        "$CC" -Os -c "$ROOT/tools/sysv/mate/xcursor-stub/xcursor-stub.c" \
+            -o "$WORK/work/xcursor-stub.o" > /dev/null 2>&1
+        llvm-ar rcs "$PREFIX/usr/lib/libXcursor.a" "$WORK/work/xcursor-stub.o"
+    fi
     if [ -d "$W3/upstream/gtk-3.24.38/libgail-util" ]; then
         mkdir -p "$PREFIX/usr/include/libgail-util"
         cp "$W3/upstream/gtk-3.24.38/libgail-util"/*.h "$PREFIX/usr/include/libgail-util/"
@@ -232,8 +241,15 @@ build_marco() {
             "$LOGS/marco-build.log" | sort -u | head -30
         return 1
     fi
-    mkdir -p "$ROOT/build-x86/svr4"
+    mkdir -p "$ROOT/build-x86/svr4" "$PREFIX/usr/include/marco-1/marco-private"
+    cp "$WORK/work/$name/src/include/"*.h "$PREFIX/usr/include/marco-1/marco-private/"
     cp "$WORK/work/$name-build/src/marco" "$ROOT/build-x86/svr4/marco"
+    # mate-control-center links against the private marco library; drop the
+    # marco entry point so the capplets do not inherit a second main().
+    if [ -f "$WORK/work/$name-build/src/libmarco-private.a" ]; then
+        cp "$WORK/work/$name-build/src/libmarco-private.a" "$PREFIX/usr/lib/libmarco-private.a"
+        llvm-ar d "$PREFIX/usr/lib/libmarco-private.a" core_main.c.o >/dev/null 2>&1 || true
+    fi
     cp "$WORK/work/$name/src/themes/Atlanta/metacity-theme-1.xml" "$ROOT/build-x86/svr4/theme.xml"
     if command -v glib-compile-schemas >/dev/null 2>&1; then
         rm -rf "$WORK/work/$name-schemas"
@@ -299,7 +315,9 @@ build_mate_panel() {
             REUNIX_W3_PREFIX="$PREFIX" REUNIX_SYSROOT="$SYSROOT" \
             make -C applets/wncklet libwnck-applet.la -j4 >> "$LOGS/mate-panel-build.log" 2>&1 && \
             REUNIX_W3_PREFIX="$PREFIX" REUNIX_SYSROOT="$SYSROOT" \
-            make -C applets/clock libclock-applet.la -j4 >> "$LOGS/mate-panel-build.log" 2>&1); then
+            make -C applets/clock libclock-applet.la -j4 >> "$LOGS/mate-panel-build.log" 2>&1 && \
+            REUNIX_W3_PREFIX="$PREFIX" REUNIX_SYSROOT="$SYSROOT" \
+            make -C applets/notification_area -j4 >> "$LOGS/mate-panel-build.log" 2>&1); then
         echo "BLOCKED mate-panel: dependency build failed, see $LOGS/mate-panel-build.log" >&2
         return 1
     fi
@@ -310,6 +328,7 @@ build_mate_panel() {
     for need in \
             "$mpb/applets/wncklet/.libs/libwnck-applet.a" \
             "$mpb/applets/clock/.libs/libclock-applet.a" \
+            "$mpb/applets/notification_area/.libs/libnotification-area-applet.a" \
             "$mpb/applets/clock/.libs/libsystem-timezone.a" \
             "$mpb/libmate-panel-applet/.libs/libmate-panel-applet-4.a" \
             "$mpb/applets/wncklet/libwnck_applet_la-wncklet-resources.o" \
@@ -335,6 +354,60 @@ build_mate_panel() {
         echo "BLOCKED mate-panel: objcopy factory renaming failed" >&2
         return 1
     fi
+    cp "$mpb/applets/notification_area/.libs/libnotification-area-applet.a" \
+        "$mpb/notification-area-static.a"
+    if ! "$OBJCOPY" --redefine-sym _mate_panel_applet_shlib_factory=reunix_notification_area_shlib_factory \
+            "$mpb/notification-area-static.a"; then
+        echo "BLOCKED mate-panel: notification-area factory renaming failed" >&2
+        return 1
+    fi
+    # Upstream mate-applets trash applet, compiled as a static in-process applet.
+    if [ ! -d "$WORK/work/mate-applets-1.28.0" ]; then
+        [ -f "$SOURCES/mate-applets-1.28.0.tar.xz" ] || \
+            sh "$ROOT/tools/sysv/mate/fetch-sources.sh" > /dev/null 2>&1
+        tar xJf "$SOURCES/mate-applets-1.28.0.tar.xz" -C "$WORK/work"
+    fi
+    TA="$WORK/work/mate-applets-1.28.0/trashapplet"
+    TATO="$mpb/trash-applet"
+    rm -rf "$TATO"
+    mkdir -p "$TATO"
+    glib-compile-resources --target="$TATO/trashapplet-resources.c" --sourcedir="$TA/data" \
+        --generate --c-name trashapplet "$TA/data/trashapplet-resources.gresource.xml"
+    glib-compile-resources --target="$TATO/trashapplet-resources.h" --sourcedir="$TA/data" \
+        --generate --c-name trashapplet "$TA/data/trashapplet-resources.gresource.xml"
+    cat > "$TATO/config.h" <<'TACFGEOF'
+#define GETTEXT_PACKAGE "mate-applets"
+#define PACKAGE "mate-applets"
+#define VERSION "1.28.0"
+#define ENABLE_IN_PROCESS 1
+#define PANEL_APPLET_FACTORY(factory_id, type, descr, callback, data) \
+    MATE_PANEL_APPLET_IN_PROCESS_FACTORY(factory_id, type, descr, callback, data)
+TACFGEOF
+    TAINC=$(REUNIX_W3_PREFIX="$PREFIX" REUNIX_SYSROOT="$SYSROOT" "$PKG_CONFIG" --cflags gtk+-3.0 gio-2.0)
+    # shellcheck disable=SC2086
+    REUNIX_W3_PREFIX="$PREFIX" REUNIX_SYSROOT="$SYSROOT" \
+        "$CC" -std=c11 -Os -DHAVE_CONFIG_H -DGRESOURCE='"/org/mate/mate-applets/trash/"' \
+        $TAINC -I"$TATO" -I"$TA/src" \
+        -I"$WORK/work/$name/libmate-panel-applet" -I"$mpb/libmate-panel-applet" \
+        -c "$TA/src/trashapplet.c" -o "$TATO/trashapplet.o" >> "$LOGS/mate-panel-build.log" 2>&1
+    REUNIX_W3_PREFIX="$PREFIX" REUNIX_SYSROOT="$SYSROOT" \
+        "$CC" -std=c11 -Os -DHAVE_CONFIG_H -DGRESOURCE='"/org/mate/mate-applets/trash/"' \
+        $TAINC -I"$TATO" -I"$TA/src" \
+        -c "$TA/src/trash-empty.c" -o "$TATO/trash-empty.o" >> "$LOGS/mate-panel-build.log" 2>&1
+    REUNIX_W3_PREFIX="$PREFIX" REUNIX_SYSROOT="$SYSROOT" \
+        "$CC" -std=c11 -Os -DHAVE_CONFIG_H -DGRESOURCE='"/org/mate/mate-applets/trash/"' \
+        $TAINC -I"$TATO" -I"$TA/src" \
+        -c "$TATO/trashapplet-resources.c" -o "$TATO/trash-resources.o" >> "$LOGS/mate-panel-build.log" 2>&1
+    "$OBJCOPY" --redefine-sym _mate_panel_applet_shlib_factory=reunix_trash_shlib_factory \
+        "$TATO/trashapplet.o"
+    llvm-ar rcs "$TATO/trash-applet-static.a" "$TATO/trashapplet.o" \
+        "$TATO/trash-empty.o" "$TATO/trash-resources.o"
+    # ReUnix system monitor / battery placeholder applet (plain C).
+    REUNIX_W3_PREFIX="$PREFIX" REUNIX_SYSROOT="$SYSROOT" \
+        "$CC" -std=c11 -Os $TAINC \
+        -I"$WORK/work/$name/libmate-panel-applet" -I"$mpb/libmate-panel-applet" \
+        -c "$ROOT/tools/sysv/mate/reunix-monitor-applet.c" -o "$TATO/monitor-applet.o" \
+        >> "$LOGS/mate-panel-build.log" 2>&1
     rm -rf "$mpb/wn-res"
     mkdir -p "$mpb/wn-res"
     if ! (cd "$mpb/wn-res" && llvm-ar x "$PREFIX/usr/lib/libwnck-3.a" meson-generated_.._libwnck-resources.c.o); then
@@ -349,6 +422,9 @@ build_mate_panel() {
                 $mpb/wn-res/meson-generated_.._libwnck-resources.c.o \
                 $mpb/wncklet-static.a \
                 $mpb/clock-static.a \
+                $mpb/notification-area-static.a \
+                $mpb/trash-applet/trash-applet-static.a \
+                $mpb/trash-applet/monitor-applet.o \
                 $mpb/applets/clock/.libs/libsystem-timezone.a \
                 $mpb/libmate-panel-applet/.libs/libmate-panel-applet-4.a \
                 $PREFIX/usr/lib/libwnck-3.a $PREFIX/usr/lib/libmateweather.a \
@@ -367,10 +443,84 @@ build_mate_panel() {
         echo "BLOCKED mate-panel: applet metadata generation failed, see $LOGS/mate-panel-applets.log" >&2
         return 1
     fi
+    cp "$mpb/applets/notification_area"/org.mate.panel.NotificationAreaApplet.mate-panel-applet \
+        "$PREFIX/usr/share/mate-panel/applets/" 2>/dev/null || true
+    cat > "$PREFIX/usr/share/mate-panel/applets/org.mate.panel.TrashApplet.mate-panel-applet" <<'TRASHEOF'
+[Applet Factory]
+Id=TrashAppletFactory
+InProcess=true
+Location=/usr/lib/mate-panel/libreunix-trash-applet.so
+Name=Trash Applet Factory
+Description=ReUnix trash applet
+
+[TrashApplet]
+Name=Trash
+Description=Go to Trash
+Icon=user-trash-full
+Platforms=X11;
+TRASHEOF
+    cat > "$PREFIX/usr/share/mate-panel/applets/org.mate.panel.ReUnixMonitorApplet.mate-panel-applet" <<'MONEOF'
+[Applet Factory]
+Id=ReUnixMonitorAppletFactory
+InProcess=true
+Location=/usr/lib/mate-panel/libreunix-monitor-applet.so
+Name=ReUnix Monitor Applet Factory
+Description=ReUnix system monitor placeholder
+
+[ReUnixMonitorApplet]
+Name=System Monitor
+Description=System Monitor / Battery placeholder
+Icon=utilities-system-monitor
+Platforms=X11;
+MONEOF
     mkdir -p "$ROOT/build-x86/svr4"
     cp "$mpb/mate-panel/mate-panel" "$ROOT/build-x86/svr4/mate-panel"
     llvm-strip "$ROOT/build-x86/svr4/mate-panel" 2>/dev/null || true
     echo "built mate-panel 1.28.8 ($ROOT/build-x86/svr4/mate-panel)"
+}
+
+build_mate_control_center() {
+    name=mate-control-center-1.28.2
+    extract "$name"
+    apply_patches mate-control-center "$WORK/work/$name"
+    rm -rf "$WORK/work/mcc-build"
+    if ! (cd "$WORK/work" && \
+            REUNIX_W3_PREFIX="$PREFIX" REUNIX_SYSROOT="$SYSROOT" \
+            meson setup mcc-build "$name" \
+            --cross-file "$WORK/cross.txt" --prefix=/usr --libdir=/usr/lib \
+            --datadir=/usr/share -Ddefault_library=static --buildtype=release \
+            > "$LOGS/mcc-setup.log" 2>&1 && \
+            cd mcc-build && \
+            REUNIX_W3_PREFIX="$PREFIX" REUNIX_SYSROOT="$SYSROOT" \
+            ninja -j4 > "$LOGS/mcc-build.log" 2>&1); then
+        echo "BLOCKED mate-control-center: build failed, see $LOGS/mcc-setup.log / mcc-build.log" >&2
+        return 1
+    fi
+    mkdir -p "$ROOT/build-x86/svr4"
+    for b in mate-control-center mate-appearance-properties mate-keybinding-properties; do
+        srcb=$(find "$WORK/work/mcc-build" -type f -name "$b" -perm -u+x 2>/dev/null | head -1)
+        if [ -n "$srcb" ]; then
+            cp "$srcb" "$ROOT/build-x86/svr4/$b"
+            llvm-strip "$ROOT/build-x86/svr4/$b" 2>/dev/null || true
+        fi
+    done
+    # Stage the control center data files (capplet entries, menu, icons, schemas).
+    MCC_OUT="$ROOT/build-x86/svr4/mcc"
+    rm -rf "$MCC_OUT"
+    mkdir -p "$MCC_OUT/applications" "$MCC_OUT/desktop-directories" \
+             "$MCC_OUT/xdg-menus" "$MCC_OUT/mate-control-center/pixmaps" \
+             "$MCC_OUT/mate-control-center/keybindings" "$MCC_OUT/schemas"
+    cp "$WORK/work/mcc-build/shell/matecc.desktop" "$MCC_OUT/applications/"
+    cp "$WORK/work/mcc-build/shell/matecc.directory" "$MCC_OUT/desktop-directories/"
+    cp "$WORK/work/$name/shell/matecc.menu" "$MCC_OUT/xdg-menus/"
+    cp "$WORK/work/mcc-build/capplets/appearance/data/mate-appearance-properties.desktop" \
+        "$WORK/work/mcc-build/capplets/keybindings/mate-keybinding.desktop" \
+        "$MCC_OUT/applications/"
+    cp "$WORK/work/mcc-build/capplets/keybindings/"*.xml "$MCC_OUT/mate-control-center/keybindings/" 2>/dev/null || true
+    cp "$WORK/work/$name/capplets/appearance/data/"*.png "$MCC_OUT/mate-control-center/pixmaps/"
+    cp "$WORK/work/mcc-build/org.mate.control-center.gschema.xml" \
+        "$WORK/work/mcc-build/org.mate.control-center.keybinding.gschema.xml" "$MCC_OUT/schemas/"
+    echo "built mate-control-center 1.28.2 ($MCC_OUT)"
 }
 
 build_mate_settings_daemon() {
@@ -533,7 +683,7 @@ ensure_deps() {
     if [ ! -f "$PREFIX/usr/lib/libdbus-glib-1.a" ] || [ ! -f "$PREFIX/usr/lib/libwnck-3.a" ] \
             || [ ! -f "$PREFIX/usr/lib/libmateweather.a" ] \
             || [ ! -f "$PREFIX/usr/lib/libxklavier.a" ] || [ ! -f "$PREFIX/usr/lib/libmatekbd.a" ] \
-            || [ ! -f "$PREFIX/usr/lib/libgtksourceview-4.a" ]; then
+            || ( [ ! -f "$PREFIX/usr/lib/libgtksourceview-4.a" ] && [ ! -f "$PREFIX/usr/lib/libgtksourceview-4.so" ] ); then
         echo "building MATE dependency libraries"
         sh "$ROOT/tools/sysv/mate/build-mate-deps.sh" all > "$LOGS/mate-deps.log" 2>&1
     fi
@@ -558,6 +708,7 @@ case "$MODE" in
     mate-settings-daemon) stage_overlay; ensure_deps; build_mate_desktop; build_mate_settings_daemon ;;
     caja) stage_overlay; ensure_deps; build_mate_desktop; build_mate_menus; build_caja ;;
     pluma) stage_overlay; ensure_deps; build_mate_desktop; build_mate_settings_daemon; build_pluma ;;
+    control-center) stage_overlay; ensure_deps; build_mate_desktop; build_mate_menus; build_mate_panel; build_mate_control_center ;;
     data) build_mate_desktop_data ;;
     schemas) build_schemas ;;
     probe) stage_overlay; build_mate_desktop; build_probe ;;

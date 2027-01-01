@@ -85,11 +85,16 @@ if [ ! -f "$OUTBIN/appearance/usr/share/themes/Menta/gtk-3.0/gtk.css" ] || \
     echo "== building MATE appearance assets"
     sh "$ROOT/tools/sysv/mate/build-appearance.sh" all
 fi
-if [ ! -f "$OUTBIN/reunix-settings-bridge" ]; then
-    echo "== building MATE GSettings XSETTINGS bridge"
-    sh "$ROOT/tools/sysv/mate/build-appearance.sh" bridge
+if [ ! -f "$OUTBIN/reunix-settings-bridge" ] || [ ! -f "$OUTBIN/reunix-notification-daemon" ]; then
+    echo "== building MATE GSettings XSETTINGS bridge and notification daemon"
+    sh "$ROOT/tools/sysv/mate/build-appearance.sh" bridge || fail "bridge build failed"
+    sh "$ROOT/tools/sysv/mate/build-appearance.sh" notifd || fail "notification daemon build failed"
 fi
-for f in Xorg marco mate-session mate-panel dbus-daemon catbig reunix-settings-bridge; do
+if [ ! -f "$OUTBIN/mate-control-center" ] || [ ! -f "$OUTBIN/mate-appearance-properties" ]; then
+    echo "== building mate-control-center"
+    sh "$ROOT/tools/sysv/mate/build-mate.sh" control-center || fail "mate-control-center build failed"
+fi
+for f in Xorg marco mate-session mate-panel dbus-daemon catbig reunix-settings-bridge reunix-notification-daemon; do
     [ -f "$OUTBIN/$f" ] || fail "$OUTBIN/$f was not built"
 done
 [ -f "$OUTBIN/appearance/usr/share/themes/Menta/gtk-3.0/gtk.css" ] || \
@@ -138,14 +143,26 @@ mkdir -p "$PAYLOAD/usr/local/mate/bin" "$PAYLOAD/usr/bin" "$PAYLOAD/usr/local/ma
     "$PAYLOAD/usr/share/backgrounds/reunix" \
     "$PARTS" "$TFTP"
 
-for f in Xorg marco mate-session mate-panel dbus-daemon dbus-send mate-settings-daemon reunix-wallpaper reunix-settings-bridge; do
+for f in Xorg marco mate-session mate-panel dbus-daemon dbus-send mate-settings-daemon reunix-wallpaper reunix-settings-bridge reunix-notification-daemon; do
     [ -f "$OUTBIN/$f" ] || fail "$OUTBIN/$f was not built"
     cp "$OUTBIN/$f" "$PAYLOAD/usr/local/mate/bin/$f"
     chmod 755 "$PAYLOAD/usr/local/mate/bin/$f"
 done
-if [ -x "$OUTBIN/reunix-desktop-shell" ]; then
-    cp "$OUTBIN/reunix-desktop-shell" "$PAYLOAD/usr/local/mate/bin/reunix-desktop-shell"
-    chmod 755 "$PAYLOAD/usr/local/mate/bin/reunix-desktop-shell"
+# The legacy reunix-desktop-shell is not part of the MATE session and the
+# 486 MiB UnixWare guest disk cannot hold it next to mate-panel and the
+# control center; it is built but not staged.
+for f in mate-control-center mate-appearance-properties mate-keybinding-properties; do
+    [ -f "$OUTBIN/$f" ] || fail "$OUTBIN/$f was not built"
+    cp "$OUTBIN/$f" "$PAYLOAD/usr/local/mate/bin/$f"
+    chmod 755 "$PAYLOAD/usr/local/mate/bin/$f"
+    ln -sf "/usr/local/mate/bin/$f" "$PAYLOAD/usr/bin/$f"
+done
+if [ -d "$OUTBIN/mcc" ]; then
+    mkdir -p "$PAYLOAD/usr/share/mate-control-center"
+    cp "$OUTBIN/mcc/applications/"*.desktop "$PAYLOAD/usr/share/applications/" 2>/dev/null || true
+    cp "$OUTBIN/mcc/desktop-directories/"* "$PAYLOAD/usr/share/desktop-directories/" 2>/dev/null || true
+    cp "$OUTBIN/mcc/xdg-menus/"*.menu "$PAYLOAD/etc/xdg/menus/" 2>/dev/null || true
+    cp -R "$OUTBIN/mcc/mate-control-center/." "$PAYLOAD/usr/share/mate-control-center/" 2>/dev/null || true
 fi
 for f in UNote UDrive UCalculator UTerminal UFiles UEditor; do
     [ -x "$OUTBIN/$f" ] || fail "$OUTBIN/$f was not built"
@@ -284,6 +301,7 @@ wall_pid=$!
 sess_pid=$!
 echo $sess_pid > /tmp/reunix-session.pid
 sleep 2
+/usr/local/mate/bin/reunix-session-components > /work/components.log 2>&1 &
 (sleep 3; /usr/local/mate/bin/reunix-wallpaper) > /work/wallpaper2.log 2>&1 &
 while kill -0 $sess_pid 2>/dev/null; do
     sleep 1
@@ -337,10 +355,11 @@ exit 0
 RCEOF
 chmod 755 "$PAYLOAD/etc/rc2.d/S99reunix-desktop"
 
-# Deterministic session autostart: mate-session runs one Initialization entry
-# which starts settings, panel, caja and marco strictly in order.  Every wait
-# is bounded and a hung D-Bus query is killed after at most two seconds so the
-# sequence can never deadlock before marco starts.
+# Deterministic session start: the wrapper runs this script right after
+# mate-session starts and it brings up settings, panel, caja and marco
+# strictly in order.  Every wait is bounded and a hung D-Bus query is killed
+# after at most two seconds so the sequence can never deadlock before marco
+# starts.
 mkdir -p "$PAYLOAD/etc/xdg/autostart" "$PAYLOAD/usr/local/mate/home/.config/autostart"
 cat > "$PAYLOAD/usr/local/mate/bin/reunix-session-components" <<'COMPEOF'
 #!/bin/sh
@@ -429,21 +448,16 @@ REUNIX_CAJA_NO_DESKTOP_LINK_MONITOR=1; export REUNIX_CAJA_NO_DESKTOP_LINK_MONITO
 REUNIX_CAJA_NO_XDG_WATCH=1; export REUNIX_CAJA_NO_XDG_WATCH
 [ -d /tmp/Desktop ] || mkdir /tmp/Desktop
 start_component mate-settings-daemon org.mate.SettingsDaemon /usr/local/mate/bin/mate-settings-daemon
+start_component reunix-notification-daemon org.freedesktop.Notifications /usr/local/mate/bin/reunix-notification-daemon
 start_component mate-panel org.mate.Panel /usr/local/mate/bin/mate-panel
 start_component caja "" /usr/local/mate/bin/caja --force-desktop --no-default-window
 start_component marco "" /usr/local/mate/bin/marco
 echo "REUNIX_AUTOSTART_ORDER_END" >> "$LOG"
 COMPEOF
 chmod 755 "$PAYLOAD/usr/local/mate/bin/reunix-session-components"
-cat > "$PAYLOAD/etc/xdg/autostart/reunix-session-components.desktop" <<'AUTOEOF'
-[Desktop Entry]
-Type=Application
-Name=ReUnix Session Components
-Exec=/usr/local/mate/bin/reunix-session-components
-NoDisplay=true
-X-MATE-Autostart-Phase=Initialization
-AUTOEOF
-cp "$PAYLOAD/etc/xdg/autostart/"*.desktop "$PAYLOAD/usr/local/mate/home/.config/autostart/"
+# The session components are launched by the wrapper itself right after
+# mate-session starts: a mate-session Initialization autostart entry for the
+# same script was observed to exit with status 1 on some boots.
 
 # XDG menu layout and directory entries for the mate-panel Applications,
 # Places and System menus (libmate-menu reads /etc/xdg/menus and
@@ -464,8 +478,13 @@ done
 cat > "$PAYLOAD/usr/share/mate-panel/layouts/default.layout" <<'LAYOUTEOF'
 [Toplevel top]
 expand=true
+orientation=top
+size=28
+
+[Toplevel bottom]
+expand=true
 orientation=bottom
-size=32
+size=28
 
 [Object menu-bar]
 object-type=menu-bar
@@ -494,18 +513,27 @@ toplevel-id=top
 position=250
 locked=true
 
-[Object window-list]
+[Object notification-area]
 object-type=applet
-applet-iid=WnckletFactory::WindowListApplet
+applet-iid=NotificationAreaAppletFactory::NotificationArea
 toplevel-id=top
-position=300
+position=60
+panel-right-stick=true
 locked=true
 
-[Object workspace-switcher]
+[Object trash]
 object-type=applet
-applet-iid=WnckletFactory::WorkspaceSwitcherApplet
+applet-iid=TrashAppletFactory::TrashApplet
 toplevel-id=top
-position=140
+position=40
+panel-right-stick=true
+locked=true
+
+[Object monitor]
+object-type=applet
+applet-iid=ReUnixMonitorAppletFactory::ReUnixMonitorApplet
+toplevel-id=top
+position=20
 panel-right-stick=true
 locked=true
 
@@ -513,6 +541,28 @@ locked=true
 object-type=applet
 applet-iid=ClockAppletFactory::ClockApplet
 toplevel-id=top
+position=0
+panel-right-stick=true
+locked=true
+
+[Object show-desktop]
+object-type=applet
+applet-iid=WnckletFactory::ShowDesktopApplet
+toplevel-id=bottom
+position=0
+locked=true
+
+[Object window-list]
+object-type=applet
+applet-iid=WnckletFactory::WindowListApplet
+toplevel-id=bottom
+position=20
+locked=true
+
+[Object workspace-switcher]
+object-type=applet
+applet-iid=WnckletFactory::WorkspaceSwitcherApplet
+toplevel-id=bottom
 position=0
 panel-right-stick=true
 locked=true
@@ -525,7 +575,7 @@ done
 cat > "$PAYLOAD/usr/local/mate/home/.config/gtk-3.0/settings.ini" <<'GTKEOF'
 [Settings]
 gtk-theme-name=Menta
-gtk-icon-theme-name=mate
+gtk-icon-theme-name=menta
 gtk-font-name=DejaVu Sans 10
 gtk-enable-animations=0
 gtk-button-images=1
@@ -543,20 +593,19 @@ fi
 cp "$FONTS/DejaVuSans.ttf" "$PAYLOAD/usr/share/fonts/reunix/DejaVuSans.ttf"
 cp "$FONTS/fonts.conf" "$PAYLOAD/etc/fonts/fonts.conf"
 
-# marco needs a metacity-1 frame theme; the Menta GTK set ships one that
-# marco rejects ("No frame style set for window type normal"), so stage the
-# ReUnix metacity theme the MATE session test uses.
-mkdir -p "$PAYLOAD/usr/share/themes/Menta/metacity-1" \
-    "$PAYLOAD/usr/share/themes/Simple/metacity-1"
-cp "$ROOT/tests/kernel/theme-1.xml" \
-    "$PAYLOAD/usr/share/themes/Menta/metacity-1/metacity-theme-1.xml"
-cp "$ROOT/tests/kernel/theme-1.xml" \
-    "$PAYLOAD/usr/share/themes/Simple/metacity-1/metacity-theme-1.xml"
+# Keep the real Menta metacity-1 theme (SVG buttons rasterized by
+# build-appearance.sh) and drop the metacity-theme-2/3 variants so marco
+# picks the Menta frame style.
 rm -f "$PAYLOAD/usr/share/themes/Menta/metacity-1/metacity-theme-2.xml" \
     "$PAYLOAD/usr/share/themes/Menta/metacity-1/metacity-theme-3.xml"
+if [ ! -f "$PAYLOAD/usr/share/themes/Menta/metacity-1/metacity-theme-1.xml" ]; then
+    mkdir -p "$PAYLOAD/usr/share/themes/Menta/metacity-1"
+    cp "$ROOT/tests/kernel/theme-1.xml" \
+        "$PAYLOAD/usr/share/themes/Menta/metacity-1/metacity-theme-1.xml"
+fi
 
-# 800x600 raw RGB wallpaper for reunix-wallpaper
-BG="$PAYLOAD/usr/share/backgrounds/reunix/Flow.png"
+# 800x600 raw RGB wallpaper for reunix-wallpaper (real MATE Float-into-MATE)
+BG="$PAYLOAD/usr/share/backgrounds/reunix/Float-into-MATE.png"
 if [ ! -f "$BG" ]; then
     BG=$(find "$PAYLOAD/usr/share/backgrounds" -name '*.png' 2>/dev/null | head -1)
 fi
@@ -606,10 +655,26 @@ if [ -d "$icon_src" ]; then
 fi
 
 # ---------------------------------------------------- pack payload for guest
+# The guest root filesystem is only 486 MiB: one combined tar.gz plus its
+# unpacked tree does not fit, so the payload is installed in two pieces
+# (binaries, then share data) that are uploaded and unpacked sequentially.
 (cd "$PAYLOAD" && COPYFILE_DISABLE=1 tar --format ustar --uid 0 --gid 0 \
-    -czf "$PARTS/payload.tar.gz" .) || fail "payload archive failed"
-rm -f "$TFTP"/p[a-z][a-z]
-split -b 1000000 "$PARTS/payload.tar.gz" "$TFTP/p"
+    -czf "$PARTS/payload-a.tar.gz" usr/local usr/bin) || fail "payload part A archive failed"
+(cd "$PAYLOAD" && COPYFILE_DISABLE=1 tar --format ustar --uid 0 --gid 0 \
+    -czf "$PARTS/payload-b.tar.gz" etc usr/share) || fail "payload part B archive failed"
+rm -f "$TFTP"/a??? "$TFTP"/b??? "$TFTP"/p??
+split -b 1000000 -a 3 "$PARTS/payload-a.tar.gz" "$TFTP/a"
+split -b 1000000 -a 3 "$PARTS/payload-b.tar.gz" "$TFTP/b"
+PAYLOAD_UNCOMPRESSED=$(du -sk "$PAYLOAD" | awk '{print $1 * 1024}')
+PAYLOAD_A_COMPRESSED=$(wc -c < "$PARTS/payload-a.tar.gz" | awk '{print $1}')
+PAYLOAD_B_COMPRESSED=$(wc -c < "$PARTS/payload-b.tar.gz" | awk '{print $1}')
+PAYLOAD_COMPRESSED=$((PAYLOAD_A_COMPRESSED + PAYLOAD_B_COMPRESSED))
+PAYLOAD_CHUNKS=$(ls "$TFTP"/a??? "$TFTP"/b??? | wc -l | awk '{print $1}')
+echo "PAYLOAD_UNCOMPRESSED_BYTES=$PAYLOAD_UNCOMPRESSED"
+echo "PAYLOAD_TAR_GZ_BYTES=$PAYLOAD_COMPRESSED"
+echo "PAYLOAD_PART_A_TAR_GZ_BYTES=$PAYLOAD_A_COMPRESSED"
+echo "PAYLOAD_PART_B_TAR_GZ_BYTES=$PAYLOAD_B_COMPRESSED"
+echo "PAYLOAD_TFTP_CHUNKS=$PAYLOAD_CHUNKS"
 cp "$OUTBIN/catbig" "$TFTP/cb"
 cp "$OUTBIN/Xorg" "$TFTP/X"
 
@@ -623,7 +688,8 @@ cp "$BASE" "$WORKIMG"
 
 echo "== booting base image and installing the MATE desktop payload"
 REUNIX_ROOT="$ROOT" REUNIX_GUEST_IMG="$WORKIMG" REUNIX_GUEST_TFTP="$TFTP" \
-REUNIX_GUEST_PAYLOAD="$PARTS/payload.tar.gz" \
+REUNIX_GUEST_PAYLOAD_A="$PARTS/payload-a.tar.gz" \
+REUNIX_GUEST_PAYLOAD_B="$PARTS/payload-b.tar.gz" \
 REUNIX_GUEST_QEMU="$QEMU" REUNIX_GUEST_MON="$MON_PORT" \
 REUNIX_GUEST_TEL="$TELNET_PORT" python3 - <<'PYEOF'
 import importlib.util, os, re, subprocess, time, socket
@@ -660,62 +726,68 @@ try:
     assert g.login(), 'guest login failed'
     print('guest root shell ready', flush=True)
     partdir = os.environ['REUNIX_GUEST_TFTP']
-    parts = sorted(f for f in os.listdir(partdir)
-                   if f.startswith('p') and len(f) == 3)
-    assert parts, 'no payload parts staged for TFTP'
-    gets = ''.join('get %s\n' % part for part in parts)
-    host_size = os.path.getsize(os.environ['REUNIX_GUEST_PAYLOAD'])
-    received = False
-    for attempt in range(1, 7):
-        try:
-            g.send("echo ALIVE\n")
-            _, alive = g.read_until('ALIVE', 15)
-        except Exception:
-            alive = False
-        if not alive:
-            g = P.Guest(tel)
-            if not g.login():
-                print('guest console did not come back', flush=True)
+    parts = [('a', os.environ['REUNIX_GUEST_PAYLOAD_A']),
+             ('b', os.environ['REUNIX_GUEST_PAYLOAD_B'])]
+    for tag, host_path in parts:
+        chunks = sorted(f for f in os.listdir(partdir)
+                        if f.startswith(tag) and len(f) == 4)
+        assert chunks, 'no payload part %s staged for TFTP' % tag
+        gets = ''.join('get %s\n' % part for part in chunks)
+        host_size = os.path.getsize(host_path)
+        received = False
+        for attempt in range(1, 7):
+            try:
+                g.send("echo ALIVE\n")
+                _, alive = g.read_until('ALIVE', 15)
+            except Exception:
+                alive = False
+            if not alive:
+                g = P.Guest(tel)
+                if not g.login():
+                    print('guest console did not come back', flush=True)
+                    continue
+            try:
+                g.send("cd /; rm -f /a??? /b??? /cb /X /tmp/payload.tar.gz; echo CLEAN_DONE\n")
+                g.read_until('CLEAN_DONE', 60)
+                g.send("cd /; tftp 192.168.1.10 <<EOF\nbinary\nget cb\nget X\n" + gets + "quit\nEOF\necho TFTP_DONE\n")
+                out, ok = g.read_until(r'TFTP_DONE', 2400)
+                print('tftp upload part %s complete:' % tag, ok, 'attempt', attempt, flush=True)
+                if not ok:
+                    print(out[-800:], flush=True)
+                    continue
+                g.send("chmod 755 /cb /X; ulimit -f 131072; /cb /tmp/payload.tar.gz /" + tag + "???; echo CAT_RC=$?; echo CAT_DONE\n")
+                out, _ = g.read_until('CAT_DONE', 420)
+                if 'CAT_RC=0' not in out:
+                    print(out[-500:], flush=True)
+                    continue
+                g.send("cd /; ls -l /tmp/payload.tar.gz; /usr/bin/gzip -t /tmp/payload.tar.gz; echo GZIP_RC=$?; echo CK_DONE\n")
+                out, _ = g.read_until('CK_DONE', 180)
+            except Exception as exc:
+                print('guest transfer interrupted:', exc, flush=True)
                 continue
-        try:
-            g.send("cd /; rm -f /p?? /cb /X /tmp/payload.tar.gz; echo CLEAN_DONE\n")
-            g.read_until('CLEAN_DONE', 60)
-            g.send("cd /; tftp 192.168.1.10 <<EOF\nbinary\nget cb\nget X\n" + gets + "quit\nEOF\necho TFTP_DONE\n")
-            out, ok = g.read_until(r'TFTP_DONE', 2400)
-            print('tftp upload complete:', ok, 'attempt', attempt, flush=True)
-            if not ok:
-                print(out[-800:], flush=True)
-                continue
-            g.send("chmod 755 /cb /X; ulimit -f 131072; /cb /tmp/payload.tar.gz /p??; echo CAT_RC=$?; echo CAT_DONE\n")
-            out, _ = g.read_until('CAT_DONE', 420)
-            if 'CAT_RC=0' not in out:
-                print(out[-500:], flush=True)
-                continue
-            g.send("cd /; ls -l /tmp/payload.tar.gz; /usr/bin/gzip -t /tmp/payload.tar.gz; echo GZIP_RC=$?; echo CK_DONE\n")
-            out, _ = g.read_until('CK_DONE', 180)
-        except Exception as exc:
-            print('guest transfer interrupted:', exc, flush=True)
-            continue
-        size_ok = False
-        for line in out.splitlines():
-            if '/tmp/payload.tar.gz' in line:
-                nums = [int(t) for t in line.split() if t.isdigit()]
-                if host_size in nums:
-                    size_ok = True
-        gz_ok = re.search(r'GZIP_RC=0', out) is not None
-        print('payload size ok=%s gzip ok=%s' % (size_ok, gz_ok), flush=True)
-        if size_ok and gz_ok:
-            received = True
-            break
-    if not received:
-        print('guest payload transfer corrupted', flush=True)
-        raise SystemExit('guest payload transfer corrupted')
-    g.send("cd /; rm -f /p??; echo RM_DONE\n")
-    out, _ = g.read_until('RM_DONE', 60)
-    g.send("cd /; /usr/bin/gzip -dc /tmp/payload.tar.gz | /opt/bin/tar xf -; echo INSTALL_RC=$?; rm -f /tmp/payload.tar.gz; sync; sync; ls -l /usr/local/mate/bin/mate-panel /usr/share/themes/Menta/gtk-3.0/gtk.css && echo MATE_INSTALL_OK; echo INSTALL_DONE\n")
-    out, _ = g.read_until('INSTALL_DONE', 2400)
-    print(out[-3000:], flush=True)
-    if 'INSTALL_RC=0' not in out or 'MATE_INSTALL_OK' not in out:
+            size_ok = False
+            for line in out.splitlines():
+                if '/tmp/payload.tar.gz' in line:
+                    nums = [int(t) for t in line.split() if t.isdigit()]
+                    if host_size in nums:
+                        size_ok = True
+            gz_ok = re.search(r'GZIP_RC=0', out) is not None
+            print('part %s size ok=%s gzip ok=%s' % (tag, size_ok, gz_ok), flush=True)
+            if size_ok and gz_ok:
+                received = True
+                break
+        if not received:
+            print('guest payload part %s transfer corrupted' % tag, flush=True)
+            raise SystemExit('guest payload transfer corrupted')
+        g.send("cd /; rm -f /" + tag + "???; /usr/bin/gzip -dc /tmp/payload.tar.gz | /opt/bin/tar xf -; echo INSTALL_RC=$?; rm -f /tmp/payload.tar.gz; sync; sync; echo INSTALL_DONE\n")
+        out, _ = g.read_until('INSTALL_DONE', 1800)
+        print(out[-1500:], flush=True)
+        if 'INSTALL_RC=0' not in out or 'could only write' in out:
+            raise SystemExit('guest payload part %s extraction failed' % tag)
+    g.send("ls -l /usr/local/mate/bin/mate-panel /usr/share/themes/Menta/gtk-3.0/gtk.css /usr/share/icons/menta/index.theme /usr/local/mate/bin/mate-control-center && echo MATE_INSTALL_OK; echo INSTALL_FINAL\n")
+    out, _ = g.read_until('INSTALL_FINAL', 60)
+    print(out[-1500:], flush=True)
+    if 'MATE_INSTALL_OK' not in out:
         raise SystemExit('guest payload extraction failed')
     # shut the guest down cleanly
     g.send("shutdown -y -g0 -i0 2>/dev/null || init 0\n")

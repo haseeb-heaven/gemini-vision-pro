@@ -1036,3 +1036,72 @@ parallel QEMU load, so the 11-minute soak took ~26 host minutes):
   separate stability defect in the GTK stack, not part of the panel/frame or
   autostart changes; the suite passes only when no component is down at the
   post-settle `ps` snapshot.
+
+### Complete MATE look: Menta themes, icons, applets, control center (2027-01-01)
+
+- Appearance set: `tools/sysv/mate/build-appearance.sh` now stages the full
+  upstream Menta GTK 3 + marco theme (mate-themes 3.22.26, metacity-1 assets
+  rasterized), the MATE icon theme pruned to 16/22/24/32/48/64 px with a
+  regenerated `index.theme`, the real `Float-into-MATE.png` desktop
+  background from mate-backgrounds, and `gtk-theme=Menta`, `icon-theme=menta`
+  in the compiled schema overrides and the keyfile defaults, so Applications
+  menu entries carry their icons.
+- Panel layout: `tools/sysv/mate/keyfile/00-reunix-mate-appearance.keyfile` and
+  `/usr/share/mate-panel/layouts/default.layout` ship the MATE default
+  two-panel arrangement: top panel with the Applications/Places/System menu
+  bar, three launchers, notification area, trash and system-monitor
+  placeholder and the clock; bottom panel with show desktop, window list and
+  workspace switcher.
+- New plain C pieces: `tools/sysv/mate/reunix-notification-daemon.c` (a GDBus
+  `org.freedesktop.Notifications` server, autostarted by the session) and
+  `tools/sysv/mate/reunix-monitor-applet.c` (system monitor / battery
+  placeholder).  Upstream notification-area, trash, wncklet and clock applets
+  are linked statically into mate-panel
+  (`patches/mate-panel/0005-add-builtin-notification-trash-monitor-applets.patch`).
+- Control center: `build-mate.sh control-center` builds mate-control-center
+  1.28.2 with the theme/appearance capplets (a meson build against the marco
+  private library, `patches/mate-control-center/0001-optional-capplets-on-reunix.patch`
+  makes the gtop/udisks2/polkit/Xcursor optional) and stages
+  `mate-control-center`, `mate-appearance-properties` and
+  `mate-keybinding-properties` plus their desktop entries, menu and schemas.
+- Session start: the desktop wrapper launches `reunix-session-components`
+  right after mate-session instead of relying on a mate-session
+  Initialization autostart entry (the autostart entry exited with status 1 on
+  some boots).
+- Guest disk budget: the UnixWare 1.0 base disk is 486 MiB.  The payload is
+  installed as two sequential TFTP tarballs (part A: `usr/local`, `usr/bin`;
+  part B: `etc`, `usr/share`); a build that filled the disk truncated the
+  wrapper script at 1024 bytes even though tar returned 0, so the installer
+  now fails on `could only write`, and the legacy `reunix-desktop-shell`
+  binary (12.8 MB) is no longer staged.  Final payload: 201,703,424 bytes
+  uncompressed, 90,665,222 bytes gzipped (part A 83,349,237, part B 7,315,985),
+  92 TFTP chunks.
+- Verification: `sh tests/sysv/run-w3-svr4-mate-complete.sh` boots a private
+  copy of the image headless and polls until both panel strips are painted
+  (the MATE panel maps only after its initial applet load, which takes up to
+  two minutes in the guest).  The run on 2027-01-01 printed
+  `REUNIX_AUTOSTART_ORDER_END`, `REUNIX_ORDER_ENDED`, `REUNIX_ALIVE
+  dbus-daemon`, `REUNIX_ALIVE mate-session`, `REUNIX_ALIVE
+  mate-settings-daemon`, `REUNIX_ALIVE marco`, `REUNIX_ALIVE mate-panel`,
+  `REUNIX_ALIVE caja`, `REUNIX_ALIVE notification-daemon`,
+  `REUNIX_PANEL_READY 1`, `REUNIX_SCREEN 1280x800`,
+  `REUNIX_WALLPAPER_BLUE_PCT 99`, `REUNIX_COMPLETE_WALLPAPER`,
+  `REUNIX_PANEL_TOP_ROW 1134`, `REUNIX_PANEL_BOTTOM_ROW 1256`,
+  `REUNIX_COMPLETE_TWO_PANELS`, `REUNIX_PANEL_TOP_ITEM_PIXELS 2857`,
+  `REUNIX_PANEL_BOTTOM_ITEM_PIXELS 479`, `REUNIX_COMPLETE_APPLETS`,
+  `REUNIX_COMPLETE_NOTIFICATION_DAEMON`; `docs/screenshots/mate-complete-desktop.png`
+  is the screendump (1280x800): Menta theme and the real Float-into-MATE
+  wallpaper, top panel with the Applications/Places/System menu bar, three
+  launcher icons and the clock, bottom panel with the show desktop button and
+  the workspace switcher.
+- Not achieved in that run: the Applications menu did not open on a synthetic
+  click from the QEMU monitor (`REUNIX_MENU_CHANGED_PIXELS 0`,
+  `REUNIX_COMPLETE_MENU_CLOSED`), the `caja --no-desktop` window did not
+  appear (`REUNIX_WINDOW_CHANGED_PIXELS 8`), the notification daemon did not
+  answer `GetServerInformation` that boot (`REUNIX_COMPLETE_NOTIFY_NO_ANSWER`)
+  and the notification area, trash and monitor applets load (their warnings
+  appear in `/work/mate-panel.log`) but draw nothing visible in the guest:
+  the notification area has no tray icons, the trash applet needs a gvfs
+  `trash://` backend the GLib build does not have, and the monitor applet's
+  right-stick slot is covered by the clock.  `mate-complete-menu.png` and
+  `mate-complete-window.png` therefore hold the same desktop frame.

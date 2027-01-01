@@ -13,7 +13,7 @@ buttons-have-icons=true
 font-name='DejaVu Sans 10'
 
 [org/mate/desktop/background]
-picture-filename='/usr/share/backgrounds/reunix/Flow.png'
+picture-filename='/usr/share/backgrounds/reunix/Float-into-MATE.png'
 picture-options='zoom'
 primary-color='#2d5a27'
 secondary-color='#0e2a12'
@@ -24,8 +24,8 @@ theme='Menta'
 
 [org/mate/panel/general]
 default-layout='default'
-toplevel-id-list=['top']
-object-id-list=['menu-bar', 'files', 'terminal', 'editor', 'window-list', 'workspace-switcher', 'clock']
+toplevel-id-list=['top', 'bottom']
+object-id-list=['menu-bar', 'files', 'terminal', 'editor', 'show-desktop', 'window-list', 'workspace-switcher', 'notification-area', 'trash', 'monitor', 'clock']
 
 [org/mate/panel/menubar]
 show-icon=true
@@ -35,8 +35,21 @@ item-icon-size='24px'
 
 [org/mate/panel/toplevels/top]
 expand=true
+orientation='top'
+size=28
+screen=0
+monitor=0
+x=0
+y=0
+x-centered=false
+y-centered=false
+auto-hide=false
+enable-animations=false
+
+[org/mate/panel/toplevels/bottom]
+expand=true
 orientation='bottom'
-size=32
+size=28
 screen=0
 monitor=0
 x=0
@@ -73,18 +86,27 @@ toplevel-id='top'
 position=250
 locked=true
 
-[org/mate/panel/objects/window-list]
+[org/mate/panel/objects/notification-area]
 object-type='applet'
-applet-iid='WnckletFactory::WindowListApplet'
+applet-iid='NotificationAreaAppletFactory::NotificationArea'
 toplevel-id='top'
-position=300
+position=60
+panel-right-stick=true
 locked=true
 
-[org/mate/panel/objects/workspace-switcher]
+[org/mate/panel/objects/trash]
 object-type='applet'
-applet-iid='WnckletFactory::WorkspaceSwitcherApplet'
+applet-iid='TrashAppletFactory::TrashApplet'
 toplevel-id='top'
-position=140
+position=40
+panel-right-stick=true
+locked=true
+
+[org/mate/panel/objects/monitor]
+object-type='applet'
+applet-iid='ReUnixMonitorAppletFactory::ReUnixMonitorApplet'
+toplevel-id='top'
+position=20
 panel-right-stick=true
 locked=true
 
@@ -92,6 +114,28 @@ locked=true
 object-type='applet'
 applet-iid='ClockAppletFactory::ClockApplet'
 toplevel-id='top'
+position=0
+panel-right-stick=true
+locked=true
+
+[org/mate/panel/objects/show-desktop]
+object-type='applet'
+applet-iid='WnckletFactory::ShowDesktopApplet'
+toplevel-id='bottom'
+position=0
+locked=true
+
+[org/mate/panel/objects/window-list]
+object-type='applet'
+applet-iid='WnckletFactory::WindowListApplet'
+toplevel-id='bottom'
+position=20
+locked=true
+
+[org/mate/panel/objects/workspace-switcher]
+object-type='applet'
+applet-iid='WnckletFactory::WorkspaceSwitcherApplet'
+toplevel-id='bottom'
 position=0
 panel-right-stick=true
 locked=true

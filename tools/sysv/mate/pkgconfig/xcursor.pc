@@ -1,0 +1,11 @@
+prefix=/usr
+exec_prefix=${prefix}
+libdir=${exec_prefix}/lib
+includedir=${prefix}/include
+
+Name: xcursor
+Description: X cursor management library (ReUnix preview stub)
+Version: 1.2.2
+Requires: x11
+Libs: -L${libdir} -lXcursor
+Cflags: -I${includedir} -I${includedir}/X11
