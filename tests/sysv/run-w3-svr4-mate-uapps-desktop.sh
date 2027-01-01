@@ -48,7 +48,10 @@ fi
 if [ ! -f "$OUT/reunix-settings-bridge" ]; then
     sh "$ROOT/tools/sysv/mate/build-appearance.sh" bridge >&2
 fi
-for f in Xorg catbig reunix-settings-bridge; do
+if [ ! -f "$OUT/marco" ] || [ ! -f "$OUT/mate-session" ]; then
+    sh "$ROOT/tools/sysv/mate/build-mate.sh" session >&2
+fi
+for f in Xorg catbig reunix-settings-bridge marco; do
     if [ ! -f "$OUT/$f" ]; then
         echo "FAIL $f: $OUT/$f not built" >&2
         exit 1
@@ -118,6 +121,7 @@ GTKEOF
 
 gzip -9 -c "$OUT/Xorg" > "$PARTS/xorg.gz"
 gzip -9 -c "$OUT/reunix-settings-bridge" > "$PARTS/bridge.gz"
+gzip -9 -c "$OUT/marco" > "$PARTS/marco.gz"
 for name in $UAPPS; do
     gzip -9 -c "$OUT/$name" > "$PARTS/app_$name.gz"
 done
@@ -146,6 +150,9 @@ done
 cat /xorg.gz | /usr/bin/gzip -dc > /tmp/xorg
 cat /bridge.gz | /usr/bin/gzip -dc > /tmp/bridge
 chmod 755 /tmp/xorg /tmp/bridge
+mkdir -p /usr/local/mate/bin
+cat /marco.gz | /usr/bin/gzip -dc > /usr/local/mate/bin/marco
+chmod 755 /usr/local/mate/bin/marco
 echo "INSTALL_DONE"
 DISPLAY=:0; export DISPLAY
 HOME=/tmp/matehome; export HOME
@@ -171,9 +178,12 @@ start_session() {
   /tmp/bridge > /tmp/bridge.log 2>&1 &
   bpid=$!
   sleep 2
+  /usr/local/mate/bin/marco > /tmp/marco.log 2>&1 &
+  mpid=$!
+  sleep 2
 }
 stop_session() {
-  kill -9 $bpid $xpid 2>/dev/null
+  kill -9 $mpid $bpid $xpid 2>/dev/null
   sleep 2
 }
 launch_app() {
@@ -279,7 +289,8 @@ GUESTEOF
 set -- --upload "$PARTS/run.sh=run.sh" \
        --upload "$PARTS/xorg.gz=xorg.gz" \
        --upload "$PARTS/bridge.gz=bridge.gz" \
-       --upload "$PARTS/assets.tar.gz=assets.tar.gz"
+       --upload "$PARTS/assets.tar.gz=assets.tar.gz" \
+       --upload "$PARTS/marco.gz=marco.gz"
 for name in $UAPPS; do
     set -- "$@" --upload "$PARTS/app_$name.gz=app_$name.gz"
 done
