@@ -192,6 +192,22 @@ stage_assets() {
         [ -f "$mb/COPYING.CCBY4.0" ] && cp "$mb/COPYING.CCBY4.0" "$doc/COPYING.mate-backgrounds.CCBY4.0"
     fi
 
+    # GTK's icon helper aborts when its built-in fallback icon cannot be
+    # loaded from the active theme or hicolor, so every staged theme carries
+    # the MATE image-missing/image-loading pair.
+    for size in 16x16 22x22 24x24 32x32 48x48; do
+        for icon in image-missing image-loading; do
+            src="$ASSETS/usr/share/icons/mate/$size/status/$icon.png"
+            [ -f "$src" ] || continue
+            for theme in menta hicolor; do
+                dst="$ASSETS/usr/share/icons/$theme/$size/status"
+                [ -f "$dst/$icon.png" ] && continue
+                mkdir -p "$dst"
+                cp "$src" "$dst/$icon.png"
+            done
+        done
+    done
+
     mkdir -p "$ASSETS/etc/dconf/profile" "$ASSETS/etc/dconf/db/reunix.d" \
              "$ASSETS/etc/glib-2.0/settings"
     cp "$DCONF_DIR/profile-user" "$ASSETS/etc/dconf/profile/user"

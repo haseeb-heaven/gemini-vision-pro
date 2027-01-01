@@ -1,6 +1,7 @@
 # AT&T SVR4.2 upstream MATE port — status and evidence (issue #573)
 
-- **Date:** 2026-12-27
+- **Date:** 2026-12-27 (latest guest verification 2026-12-31 on `develop` at
+  `150f2841`, re-checked at `de574487`; see the last section)
 - **Agent:** Agent E2 (REUN-91), upstream MATE side (GTK 3 itself is Agent E / REUN-78)
 - **Target:** AT&T SVR4.2 / UnixWare 1.0, plain C, 32-bit x86
 - **Branch:** `feature/reun-91-mate-upstream`
@@ -41,15 +42,15 @@ sh tests/sysv/run-w3-svr4-mate.sh
 | mate-desktop | 1.28.3 | PASS | **PASS** (`libmate-desktop-2.a`, 32-bit ELF) | **PASS** (`REUNIX_MATE_DESKTOP_OK`, `W3_S4_RC=0`) |
 | mate-menus | 1.28.1 | PASS | **PASS** (`libmate-menu.a`) | not run yet |
 | marco | 1.28.2 | PASS (with patch series) | **PASS** (`libmarco-private.a`, static 32-bit `marco`) | **PASS (launch + lifecycle)** — `MARCO_STARTED`, `MARCO_ALIVE_EARLY`, `REUNIX_GTK3_APP_OK`, `MARCO_ALIVE_LATE`, `W3_S4_RC=0` via `tests/sysv/run-w3-svr4-marco.sh` |
-| mate-session-manager | 1.28.2 | **BLOCKED** — needs `dbus-glib-1` | — | — |
-| mate-settings-daemon | 1.28.0 | **BLOCKED** — needs `libxklavier` (after gthread fix) | — | — |
-| mate-panel | 1.28.8 | **BLOCKED** — needs `ice`, `sm` (X Session Management) | — | — |
-| mate-control-center | 1.28.2 | **BLOCKED** — needs `libmarco-private` (marco) | — | — |
-| caja | 1.28.1 | **BLOCKED** — needs `gail-3.0` (and session support) | — | — |
+| mate-session-manager | 1.28.2 | PASS (with `dbus-glib` dependency) | **PASS** (static 32-bit `mate-session`) | **PASS (starts and stays alive)** — `REUNIX_MATE_SESSION_STARTED`, `REUNIX_MATE_SESSION_ALIVE` and `REUNIX_MATE_SESSION_ALIVE_AFTER_PROBE` via `tests/sysv/run-w3-svr4-mate-session.sh`; autostart liveness markers still fail, see the 2026-12-31 snapshot |
+| mate-settings-daemon | 1.28.0 | PASS | **PASS** (static 32-bit `mate-settings-daemon` with the built-in xsettings plugin) | **PASS** — `sysv-mate-msd` 8/8 PASS (owns `org.mate.SettingsDaemon`, XSETTINGS `Menta`/`menta`) |
+| mate-panel | 1.28.8 | PASS (with `ice`/`sm`) | **PASS** (static 32-bit `mate-panel`, in-process applets) | **PASS for the panel itself** — registers `org.mate.Panel` and draws the bottom panel (workspace switcher, task button, clock) in `docs/screenshots/mate-session.png`; the `REUNIX_PANEL_ALIVE` marker of the appearance test races with the session-autostarted panel |
+| mate-control-center | 1.28.2 | not built (needs `libmarco-private` staging) | — | — |
+| caja | 1.28.1 | PASS | **PASS** (static 32-bit `caja`) | **FAIL (open)** — starts and takes a window, then aborts on `Icon 'image-missing' not present in theme Adwaita`; see `docs/screenshots/caja-folder.png` |
 | gtksourceview | 4.8.4 | PASS | **PASS** (`libgtksourceview-4.a`, static 32-bit with linked GResource) | loaded by pluma |
 | libpeas | 1.36.0 | PASS (with introspection stub) | **PASS** (`libpeas-1.0.a`, `libpeas-gtk-1.0.a`) | loaded by pluma |
-| pluma | 1.28.1 | PASS | **PASS** (`pluma`, static 32-bit ELF, 11 MB) | **PASS** — window shown in guest with menus, document tab and status bar (`tests/sysv/run-w3-svr4-mate-apps.sh`; `REUNIX_PLUMA_ALIVE(_LATE)` and `PIXELS-mate-pluma` green) |
-| vte | 0.70.6 | PASS (C++17 with small libc++ shim) | **PASS** (`libvte-2.91.a` via `libvte-2.91-gtk3.a`) | linked into mate-terminal |
+| pluma | 1.28.1 | PASS | **PASS** (`pluma`, static 32-bit ELF, 11 MB) | **PASS** — opens its text file inside a real MATE session; screendump shows the file text (`tests/sysv/run-w3-svr4-mate-apps.sh`) |
+| vte | 0.70.6 | PASS (C++17 with small libc++ shim) | **PASS** (`libvte-2.91.a`) | linked into mate-terminal |
 | mate-terminal | 1.28.3 | PASS | **PASS** (`mate-terminal`, static 32-bit ELF, 10 MB) | **PARTIAL** — window maps in the MATE session and the shell child spawns and runs real commands (`REUNIX_TERM_DEMO` marker); VTE does not paint the child output in the guest screendump yet |
 
 Guest evidence (`tests/sysv/run-w3-svr4-mate.sh`, UnixWare 1.0, 96 MiB):
@@ -702,3 +703,247 @@ menu-bar, launchers and window-list are not yet drawn.
   `REUNIX_S4_THREAD_STRESS_OK` (with `ulimit -v unlimited`); mate-panel and
   marco both stay alive past 68 s with `ulimit -v 700000` as set by the
   session script, and marco decorates the panel window and a client window.
+
+### Icon-theme fallback icons for caja (2026-12-31)
+
+- GTK 3's `gtkiconhelper.c:ensure_surface_for_gicon()` aborts the process when
+  its built-in fallback icon `image-missing` cannot be found in the active
+  icon theme or in `hicolor`; caja hit that assertion as a mate-session
+  autostart child and exited immediately.
+- `tools/sysv/mate/build-appearance.sh` now copies the MATE
+  `image-missing.png` and `image-loading.png` into the `menta` and `hicolor`
+  themes at 16/22/24/32/48 px, and `tests/sysv/run-w3-svr4-mate-session.sh`
+  stages the same pair into `hicolor/48x48/status`.
+- `tools/sysv/mate/build-mate-image.sh` now refers to the staged icon theme by
+  its real lowercase name (`mate`) in the Adwaita fallback copy, the GTK
+  settings `gtk-icon-theme-name`, and the desktop-shell raw icon source.
+- The session test waits for the autostart children before taking its `ps`
+  snapshot (and checks the session at least 40 s after start) and logs
+  gtk3app output, so a caja that starts after marco/panel is still in the
+  snapshot. With the S4 file-backed heap the session is green at 320 MiB.
+
+### Verification snapshot at develop 150f2841 (2026-12-31)
+
+Fresh guest verification of the MATE stack on `develop` at `150f2841`. The S4
+sysroot (libc with the #663 file-backed heap), the X11 server, the GTK 3 chain
+and the MATE components were rebuilt from this commit; each suite booted its
+own UnixWare 1.0 (AT&T SVR4.2) QEMU guest.
+
+| Suite / command | Result (2026-12-31, develop 150f2841) | Screenshot |
+| --- | --- | --- |
+| `sh tests/sysv/run-w3-svr4-mate-gsettings.sh` | **19/19 PASS** — default backend `GKeyfileSettingsBackend`, keyfile round-trip, `GtkSettings` theme `Menta` and icon theme `menta` through the XSETTINGS bridge, `W3_S4_RC=0` | — |
+| `sh tests/sysv/run-w3-svr4-mate-appearance.sh` | **24 PASS / 1 FAIL** — theme, icon, schema, dconf and GSettings checks, the settings bridge, probes, mate-session and marco all pass; `REUNIX_PANEL_ALIVE` fails because the session-autostarted mate-panel already owns `org.mate.Panel` when the test launches its own copy (`Cannot register the panel shell: there is already one running`) | `docs/screenshots/mate-appearance.png` |
+| `sh tests/sysv/run-w3-svr4-dbus-session.sh` (suite `sysv-dbus-session`) | **9/9 PASS** — real `dbus-daemon` on `unix:path=/tmp/reunix-bus` over the TLI shim, `ListNames`, `NameHasOwner`, method-call echo, libdbus client/service round trip | — |
+| `sh tests/sysv/run-w3-svr4-mate-msd.sh` (suite `sysv-mate-msd`) | **8/8 PASS** — msd owns `org.mate.SettingsDaemon`, alive after 35 s, XSETTINGS `Net/ThemeName=Menta` and `Net/IconThemeName=menta` | — |
+| `sh tests/sysv/run-w3-svr4-marco.sh` (suite `sysv-marco-wm`) | **19/19 PASS** — marco decorates, moves, resizes, iconifies, restores and closes a GTK 3 client; titlebar and client pixels verified | `docs/screenshots/marco-wm.png` |
+| `sh tests/sysv/run-w3-svr4-mate-hybrid.sh` (suite `sysv-mate-hybrid`) | **12/12 PASS** — MATE session alive, HYBRID provenance labels for UNote/UDrive/UCalculator/UTerminal/UFiles/UEditor, UFiles window shows original AT&T System V `/usr/bin/ls` output | `docs/screenshots/mate-hybrid.png` |
+| `sh tests/sysv/run-w3-svr4-mate-uapps.sh` (suite `sysv-mate-uapps`) | **32/32 PASS** — desktop entry, label, start and registry checks for the U* wrappers | — |
+| `sh tests/sysv/run-w3-svr4-thread-stress.sh` (suite `sysv-thread-stress`) | **8/8 PASS** — `REUNIX_S4_THREAD_STRESS_OK`: 32 slots, 200 detached + 200 joined threads, 30 MiB heap, alias check | — |
+| `sh tests/sysv/run-w3-svr4-caja.sh` | **3 PASS / 2 FAIL** — both screenshots captured, but `REUNIX_CAJA_ALIVE` and `REUNIX_CAJA_ALIVE_AFTER_FOLDER` fail: caja aborts on `Icon 'image-missing' not present in theme Adwaita` (same result when re-run at `de574487` after the #667 fallback-icon staging) | `docs/screenshots/caja-desktop.png`, `docs/screenshots/caja-folder.png` |
+| `sh tests/sysv/run-w3-svr4-mate-session.sh` (suite `sysv-mate-session`) | **11 PASS / 13 FAIL** (same result on two runs at `150f2841` and once at `de574487`) — dbus and mate-session start and stay alive, and the screenshot shows the landed session (marco-decorated GTK 3 client + bottom mate-panel); marco, mate-panel and caja are not yet running at the autostart check and the late-autostarted marco fails the decoration geometry/titlebar probe checks | `docs/screenshots/mate-session.png`, `docs/screenshots/mate-panel.png` |
+
+Open items after this snapshot:
+
+- **`sysv-mate-session` timing/liveness:** the session manager starts the
+  `INITIALIZATION` phase (mate-settings-daemon) but reaches the
+  `WINDOW_MANAGER`/`PANEL` phases only after the test's 34 s snapshot, so the
+  autostart markers fail; the marco probe then runs against a WM that has just
+  started and fails the decoration checks.
+- **caja:** the 1.28.1 file manager aborts while looking up the
+  `image-missing` icon in the Adwaita theme, so the folder window never draws.
+- **appearance test panel marker:** the test launches its own mate-panel while
+  mate-session has already autostarted one, so the second instance cannot
+  register the panel shell.
+- **Not built yet:** `mate-control-center` (needs `libmarco-private` staged),
+  `pluma` (needs `gtksourceview-4`/`libpeas`) and `mate-terminal` (needs
+  `vte-2.91`).
+
+Re-check after the #667/#668 merges (`de574487`, 2026-12-31): the S4 sysroot,
+X11 server, appearance assets, and MATE binaries were rebuilt from that head
+and `run-w3-svr4-mate-session.sh` and `run-w3-svr4-caja.sh` were re-run. Both
+results are unchanged (11 PASS / 13 FAIL and 3 PASS / 2 FAIL). In the session
+log `mate-settings-daemon` reports `Unable to register client: Timeout was
+reached`, so `mate-session` never leaves the `INITIALIZATION` phase and marco,
+mate-panel and caja are not autostarted before the probe; the caja test still
+hits `Icon 'image-missing' not present in theme Adwaita` with the new
+fallback-icon staging. The refreshed `docs/screenshots/mate-session.png`
+(1280x800) and the panel strip `docs/screenshots/mate-panel.png` come from
+this `de574487` run.
+
+### Session polish: logout, notifications, deterministic autostart (2026-12-31)
+
+- `tools/sysv/mate/patches/mate-session-manager/0009-reunix-logout-option.patch`:
+  `mate-session --logout` reads the running session pid from
+  `/tmp/reunix-session.pid` (overridable via `REUNIX_SESSION_PIDFILE`) and
+  sends SIGTERM.  The running session handles SIGTERM as a forced logout and
+  exits; this works without the `org.gnome.SessionManager` D-Bus object that
+  the S4 build skips (`REUNIX_MATE_NO_GDBUS`).
+- `tools/sysv/mate/build-mate-image.sh`: the image now stages
+  `mate-session` (with the logout option), `mate-settings-daemon` and
+  `dbus-send` in the payload.  The wrapper waits for the session bus
+  (`ListNames`), records the session pid, and after the session exits kills
+  the remaining components and Xorg, removes the pid files and records
+  `REUNIX_SESSION_ENDED`.
+- Deterministic autostart: a single Initialization entry,
+  `/usr/local/mate/bin/reunix-session-components`, starts
+  settings daemon -> panel -> caja -> marco one at a time; each step waits
+  for the previous component (D-Bus name ownership for the settings daemon
+  and panel, process liveness for caja and marco) and records
+  `REUNIX_AUTOSTART_START` / `REUNIX_AUTOSTART_READY` in
+  `/work/reunix-session-order.log`.  The separate `mate-panel.desktop`
+  application entry was dropped so mate-session's required-component lookup
+  cannot start a second panel in parallel with the ordered sequence.
+- The image now carries the current GSettings schema bundle (including
+  `org.mate.caja.preferences`) and the current S4 X server build; without
+  those caja aborted on its missing schema and marco died on an X protocol
+  error.
+- Notification liveness: `tests/sysv/mate-notify-probe.c` calls
+  `notify_init` and attempts a libnotify notification in the guest.  The guest
+  has no notification daemon; the probe reports its outcome while the session
+  components (settings daemon owning `org.mate.SettingsDaemon`, panel, caja,
+  marco, session manager, dbus, Xorg) remain alive.
+- Verification: `sh tests/sysv/run-w3-svr4-mate-session-polish.sh` boots the
+  ReUnix MATE 1.0 image in UnixWare 1.0 and checks the ordered autostart log,
+  component liveness past 65 s, notification survival, and a clean
+  `mate-session --logout` teardown.  Raw markers from the passing run:
+  `REUNIX_AUTOSTART_ORDER_OK`, `REUNIX_ALIVE_60S` for dbus-daemon,
+  mate-session, mate-settings-daemon, mate-panel, caja, marco and Xorg,
+  `REUNIX_NAME_MSD boolean true`, `REUNIX_NOTIFY_SURVIVED`,
+  `REUNIX_LOGOUT_OUT: mate-session: logout requested for pid 278`,
+  `REUNIX_LOGOUT_ENDED`, `REUNIX_LOGOUT_CLEAN`, `W3_S4_RC=0`.
+
+### mate-panel applets render and the panel stays alive (2026-12-31)
+
+- Root cause of the mate-panel startup abort/dies after the heap fixes: the
+  S4 GTK resource bundle was generated by a trimmed
+  `gtk/gen-gtk-gresources-xml.py` that omitted the built-in GTK icons
+  (`icons/16x16..48x48/{actions,status,categories}/*.png` and the gesture
+  aliases). GTK's icon fallback then aborted with
+  `ensure_surface_for_gicon: assertion failed: Icon 'image-missing' not
+  present in theme Adwaita`. `tools/w3/build-svr4-gtk.sh` now regenerates the
+  full resource list and passes `--manual-register` for
+  `gtkresources` because GTK 3.24.38's `gtkprivate.c` calls
+  `_gtk_register_resource()` itself.
+- The S4 build is static-only (`--disable-shared`), so the in-process applet
+  modules (`libwnck-applet.so`, `libclock-applet.so`) could not be loaded with
+  `g_module_open` and the panel logged "Failed to load applet". New isolated
+  patch `tools/sysv/mate/patches/mate-panel/0004-link-builtin-applets-statically.patch`
+  adds a `REUNIX_MATE_STATIC_APPLETS` path in the applet manager that calls
+  the built-in factory symbols and `mate_panel_applet_get_applet_widget()`.
+  `build_mate_panel()` in `tools/sysv/mate/build-mate.sh` now builds the
+  applet libraries first, renames each factory symbol with
+  `llvm-objcopy --redefine-sym`, links them with the libwnck resource object
+  into `mate-panel`, and stages the `.mate-panel-applet` metadata under
+  `$PREFIX/usr/share/mate-panel/applets` (also copied into the image by
+  `tools/sysv/mate/build-mate-image.sh`).
+- `os/user/libx11_trueunix.c` now implements `XGetTextProperty()` (used by
+  libwnck's window-title fallback).
+- The startup crash seen in `v7_thread_trampoline -> v7_thread_tls_cleanup ->
+  g_slice` disappears when mate-panel is linked against the current S4
+  sysroot (`libc.a` with the #662 aligned-allocation and 2 MiB thread-stack
+  fixes).
+- `build_schemas()` now also compiles the
+  `00-reunix-mate-appearance.gschema.override` defaults into
+  `gschemas.compiled`, and the mate-panel guest test payload carries the
+  generated dconf profile and appearance overrides.
+- Guest evidence (UnixWare 1.0, 512 MiB):
+  `sh tests/sysv/run-w3-svr4-mate-panel.sh` exits 0 with
+  `REUNIX_XORG_READY`, `REUNIX_PANEL_ALIVE`, `REUNIX_PANEL_ALIVE_LATE`,
+  `REUNIX_PANEL_APPLETS_OK`, `REUNIX_GTK3_CLIENT_ALIVE`,
+  `REUNIX_PANEL_CPU 0:02`, `SCREENDUMP-mate-panel.png` and
+  `W3_S4_RC=0`; `docs/screenshots/mate-panel.png` captures the bottom panel
+  with the workspace switcher, window list and clock. A clean-panel guest
+  run with the full layout payload (`docs/screenshots/mate-panel-full.png`)
+  shows the Applications/Places/System menu-bar, the three launcher icons and
+  the clock, with the panel alive after 25 s at `0:02` CPU.
+
+### Panel module applets: window-list, workspace switcher, clock (2027-01-01)
+
+- The applets reach the static panel through
+  `tools/sysv/mate/patches/mate-panel/0004-link-builtin-applets-statically.patch`
+  (D-Bus applet manager activates the linked factories
+  `reunix_wncklet_shlib_factory` / `reunix_clock_shlib_factory` in-process) and
+  the objcopy symbol rename plus explicit `LIBS` link in
+  `tools/sysv/mate/build-mate.sh`.
+- `os/user/x11_wm.c`: the built-in bottom-panel click interceptor now only runs
+  when no external window manager is active, so real panel clicks reach marco.
+- `os/user/posix_shim.c`: `localtime()` reads SVR4 TZif zone files under
+  `/usr/lib/locale/TZ` for both the `TZ=:US/Eastern` colon form and a bare zone
+  name, and still parses POSIX `TZ=EST5EDT` strings.
+- Test: `tests/sysv/run-w3-svr4-mate-applets.sh` stages the static panel, two
+  GTK 3 client windows (`tests/sysv/mate-win-probe.c`), the X server, a session
+  bus, marco and the XSETTINGS bridge into the UnixWare 1.0 guest;
+  `tests/sysv/w3-s4-mate-applets.py` boots the LEMU QEMU guest and injects PS/2
+  pointer clicks through the QEMU monitor on guest stage markers;
+  `tests/sysv/mate-applets-probe.c` reads the EWMH root-window state
+  (`_NET_NUMBER_OF_DESKTOPS`, `_NET_CURRENT_DESKTOP`, `_NET_ACTIVE_WINDOW`,
+  `_NET_CLIENT_LIST`, `WM_STATE`, `_NET_WM_STATE_HIDDEN`) and writes the raw
+  `REUNIX_STATE*` markers the script checks.
+- Guest evidence (UnixWare 1.0 under LEMU QEMU, 512 MiB):
+  - `REUNIX_PANEL_ALIVE` and `REUNIX_PANEL_ALIVE_LATE` — mate-panel alive past
+    60 s with the window-list, workspace-switcher and clock applets linked in.
+  - `REUNIX_STATE desktops=4` — the workspace switcher registers four
+    workspaces; clicking its second cell sets `current=1`.
+  - Window list: the panel's task buttons appear for the client windows
+    (`REUNIX_STATE_CLIENT name=ReUnix Alpha Window`, `ReUnix Beta Window`; in a
+    good run the panel showed one "ReUnix ... Window" button per window), and
+    clicking a button sets `active=1` for `ReUnix Alpha Window`
+    (`_NET_ACTIVE_WINDOW=0x10400001`). The committed screendumps
+    (`docs/screenshots/mate-applets-start.png`, `mate-applets-late.png`) are
+    from the last guest run: they show the panel with the menu bar and the
+    clock at guest local time (06:26 EST) next to the `ReUnix Beta Window`
+    client.
+  - Clock: clicking the clock opens the 344x209 `Calendar` window
+    (`REUNIX_STATE_CLIENT id=0x10600119 name=Calendar wmstate=1 active=1`);
+    with `TZ=EST5EDT` the clock and `date` both report guest local time
+    (05:xx EST).
+- Still open in this environment: the guest desktop is timing sensitive — on
+  some boots the panel's applet widgets do not paint after start; the
+  workspace-switcher pager cells and the clock's calendar popup open but paint
+  black; and the second click on an active window-list button (iconify) only
+  registers in some runs.
+
+### Full MATE session stability soak (2027-01-01)
+
+`tests/sysv/run-w3-svr4-mate-soak.sh` is the 11-minute stability soak for the
+complete MATE session in a private UnixWare 1.0 guest (320 MiB).  It stages
+the same binaries, autostart entries, icons and fonts as
+`run-w3-svr4-mate-session.sh`, then samples every 30 s for 660 s:
+`ps -el` PID and SZ (4 KiB pages) for `dbus-daemon`, `mate-session`, `marco`,
+`mate-panel`, `caja` and `mate-settings-daemon`, plus the line count of every
+component log at the start and at the end.  The guest also reports each
+staged binary's byte size so the host can reject a truncated TFTP upload
+before the soak starts.  After the soak the test launches the GTK 3 client,
+runs `marco-wm-probe` and captures `docs/screenshots/mate-soak.png`.
+
+Verified run on `develop` at `b74c361f` (S4 sysroot, X11 server, GTK 3 chain
+and the MATE components including the `0009-reunix-logout-option.patch`
+session manager rebuilt from that head; note the guest clock runs slow under
+parallel QEMU load, so the 11-minute soak took ~26 host minutes):
+
+- 22 samples over 630 s; all six PIDs were identical in every sample and at
+  the end: `dbus-dae 440`, `mate-ses 444`, `marco 447`, `mate-pan 448`,
+  `caja 449`, `mate-set 446`.  No component died or restarted during the
+  soak.
+- Memory (kernel SZ in 4 KiB pages, from the guest `ps -el`):
+  `dbus-dae` 210 flat; `mate-ses` 2348 flat; `marco` 3165 -> 3364
+  (+199 pages at startup, then flat); `mate-pan` 3527 flat; `caja`
+  4328 -> 5272 (+944 pages at startup, then flat); `mate-set` 2310 flat.
+- Log lines over the 630 s: session 263 -> 263, dbus 0 -> 0, marco 2 -> 3,
+  panel 4 -> 4, caja 14 -> 140, msd 7 -> 7, xorg 4 -> 4.  Caja keeps
+  emitting GTK widget criticals at a low rate; none of the logs flooded.
+- Final interaction probe (`gtk3app` + `marco-wm-probe`): the probe found
+  the client window (`0x10800001`) and marco was still alive, but on this
+  build the window was not reparented/mapped into a marco frame
+  (`MARCO_PROBE_FAIL REPARENTED parent=0x81 root=0x81`,
+  `MARCO_PROBE_FAIL VIEWABLE client_map=0 frame_map=2`), so the pixel,
+  move, resize, iconify and restore checks failed even though the component
+  liveness and the screenshot capture passed.  The earlier 150f2841 run of
+  the same soak (old X11 server, 800x600) passed the full probe, so this is
+  an open interaction regression to investigate with the X11 1280x800 and
+  input changes.
+- Two earlier runs of the soak on a heavily loaded host (load average
+  90-110) lost one autostart child at startup to a transient exec failure
+  (`<defunct>` pid, no component log created) while the other four stayed
+  healthy for the whole soak; the binary-size check ruled out TFTP
+  truncation in the later run.

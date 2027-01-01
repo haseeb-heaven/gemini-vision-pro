@@ -6,9 +6,11 @@ release notes to the code that implements it and the test or guest evidence
 that backs it.
 
 - **Audit date:** 2026-12-27; manifest count and host test count refreshed
-  2026-12-28 on `develop` at commit `67217fb9`
-- **Repository:** `haseeb-heaven/ReUnix`, branch `develop` at commit `0affae33`
-  (audit branch `feature/issue-578-doc-evidence-audit`)
+  2026-12-28 on `develop` at commit `67217fb9` and again 2026-12-31 on
+  `develop` at `150f2841` (host CTest 54/54, manifest 90 suites, MATE guest
+  suites in section B)
+- **Repository:** `haseeb-heaven/ReUnix`, branch `develop` at commit `150f2841`
+  (the original audit branch was `feature/issue-578-doc-evidence-audit`)
 - **Rule:** a capability is never listed as working because its code exists or
   because a configuration step succeeded. `PASS` is only claimed where a test
   or guest run actually recorded it.
@@ -23,16 +25,18 @@ that backs it.
 | **NOT VERIFIED** | Code exists but there is no recorded run; it is not claimed as working. |
 | **NOT PRESENT** | No implementation at this commit. |
 
-This audit did **not** start any QEMU guest: two guests were running from
-other threads during the audit window. Every guest row below is stored
-evidence, and its commit is stated so it cannot be mistaken for a fresh run.
+The original audit did **not** start any QEMU guest: two guests were running
+from other threads during the audit window. The guest rows outside the
+MATE subsection below are that stored evidence, and their commits are stated
+so they cannot be mistaken for a fresh run. The MATE rows were re-run in fresh
+UnixWare 1.0 QEMU guests on 2026-12-31 at `150f2841`.
 
-## A. Host re-runs (`0affae33` audit; refreshed 2026-12-28 at `2ad831e4`)
+## A. Host re-runs (`0affae33` audit; refreshed 2026-12-28 at `2ad831e4`; refreshed 2026-12-31 at `150f2841`)
 
 | Step | Command | Result |
 | --- | --- | --- |
 | Host configure + build | `cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug` and `cmake --build build --parallel` | exit 0 |
-| Host test suite | `ctest --test-dir build --output-on-failure` | `100% tests passed out of 51` |
+| Host test suite | `ctest --test-dir build --output-on-failure` | `100% tests passed out of 54` (2026-12-31, `150f2841`) |
 | Historical provenance | `sh tools/verify-provenance.sh` | exit 0, `Provenance OK: 377 TUHS V7 + 888 V7/x86 = 1265 historical files verified.` |
 | Vendored V10 command sources | `(cd vendor/research-unix-v10/v10/cmd && shasum -a 256 -c ../MANIFEST.sha256)` | 41/41 `OK` |
 | Live release and assets | `gh release view v0.2.2-v10` | only `v0.2.2-v10` exists; all six `.img`/`.iso` files named in `README.md` plus one combined `SHA256SUMS` are present as assets |
@@ -51,8 +55,8 @@ sh tests/check-manifest.sh
 
 ## B. Capability to evidence map
 
-The automated suite manifest is `tests/suites.manifest`: 90 suites (66 QEMU,
-7 host, 14 System V, 2 meta, 1 coverage) covering the host, build, boot, kernel,
+The automated suite manifest is `tests/suites.manifest`: 91 suites (66 QEMU,
+7 host, 15 System V, 2 meta, 1 coverage) covering the host, build, boot, kernel,
 memory, process, filesystem, drivers, networking, security, auth, userland,
 desktop, System V, provenance and coverage facets.
 The last recorded complete matrix is in `docs/TESTING.md` (run at commit
@@ -85,9 +89,35 @@ predates the current commit and is for the V7/V10 track only.
 | Xfce 3.8.18 / GTK+ 1.2 evaluation (not shipped) | `tools/sysv` stage scripts | `docs/C_DESKTOP_EVALUATION.md`, `docs/evidence/sysv-cde-eval` | STORED GUEST EVIDENCE; not part of any live release |
 | GTK 3.24.38 chain: GLib/GIO, FreeType, Fontconfig, pixman, Cairo, gdk-pixbuf, ATK, HarfBuzz, Pango all build and pass component probes; GTK 3 toolkit compile blocked on Xlib internals | `tools/w3/build-svr4-gtk.sh`, `os/user/svr4` | `docs/SVR4_GTK3_CHAIN.md`; guest probe logs under `build-x86/svr4` (untracked) | STORED GUEST EVIDENCE (component probes); GTK 3 full toolkit NOT BUILT |
 | Real GTK 3.24.38 demo window runs fullscreen on the ReUnix X11 server in the SVR4.2 guest | `os/user/cmd_gtk3_demo.c`, `os/user/x11_server.c`, `os/user/svr4/s4_vbe_present.c` | harness `tests/sysv/run-w3-svr4-gtk3.sh`; run recorded in Captain report REUN-77 (PR #569, 9 harness checks PASS, 800x600x32, screenshot under `~/.capy/work/gtk3-fullscreen`); no raw log committed to the repo | PARTIAL: demo runs, text renders as missing-glyph boxes (no fonts in guest), full GTK 3 library still not compiled |
-| Upstream MATE 1.x | `mate/branding` only | `docs/C_DESKTOP_EVALUATION.md` (GTK 2 floor blocked on UnixWare 1.0), `docs/MATE_BRINGUP_HANDOFF.md` (mate-desktop configure passes, compile incomplete) | **NOT FUNCTIONAL**: no MATE binary built or booted; no MATE release claimed |
+| Upstream MATE 1.x desktop on AT&T SVR4.2 | `tools/sysv/mate`, `os/user/x11_server.c`, `os/user/svr4` | see the MATE table below and `docs/SVR4_MATE_PORT.md` (2026-12-31 snapshot) | **PARTIAL, verified in the UnixWare 1.0 guest**: real MATE session components run; `sysv-mate-session` and caja still fail, see open items below |
 | Networking on SVR4.2 | `os/user/svr4` TLI sockets | `docs/SVR4_GTK3_CHAIN.md` (two-process AF_UNIX stream PASS) | STORED GUEST EVIDENCE |
 | UnixWare media licensing | out-of-tree media, not committed | `tools/sysv/README.md` | Media stays outside the repo; USL/AT&T rights unresolved |
+
+### MATE desktop stack on AT&T SVR4.2 — guest evidence at `150f2841` (2026-12-31)
+
+The S4 sysroot (libc with the #663 file-backed heap), the ReUnix X11 server,
+the GTK 3 chain and the MATE components were rebuilt from `develop` at
+`150f2841`; every row below is a fresh UnixWare 1.0 (AT&T SVR4.2) QEMU guest
+run by the evidence thread on that commit. Full narrative in
+`docs/SVR4_MATE_PORT.md`.
+
+| Claim | Code | Evidence | State |
+| --- | --- | --- | --- |
+| Upstream MATE stack compiles from pinned tarballs with isolated patches (mate-desktop 1.28.3, mate-menus 1.28.1, marco 1.28.2, mate-session-manager 1.28.2, mate-settings-daemon 1.28.0, mate-panel 1.28.8, caja 1.28.1) | `tools/sysv/mate/build-mate.sh`, `tools/sysv/mate/patches` | rebuilt from this commit for the evidence refresh (static 32-bit ELF) | RE-VERIFIED (compile) |
+| marco window manager: decorations, titlebar pixels, move, resize, iconify, restore, close | `tests/sysv/run-w3-svr4-marco.sh` | 19/19 PASS on `150f2841`; `docs/screenshots/marco-wm.png` | PASS (guest, 2026-12-31) |
+| mate-settings-daemon owns `org.mate.SettingsDaemon` and publishes `Net/ThemeName=Menta`, `Net/IconThemeName=menta` | `tests/sysv/run-w3-svr4-mate-msd.sh` | 8/8 PASS on `150f2841` | PASS (guest, 2026-12-31) |
+| GSettings keyfile backend, `GtkSettings` Menta theme and menta icon theme through the XSETTINGS bridge | `tests/sysv/run-w3-svr4-mate-gsettings.sh` | 19/19 PASS on `150f2841` | PASS (guest, 2026-12-31) |
+| Appearance set (icons, Menta GTK/Marco theme, wallpaper, schemas, dconf profile) with a live session probe | `tests/sysv/run-w3-svr4-mate-appearance.sh` | 24 PASS / 1 FAIL (`REUNIX_PANEL_ALIVE`, the test's own mate-panel is refused by the session-autostarted one); `docs/screenshots/mate-appearance.png` | PARTIAL (guest, 2026-12-31) |
+| Real `dbus-daemon` session bus on the SVR4 TLI socket shim (`unix:path=/tmp/reunix-bus`) | `tests/sysv/run-w3-svr4-dbus-session.sh` (suite `sysv-dbus-session`) | 9/9 PASS on `150f2841` | PASS (guest, 2026-12-31) |
+| HYBRID U* apps (UNote, UDrive, UCalculator, UTerminal, UFiles, UEditor) with provenance labels; UFiles window shows original AT&T System V `/usr/bin/ls` output | `tests/sysv/run-w3-svr4-mate-hybrid.sh` (suite `sysv-mate-hybrid`) | 12/12 PASS; `docs/screenshots/mate-hybrid.png` | PASS (guest, 2026-12-31) |
+| U* app desktop entries, labels, start and registry checks | `tests/sysv/run-w3-svr4-mate-uapps.sh` (suite `sysv-mate-uapps`) | 32/32 PASS on `150f2841` | PASS (guest, 2026-12-31) |
+| S4 heap and user-thread stress (32 slots, 200+200 threads, 30 MiB heap) | `tests/sysv/run-w3-svr4-thread-stress.sh` (suite `sysv-thread-stress`) | 8/8 PASS, `REUNIX_S4_THREAD_STRESS_OK` | PASS (guest, 2026-12-31) |
+| Full MATE session autostart (mate-session + marco + mate-panel + caja + msd) | `tests/sysv/run-w3-svr4-mate-session.sh` (suite `sysv-mate-session`) | 11 PASS / 13 FAIL on two runs at `150f2841` and once at `de574487`: dbus and mate-session start and stay alive, the screenshot shows the landed session, but `mate-settings-daemon` logs `Unable to register client: Timeout was reached`, so marco/mate-panel/caja are not autostarted before the probe and the late marco fails the decoration probe; `docs/screenshots/mate-session.png`, `docs/screenshots/mate-panel.png` | **FAIL (open)** — timing/liveness, not a claimed PASS |
+| Caja 1.28.1 file manager window | `tests/sysv/run-w3-svr4-caja.sh` | 3 PASS / 2 FAIL at `150f2841` and again at `de574487`: caja aborts on `Icon 'image-missing' not present in theme Adwaita`; `docs/screenshots/caja-desktop.png`, `docs/screenshots/caja-folder.png` | **FAIL (open)** |
+
+Still not built for this track: `mate-control-center`, `pluma`, `mate-terminal`
+(blocked on `libmarco-private` staging, `gtksourceview-4`/`libpeas`, and
+`vte-2.91` respectively). No MATE release is claimed.
 
 ### Cross-cutting claims
 
@@ -105,7 +135,7 @@ predates the current commit and is for the V7/V10 track only.
 | Area | Score | Basis |
 | --- | --- | --- |
 | OS core (V7/V10 kernel, userland, boot) | Substantial with stored guest evidence; not re-verified on this commit | `docs/TESTING.md` matrix at `e161830`, e2e 29/29 on a fresh `develop` image 2026-12-28 |
-| Desktop (UDE, ReUnix Desktop 1.0, KDE 1.1.2) | Working in guest runs for all three; GTK 3 is a demo only; MATE absent | e2e TSV checks, `docs/SVR4_GTK3_CHAIN.md` status, `docs/C_DESKTOP_EVALUATION.md` |
+| Desktop (UDE, ReUnix Desktop 1.0, KDE 1.1.2, MATE) | Working in guest runs for UDE, ReUnix Desktop 1.0 and KDE 1.1.2. MATE on SVR4.2 is PARTIAL: marco, mate-settings-daemon, GSettings/appearance, dbus session and the HYBRID U* apps pass fresh guest suites; `sysv-mate-session` autostart and caja are open (2026-12-31) | e2e TSV checks, `docs/SVR4_GTK3_CHAIN.md` status, `docs/SVR4_MATE_PORT.md` snapshot |
 | Compatibility (POSIX subset) | 137/137 on a project-authored subset; not certification | `docs/evidence/posix-conformance/results.json` |
 | Security | PARTIAL (kernel guards, accounts, session lock; open items in `docs/SECURITY_AUDIT.md`) | `docs/SECURITY_AUDIT.md`, host `reunix-auth`/`reunix-pwhash` RE-VERIFIED |
 | Certification readiness | 0 of 4 mandatory areas; not certified | `docs/TRUE_UNIX_CONFORMANCE_SCORECARD.md` |
@@ -118,7 +148,7 @@ predates the current commit and is for the V7/V10 track only.
 | `docs/ISSUE_MAP.md` | "Audit date 2026-12-25" presented as current reality (#62/#61 NOT STARTED, lock screen NOT PRESENT) | Marked as a historical snapshot at `8e442b4` and given a current-status table pointing at this document |
 | `docs/RELEASE_PROCESS.md` | Releases cut from `master`; gate expects "out of 38" tests | `develop` is the integration/default branch; gate expects all 45 host tests |
 | `docs/BUILDING.md` | "ctest: 100% tests passed out of 16" from 0.0.4-alpha | Current recorded result at `0affae33`: 45/45 |
-| `docs/TESTING.md` | Status matrix shown as current state; manifest implied 44 entries | Matrix explicitly labelled historical (`e161830`, 2026-12-25); manifest now 90 suites; host CTest 52 |
+| `docs/TESTING.md` | Status matrix shown as current state; manifest implied 44 entries | Matrix explicitly labelled historical (`e161830`, 2026-12-25); manifest now 91 suites; host CTest 52 |
 | `docs/screenshots/README.md` | "keeps three full-frame ... entries" | README Showcase has two entries (ReUnix Original, ReUnix Modern with two flavors) |
 | `docs/DESKTOP_COMPLETENESS_AUDIT.md` | Baseline measurements at `72c827b` presented without a supersession note | Superseded banner added at the top; body left intact as historical evidence |
 | `docs/MASTER_REPOSITORY_AUDIT.md` | Historical topology audit at 2026-12-25 | Superseded banner added at the top |
@@ -140,7 +170,13 @@ predates the current commit and is for the V7/V10 track only.
    they exercise real guest UI but are not independent test suites.
 4. **GTK 3 has no fonts in the guest** (missing-glyph boxes) and the full
    toolkit still fails to compile against the public Xlib subset.
-5. **No upstream MATE binary exists** on either track.
+5. **MATE on AT&T SVR4.2 is partial.** Verified on `150f2841` in the guest:
+   marco, mate-settings-daemon/XSETTINGS, GSettings/appearance, the TLI dbus
+   session bus and the HYBRID U* apps. Open: `sysv-mate-session` autostart
+   liveness/timing (`11 PASS / 13 FAIL`), caja aborting on the missing
+   `image-missing` icon, the appearance test's own mate-panel racing the
+   session-autostarted panel, and mate-control-center/pluma/mate-terminal not
+   built yet. See `docs/SVR4_MATE_PORT.md`.
 6. **No raw log is committed** for the GTK 3 fullscreen run (harness exists,
    log lives under untracked `build-x86`).
 7. **No SUS/UNIX certification**; the POSIX suite is project-authored.

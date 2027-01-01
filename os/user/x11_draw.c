@@ -17,9 +17,9 @@ struct x11_gc x11_gcs[X11_MAX_GCS];
 struct x11_selection x11_selections[X11_MAX_SELECTIONS];
 
 uint32_t x11_screen_width = 1280U;
-uint32_t x11_screen_height = 720U;
+uint32_t x11_screen_height = 800U;
 int32_t x11_pointer_x = 640;
-int32_t x11_pointer_y = 360;
+int32_t x11_pointer_y = 400;
 uint32_t x11_buttons = 0U;
 uint16_t x11_mod_state = 0U;
 uint32_t x11_focus_window = 0U;
@@ -669,12 +669,12 @@ int x11_fb_init(void)
             v7_close(x11_fb_fd);
             x11_fb_fd = -1;
         }
-        x11_screen_width = 800U;
-        x11_screen_height = 600U;
+        x11_screen_width = 1280U;
+        x11_screen_height = 800U;
 #ifdef REUNIX_SVR4
         {
-            uint32_t vw = 800U;
-            uint32_t vh = 600U;
+            uint32_t vw = 1280U;
+            uint32_t vh = 800U;
             if (reunix_s4_vbe_init(&vw, &vh) == 0) {
                 x11_screen_width = vw;
                 x11_screen_height = vh;

@@ -100,6 +100,8 @@ d = sys.argv[1]
 png(os.path.join(d, 'folder.png'), (232, 184, 48))
 png(os.path.join(d, 'text-x-generic.png'), (64, 144, 224))
 png(os.path.join(d, 'test-caja-icon.png'), (224, 64, 96))
+png(os.path.join(d, 'image-missing.png'), (192, 192, 192))
+png(os.path.join(d, 'image-loading.png'), (192, 192, 192))
 ICONPY
 
 cat > "$PARTS/run-mate-session.sh" <<'RUNEOF'
@@ -107,6 +109,7 @@ mkdir -p /usr/bin /usr/libexec /usr/share/fonts/reunix /etc/fonts /tmp/fonts-cac
          /usr/share/glib-2.0/schemas /usr/share/themes/Menta/metacity-1 \
          /usr/share/themes/Simple/metacity-1 /usr/share/applications \
          /usr/share/caja/ui /usr/share/icons/hicolor/48x48/apps \
+         /usr/share/icons/hicolor/48x48/status \
          /etc/xdg/autostart /usr/share/mate/autostart /tmp/.config/autostart /tmp
 cp /ui1 /usr/share/caja/ui/caja-spatial-window-ui.xml
 cp /ui2 /usr/share/caja/ui/caja-directory-view-ui.xml
@@ -121,6 +124,8 @@ cp /cs3 /usr/share/caja/a11y-caja-desktop-base.css
 cp /ic1 /usr/share/icons/hicolor/48x48/apps/folder.png
 cp /ic2 /usr/share/icons/hicolor/48x48/apps/text-x-generic.png
 cp /ic3 /usr/share/icons/hicolor/48x48/apps/test-caja-icon.png
+cp /ic4 /usr/share/icons/hicolor/48x48/status/image-missing.png
+cp /ic5 /usr/share/icons/hicolor/48x48/status/image-loading.png
 cp /cd1 /usr/share/applications/caja.desktop
 cp /f.ttf /usr/share/fonts/reunix/DejaVuSans.ttf
 cp /f.conf /etc/fonts/fonts.conf
@@ -258,7 +263,20 @@ ls -l /etc/xdg/autostart | sed 's/^/REUNIX_AUTOSTART_FILE: /'
 if kill -0 $dbus_pid 2>/dev/null; then echo REUNIX_DBUS_STARTED; else echo REUNIX_DBUS_DIED; cat /tmp/dbus.log; fi
 /usr/bin/mate-session --debug > /tmp/session.log 2>&1 &
 sess_pid=$!
-sleep 34
+sleep 20
+n=0
+while [ $n -lt 40 ]; do
+    ps -e > /tmp/ps2.out
+    if grep 'caja' /tmp/ps2.out >/dev/null 2>&1 && \
+       grep 'mate-pan' /tmp/ps2.out >/dev/null 2>&1 && \
+       grep 'marco' /tmp/ps2.out >/dev/null 2>&1 && \
+       grep 'mate-set' /tmp/ps2.out >/dev/null 2>&1; then
+        break
+    fi
+    sleep 1
+    n=`expr $n + 1`
+done
+sleep 20
 echo REUNIX_MATE_SESSION_STARTED
 if kill -0 $sess_pid 2>/dev/null; then echo REUNIX_MATE_SESSION_ALIVE; else echo REUNIX_MATE_SESSION_DIED; fi
 ps -e > /tmp/ps2.out
@@ -300,7 +318,7 @@ $DISPLAY
 EOF
 echo REUNIX_MATE_SESSION_LOG_END
 rm -f /tmp/gtk3app-probed /tmp/gtk3app-painted
-/usr/bin/gtk3app --hold 100000 &
+/usr/bin/gtk3app --hold 100000 > /tmp/gtk3app.log 2>&1 &
 app_pid=$!
 n=0
 while [ ! -f /tmp/gtk3app-probed ] && [ $n -lt 120 ]; do
@@ -317,6 +335,7 @@ sleep 5
 echo REUNIX_MARCO_PROBE_BEGIN
 cat /tmp/probe.log
 echo REUNIX_MARCO_PROBE_END
+sed 's/^/REUNIX_GTK3APP_LOG: /' /tmp/gtk3app.log
 ps -ef > /tmp/ps3.out
 if grep 'marco' /tmp/ps3.out >/dev/null 2>&1; then echo REUNIX_MARCO_ALIVE_AFTER_PROBE; else echo REUNIX_MARCO_DIED; cat /tmp/marco.log; fi
 if kill -0 $sess_pid 2>/dev/null; then echo REUNIX_MATE_SESSION_ALIVE_AFTER_PROBE; else echo REUNIX_MATE_SESSION_DIED; fi
@@ -343,6 +362,8 @@ set -- --upload "$OUT/Xorg=X" --upload "$PARTS/run-mate-session.sh=rm.sh" \
        --upload "$icon_dir/folder.png=ic1" \
        --upload "$icon_dir/text-x-generic.png=ic2" \
        --upload "$icon_dir/test-caja-icon.png=ic3" \
+       --upload "$icon_dir/image-missing.png=ic4" \
+       --upload "$icon_dir/image-loading.png=ic5" \
        --upload "$PREFIX/usr/share/applications/caja.desktop=cd1" \
        --screendump-on "CAPTURE_MATE_SCREEN=$SHOT"
 mi=1

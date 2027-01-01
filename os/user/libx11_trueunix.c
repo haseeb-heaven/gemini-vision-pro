@@ -619,6 +619,39 @@ int XFetchName(Display *display, Window w, char **window_name_return)
     return 1;
 }
 
+Status XGetTextProperty(Display *display, Window w, XTextProperty *text_prop,
+                        Atom property)
+{
+    Atom actual_type = None;
+    int actual_format = 0;
+    unsigned long nitems = 0;
+    unsigned long after = 0;
+    unsigned char *data = NULL;
+
+    if (text_prop == NULL)
+        return 0;
+    text_prop->value = NULL;
+    text_prop->encoding = None;
+    text_prop->format = 0;
+    text_prop->nitems = 0;
+    if (property == None)
+        return 0;
+    if (XGetWindowProperty(display, w, property, 0, 1024 * 1024, False,
+                           AnyPropertyType, &actual_type, &actual_format,
+                           &nitems, &after, &data) != Success)
+        return 0;
+    if (actual_type == None || data == NULL) {
+        if (data != NULL)
+            free(data);
+        return 0;
+    }
+    text_prop->value = data;
+    text_prop->encoding = actual_type;
+    text_prop->format = actual_format;
+    text_prop->nitems = nitems;
+    return 1;
+}
+
 int XSetWMProtocols(Display *display, Window w, Atom *protocols, int count)
 {
     Atom wm_protocols = XInternAtom(display, "WM_PROTOCOLS", False);
@@ -3392,22 +3425,18 @@ KeySym *XGetKeyboardMapping(Display *display, KeyCode first_keycode, int keycode
             *keysyms_per_keycode_return = 0;
         return NULL;
     }
-    map = (KeySym *)calloc((size_t)keycode_count, sizeof(KeySym));
+    map = (KeySym *)calloc((size_t)keycode_count * 2U, sizeof(KeySym));
     if (map == NULL)
         return NULL;
     for (i = 0; i < keycode_count; i++) {
-        int kc = (int)first_keycode + i;
-        if (kc == 36)
-            map[i] = 0xff0d; /* Return */
-        else if (kc == 65)
-            map[i] = 0x0020; /* space */
-        else if (kc == 9)
-            map[i] = 0xff1b; /* Escape */
-        else
-            map[i] = (KeySym)kc;
+        uint8_t kc = (uint8_t)((unsigned int)first_keycode + (unsigned int)i);
+        uint32_t unshifted = x11_keycode_to_keysym(kc, 0U);
+        uint32_t shifted = x11_keycode_to_keysym(kc, X11_STATE_SHIFT);
+        map[2 * i] = (KeySym)unshifted;
+        map[2 * i + 1] = (KeySym)shifted;
     }
     if (keysyms_per_keycode_return != NULL)
-        *keysyms_per_keycode_return = 1;
+        *keysyms_per_keycode_return = 2;
     return map;
 }
 
@@ -3426,11 +3455,10 @@ XModifierKeymap *XGetModifierMapping(Display *display)
         return NULL;
     }
     map->modifiermap[0 * 8 + 0] = 50; /* Shift_L */
-    map->modifiermap[1 * 8 + 0] = 62; /* Shift_R */
+    map->modifiermap[0 * 8 + 1] = 62; /* Shift_R */
+    map->modifiermap[1 * 8 + 0] = 66; /* Caps_Lock */
     map->modifiermap[2 * 8 + 0] = 37; /* Control_L */
-    map->modifiermap[3 * 8 + 0] = 105; /* Control_R */
-    map->modifiermap[4 * 8 + 0] = 64; /* Meta_L */
-    map->modifiermap[6 * 8 + 0] = 66; /* Caps_Lock */
+    map->modifiermap[3 * 8 + 0] = 64; /* Alt_L */
     return map;
 }
 
@@ -3688,8 +3716,10 @@ XErrorHandler XSetErrorHandler(XErrorHandler handler)
 KeySym XKeycodeToKeysym(Display *display, KeyCode keycode, int index)
 {
     (void)display;
-    (void)keycode;
-    (void)index;
+    if (index <= 0)
+        return (KeySym)x11_keycode_to_keysym((uint8_t)keycode, 0U);
+    if (index == 1)
+        return (KeySym)x11_keycode_to_keysym((uint8_t)keycode, X11_STATE_SHIFT);
     return NoSymbol;
 }
 
@@ -5739,7 +5769,13 @@ Bool XkbChangeEnabledControls(Display *display, unsigned int deviceSpec, unsigne
 
 KeySym XkbKeycodeToKeysym(Display *display, KeyCode kc, int group, int level)
 {
-    (void)display; (void)kc; (void)group; (void)level;
+    (void)display;
+    if (group != 0)
+        return NoSymbol;
+    if (level == 0)
+        return (KeySym)x11_keycode_to_keysym((uint8_t)kc, 0U);
+    if (level == 1)
+        return (KeySym)x11_keycode_to_keysym((uint8_t)kc, X11_STATE_SHIFT);
     return NoSymbol;
 }
 

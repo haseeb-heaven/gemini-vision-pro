@@ -289,22 +289,56 @@ build_mate_panel() {
     if ! (cd "$WORK/work/mp-build" && \
             REUNIX_W3_PREFIX="$PREFIX" REUNIX_SYSROOT="$SYSROOT" \
             CC="$CC" AR=llvm-ar RANLIB=llvm-ranlib PKG_CONFIG="$PKG_CONFIG" \
-            LDFLAGS="$LDFLAGS" CPPFLAGS="$CPPFLAGS -DREUNIX_MATE_NO_GDBUS" ITSTOOL=true XMLLINT=true \
+            LDFLAGS="$LDFLAGS" CPPFLAGS="$CPPFLAGS -DREUNIX_MATE_NO_GDBUS -DREUNIX_MATE_STATIC_APPLETS" ITSTOOL=true XMLLINT=true \
             "$WORK/work/$name/configure" --host=i386-pc-sysv4 --prefix=/usr --libdir=/usr/lib \
             --disable-nls --disable-schemas-compile --disable-gtk-doc --disable-docbook-docs \
             --disable-shared --enable-static --with-in-process-applets=all \
             > "$LOGS/mate-panel-configure.log" 2>&1 && \
-            REUNIX_LD_GC=1 REUNIX_W3_PREFIX="$PREFIX" REUNIX_SYSROOT="$SYSROOT" \
-            make -C mate-panel -j4 > "$LOGS/mate-panel-build.log" 2>&1); then
-        echo "BLOCKED mate-panel: build failed, see $LOGS/mate-panel-build.log" >&2
+            REUNIX_W3_PREFIX="$PREFIX" REUNIX_SYSROOT="$SYSROOT" \
+            make -C libmate-panel-applet -j4 > "$LOGS/mate-panel-build.log" 2>&1 && \
+            REUNIX_W3_PREFIX="$PREFIX" REUNIX_SYSROOT="$SYSROOT" \
+            make -C applets/wncklet libwnck-applet.la -j4 >> "$LOGS/mate-panel-build.log" 2>&1 && \
+            REUNIX_W3_PREFIX="$PREFIX" REUNIX_SYSROOT="$SYSROOT" \
+            make -C applets/clock libclock-applet.la -j4 >> "$LOGS/mate-panel-build.log" 2>&1); then
+        echo "BLOCKED mate-panel: dependency build failed, see $LOGS/mate-panel-build.log" >&2
         return 1
     fi
+    # The S4 build has no dynamic module loader, so link the in-process applet
+    # libraries statically into mate-panel and give each factory a unique name.
+    OBJCOPY="${REUNIX_OBJCOPY:-$(command -v llvm-objcopy || echo /opt/homebrew/opt/llvm/bin/llvm-objcopy)}"
+    cp "$WORK/work/mp-build/applets/wncklet/.libs/libwnck-applet.a" "$WORK/work/mp-build/wncklet-static.a"
+    cp "$WORK/work/mp-build/applets/clock/.libs/libclock-applet.a" "$WORK/work/mp-build/clock-static.a"
+    "$OBJCOPY" --redefine-sym _mate_panel_applet_shlib_factory=reunix_wncklet_shlib_factory "$WORK/work/mp-build/wncklet-static.a"
+    "$OBJCOPY" --redefine-sym _mate_panel_applet_shlib_factory=reunix_clock_shlib_factory "$WORK/work/mp-build/clock-static.a"
+    rm -rf "$WORK/work/mp-build/wn-res"
+    mkdir -p "$WORK/work/mp-build/wn-res"
+    (cd "$WORK/work/mp-build/wn-res" && llvm-ar x "$PREFIX/usr/lib/libwnck-3.a" meson-generated_.._libwnck-resources.c.o)
+    if ! (cd "$WORK/work/mp-build/mate-panel" && \
+            REUNIX_LD_GC=1 REUNIX_W3_PREFIX="$PREFIX" REUNIX_SYSROOT="$SYSROOT" \
+            make -C mate-panel -j4 LIBS="\
+                $WORK/work/mp-build/applets/wncklet/libwnck_applet_la-wncklet-resources.o \
+                $WORK/work/mp-build/applets/clock/libclock_applet_la-clock-resources.o \
+                $WORK/work/mp-build/wn-res/meson-generated_.._libwnck-resources.c.o \
+                $WORK/work/mp-build/wncklet-static.a \
+                $WORK/work/mp-build/clock-static.a \
+                $WORK/work/mp-build/applets/clock/.libs/libsystem-timezone.a \
+                $WORK/work/mp-build/libmate-panel-applet/.libs/libmate-panel-applet-4.a \
+                $PREFIX/usr/lib/libwnck-3.a $PREFIX/usr/lib/libmateweather.a \
+                $PREFIX/usr/lib/libsoup-2.4.a $PREFIX/usr/lib/libxml2.a" \
+            >> "$LOGS/mate-panel-build.log" 2>&1); then
+        echo "BLOCKED mate-panel: static applet link failed, see $LOGS/mate-panel-build.log" >&2
+        return 1
+    fi
+    mkdir -p "$PREFIX/usr/share/mate-panel/applets"
+    (cd "$WORK/work/mp-build/applets/wncklet" && make org.mate.panel.Wncklet.mate-panel-applet > /dev/null 2>&1) || true
+    (cd "$WORK/work/mp-build/applets/clock" && make org.mate.panel.ClockApplet.mate-panel-applet > /dev/null 2>&1) || true
+    cp "$WORK/work/mp-build/applets/wncklet"/org.mate.panel.Wncklet.mate-panel-applet "$PREFIX/usr/share/mate-panel/applets/" 2>/dev/null || true
+    cp "$WORK/work/mp-build/applets/clock"/org.mate.panel.ClockApplet.mate-panel-applet "$PREFIX/usr/share/mate-panel/applets/" 2>/dev/null || true
     mkdir -p "$ROOT/build-x86/svr4"
     cp "$WORK/work/mp-build/mate-panel/mate-panel" "$ROOT/build-x86/svr4/mate-panel"
     llvm-strip "$ROOT/build-x86/svr4/mate-panel" 2>/dev/null || true
     echo "built mate-panel 1.28.8 ($ROOT/build-x86/svr4/mate-panel)"
 }
-
 
 build_mate_settings_daemon() {
     name=mate-settings-daemon-1.28.0
@@ -437,6 +471,7 @@ build_schemas() {
         [ -f "$xml" ] || continue
         cp "$xml" "$schemas/$(basename "$xml")"
     done
+    cp "$ROOT"/tools/sysv/mate/gschemas/*.gschema.override "$schemas/" 2>/dev/null || true
     glib-mkenums --comments '<!-- @comment@ -->' --fhead '<schemalist>' \
         --vhead "  <@type@ id='org.mate.panel.@EnumName@'>" \
         --vprod "    <value nick='@valuenick@' value='@valuenum@'/>" \

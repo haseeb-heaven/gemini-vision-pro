@@ -1,0 +1,35 @@
+diff -ruN a/mate-panel/libmate-panel-applet-private/panel-applets-manager-dbus.c b/mate-panel/libmate-panel-applet-private/panel-applets-manager-dbus.c
+--- a/mate-panel/libmate-panel-applet-private/panel-applets-manager-dbus.c	2026-12-31 17:14:44
++++ b/mate-panel/libmate-panel-applet-private/panel-applets-manager-dbus.c	2026-12-31 17:14:44
+@@ -485,6 +485,31 @@
+ 		return TRUE;
+ 	}
+ 
++#ifdef REUNIX_MATE_STATIC_APPLETS
++	{
++		extern int reunix_wncklet_shlib_factory (void);
++		extern int reunix_clock_shlib_factory (void);
++		extern GtkWidget *mate_panel_applet_get_applet_widget (const gchar *factory_id, guint32 uid);
++		ActivateAppletFunc builtin_factory = NULL;
++
++		if (g_str_has_suffix (info->location, "libwnck-applet.so"))
++			builtin_factory = (ActivateAppletFunc) reunix_wncklet_shlib_factory;
++		else if (g_str_has_suffix (info->location, "libclock-applet.so"))
++			builtin_factory = (ActivateAppletFunc) reunix_clock_shlib_factory;
++
++		if (builtin_factory) {
++			if (info->n_applets == 0 && builtin_factory () != 0) {
++				g_warning ("Failed to load applet %s", iid);
++				return FALSE;
++			}
++			info->activate_applet = builtin_factory;
++			info->get_applet_widget = mate_panel_applet_get_applet_widget;
++			info->n_applets++;
++			return TRUE;
++		}
++	}
++#endif
++
+ 	info->module = g_module_open (info->location, G_MODULE_BIND_LAZY);
+ 	if (!info->module) {
+ 		/* FIXME: use a GError? */
