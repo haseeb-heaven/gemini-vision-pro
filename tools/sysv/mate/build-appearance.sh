@@ -96,6 +96,30 @@ copy_tree() {
     find "$dst" -name 'Makefile*' -delete
 }
 
+# The guest GTK stack's gdk-pixbuf has only the built-in PNG loader, so the
+# Menta metacity theme's SVG button icons are rasterized to 24x24 PNGs at
+# staging time.  patches/mate-themes/0001 points the theme XML at the PNGs.
+stage_menta_metacity() {
+    theme="$ASSETS/usr/share/themes/Menta"
+    dir="$theme/metacity-1"
+    [ -d "$dir" ] || return 0
+    if grep -q '\.svg"' "$dir/metacity-theme-1.xml" 2>/dev/null; then
+        patch -d "$theme" -p1 -s \
+            < "$ROOT/tools/sysv/mate/patches/mate-themes/0001-rasterize-svg-button-icons.patch"
+    fi
+    for svg in "$dir"/*.svg; do
+        [ -f "$svg" ] || continue
+        png="${svg%.svg}.png"
+        if command -v rsvg-convert >/dev/null 2>&1; then
+            rsvg-convert -w 24 -h 24 "$svg" -o "$png"
+        else
+            python3 "$ROOT/tools/sysv/mate/rasterize-metacity-icon.py" \
+                "$(basename "${svg%.svg}")" "$png"
+        fi
+        rm -f "$svg"
+    done
+}
+
 stage_mate_index() {
     src="$1"
     dst="$2"
@@ -207,6 +231,7 @@ stage_assets() {
             done
         done
     done
+    stage_menta_metacity
 
     mkdir -p "$ASSETS/etc/dconf/profile" "$ASSETS/etc/dconf/db/reunix.d" \
              "$ASSETS/etc/glib-2.0/settings"

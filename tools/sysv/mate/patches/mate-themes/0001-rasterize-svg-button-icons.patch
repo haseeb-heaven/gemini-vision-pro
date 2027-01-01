@@ -1,0 +1,383 @@
+--- a/metacity-1/metacity-theme-1.xml	2026-12-31 18:10:55
++++ b/metacity-1/metacity-theme-1.xml	2026-12-31 18:10:56
+@@ -277,76 +277,76 @@
+    		<image filename="menu_prelight.png" x="0" y="1" width="object_width" height="object_height"/>
+ 	</draw_ops>
+ 	<draw_ops name="minimize_focused_normal">
+-		<image filename="minimize_focused_normal.svg" x="0" y="1" width="object_width" height="object_height"/>
++		<image filename="minimize_focused_normal.png" x="0" y="1" width="object_width" height="object_height"/>
+ 	</draw_ops>
+ 	<draw_ops name="minimize_focused_prelight">
+-		<image filename="minimize_focused_prelight.svg" x="0" y="1" width="object_width" height="object_height"/>
++		<image filename="minimize_focused_prelight.png" x="0" y="1" width="object_width" height="object_height"/>
+ 	</draw_ops>
+ 	<draw_ops name="minimize_focused_pressed">
+-		<image filename="minimize_focused_pressed.svg" x="0" y="1" width="object_width" height="object_height"/>
++		<image filename="minimize_focused_pressed.png" x="0" y="1" width="object_width" height="object_height"/>
+ 	</draw_ops>
+ 	<draw_ops name="minimize_unfocused_normal">
+-		<image filename="minimize_unfocused.svg" x="0" y="1" width="object_width" height="object_height"/>
++		<image filename="minimize_unfocused.png" x="0" y="1" width="object_width" height="object_height"/>
+ 	</draw_ops>
+ 	<draw_ops name="minimize_unfocused_prelight">
+-		<image filename="minimize_unfocused_prelight.svg" x="0" y="1" width="object_width" height="object_height"/>
++		<image filename="minimize_unfocused_prelight.png" x="0" y="1" width="object_width" height="object_height"/>
+ 	</draw_ops>
+ 	<draw_ops name="minimize_unfocused_pressed">
+-		<image filename="minimize_unfocused_prelight.svg" x="0" y="1" width="object_width" height="object_height"/>
++		<image filename="minimize_unfocused_prelight.png" x="0" y="1" width="object_width" height="object_height"/>
+ 	</draw_ops>
+ 	<draw_ops name="maximize_focused_normal">
+-		<image filename="maximize_focused_normal.svg" x="0" y="1" width="object_width" height="object_height"/>
++		<image filename="maximize_focused_normal.png" x="0" y="1" width="object_width" height="object_height"/>
+ 	</draw_ops>
+ 	<draw_ops name="maximize_focused_prelight">
+-		<image filename="maximize_focused_prelight.svg" x="0" y="1" width="object_width" height="object_height"/>
++		<image filename="maximize_focused_prelight.png" x="0" y="1" width="object_width" height="object_height"/>
+ 	</draw_ops>
+ 	<draw_ops name="maximize_focused_pressed">
+-		<image filename="maximize_focused_pressed.svg" x="0" y="1" width="object_width" height="object_height"/>
++		<image filename="maximize_focused_pressed.png" x="0" y="1" width="object_width" height="object_height"/>
+ 	</draw_ops>
+ 	<draw_ops name="maximize_unfocused_normal">
+-		<image filename="maximize_unfocused.svg" x="0" y="1" width="object_width" height="object_height"/>
++		<image filename="maximize_unfocused.png" x="0" y="1" width="object_width" height="object_height"/>
+ 	</draw_ops>
+ 	<draw_ops name="maximize_unfocused_prelight">
+-		<image filename="maximize_unfocused_prelight.svg" x="0" y="1" width="object_width" height="object_height"/>
++		<image filename="maximize_unfocused_prelight.png" x="0" y="1" width="object_width" height="object_height"/>
+ 	</draw_ops>
+ 	<draw_ops name="maximize_unfocused_pressed">
+-		<image filename="maximize_unfocused_prelight.svg" x="0" y="1" width="object_width" height="object_height"/>
++		<image filename="maximize_unfocused_prelight.png" x="0" y="1" width="object_width" height="object_height"/>
+ 	</draw_ops>
+ 	<draw_ops name="unmaximize_focused_normal">
+-		<image filename="unmaximize_focused_normal.svg" x="0" y="1" width="object_width" height="object_height"/>
++		<image filename="unmaximize_focused_normal.png" x="0" y="1" width="object_width" height="object_height"/>
+ 	</draw_ops>
+ 	<draw_ops name="unmaximize_focused_prelight">
+-		<image filename="unmaximize_focused_prelight.svg" x="0" y="1" width="object_width" height="object_height"/>
++		<image filename="unmaximize_focused_prelight.png" x="0" y="1" width="object_width" height="object_height"/>
+ 	</draw_ops>
+ 	<draw_ops name="unmaximize_focused_pressed">
+-		<image filename="unmaximize_focused_pressed.svg" x="0" y="1" width="object_width" height="object_height"/>
++		<image filename="unmaximize_focused_pressed.png" x="0" y="1" width="object_width" height="object_height"/>
+ 	</draw_ops>
+ 	<draw_ops name="unmaximize_unfocused_normal">
+-		<image filename="unmaximize_unfocused.svg" x="0" y="1" width="object_width" height="object_height"/>
++		<image filename="unmaximize_unfocused.png" x="0" y="1" width="object_width" height="object_height"/>
+ 	</draw_ops>
+ 	<draw_ops name="unmaximize_unfocused_prelight">
+-		<image filename="unmaximize_unfocused_prelight.svg" x="0" y="1" width="object_width" height="object_height"/>
++		<image filename="unmaximize_unfocused_prelight.png" x="0" y="1" width="object_width" height="object_height"/>
+ 	</draw_ops>
+ 	<draw_ops name="unmaximize_unfocused_pressed">
+-		<image filename="unmaximize_unfocused_prelight.svg" x="0" y="1" width="object_width" height="object_height"/>
++		<image filename="unmaximize_unfocused_prelight.png" x="0" y="1" width="object_width" height="object_height"/>
+ 	</draw_ops>
+ 	<draw_ops name="close_focused_normal">
+-		<image filename="close_focused_normal.svg" x="0" y="1" width="object_width" height="object_height"/>
++		<image filename="close_focused_normal.png" x="0" y="1" width="object_width" height="object_height"/>
+ 	</draw_ops>
+ 	<draw_ops name="close_focused_prelight">
+-		<image filename="close_focused_prelight.svg" x="0" y="1" width="object_width" height="object_height"/>
++		<image filename="close_focused_prelight.png" x="0" y="1" width="object_width" height="object_height"/>
+ 	</draw_ops>
+ 	<draw_ops name="close_focused_pressed">
+-		<image filename="close_focused_pressed.svg" x="0" y="1" width="object_width" height="object_height"/>
++		<image filename="close_focused_pressed.png" x="0" y="1" width="object_width" height="object_height"/>
+ 	</draw_ops>
+ 	<draw_ops name="close_unfocused_normal">
+-		<image filename="close_unfocused.svg" x="0" y="1" width="object_width" height="object_height"/>
++		<image filename="close_unfocused.png" x="0" y="1" width="object_width" height="object_height"/>
+ 	</draw_ops>
+ 	<draw_ops name="close_unfocused_prelight">
+-		<image filename="close_unfocused_prelight.svg" x="0" y="1" width="object_width" height="object_height"/>
++		<image filename="close_unfocused_prelight.png" x="0" y="1" width="object_width" height="object_height"/>
+ 	</draw_ops>
+ 	<draw_ops name="close_unfocused_pressed">
+-		<image filename="close_unfocused_prelight.svg" x="0" y="1" width="object_width" height="object_height"/>
++		<image filename="close_unfocused_prelight.png" x="0" y="1" width="object_width" height="object_height"/>
+ 	</draw_ops>
+ 
+ <!-- FRAME STYLE -->
+--- a/metacity-1/metacity-theme-2.xml	2026-12-31 18:10:55
++++ b/metacity-1/metacity-theme-2.xml	2026-12-31 18:10:56
+@@ -262,7 +262,7 @@
+ <!-- button icons-->
+ 
+ <draw_ops name="close_glyph_focused">
+-    <image filename="close_focused_normal.svg" x="0" y="(0 `max` ((height - title_height) / 7)) + 3" width="object_width" height="object_height"/>
++    <image filename="close_focused_normal.png" x="0" y="(0 `max` ((height - title_height) / 7)) + 3" width="object_width" height="object_height"/>
+ </draw_ops>
+ 
+ <draw_ops name="close_focused">
+@@ -270,15 +270,15 @@
+ </draw_ops>
+ 
+ <draw_ops name="close_focused_prelight">
+-    <image filename="close_focused_prelight.svg" x="0" y="(0 `max` ((height - title_height) / 7)) + 3" width="object_width" height="object_height"/>
++    <image filename="close_focused_prelight.png" x="0" y="(0 `max` ((height - title_height) / 7)) + 3" width="object_width" height="object_height"/>
+ </draw_ops>
+ 
+ <draw_ops name="close_focused_pressed">
+-    <image filename="close_focused_pressed.svg" x="0" y="(0 `max` ((height - title_height) / 7)) + 3" width="object_width" height="object_height"/>
++    <image filename="close_focused_pressed.png" x="0" y="(0 `max` ((height - title_height) / 7)) + 3" width="object_width" height="object_height"/>
+ </draw_ops>
+ 
+ <draw_ops name="close_glyph_unfocused">
+-    <image filename="close_unfocused.svg" x="0" y="(0 `max` ((height - title_height) / 7)) + 3" width="object_width" height="object_height"/>
++    <image filename="close_unfocused.png" x="0" y="(0 `max` ((height - title_height) / 7)) + 3" width="object_width" height="object_height"/>
+ </draw_ops>
+ 
+ <draw_ops name="close_unfocused">
+@@ -286,7 +286,7 @@
+ </draw_ops>
+ 
+ <draw_ops name="close_glyph_unfocused_prelight">
+-    <image filename="close_unfocused_prelight.svg" x="0" y="(0 `max` ((height - title_height) / 7)) + 3" width="object_width" height="object_height"/>
++    <image filename="close_unfocused_prelight.png" x="0" y="(0 `max` ((height - title_height) / 7)) + 3" width="object_width" height="object_height"/>
+ </draw_ops>
+ 
+ <draw_ops name="close_unfocused_prelight">
+@@ -294,7 +294,7 @@
+ </draw_ops>
+ 
+ <draw_ops name="close_glyph_unfocused_pressed">
+-    <image filename="close_unfocused.svg" x="0" y="(0 `max` ((height - title_height) / 7)) + 3" width="object_width" height="object_height"/>
++    <image filename="close_unfocused.png" x="0" y="(0 `max` ((height - title_height) / 7)) + 3" width="object_width" height="object_height"/>
+ </draw_ops>
+ 
+ <draw_ops name="close_unfocused_pressed">
+@@ -302,7 +302,7 @@
+ </draw_ops>
+ 
+ <draw_ops name="maximize_glyph_focused">
+-    <image filename="maximize_focused_normal.svg" x="0" y="(0 `max` ((height - title_height) / 7)) + 3" width="object_width" height="object_height"/>
++    <image filename="maximize_focused_normal.png" x="0" y="(0 `max` ((height - title_height) / 7)) + 3" width="object_width" height="object_height"/>
+ </draw_ops>
+ 
+ <draw_ops name="maximize_focused">
+@@ -310,15 +310,15 @@
+ </draw_ops>
+ 
+ <draw_ops name="maximize_focused_prelight">
+-    <image filename="maximize_focused_prelight.svg" x="0" y="(0 `max` ((height - title_height) / 7)) + 3" width="object_width" height="object_height"/>
++    <image filename="maximize_focused_prelight.png" x="0" y="(0 `max` ((height - title_height) / 7)) + 3" width="object_width" height="object_height"/>
+ </draw_ops>
+ 
+ <draw_ops name="maximize_focused_pressed">
+-    <image filename="maximize_focused_pressed.svg" x="0" y="(0 `max` ((height - title_height) / 7)) + 3" width="object_width" height="object_height"/>
++    <image filename="maximize_focused_pressed.png" x="0" y="(0 `max` ((height - title_height) / 7)) + 3" width="object_width" height="object_height"/>
+ </draw_ops>
+ 
+ <draw_ops name="maximize_glyph_unfocused">
+-    <image filename="maximize_unfocused.svg" x="0" y="(0 `max` ((height - title_height) / 7)) + 3" width="object_width" height="object_height"/>
++    <image filename="maximize_unfocused.png" x="0" y="(0 `max` ((height - title_height) / 7)) + 3" width="object_width" height="object_height"/>
+ </draw_ops>
+ 
+ <draw_ops name="maximize_unfocused">
+@@ -326,7 +326,7 @@
+ </draw_ops>
+ 
+ <draw_ops name="maximize_glyph_unfocused_prelight">
+-    <image filename="maximize_unfocused_prelight.svg" x="0" y="(0 `max` ((height - title_height) / 7)) + 3" width="object_width" height="object_height"/>
++    <image filename="maximize_unfocused_prelight.png" x="0" y="(0 `max` ((height - title_height) / 7)) + 3" width="object_width" height="object_height"/>
+ </draw_ops>
+ 
+ <draw_ops name="maximize_unfocused_prelight">
+@@ -334,7 +334,7 @@
+ </draw_ops>
+ 
+ <draw_ops name="maximize_glyph_unfocused_pressed">
+-    <image filename="maximize_unfocused.svg" x="0" y="(0 `max` ((height - title_height) / 7)) + 3" width="object_width" height="object_height"/>
++    <image filename="maximize_unfocused.png" x="0" y="(0 `max` ((height - title_height) / 7)) + 3" width="object_width" height="object_height"/>
+ </draw_ops>
+ 
+ <draw_ops name="maximize_unfocused_pressed">
+@@ -342,7 +342,7 @@
+ </draw_ops>
+ 
+ <draw_ops name="minimize_glyph_focused">
+-    <image filename="minimize_focused_normal.svg" x="0" y="(0 `max` ((height - title_height) / 7)) + 3" width="object_width" height="object_height"/>
++    <image filename="minimize_focused_normal.png" x="0" y="(0 `max` ((height - title_height) / 7)) + 3" width="object_width" height="object_height"/>
+ </draw_ops>
+ 
+ <draw_ops name="minimize_focused">
+@@ -350,15 +350,15 @@
+ </draw_ops>
+ 
+ <draw_ops name="minimize_focused_prelight">
+-    <image filename="minimize_focused_prelight.svg" x="0" y="(0 `max` ((height - title_height) / 7)) + 3" width="object_width" height="object_height"/>
++    <image filename="minimize_focused_prelight.png" x="0" y="(0 `max` ((height - title_height) / 7)) + 3" width="object_width" height="object_height"/>
+ </draw_ops>
+ 
+ <draw_ops name="minimize_focused_pressed">
+-    <image filename="minimize_focused_pressed.svg" x="0" y="(0 `max` ((height - title_height) / 7)) + 3" width="object_width" height="object_height"/>
++    <image filename="minimize_focused_pressed.png" x="0" y="(0 `max` ((height - title_height) / 7)) + 3" width="object_width" height="object_height"/>
+ </draw_ops>
+ 
+ <draw_ops name="minimize_glyph_unfocused">
+-    <image filename="minimize_unfocused.svg" x="0" y="(0 `max` ((height - title_height) / 7)) + 3" width="object_width" height="object_height"/>
++    <image filename="minimize_unfocused.png" x="0" y="(0 `max` ((height - title_height) / 7)) + 3" width="object_width" height="object_height"/>
+ </draw_ops>
+ 
+ <draw_ops name="minimize_unfocused">
+@@ -366,7 +366,7 @@
+ </draw_ops>
+ 
+ <draw_ops name="minimize_glyph_unfocused_prelight">
+-    <image filename="minimize_unfocused_prelight.svg" x="0" y="(0 `max` ((height - title_height) / 7)) + 3" width="object_width" height="object_height"/>
++    <image filename="minimize_unfocused_prelight.png" x="0" y="(0 `max` ((height - title_height) / 7)) + 3" width="object_width" height="object_height"/>
+ </draw_ops>
+ 
+ <draw_ops name="minimize_unfocused_prelight">
+@@ -374,7 +374,7 @@
+ </draw_ops>
+ 
+ <draw_ops name="minimize_glyph_unfocused_pressed">
+-    <image filename="minimize_unfocused.svg" x="0" y="(0 `max` ((height - title_height) / 7)) + 3" width="object_width" height="object_height"/>
++    <image filename="minimize_unfocused.png" x="0" y="(0 `max` ((height - title_height) / 7)) + 3" width="object_width" height="object_height"/>
+ </draw_ops>
+ 
+ <draw_ops name="minimize_unfocused_pressed">
+--- a/metacity-1/metacity-theme-3.xml	2026-12-31 18:10:55
++++ b/metacity-1/metacity-theme-3.xml	2026-12-31 18:10:56
+@@ -261,7 +261,7 @@
+ <!-- button icons-->
+ 
+ <draw_ops name="close_glyph_focused">
+-	<image filename="close_focused_normal.svg" x="0" y="(0 `max` ((height - title_height) / 7)) + 3" width="19" height="19"/>
++	<image filename="close_focused_normal.png" x="0" y="(0 `max` ((height - title_height) / 7)) + 3" width="19" height="19"/>
+ </draw_ops>
+ 
+ <draw_ops name="close_focused">
+@@ -269,15 +269,15 @@
+ </draw_ops>
+ 
+ <draw_ops name="close_focused_prelight">
+-	<image filename="close_focused_prelight.svg" x="0" y="(0 `max` ((height - title_height) / 7)) + 3" width="19" height="19"/>
++	<image filename="close_focused_prelight.png" x="0" y="(0 `max` ((height - title_height) / 7)) + 3" width="19" height="19"/>
+ </draw_ops>
+ 
+ <draw_ops name="close_focused_pressed">
+-	<image filename="close_focused_pressed.svg" x="0" y="(0 `max` ((height - title_height) / 7)) + 3" width="19" height="19"/>
++	<image filename="close_focused_pressed.png" x="0" y="(0 `max` ((height - title_height) / 7)) + 3" width="19" height="19"/>
+ </draw_ops>
+ 
+ <draw_ops name="close_glyph_unfocused">
+-	<image filename="close_unfocused.svg" x="0" y="(0 `max` ((height - title_height) / 7)) + 3" width="19" height="19"/>
++	<image filename="close_unfocused.png" x="0" y="(0 `max` ((height - title_height) / 7)) + 3" width="19" height="19"/>
+ </draw_ops>
+ 
+ <draw_ops name="close_unfocused">
+@@ -285,7 +285,7 @@
+ </draw_ops>
+ 
+ <draw_ops name="close_glyph_unfocused_prelight">
+-	<image filename="close_unfocused_prelight.svg" x="0" y="(0 `max` ((height - title_height) / 7)) + 3" width="19" height="19"/>
++	<image filename="close_unfocused_prelight.png" x="0" y="(0 `max` ((height - title_height) / 7)) + 3" width="19" height="19"/>
+ </draw_ops>
+ 
+ <draw_ops name="close_unfocused_prelight">
+@@ -293,7 +293,7 @@
+ </draw_ops>
+ 
+ <draw_ops name="close_glyph_unfocused_pressed">
+-	<image filename="close_unfocused.svg" x="0" y="(0 `max` ((height - title_height) / 7)) + 3" width="19" height="19"/>
++	<image filename="close_unfocused.png" x="0" y="(0 `max` ((height - title_height) / 7)) + 3" width="19" height="19"/>
+ </draw_ops>
+ 
+ <draw_ops name="close_unfocused_pressed">
+@@ -301,7 +301,7 @@
+ </draw_ops>
+ 
+ <draw_ops name="maximize_glyph_focused">
+-	<image filename="maximize_focused_normal.svg" x="0" y="(0 `max` ((height - title_height) / 7)) + 3" width="19" height="19"/>
++	<image filename="maximize_focused_normal.png" x="0" y="(0 `max` ((height - title_height) / 7)) + 3" width="19" height="19"/>
+ </draw_ops>
+ 
+ <draw_ops name="maximize_focused">
+@@ -309,15 +309,15 @@
+ </draw_ops>
+ 
+ <draw_ops name="maximize_focused_prelight">
+-	<image filename="maximize_focused_prelight.svg" x="0" y="(0 `max` ((height - title_height) / 7)) + 3" width="19" height="19"/>
++	<image filename="maximize_focused_prelight.png" x="0" y="(0 `max` ((height - title_height) / 7)) + 3" width="19" height="19"/>
+ </draw_ops>
+ 
+ <draw_ops name="maximize_focused_pressed">
+-	<image filename="maximize_focused_pressed.svg" x="0" y="(0 `max` ((height - title_height) / 7)) + 3" width="19" height="19"/>
++	<image filename="maximize_focused_pressed.png" x="0" y="(0 `max` ((height - title_height) / 7)) + 3" width="19" height="19"/>
+ </draw_ops>
+ 
+ <draw_ops name="maximize_glyph_unfocused">
+-	<image filename="maximize_unfocused.svg" x="0" y="(0 `max` ((height - title_height) / 7)) + 3" width="19" height="19"/>
++	<image filename="maximize_unfocused.png" x="0" y="(0 `max` ((height - title_height) / 7)) + 3" width="19" height="19"/>
+ </draw_ops>
+ 
+ <draw_ops name="maximize_unfocused">
+@@ -325,7 +325,7 @@
+ </draw_ops>
+ 
+ <draw_ops name="maximize_glyph_unfocused_prelight">
+-	<image filename="maximize_unfocused_prelight.svg" x="0" y="(0 `max` ((height - title_height) / 7)) + 3" width="19" height="19"/>
++	<image filename="maximize_unfocused_prelight.png" x="0" y="(0 `max` ((height - title_height) / 7)) + 3" width="19" height="19"/>
+ </draw_ops>
+ 
+ <draw_ops name="maximize_unfocused_prelight">
+@@ -333,7 +333,7 @@
+ </draw_ops>
+ 
+ <draw_ops name="maximize_glyph_unfocused_pressed">
+-	<image filename="maximize_unfocused.svg" x="0" y="(0 `max` ((height - title_height) / 7)) + 3" width="19" height="19"/>
++	<image filename="maximize_unfocused.png" x="0" y="(0 `max` ((height - title_height) / 7)) + 3" width="19" height="19"/>
+ </draw_ops>
+ 
+ <draw_ops name="maximize_unfocused_pressed">
+@@ -341,7 +341,7 @@
+ </draw_ops>
+ 
+ <draw_ops name="minimize_glyph_focused">
+-	<image filename="minimize_focused_normal.svg" x="0" y="(0 `max` ((height - title_height) / 7)) + 3" width="19" height="19"/>
++	<image filename="minimize_focused_normal.png" x="0" y="(0 `max` ((height - title_height) / 7)) + 3" width="19" height="19"/>
+ </draw_ops>
+ 
+ <draw_ops name="minimize_focused">
+@@ -349,15 +349,15 @@
+ </draw_ops>
+ 
+ <draw_ops name="minimize_focused_prelight">
+-	<image filename="minimize_focused_prelight.svg" x="0" y="(0 `max` ((height - title_height) / 7)) + 3" width="19" height="19"/>
++	<image filename="minimize_focused_prelight.png" x="0" y="(0 `max` ((height - title_height) / 7)) + 3" width="19" height="19"/>
+ </draw_ops>
+ 
+ <draw_ops name="minimize_focused_pressed">
+-	<image filename="minimize_focused_pressed.svg" x="0" y="(0 `max` ((height - title_height) / 7)) + 3" width="19" height="19"/>
++	<image filename="minimize_focused_pressed.png" x="0" y="(0 `max` ((height - title_height) / 7)) + 3" width="19" height="19"/>
+ </draw_ops>
+ 
+ <draw_ops name="minimize_glyph_unfocused">
+-	<image filename="minimize_unfocused.svg" x="0" y="(0 `max` ((height - title_height) / 7)) + 3" width="19" height="19"/>
++	<image filename="minimize_unfocused.png" x="0" y="(0 `max` ((height - title_height) / 7)) + 3" width="19" height="19"/>
+ </draw_ops>
+ 
+ <draw_ops name="minimize_unfocused">
+@@ -365,7 +365,7 @@
+ </draw_ops>
+ 
+ <draw_ops name="minimize_glyph_unfocused_prelight">
+-	<image filename="minimize_unfocused_prelight.svg" x="0" y="(0 `max` ((height - title_height) / 7)) + 3" width="19" height="19"/>
++	<image filename="minimize_unfocused_prelight.png" x="0" y="(0 `max` ((height - title_height) / 7)) + 3" width="19" height="19"/>
+ </draw_ops>
+ 
+ <draw_ops name="minimize_unfocused_prelight">
+@@ -373,7 +373,7 @@
+ </draw_ops>
+ 
+ <draw_ops name="minimize_glyph_unfocused_pressed">
+-	<image filename="minimize_unfocused.svg" x="0" y="(0 `max` ((height - title_height) / 7)) + 3" width="19" height="19"/>
++	<image filename="minimize_unfocused.png" x="0" y="(0 `max` ((height - title_height) / 7)) + 3" width="19" height="19"/>
+ </draw_ops>
+ 
+ <draw_ops name="minimize_unfocused_pressed">

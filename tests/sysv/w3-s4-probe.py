@@ -5,6 +5,7 @@
 # report its markers.  Uses its own ports/dirs so it never touches another
 # thread's VM.
 import argparse
+import json
 import os
 import re
 import select
@@ -124,6 +125,35 @@ def monitor_cmd(port, cmd, wait=0.8):
     m.close()
 
 
+def qmp_send(port, events):
+    try:
+        s = socket.create_connection(('127.0.0.1', port), timeout=5)
+    except Exception:
+        print('FAIL: qmp connect %d' % port)
+        return
+    s.settimeout(1.0)
+    try:
+        s.recv(4096)
+    except Exception:
+        pass
+    s.sendall(b'{"execute": "qmp_capabilities"}\n')
+    time.sleep(0.15)
+    try:
+        s.recv(4096)
+    except Exception:
+        pass
+    req = {'execute': 'input-send-event', 'arguments': {'events': events}}
+    s.sendall((json.dumps(req) + '\n').encode())
+    time.sleep(0.2)
+    try:
+        reply = s.recv(4096)
+        if b'"error"' in reply:
+            print('QMP error: %s' % reply[:160].decode('utf-8', 'replace'))
+    except Exception:
+        pass
+    s.close()
+
+
 def ppm_to_png(ppm_path, png_path):
     with open(ppm_path, 'rb') as f:
         data = f.read()
@@ -198,6 +228,10 @@ def main():
     parser.add_argument('--expect', default='REUNIX_S4_PROBE_OK')
     parser.add_argument('--screendump-on', action='append', default=[],
                         help='MARKER=HOST_PNG: capture the guest screen when MARKER appears in the command output (repeatable)')
+    parser.add_argument('--qmp-port', type=int, default=0,
+                        help='QEMU QMP TCP port (defaults to mon_port + 1)')
+    parser.add_argument('--monitor-on', action='append', default=[],
+                        help='MARKER=HMP_COMMAND: run a QEMU monitor command when MARKER appears in the command output (repeatable)')
     args = parser.parse_args()
 
     kit = args.kit
@@ -227,6 +261,7 @@ def main():
         '-netdev', 'user,id=n0,net=192.168.1.0/24,host=192.168.1.10,dns=192.168.1.1,hostfwd=tcp:127.0.0.1:%d-192.168.1.112:23,tftp=%s' % (args.telnet_port, args.tftp),
         '-device', 'wd8003,netdev=n0,iobase=0x300,irq=3',
         '-monitor', 'telnet:127.0.0.1:%d,server,nowait' % args.mon_port,
+        '-qmp', 'tcp:127.0.0.1:%d,server,nowait' % (args.qmp_port or (args.mon_port + 1)),
     ], stdout=log, stderr=subprocess.STDOUT)
     try:
         g = Guest(args.telnet_port)
@@ -264,7 +299,10 @@ def main():
         pending = []
         for spec in args.screendump_on:
             marker, _, target = spec.partition('=')
-            pending.append([marker, target])
+            pending.append(['shot', marker, target])
+        for spec in args.monitor_on:
+            marker, _, command = spec.partition('=')
+            pending.append(['mon', marker, command])
         chunks = []
         deadline = time.time() + int(os.environ.get('REUNIX_PROBE_CMD_TIMEOUT', '600'))
         while time.time() < deadline:
@@ -279,8 +317,27 @@ def main():
                 chunks.append(g._clean(d))
                 text = ''.join(chunks).replace('\r', '')
                 for item in list(pending):
-                    if item[0] in text:
-                        marker, target = item
+                    if item[1] in text:
+                        kind, marker, target = item
+                        if kind == 'mon':
+                            if target.startswith('qmp:'):
+                                spec = target[4:].strip()
+                                if spec[:1] in '[{':
+                                    events = json.loads(spec)
+                                else:
+                                    parts = spec.split()
+                                    events = [
+                                        {'type': 'key',
+                                         'data': {'down': parts[0] == 'down',
+                                                  'key': {'type': 'qcode', 'data': key}}}
+                                        for key in parts[1:]]
+                                qmp_send(args.qmp_port or (args.mon_port + 1), events)
+                            else:
+                                monitor_cmd(args.mon_port, target, 0.8)
+                            print('MONITOR %s' % target)
+                            pending.remove(item)
+                            continue
+                        target = item[2]
                         want_png = target.endswith('.png')
                         ppm = target[:-4] + '.ppm' if want_png else target
                         if screendump(args.mon_port, ppm):

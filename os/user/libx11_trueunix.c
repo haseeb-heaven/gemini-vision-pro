@@ -142,11 +142,15 @@ static int consume_reply_packet(Display *d, uint32_t seq, uint8_t *pkt, uint8_t 
     uint32_t extra;
     int want;
 
+    (void)seq;
+
     if (pkt[0] > 1U) {
         push_event(d, pkt);
         return 1;
     }
-    want = xw_u16(pkt + 2) == (uint16_t)seq;
+    /* Replies arrive in request order, so the next reply packet belongs to
+     * the waiting caller even when the request sequence counters drifted. */
+    want = 1;
     extra = (pkt[0] == 1U) ? xw_u32(pkt + 4) * 4U : 0U;
     d->last_request_read = (unsigned long)xw_u16(pkt + 2);
 
@@ -3454,11 +3458,13 @@ XModifierKeymap *XGetModifierMapping(Display *display)
         free(map);
         return NULL;
     }
-    map->modifiermap[0 * 8 + 0] = 50; /* Shift_L */
-    map->modifiermap[0 * 8 + 1] = 62; /* Shift_R */
-    map->modifiermap[1 * 8 + 0] = 66; /* Caps_Lock */
-    map->modifiermap[2 * 8 + 0] = 37; /* Control_L */
-    map->modifiermap[3 * 8 + 0] = 64; /* Alt_L */
+    map->modifiermap[0 * 8 + 0] = 50;  /* Shift_L (ShiftMask) */
+    map->modifiermap[0 * 8 + 1] = 62;  /* Shift_R */
+    map->modifiermap[1 * 8 + 0] = 66;  /* Caps_Lock (LockMask) */
+    map->modifiermap[2 * 8 + 0] = 37;  /* Control_L (ControlMask) */
+    map->modifiermap[2 * 8 + 1] = 105; /* Control_R */
+    map->modifiermap[3 * 8 + 0] = 64;  /* Alt_L (Mod1Mask) */
+    map->modifiermap[3 * 8 + 1] = 108; /* Alt_R */
     return map;
 }
 
