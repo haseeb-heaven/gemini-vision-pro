@@ -1105,3 +1105,34 @@ parallel QEMU load, so the 11-minute soak took ~26 host minutes):
   `trash://` backend the GLib build does not have, and the monitor applet's
   right-stick slot is covered by the clock.  `mate-complete-menu.png` and
   `mate-complete-window.png` therefore hold the same desktop frame.
+
+### GTK session components dying: S4 heap starvation on the payload disk (2027-01-01)
+
+- Symptom: `mate-panel` died with SIGSEGV (139), `marco` with SIGTRAP (133) /
+  SIGABRT (134) shortly after the session came up, and a GTK 3 client inside a
+  live session failed with `GSlice: failed to allocate 248 bytes (alignment:
+  256): Cannot allocate memory` even with `ulimit -v unlimited`.
+- Root cause: the S4 heap (`os/user/v7_libc.c` `heap_grow` -> `v7_s4_heap_map`,
+  64 KiB `/tmp/.reunix-anon.*` MAP_SHARED chunks) is served from the same
+  453 MiB SVR4 root filesystem that carries the payload.  With the payload
+  installed, the session had ~60 MiB of free space left: when the heap could
+  not grow, `malloc()` returned NULL, GLib turned that into a fatal allocation
+  error and the component aborted (or segfaulted on the NULL it got back).
+- Reproduction in the guest (UnixWare 1.0, LEMU QEMU): filling the root
+  filesystem down to ~60 MiB free with `/big` and booting the session records
+  `REUNIX_AUTOSTART_EXIT marco 134 1`, restarts exit 1 and
+  `REUNIX_AUTOSTART_GAVEUP marco`.  With ~160 MiB free the same image keeps
+  `dbus-daemon`, `mate-session`, `mate-settings-daemon`, `mate-panel`, `caja`
+  and `marco` alive past 60 s on consecutive normal boots with no
+  `REUNIX_AUTOSTART_EXIT`/`REUNIX_AUTOSTART_DIED` marker.
+- Fix (`tools/sysv/mate/build-mate-image.sh`): strip every staged payload
+  binary with `llvm-strip` (193 MiB payload -> 156 MiB, `mate-panel` 11.5 MB
+  -> 9.3 MB) and stage `/usr/share/icons/Adwaita` as a symlink to the MATE
+  theme instead of copying 33 MiB on every boot.  The guest then boots the
+  full payload with ~100 MiB free, which is the headroom the file-backed heap
+  needs.
+- Diagnostics kept from the hunt: `os/user/svr4/s4_crash.c` installs fatal
+  signal handlers (SIGILL/SIGTRAP/SIGFPE/SIGBUS/SIGSEGV) via `v7_signal` that
+  switch to a 16 KiB emergency stack and print `REUNIX_CRASH sig= esp= ebp=`
+  plus a frame chain and stack dump to stderr; `heap_grow` prints
+  `REUNIX_OOM heap_grow failed` when the heap cannot grow.

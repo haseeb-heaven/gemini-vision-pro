@@ -71,6 +71,9 @@ heap_grow(size_t *bytes)
     memory = v7_s4_heap_map((uint32_t)aligned);
     if (memory != NULL) {
         *bytes = aligned;
+    } else {
+        static const char oom_msg[] = "REUNIX_OOM heap_grow failed\n";
+        v7_write(2, oom_msg, sizeof(oom_msg) - 1U);
     }
     return memory;
 }
