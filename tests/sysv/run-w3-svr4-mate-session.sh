@@ -267,6 +267,8 @@ GSETTINGS_SCHEMA_DIR=/usr/share/glib-2.0/schemas; export GSETTINGS_SCHEMA_DIR
 GSETTINGS_BACKEND=memory; export GSETTINGS_BACKEND
 HOME=/tmp; export HOME
 XDG_CURRENT_DESKTOP=MATE; export XDG_CURRENT_DESKTOP
+# The probe geometry checks are tuned to 800x600; the MATE image session uses 1280x800.
+REUNIX_VBE_MODE=800x600; export REUNIX_VBE_MODE
 /X > /tmp/xorg.log 2>&1 &
 xorg_pid=$!
 n=0
