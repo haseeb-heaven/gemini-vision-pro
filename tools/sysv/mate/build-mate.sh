@@ -305,24 +305,52 @@ build_mate_panel() {
     fi
     # The S4 build has no dynamic module loader, so link the in-process applet
     # libraries statically into mate-panel and give each factory a unique name.
+    mpb="$WORK/work/mp-build"
     OBJCOPY="${REUNIX_OBJCOPY:-$(command -v llvm-objcopy || echo /opt/homebrew/opt/llvm/bin/llvm-objcopy)}"
-    cp "$WORK/work/mp-build/applets/wncklet/.libs/libwnck-applet.a" "$WORK/work/mp-build/wncklet-static.a"
-    cp "$WORK/work/mp-build/applets/clock/.libs/libclock-applet.a" "$WORK/work/mp-build/clock-static.a"
-    "$OBJCOPY" --redefine-sym _mate_panel_applet_shlib_factory=reunix_wncklet_shlib_factory "$WORK/work/mp-build/wncklet-static.a"
-    "$OBJCOPY" --redefine-sym _mate_panel_applet_shlib_factory=reunix_clock_shlib_factory "$WORK/work/mp-build/clock-static.a"
-    rm -rf "$WORK/work/mp-build/wn-res"
-    mkdir -p "$WORK/work/mp-build/wn-res"
-    (cd "$WORK/work/mp-build/wn-res" && llvm-ar x "$PREFIX/usr/lib/libwnck-3.a" meson-generated_.._libwnck-resources.c.o)
-    if ! (cd "$WORK/work/mp-build/mate-panel" && \
+    for need in \
+            "$mpb/applets/wncklet/.libs/libwnck-applet.a" \
+            "$mpb/applets/clock/.libs/libclock-applet.a" \
+            "$mpb/applets/clock/.libs/libsystem-timezone.a" \
+            "$mpb/libmate-panel-applet/.libs/libmate-panel-applet-4.a" \
+            "$mpb/applets/wncklet/libwnck_applet_la-wncklet-resources.o" \
+            "$mpb/applets/clock/libclock_applet_la-clock-resources.o" \
+            "$PREFIX/usr/lib/libwnck-3.a" \
+            "$PREFIX/usr/lib/libmateweather.a" \
+            "$PREFIX/usr/lib/libsoup-2.4.a" \
+            "$PREFIX/usr/lib/libxml2.a"; do
+        if [ ! -f "$need" ]; then
+            echo "BLOCKED mate-panel: missing static applet link input $need" >&2
+            return 1
+        fi
+    done
+    if [ ! -x "$OBJCOPY" ]; then
+        echo "BLOCKED mate-panel: llvm-objcopy not found (set REUNIX_OBJCOPY)" >&2
+        return 1
+    fi
+    rm -f "$mpb/wncklet-static.a" "$mpb/clock-static.a"
+    cp "$mpb/applets/wncklet/.libs/libwnck-applet.a" "$mpb/wncklet-static.a"
+    cp "$mpb/applets/clock/.libs/libclock-applet.a" "$mpb/clock-static.a"
+    if ! "$OBJCOPY" --redefine-sym _mate_panel_applet_shlib_factory=reunix_wncklet_shlib_factory "$mpb/wncklet-static.a" || \
+            ! "$OBJCOPY" --redefine-sym _mate_panel_applet_shlib_factory=reunix_clock_shlib_factory "$mpb/clock-static.a"; then
+        echo "BLOCKED mate-panel: objcopy factory renaming failed" >&2
+        return 1
+    fi
+    rm -rf "$mpb/wn-res"
+    mkdir -p "$mpb/wn-res"
+    if ! (cd "$mpb/wn-res" && llvm-ar x "$PREFIX/usr/lib/libwnck-3.a" meson-generated_.._libwnck-resources.c.o); then
+        echo "BLOCKED mate-panel: cannot extract libwnck resources object" >&2
+        return 1
+    fi
+    if ! (cd "$mpb" && \
             REUNIX_LD_GC=1 REUNIX_W3_PREFIX="$PREFIX" REUNIX_SYSROOT="$SYSROOT" \
             make -C mate-panel -j4 LIBS="\
-                $WORK/work/mp-build/applets/wncklet/libwnck_applet_la-wncklet-resources.o \
-                $WORK/work/mp-build/applets/clock/libclock_applet_la-clock-resources.o \
-                $WORK/work/mp-build/wn-res/meson-generated_.._libwnck-resources.c.o \
-                $WORK/work/mp-build/wncklet-static.a \
-                $WORK/work/mp-build/clock-static.a \
-                $WORK/work/mp-build/applets/clock/.libs/libsystem-timezone.a \
-                $WORK/work/mp-build/libmate-panel-applet/.libs/libmate-panel-applet-4.a \
+                $mpb/applets/wncklet/libwnck_applet_la-wncklet-resources.o \
+                $mpb/applets/clock/libclock_applet_la-clock-resources.o \
+                $mpb/wn-res/meson-generated_.._libwnck-resources.c.o \
+                $mpb/wncklet-static.a \
+                $mpb/clock-static.a \
+                $mpb/applets/clock/.libs/libsystem-timezone.a \
+                $mpb/libmate-panel-applet/.libs/libmate-panel-applet-4.a \
                 $PREFIX/usr/lib/libwnck-3.a $PREFIX/usr/lib/libmateweather.a \
                 $PREFIX/usr/lib/libsoup-2.4.a $PREFIX/usr/lib/libxml2.a" \
             >> "$LOGS/mate-panel-build.log" 2>&1); then
@@ -330,12 +358,17 @@ build_mate_panel() {
         return 1
     fi
     mkdir -p "$PREFIX/usr/share/mate-panel/applets"
-    (cd "$WORK/work/mp-build/applets/wncklet" && make org.mate.panel.Wncklet.mate-panel-applet > /dev/null 2>&1) || true
-    (cd "$WORK/work/mp-build/applets/clock" && make org.mate.panel.ClockApplet.mate-panel-applet > /dev/null 2>&1) || true
-    cp "$WORK/work/mp-build/applets/wncklet"/org.mate.panel.Wncklet.mate-panel-applet "$PREFIX/usr/share/mate-panel/applets/" 2>/dev/null || true
-    cp "$WORK/work/mp-build/applets/clock"/org.mate.panel.ClockApplet.mate-panel-applet "$PREFIX/usr/share/mate-panel/applets/" 2>/dev/null || true
+    if ! (cd "$mpb/applets/wncklet" && \
+            make org.mate.panel.Wncklet.mate-panel-applet > "$LOGS/mate-panel-applets.log" 2>&1 && \
+            cp org.mate.panel.Wncklet.mate-panel-applet "$PREFIX/usr/share/mate-panel/applets/") || \
+       ! (cd "$mpb/applets/clock" && \
+            make org.mate.panel.ClockApplet.mate-panel-applet >> "$LOGS/mate-panel-applets.log" 2>&1 && \
+            cp org.mate.panel.ClockApplet.mate-panel-applet "$PREFIX/usr/share/mate-panel/applets/"); then
+        echo "BLOCKED mate-panel: applet metadata generation failed, see $LOGS/mate-panel-applets.log" >&2
+        return 1
+    fi
     mkdir -p "$ROOT/build-x86/svr4"
-    cp "$WORK/work/mp-build/mate-panel/mate-panel" "$ROOT/build-x86/svr4/mate-panel"
+    cp "$mpb/mate-panel/mate-panel" "$ROOT/build-x86/svr4/mate-panel"
     llvm-strip "$ROOT/build-x86/svr4/mate-panel" 2>/dev/null || true
     echo "built mate-panel 1.28.8 ($ROOT/build-x86/svr4/mate-panel)"
 }

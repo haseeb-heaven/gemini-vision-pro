@@ -18,7 +18,7 @@ TFTP="${REUNIX_SVR4_TFTP:-$OUT/tftp-mate-session}"
 PARTS="$WORK/parts"
 SHOT="$ROOT/docs/screenshots/mate-session.png"
 DESKTOP_SHOT="$ROOT/docs/screenshots/mate-desktop.png"
-RAM="${REUNIX_SVR4_RAM:-320}"
+RAM="${REUNIX_SVR4_RAM:-512}"
 MON_PORT="${REUNIX_SVR4_MON_PORT:-4771}"
 TELNET_PORT="${REUNIX_SVR4_TELNET_PORT:-26711}"
 log="$WORK/mate-session.log"
@@ -205,6 +205,48 @@ IDXEOF
 (cd "$icons_root" && COPYFILE_DISABLE=1 tar --format ustar --uid 0 --gid 0 \
     -czf "$PARTS/mate-icons.tar.gz" Mate)
 
+for f in "$PREFIX/usr/share/mate-panel/applets"/*.mate-panel-applet; do
+    if [ ! -f "$f" ]; then
+        echo "FAIL mate-panel applet metadata missing in $PREFIX/usr/share/mate-panel/applets (run tools/sysv/mate/build-mate.sh mate-panel)" >&2
+        exit 1
+    fi
+done
+cat > "$PARTS/default.layout" <<'LAYOUTEOF'
+[Toplevel top]
+expand=true
+orientation=bottom
+size=32
+
+[Object menu-bar]
+object-type=menu-bar
+toplevel-id=top
+position=0
+locked=true
+
+[Object window-list]
+object-type=applet
+applet-iid=WnckletFactory::WindowListApplet
+toplevel-id=top
+position=300
+locked=true
+
+[Object workspace-switcher]
+object-type=applet
+applet-iid=WnckletFactory::WorkspaceSwitcherApplet
+toplevel-id=top
+position=140
+panel-right-stick=true
+locked=true
+
+[Object clock]
+object-type=applet
+applet-iid=ClockAppletFactory::ClockApplet
+toplevel-id=top
+position=0
+panel-right-stick=true
+locked=true
+LAYOUTEOF
+
 cat > "$PARTS/run-mate-session.sh" <<'RUNEOF'
 mkdir -p /usr/bin /usr/libexec /usr/share/fonts/reunix /etc/fonts /tmp/fonts-cache /tmp/Desktop/Project \
          /usr/share/glib-2.0/schemas /usr/share/themes/Menta/metacity-1 \
@@ -212,7 +254,10 @@ mkdir -p /usr/bin /usr/libexec /usr/share/fonts/reunix /etc/fonts /tmp/fonts-cac
          /usr/share/caja/ui /usr/share/icons/hicolor/48x48/apps \
          /usr/share/icons/hicolor/48x48/status \
          /etc/xdg/autostart /usr/share/mate/autostart /tmp/.config/autostart /tmp \
-         /usr/share/backgrounds/reunix /tmp/.config/gtk-3.0 /usr/share/icons /tmp/.config/glib-2.0/settings
+         /usr/share/backgrounds/reunix /tmp/.config/gtk-3.0 /usr/share/icons /tmp/.config/glib-2.0/settings \
+         /usr/share/mate-panel/applets /usr/share/mate-panel/layouts
+cp /panel.layout /usr/share/mate-panel/layouts/default.layout
+for f in /ap[0-9]*; do [ -f "$f" ] && cp "$f" /usr/share/mate-panel/applets/; done
 cp /ui1 /usr/share/caja/ui/caja-spatial-window-ui.xml
 cp /ui2 /usr/share/caja/ui/caja-directory-view-ui.xml
 cp /ui3 /usr/share/caja/ui/caja-shell-ui.xml
@@ -396,8 +441,8 @@ GSETTINGS_SCHEMA_DIR=/usr/share/glib-2.0/schemas; export GSETTINGS_SCHEMA_DIR
 GSETTINGS_BACKEND=memory; export GSETTINGS_BACKEND
 HOME=/tmp; export HOME
 XDG_CURRENT_DESKTOP=MATE; export XDG_CURRENT_DESKTOP
-# The probe geometry checks are tuned to 800x600; the MATE image session uses 1280x800.
-REUNIX_VBE_MODE=800x600; export REUNIX_VBE_MODE
+# Keep the MATE image session resolution (1280x800); the probe reads the screen size.
+unset REUNIX_VBE_MODE 2>/dev/null || true
 /X > /tmp/xorg.log 2>&1 &
 xorg_pid=$!
 ( n=0
@@ -423,9 +468,16 @@ else
     echo REUNIX_MATE_DESKTOP_WALLPAPER_FAIL
     sed 's/^/REUNIX_WALLPAPER_LOG: /' /tmp/wallpaper.log | sed -n '1,5p'
 fi
+rm -f /tmp/reunix-bus
 /usr/bin/dbus-daemon --config-file=/tmp/session.conf --nofork > /tmp/dbus.log 2>&1 &
 dbus_pid=$!
 sleep 2
+if ! kill -0 $dbus_pid 2>/dev/null; then
+    rm -f /tmp/reunix-bus
+    /usr/bin/dbus-daemon --config-file=/tmp/session.conf --nofork > /tmp/dbus.log 2>&1 &
+    dbus_pid=$!
+    sleep 2
+fi
 DBUS_SESSION_BUS_ADDRESS=unix:path=/tmp/reunix-bus
 export DBUS_SESSION_BUS_ADDRESS
 G_MESSAGES_DEBUG=all; export G_MESSAGES_DEBUG
@@ -559,8 +611,14 @@ set -- --upload "$OUT/Xorg=X" --upload "$PARTS/run-mate-session.sh=rm.sh" \
        --upload "$FLOW=flow.png" \
        --upload "$PARTS/mate-icons.tar.gz=icons.tar.gz" \
        --upload "$ROOT/tools/sysv/mate/keyfile/00-reunix-mate-appearance.keyfile=appearance.keyfile" \
+       --upload "$PARTS/default.layout=panel.layout" \
        --screendump-on "CAPTURE_MATE_DESKTOP=$DESKTOP_SHOT" \
        --screendump-on "CAPTURE_MATE_SCREEN=$SHOT"
+api=1
+for f in "$PREFIX/usr/share/mate-panel/applets"/*.mate-panel-applet; do
+    set -- "$@" --upload "$f=ap$api"
+    api=$((api + 1))
+done
 ui=1
 for f in "$ROOT/tools/sysv/mate/apps/desktop/"U*.desktop; do
     set -- "$@" --upload "$f=$(basename "$f")"
