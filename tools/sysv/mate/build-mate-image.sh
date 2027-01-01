@@ -131,7 +131,6 @@ rm -rf "$PAYLOAD" "$PARTS" "$TFTP"
 mkdir -p "$PAYLOAD/usr/local/mate/bin" "$PAYLOAD/usr/bin" "$PAYLOAD/usr/local/mate/etc" \
     "$PAYLOAD/usr/local/sbin" "$PAYLOAD/etc/rc2.d" \
     "$PAYLOAD/usr/share/applications" "$PAYLOAD/usr/share/mate-panel/layouts" \
-    "$PAYLOAD/usr/share/mate-panel/applets" \
     "$PAYLOAD/etc/xdg/menus" "$PAYLOAD/usr/share/desktop-directories" \
     "$PAYLOAD/usr/share/fonts/reunix" "$PAYLOAD/etc/fonts" \
     "$PAYLOAD/usr/local/mate/home/.config/gtk-3.0" \
@@ -460,11 +459,6 @@ position=0
 panel-right-stick=true
 locked=true
 LAYOUTEOF
-for f in "$PREFIX/usr/share/mate-panel/applets"/*.mate-panel-applet; do
-    [ -f "$f" ] || continue
-    cp "$f" "$PAYLOAD/usr/share/mate-panel/applets/"
-done
-
 cat > "$PAYLOAD/usr/local/mate/home/.config/gtk-3.0/settings.ini" <<'GTKEOF'
 [Settings]
 gtk-theme-name=Menta
