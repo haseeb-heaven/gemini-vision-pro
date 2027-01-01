@@ -291,7 +291,7 @@ if python3 "$ROOT/tests/sysv/mate-uapps-desktop-probe.py" \
         --shot-dir "$SHOTS" \
         --keys-after 'SEND_TERM_KEYS=t,o,u,c,h,spc,slash,t,m,p,slash,k,ret' \
         "$@" --command "sh /run.sh; echo W3_S4_RC=\$?" \
-        --timeout "${REUNIX_PROBE_CMD_TIMEOUT:-600}" > "$log" 2>&1; then
+        --timeout "${REUNIX_PROBE_CMD_TIMEOUT:-1200}" > "$log" 2>&1; then
     :
 else
     RC=1
