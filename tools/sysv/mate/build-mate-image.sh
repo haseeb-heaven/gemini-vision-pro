@@ -173,6 +173,21 @@ else
     echo "WARN: caja binary not built; image will not include the file manager" >&2
 fi
 
+# The guest root filesystem is the binding constraint for the S4 heap: the
+# file-backed heap in os/user/svr4/s4_mmap.c and the icon-theme fallback both
+# live on the same 453 MiB SVR4 filesystem, and the payload binaries are
+# unstripped static GTK executables.  Strip them so the session keeps its
+# headroom on disk.
+STRIP="${REUNIX_STRIP:-llvm-strip}"
+if command -v "$STRIP" >/dev/null 2>&1; then
+    for f in "$PAYLOAD/usr/local/mate/bin/"*; do
+        if [ -f "$f" ] && [ ! -L "$f" ]; then
+            # shell scripts (reunix-session-components) are not ELF objects.
+            "$STRIP" "$f" >/dev/null 2>&1 || true
+        fi
+    done
+fi
+
 cat > "$PAYLOAD/usr/local/mate/etc/session.conf" <<'DBUSEOF'
 <!DOCTYPE busconfig PUBLIC "-//freedesktop//DTD D-Bus Bus Configuration 1.0//EN" "http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd">
 <busconfig>
@@ -194,8 +209,7 @@ mkdir -p /usr/share/fonts/reunix /etc/fonts /usr/share/applications /work /tmp/f
 [ -f /usr/share/fonts/reunix/DejaVuSans.ttf ] || cp /usr/local/mate/share/fonts/DejaVuSans.ttf /usr/share/fonts/reunix/DejaVuSans.ttf
 [ -f /etc/fonts/fonts.conf ] || cp /usr/local/mate/share/fonts/fonts.conf /etc/fonts/fonts.conf
 if [ ! -d /usr/share/icons/Adwaita ] && [ -d /usr/share/icons/mate ]; then
-    cp -r /usr/share/icons/mate /usr/share/icons/Adwaita
-    sed 's/^Name=.*/Name=Adwaita/' /usr/share/icons/mate/index.theme > /usr/share/icons/Adwaita/index.theme
+    ln -s mate /usr/share/icons/Adwaita
 fi
 ulimit -f 32768
 ulimit -d unlimited
@@ -543,6 +557,12 @@ fi
 cp "$FONTS/DejaVuSans.ttf" "$PAYLOAD/usr/share/fonts/reunix/DejaVuSans.ttf"
 cp "$FONTS/fonts.conf" "$PAYLOAD/etc/fonts/fonts.conf"
 
+# GTK falls back to the Adwaita icon theme; a symlink to the staged MATE theme
+# costs no guest disk space, a copy costs 33 MiB of the S4 heap budget.
+if [ -d "$PAYLOAD/usr/share/icons/mate" ] && [ ! -e "$PAYLOAD/usr/share/icons/Adwaita" ]; then
+    ln -s mate "$PAYLOAD/usr/share/icons/Adwaita"
+fi
+
 # marco needs a metacity-1 frame theme; the Menta GTK set ships one that
 # marco rejects ("No frame style set for window type normal"), so stage the
 # ReUnix metacity theme the MATE session test uses.
@@ -668,7 +688,7 @@ try:
     received = False
     for attempt in range(1, 7):
         try:
-            g.send("echo ALIVE\n")
+            g.send("AA=ALI; echo ${AA}VE\n")
             _, alive = g.read_until('ALIVE', 15)
         except Exception:
             alive = False
@@ -678,20 +698,20 @@ try:
                 print('guest console did not come back', flush=True)
                 continue
         try:
-            g.send("cd /; rm -f /p?? /cb /X /tmp/payload.tar.gz; echo CLEAN_DONE\n")
+            g.send("cd /; rm -f /p?? /cb /X /tmp/payload.tar.gz; CC=CLEAN_; echo ${CC}DONE\n")
             g.read_until('CLEAN_DONE', 60)
-            g.send("cd /; tftp 192.168.1.10 <<EOF\nbinary\nget cb\nget X\n" + gets + "quit\nEOF\necho TFTP_DONE\n")
+            g.send("cd /; tftp 192.168.1.10 <<EOF\nbinary\nget cb\nget X\n" + gets + "quit\nEOF\nTT=TFTP_; echo ${TT}DONE\n")
             out, ok = g.read_until(r'TFTP_DONE', 2400)
             print('tftp upload complete:', ok, 'attempt', attempt, flush=True)
             if not ok:
                 print(out[-800:], flush=True)
                 continue
-            g.send("chmod 755 /cb /X; ulimit -f 131072; /cb /tmp/payload.tar.gz /p??; echo CAT_RC=$?; echo CAT_DONE\n")
+            g.send("chmod 755 /cb /X; ulimit -f 131072; /cb /tmp/payload.tar.gz /p??; echo CAT_RC=$?; DD=CAT_; echo ${DD}DONE\n")
             out, _ = g.read_until('CAT_DONE', 420)
             if 'CAT_RC=0' not in out:
                 print(out[-500:], flush=True)
                 continue
-            g.send("cd /; ls -l /tmp/payload.tar.gz; /usr/bin/gzip -t /tmp/payload.tar.gz; echo GZIP_RC=$?; echo CK_DONE\n")
+            g.send("cd /; ls -l /tmp/payload.tar.gz; /usr/bin/gzip -t /tmp/payload.tar.gz; echo GZIP_RC=$?; EE=CK_; echo ${EE}DONE\n")
             out, _ = g.read_until('CK_DONE', 180)
         except Exception as exc:
             print('guest transfer interrupted:', exc, flush=True)
@@ -710,13 +730,18 @@ try:
     if not received:
         print('guest payload transfer corrupted', flush=True)
         raise SystemExit('guest payload transfer corrupted')
-    g.send("cd /; rm -f /p??; echo RM_DONE\n")
+    g.send("cd /; rm -f /p??; FF=RM_; echo ${FF}DONE\n")
     out, _ = g.read_until('RM_DONE', 60)
-    g.send("cd /; /usr/bin/gzip -dc /tmp/payload.tar.gz | /opt/bin/tar xf -; echo INSTALL_RC=$?; rm -f /tmp/payload.tar.gz; sync; sync; ls -l /usr/local/mate/bin/mate-panel /usr/share/themes/Menta/gtk-3.0/gtk.css && echo MATE_INSTALL_OK; echo INSTALL_DONE\n")
-    out, _ = g.read_until('INSTALL_DONE', 2400)
+    g.send("cd /; /usr/bin/gzip -dc /tmp/payload.tar.gz | /opt/bin/tar xf -; echo IN\"STALL\"_RC=$?\n")
+    out, _ = g.read_until('INSTALL_RC=', 2400)
+    g.send("ls -l /usr/local/mate/bin/mate-panel /usr/share/themes/Menta/gtk-3.0/gtk.css && echo MATE_\"INSTALL\"_OK; GG=INSTALL_; echo ${GG}DONE\n")
+    out2, _ = g.read_until('INSTALL_DONE', 300)
+    out += out2
     print(out[-3000:], flush=True)
     if 'INSTALL_RC=0' not in out or 'MATE_INSTALL_OK' not in out:
         raise SystemExit('guest payload extraction failed')
+    g.send("rm -f /tmp/payload.tar.gz; sync; sync\n")
+    time.sleep(5)
     # shut the guest down cleanly
     g.send("shutdown -y -g0 -i0 2>/dev/null || init 0\n")
     time.sleep(5)
