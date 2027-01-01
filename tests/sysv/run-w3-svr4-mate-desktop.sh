@@ -13,6 +13,11 @@ TFTP="${REUNIX_SVR4_TFTP:-$OUT/tftp-mate-desktop}"
 PARTS="$WORK/parts"
 FONTS="$ROOT/tools/sysv/fonts"
 SHOT="$ROOT/docs/screenshots/mate-desktop.png"
+if [ -f "$OUT/theme.xml" ]; then
+    THEME="$OUT/theme.xml"
+else
+    THEME="$ROOT/tests/kernel/theme-1.xml"
+fi
 RAM="${REUNIX_SVR4_RAM:-320}"
 MON_PORT="${REUNIX_SVR4_MON_PORT:-4776}"
 TELNET_PORT="${REUNIX_SVR4_TELNET_PORT:-26716}"
@@ -38,7 +43,7 @@ if [ ! -f "$OUT/reunix-wallpaper" ]; then
         "$ROOT/tools/sysv/mate/reunix-wallpaper.c" \
         -o "$OUT/reunix-wallpaper" -lX11 >&2
 fi
-for f in Xorg dbus-daemon caja gschemas.compiled reunix-wallpaper; do
+for f in Xorg dbus-daemon caja marco gschemas.compiled reunix-wallpaper; do
     [ -f "$OUT/$f" ] || { echo "FAIL $f: $OUT/$f not built" >&2; exit 1; }
 done
 for f in DejaVuSans.ttf fonts.conf; do
@@ -126,18 +131,30 @@ IDXEOF
 (cd "$PREFIX/usr/share" && COPYFILE_DISABLE=1 tar --format ustar --uid 0 --gid 0 \
     -cf "$PARTS/caja-share.tar" caja)
 
+# TFTP uploads are capped at 8 MiB; split caja and reassemble it in the guest.
+(cd "$PARTS" && split -b 6000000 "$OUT/caja" caja.part)
+(cd "$PARTS" && split -b 6000000 "$OUT/marco" marco.part)
+
 cat > "$PARTS/run-mate-desktop.sh" <<'RUNEOF'
 mkdir -p /usr/bin /usr/share/backgrounds/reunix /usr/share/icons \
          /tmp/Desktop/Project /tmp/.config/gtk-3.0 /tmp/.config/glib-2.0/settings \
          /usr/share/glib-2.0/schemas \
-         /etc/fonts /usr/share/fonts/reunix /usr/share/caja
+         /etc/fonts /usr/share/fonts/reunix /usr/share/caja \
+         /usr/share/themes/Menta/metacity-1 /usr/share/themes/Simple/metacity-1
 cp /wp /usr/bin/reunix-wallpaper; chmod 755 /usr/bin/reunix-wallpaper
 cp /wall.rgb /usr/share/backgrounds/reunix/wall.rgb
 cp /dbus /usr/bin/dbus-daemon; chmod 755 /usr/bin/dbus-daemon
-cp /caja /usr/bin/caja; chmod 755 /usr/bin/caja
+ulimit -f 65536
+rm -f /usr/bin/caja
+cat /c0 /c1 /c2 > /usr/bin/caja || echo REUNIX_MATE_DESKTOP_CAJA_PART_FAIL
+chmod 755 /usr/bin/caja
+cat /m0 /m1 > /usr/bin/marco || echo REUNIX_MATE_DESKTOP_MARCO_PART_FAIL
+chmod 755 /usr/bin/marco
 cp /gs /usr/share/glib-2.0/schemas/gschemas.compiled
 cp /f.ttf /usr/share/fonts/reunix/DejaVuSans.ttf
 cp /f.conf /etc/fonts/fonts.conf
+cp /t /usr/share/themes/Menta/metacity-1/metacity-theme-1.xml
+cp /t /usr/share/themes/Simple/metacity-1/metacity-theme-1.xml
 ( cd /usr/share && tar xf /caja-share.tar ) || echo REUNIX_MATE_DESKTOP_CAJA_DATA_FAIL
 ( cd /usr/share/icons && tar xf /icons.tar ) || echo REUNIX_MATE_DESKTOP_ICONS_EXTRACT_FAIL
 if [ -f /usr/share/icons/Mate/48x48/apps/system-file-manager.png ] && \
@@ -180,7 +197,6 @@ cat > /tmp/session.conf <<'DBUSEOF'
   </policy>
 </busconfig>
 DBUSEOF
-ulimit -f 65536
 ulimit -d unlimited
 ulimit -v 700000
 ulimit -n 256
@@ -205,16 +221,27 @@ stop_stock_x() {
 stop_stock_x
 sleep 1
 stop_stock_x
+if [ -f /usr/X/bin/xdm ]; then mv /usr/X/bin/xdm /usr/X/bin/xdm.reunix-off; fi
+if [ -f /usr/X/bin/X ]; then mv /usr/X/bin/X /usr/X/bin/X.reunix-off; fi
+stop_stock_x
 sleep 1
 /X > /tmp/xorg.log 2>&1 &
-( sleep 5; stop_stock_x; sleep 5; stop_stock_x ) </dev/null >/dev/null 2>&1 &
+( n=0
+  while [ $n -lt 45 ]; do
+      sleep 2
+      stop_stock_x
+      n=`expr $n + 1`
+  done ) </dev/null >/dev/null 2>&1 &
 n=0
 while [ $n -lt 30 ]; do
     grep REUNIX_XORG_READY /tmp/xorg.log >/dev/null 2>&1 && break
     sleep 1
     n=`expr $n + 1`
 done
+/usr/bin/marco --replace > /tmp/marco.log 2>&1 &
 sleep 2
+sed 's/^/REUNIX_MARCO_LOG: /' /tmp/marco.log | sed -n '1,10p'
+ps -ef | grep marco | sed 's/^/REUNIX_MARCO_PS: /'
 /usr/bin/reunix-wallpaper --hold 600 > /tmp/wallpaper.log 2>&1 &
 wallpid=$!
 sleep 1
@@ -224,6 +251,9 @@ else
     echo REUNIX_MATE_DESKTOP_WALLPAPER_FAIL
     sed 's/^/REUNIX_WALLPAPER_LOG: /' /tmp/wallpaper.log | sed -n '1,5p'
 fi
+sleep 2
+echo CAPTURE_MATE_WALLPAPER
+sleep 2
 /usr/bin/dbus-daemon --config-file=/tmp/session.conf --nofork > /tmp/dbus.log 2>&1 &
 sleep 1
 DBUS_SESSION_BUS_ADDRESS=unix:path=/tmp/reunix-bus; export DBUS_SESSION_BUS_ADDRESS
@@ -250,20 +280,32 @@ fi
 sleep 5
 echo CAPTURE_MATE_DESKTOP
 sleep 3
-sed 's/^/REUNIX_CAJA_LOG: /' /tmp/caja.log | tail -12
+sed 's/^/REUNIX_CAJA_LOG: /' /tmp/caja.log | sed -n '1,25p'
+ps -ef | grep caja | sed 's/^/REUNIX_CAJA_PS: /'
 echo W3_S4_RC=0
 RUNEOF
 
 set -- --upload "$OUT/Xorg=X" --upload "$PARTS/run-mate-desktop.sh=rm.sh" \
        --upload "$FONTS/fonts.conf=f.conf" --upload "$FONTS/DejaVuSans.ttf=f.ttf" \
-       --upload "$OUT/dbus-daemon=dbus" --upload "$OUT/caja=caja" \
-       --upload "$OUT/gschemas.compiled=gs" \
+       --upload "$OUT/dbus-daemon=dbus" \
+       --upload "$OUT/gschemas.compiled=gs" --upload "$THEME=t" \
        --upload "$OUT/reunix-wallpaper=wp" \
        --upload "$PARTS/wall.rgb=wall.rgb" \
        --upload "$PARTS/mate-icons.tar=icons.tar" \
        --upload "$PARTS/caja-share.tar=caja-share.tar" \
        --upload "$ROOT/tools/sysv/mate/keyfile/00-reunix-mate-appearance.keyfile=appearance.keyfile" \
+       --screendump-on "CAPTURE_MATE_WALLPAPER=$ROOT/docs/screenshots/mate-wallpaper.png" \
        --screendump-on "CAPTURE_MATE_DESKTOP=$SHOT"
+n=0
+for f in "$PARTS/caja.part"*; do
+    set -- "$@" --upload "$f=c$n"
+    n=$((n + 1))
+done
+n=0
+for f in "$PARTS/marco.part"*; do
+    set -- "$@" --upload "$f=m$n"
+    n=$((n + 1))
+done
 for f in "$ROOT/tools/sysv/mate/apps/desktop/"U*.desktop; do
     set -- "$@" --upload "$f=$(basename "$f")"
 done

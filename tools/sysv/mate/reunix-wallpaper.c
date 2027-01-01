@@ -46,18 +46,32 @@ int main(int argc, char **argv)
     scr = DefaultScreen(dpy);
     root = RootWindow(dpy, scr);
     depth = DefaultDepth(dpy, scr);
+    {
+        int sw = DisplayWidth(dpy, scr);
+        int sh = DisplayHeight(dpy, scr);
+        if (sw > 0 && sh > 0) {
+            w = sw;
+            h = sh;
+        }
+    }
 
-    pix = malloc(n * sizeof(unsigned int));
+    pix = malloc((size_t)w * (size_t)h * sizeof(unsigned int));
     if (!pix) {
         fprintf(stderr, "reunix-wallpaper: out of memory\n");
         XCloseDisplay(dpy);
         free(rgb);
         return 1;
     }
-    for (i = 0; i < n; i++)
-        pix[i] = ((unsigned int)rgb[i * 3] << 16) |
-                 ((unsigned int)rgb[i * 3 + 1] << 8) |
-                 (unsigned int)rgb[i * 3 + 2];
+    for (y = 0; y < h; y++) {
+        int sy = (int)((long)y * 600 / h);
+        for (i = 0; i < (size_t)w; i++) {
+            int sx = (int)((long)i * 800 / w);
+            size_t si = ((size_t)sy * 800U + (size_t)sx) * 3U;
+            pix[(size_t)y * (size_t)w + i] = ((unsigned int)rgb[si] << 16) |
+                                             ((unsigned int)rgb[si + 1] << 8) |
+                                             (unsigned int)rgb[si + 2];
+        }
+    }
 
     memset(&img, 0, sizeof(img));
     img.width = w;
@@ -82,12 +96,17 @@ int main(int argc, char **argv)
         return 1;
     }
     gc = XCreateGC(dpy, root, 0, NULL);
-    for (y = 0; y < h; y += 64) {
-        int rows = h - y;
-        if (rows > 64)
-            rows = 64;
-        XPutImage(dpy, root, gc, &img, 0, y, 0, y,
-                  (unsigned int)w, (unsigned int)rows);
+    {
+        int chunk = 200000 / (w * 4);
+        if (chunk < 1)
+            chunk = 1;
+        for (y = 0; y < h; y += chunk) {
+            int rows = h - y;
+            if (rows > chunk)
+                rows = chunk;
+            XPutImage(dpy, root, gc, &img, 0, y, 0, y,
+                      (unsigned int)w, (unsigned int)rows);
+        }
     }
     XFlush(dpy);
     XSync(dpy, False);

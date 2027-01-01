@@ -369,6 +369,9 @@ stop_stock_x() {
 stop_stock_x
 sleep 1
 stop_stock_x
+if [ -f /usr/X/bin/xdm ]; then mv /usr/X/bin/xdm /usr/X/bin/xdm.reunix-off; fi
+if [ -f /usr/X/bin/X ]; then mv /usr/X/bin/X /usr/X/bin/X.reunix-off; fi
+stop_stock_x
 sleep 1
 cat /m[0-9]* > /usr/bin/marco || echo CAT_MARCO_FAIL
 chmod +x /usr/bin/marco
@@ -397,7 +400,12 @@ XDG_CURRENT_DESKTOP=MATE; export XDG_CURRENT_DESKTOP
 REUNIX_VBE_MODE=800x600; export REUNIX_VBE_MODE
 /X > /tmp/xorg.log 2>&1 &
 xorg_pid=$!
-( sleep 5; stop_stock_x; sleep 5; stop_stock_x ) </dev/null >/dev/null 2>&1 &
+( n=0
+  while [ $n -lt 45 ]; do
+      sleep 2
+      stop_stock_x
+      n=`expr $n + 1`
+  done ) </dev/null >/dev/null 2>&1 &
 n=0
 while [ $n -lt 30 ]; do
     grep REUNIX_XORG_READY /tmp/xorg.log >/dev/null 2>&1 && break

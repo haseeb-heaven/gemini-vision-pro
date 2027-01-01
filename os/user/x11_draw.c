@@ -34,6 +34,9 @@ static struct reunix_fb_info fb_info;
 static uint32_t *backbuf = NULL;
 static uint32_t backbuf_bytes = 0U;
 static int backbuf_mmapped = 0;
+static uint32_t *root_image = NULL;
+static uint32_t root_image_bytes = 0U;
+static int root_image_valid = 0;
 
 struct panel_hit {
     int kind;
@@ -139,6 +142,13 @@ uint32_t *x11_drawable_pixels(uint32_t id, uint32_t *w, uint32_t *h, uint8_t *de
 {
     struct x11_window *win = x11_window_at(id);
     struct x11_pixmap *pm;
+    if (id == X11_ROOT_WINDOW && root_image != NULL) {
+        if (w != NULL) *w = x11_screen_width;
+        if (h != NULL) *h = x11_screen_height;
+        if (depth != NULL) *depth = 24U;
+        root_image_valid = 1;
+        return root_image;
+    }
     if (id == X11_ROOT_WINDOW && backbuf != NULL) {
         if (w != NULL) *w = x11_screen_width;
         if (h != NULL) *h = x11_screen_height;
@@ -488,6 +498,10 @@ static int collect_window_order(int *order)
 
 static void render_background(struct x11_surface dst)
 {
+    if (root_image_valid && root_image != NULL && root_image_bytes >= dst.w * dst.h * 4U) {
+        memcpy(dst.pixels, root_image, (size_t)dst.w * dst.h * 4U);
+        return;
+    }
     for (uint32_t band = 0; band < dst.h; band++) {
         uint32_t t = (band * 20U) / (dst.h ? dst.h : 1U);
         uint32_t color = 0xff000000U | ((0x12U + t) << 16) |
@@ -712,6 +726,15 @@ int x11_fb_init(void)
     }
     backbuf_bytes = bytes;
     backbuf_mmapped = 1;
+    root_image = (uint32_t *)v7_mmap_raw(&mreq);
+    if (root_image == NULL || root_image == (uint32_t *)(uint32_t)-1) {
+        root_image = NULL;
+        root_image_bytes = 0U;
+    } else {
+        root_image_bytes = bytes;
+        memset(root_image, 0, bytes);
+        root_image_valid = 0;
+    }
     x11_mouse_fd = v7_open("/dev/mouse", 0);
     x11_kbd_fd = v7_open("/dev/kbd", 0);
     return 0;
@@ -727,6 +750,12 @@ void x11_fb_shutdown(void)
         if (backbuf_mmapped)
             v7_munmap((uint32_t)(uintptr_t)backbuf, backbuf_bytes);
         backbuf = NULL;
+    }
+    if (root_image != NULL) {
+        v7_munmap((uint32_t)(uintptr_t)root_image, root_image_bytes);
+        root_image = NULL;
+        root_image_bytes = 0U;
+        root_image_valid = 0;
     }
 }
 
@@ -764,6 +793,23 @@ int x11_fb_set_mode(uint32_t width, uint32_t height)
     bytes = fb_info.width * fb_info.height * 4U;
     if (bytes != backbuf_bytes && resize_backbuf(bytes) != 0)
         return -1;
+    if (root_image != NULL && bytes != root_image_bytes) {
+        struct v7_mmap_req mreq;
+        uint32_t *nr;
+        memset(&mreq, 0, sizeof(mreq));
+        mreq.len = bytes;
+        mreq.prot = V7_PROT_READ | V7_PROT_WRITE;
+        mreq.flags = V7_MAP_PRIVATE | V7_MAP_ANON;
+        mreq.fd = -1;
+        nr = (uint32_t *)v7_mmap_raw(&mreq);
+        if (nr != NULL && nr != (uint32_t *)(uint32_t)-1) {
+            v7_munmap((uint32_t)(uintptr_t)root_image, root_image_bytes);
+            root_image = nr;
+            root_image_bytes = bytes;
+            memset(root_image, 0, bytes);
+            root_image_valid = 0;
+        }
+    }
     x11_screen_width = fb_info.width;
     x11_screen_height = fb_info.height;
     if (x11_pointer_x >= (int32_t)fb_info.width)
