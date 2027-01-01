@@ -254,15 +254,28 @@ bridge_pid=$!
 /usr/local/mate/bin/dbus-daemon --config-file=/usr/local/mate/etc/session.conf --nofork </dev/null > /work/dbus.log 2>&1 &
 dbus_pid=$!
 DBUS_SESSION_BUS_ADDRESS=unix:path=/tmp/reunix-bus; export DBUS_SESSION_BUS_ADDRESS
+dbus_ready=0
 n=0
-while [ $n -lt 25 ]; do
+while [ $n -lt 15 ]; do
     /usr/local/mate/bin/dbus-send --session --print-reply \
         --dest=org.freedesktop.DBus /org/freedesktop/DBus \
-        org.freedesktop.DBus.ListNames >/tmp/reunix-bus-ready.out 2>&1 && break
+        org.freedesktop.DBus.ListNames >/tmp/reunix-bus-ready.out 2>&1 &
+    qpid=$!
+    m=0
+    while [ $m -lt 2 ]; do
+        if ! kill -0 $qpid 2>/dev/null; then break; fi
+        sleep 1
+        m=`expr $m + 1`
+    done
+    kill -9 $qpid 2>/dev/null
+    if grep 'org.freedesktop.DBus' /tmp/reunix-bus-ready.out >/dev/null 2>&1; then
+        dbus_ready=1
+        break
+    fi
     sleep 1
     n=`expr $n + 1`
 done
-if [ $n -ge 25 ]; then
+if [ $dbus_ready -eq 0 ]; then
     echo "REUNIX_AUTOSTART_TIMEOUT dbus" >> /work/reunix-session-order.log
 fi
 /usr/local/mate/bin/reunix-wallpaper > /work/wallpaper.log 2>&1 &
@@ -325,28 +338,69 @@ RCEOF
 chmod 755 "$PAYLOAD/etc/rc2.d/S99reunix-desktop"
 
 # Deterministic session autostart: mate-session runs one Initialization entry
-# which starts settings, panel, caja and marco strictly in order, waiting for
-# each D-Bus service to appear before launching the next component.
+# which starts settings, panel, caja and marco strictly in order.  Every wait
+# is bounded and a hung D-Bus query is killed after at most two seconds so the
+# sequence can never deadlock before marco starts.
 mkdir -p "$PAYLOAD/etc/xdg/autostart" "$PAYLOAD/usr/local/mate/home/.config/autostart"
 cat > "$PAYLOAD/usr/local/mate/bin/reunix-session-components" <<'COMPEOF'
 #!/bin/sh
 # ReUnix project code; not part of original AT&T Unix.
 trap '' HUP
 LOG=/work/reunix-session-order.log
+BUS_WAIT_SECS=8
+qseq=0
 : > "$LOG"
 echo "REUNIX_AUTOSTART_ORDER_BEGIN" >> "$LOG"
+# Non-blocking name lookup: dbus-send runs in the background and writes a
+# completion marker; the wait is capped at two seconds so a stuck bus or
+# service cannot stall the sequence.
 bus_has_name() {
-    /usr/local/mate/bin/dbus-send --session --print-reply \
+    qseq=`expr $qseq + 1`
+    probe="/tmp/reunix-name-probe.$$.$qseq"
+    rm -f "$probe"
+    ( /usr/local/mate/bin/dbus-send --session --print-reply \
         --dest=org.freedesktop.DBus /org/freedesktop/DBus \
-        org.freedesktop.DBus.NameHasOwner string:$1 2>/dev/null | grep 'boolean true' >/dev/null 2>&1
-}
-wait_bus_name() {
-    n=0
-    while [ $n -lt 25 ]; do
-        if bus_has_name "$1"; then return 0; fi
+        org.freedesktop.DBus.NameHasOwner string:$1 > "$probe" 2>&1
+      echo REUNIX_PROBE_DONE >> "$probe" ) &
+    qn=0
+    while [ $qn -lt 2 ]; do
+        if grep 'boolean true' "$probe" >/dev/null 2>&1; then
+            rm -f "$probe"
+            return 0
+        fi
+        if grep 'REUNIX_PROBE_DONE' "$probe" >/dev/null 2>&1; then
+            break
+        fi
         sleep 1
-        n=`expr $n + 1`
+        qn=`expr $qn + 1`
     done
+    rm -f "$probe"
+    return 1
+}
+wait_component() {
+    name="$1"
+    service="$2"
+    pid="$3"
+    wn=0
+    while [ $wn -lt $BUS_WAIT_SECS ]; do
+        if kill -0 "$pid" 2>/dev/null; then
+            if [ -z "$service" ]; then
+                if [ $wn -ge 2 ]; then
+                    echo "REUNIX_AUTOSTART_READY $name" >> "$LOG"
+                    return 0
+                fi
+            elif bus_has_name "$service"; then
+                echo "REUNIX_AUTOSTART_READY $name" >> "$LOG"
+                return 0
+            fi
+        else
+            echo "REUNIX_AUTOSTART_DIED $name" >> "$LOG"
+            return 1
+        fi
+        sleep 1
+        wn=`expr $wn + 1`
+    done
+    echo "REUNIX_AUTOSTART_TIMEOUT $name" >> "$LOG"
     return 1
 }
 start_component() {
@@ -354,23 +408,20 @@ start_component() {
     service="$2"
     shift 2
     echo "REUNIX_AUTOSTART_START $name" >> "$LOG"
-    "$@" > "/work/$name.log" 2>&1 &
+    ( tries=0
+      while [ $tries -lt 3 ]; do
+          tries=`expr $tries + 1`
+          "$@" > "/work/$name.log" 2>&1
+          echo "REUNIX_AUTOSTART_EXIT $name $? $tries" >> "$LOG"
+          if [ $tries -lt 3 ]; then
+              sleep 1
+              echo "REUNIX_AUTOSTART_RESTART $name $tries" >> "$LOG"
+          fi
+      done
+      echo "REUNIX_AUTOSTART_GAVEUP $name" >> "$LOG" ) &
     pid=$!
     echo "$pid" > "/tmp/reunix-$name.pid"
-    if [ -n "$service" ]; then
-        if wait_bus_name "$service"; then
-            echo "REUNIX_AUTOSTART_READY $name" >> "$LOG"
-        else
-            echo "REUNIX_AUTOSTART_TIMEOUT $name" >> "$LOG"
-        fi
-    else
-        sleep 2
-        if kill -0 "$pid" 2>/dev/null; then
-            echo "REUNIX_AUTOSTART_READY $name" >> "$LOG"
-        else
-            echo "REUNIX_AUTOSTART_TIMEOUT $name" >> "$LOG"
-        fi
-    fi
+    wait_component "$name" "$service" "$pid" || true
 }
 REUNIX_CAJA_NO_FDBUS=1; export REUNIX_CAJA_NO_FDBUS
 REUNIX_CAJA_NO_VOLUME_MONITOR=1; export REUNIX_CAJA_NO_VOLUME_MONITOR
@@ -629,8 +680,8 @@ try:
         try:
             g.send("cd /; rm -f /p?? /cb /X /tmp/payload.tar.gz; echo CLEAN_DONE\n")
             g.read_until('CLEAN_DONE', 60)
-            g.send("cd /; tftp 192.168.1.10 <<EOF\nbinary\nget cb\nget X\n" + gets + "quit\nEOF\n")
-            out, ok = g.read_until(r'# ', 2400)
+            g.send("cd /; tftp 192.168.1.10 <<EOF\nbinary\nget cb\nget X\n" + gets + "quit\nEOF\necho TFTP_DONE\n")
+            out, ok = g.read_until(r'TFTP_DONE', 2400)
             print('tftp upload complete:', ok, 'attempt', attempt, flush=True)
             if not ok:
                 print(out[-800:], flush=True)

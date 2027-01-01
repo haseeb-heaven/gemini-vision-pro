@@ -983,3 +983,56 @@ parallel QEMU load, so the 11-minute soak took ~26 host minutes):
   FOUND, window painted), `REUNIX_UAPP_OUTPUT_OK` (original AT&T tool output in
   the window), screendumps, and `REUNIX_UTERMINAL_KEYBOARD_OK` after QEMU
   `sendkey` types `touch /tmp/k` into the running `/bin/sh`.
+
+### Normal boot: bounded autostart, real MATE panel, dock frame fix (2027-01-01)
+
+- Root cause of the stalled normal boot: the session autostart helper
+  `/usr/local/mate/bin/reunix-session-components` waited for
+  `org.mate.SettingsDaemon` / `org.mate.Panel` with a foreground `dbus-send |
+  grep` that had no timeout, and each wait could last 25 s; two waits could
+  exceed mate-session's 30 s phase timeout before `marco` started. The helper
+  now runs each name probe in the background through a completion-marked temp
+  file, caps it at 2 s, caps every component wait at 8 s, logs
+  `REUNIX_AUTOSTART_TIMEOUT <name>` / `REUNIX_AUTOSTART_DIED <name>` and always
+  continues so `marco` starts even when a name never appears. The desktop
+  wrapper's session-bus readiness probe uses the same non-blocking pattern.
+- Root cause of the X server's built-in bottom panel covering mate-panel on a
+  normal boot: `os/user/x11_draw.c` rendered its own panel whenever no external
+  WM was connected, so the panel was painted over mate-panel until marco
+  started. The server now skips the built-in panel while a mapped client
+  window declares `_NET_WM_WINDOW_TYPE_DOCK`, records whether it drew the
+  panel, and `os/user/x11_wm.c` routes bottom-strip clicks to
+  `x11_panel_click` only when that server panel is actually shown.
+- Root cause of the decorated panel and its disappearance on click:
+  mate-panel maps before marco starts and `os/user/x11_wm.c` framed every
+  top-level window in the built-in WM at CreateWindow time, so the dock was
+  reparented into a titled server frame with a close button (a click in that
+  region destroyed the panel). `x11_wm_note_window_type` now drops the server
+  frame when `_NET_WM_WINDOW_TYPE` names `_NET_WM_WINDOW_TYPE_DOCK` (or when
+  the dock maps), leaving an undecorated root child for marco.
+- `tools/sysv/mate/build-mate-image.sh` also synchronises the payload TFTP
+  transfer on a post-tftp marker instead of an early shell prompt.
+- The autostart helper also logs `REUNIX_AUTOSTART_EXIT <name> <status> <try>`
+  and restarts a component up to three times so a transient component crash
+  does not leave the desktop without a panel, window manager or file manager.
+- Verification: `sh tests/sysv/run-w3-svr4-mate-normal-boot.sh` boots a private
+  copy of the ReUnix MATE image headless, waits for
+  `REUNIX_AUTOSTART_ORDER_END`, checks the session processes and captures a
+  screendump. The headless run at 2027-01-01 09:33 printed
+  `REUNIX_AUTOSTART_ORDER_END`, `REUNIX_ORDER_ENDED`,
+  `REUNIX_ALIVE dbus-daemon`, `REUNIX_ALIVE mate-session`,
+  `REUNIX_ALIVE mate-settings-daemon`, `REUNIX_ALIVE marco`,
+  `REUNIX_ALIVE caja`, `REUNIX_SCREEN 1280x800`,
+  `REUNIX_SERVER_PANEL_MAX_ROW 0` and `REUNIX_SERVER_PANEL_ABSENT`;
+  `docs/screenshots/mate-normal-boot.png` is its screendump: the MATE
+  Applications/Places/System panel with the three launchers at the bottom and
+  the marco-decorated caja window above it, and no built-in server panel.
+- Known break in that run: `mate-panel` exited after start (the order log
+  recorded `REUNIX_AUTOSTART_EXIT` and the ps snapshot printed
+  `REUNIX_DIED mate-panel`, `REUNIX_NORMAL_BOOT_FAIL`). Later runs died the
+  other way round (`REUNIX_AUTOSTART_EXIT marco 133 1`, `REUNIX_DIED marco`,
+  with panel, caja, msd and mate-session alive). The same kind of component
+  exit (SIGSEGV/FATAL) also happens with the pre-change X server, so it is a
+  separate stability defect in the GTK stack, not part of the panel/frame or
+  autostart changes; the suite passes only when no component is down at the
+  post-settle `ps` snapshot.

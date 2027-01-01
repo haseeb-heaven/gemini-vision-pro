@@ -217,6 +217,9 @@ extern int x11_dirty;
 void x11_mark_dirty(void);
 void x11_render_all(void);
 void x11_panel_click(int x, int y);
+int x11_server_panel_shown(void);
+int x11_dock_window_mapped(void);
+void x11_wm_note_window_type(uint32_t win_id);
 void x11_wm_net_wm_state(uint32_t win_id, uint32_t action,
                          uint32_t a0, uint32_t a1);
 int x11_fullscreen_window_mapped(void);
@@ -237,6 +240,7 @@ int x11_configure_request_redirect(struct x11_window *w, int requester,
                                    uint32_t mask, const uint8_t *values);
 int x11_apply_window_attrs(struct x11_window *w, int client, uint32_t mask,
                            const uint8_t *values);
+void x11_send_configure_notify(struct x11_window *w);
 void x11_map_window(struct x11_window *w, int requester);
 void x11_reparent_window(struct x11_window *w, uint32_t new_parent,
                          int16_t x, int16_t y, int requester);
