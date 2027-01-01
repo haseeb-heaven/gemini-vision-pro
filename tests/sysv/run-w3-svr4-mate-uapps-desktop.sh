@@ -194,7 +194,7 @@ launch_app() {
   $cmd $arg > /tmp/$name.out 2>/tmp/$name.err &
   pid=$!
   n=0
-  while [ $n -lt 30 ]; do
+  while [ $n -lt 120 ]; do
     if grep REUNIX_MATE_HYBRID_WINDOW_PAINTED /tmp/$name.out >/dev/null 2>&1; then break; fi
     sleep 1
     n=`expr $n + 1`
@@ -254,7 +254,7 @@ echo "EXEC_UTerminal=$cmd"
 $cmd > /tmp/UTerminal.out 2>/tmp/UTerminal.err &
 tpid=$!
 n=0
-while [ $n -lt 30 ]; do
+while [ $n -lt 120 ]; do
   if grep REUNIX_MATE_HYBRID_WINDOW_PAINTED /tmp/UTerminal.out >/dev/null 2>&1; then break; fi
   sleep 1
   n=`expr $n + 1`
