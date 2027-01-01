@@ -25,6 +25,7 @@ uint16_t x11_mod_state = 0U;
 uint32_t x11_focus_window = 0U;
 int x11_current_workspace = 1;
 uint32_t x11_time_now = 0U;
+int x11_dirty = 1;
 int x11_fb_fd = -1;
 int x11_mouse_fd = -1;
 int x11_kbd_fd = -1;
@@ -597,12 +598,18 @@ static void fb_present(void)
     v7_ioctl(x11_fb_fd, REUNIX_FB_IOCTL_BLIT_RECT, &blit);
 }
 
+void x11_mark_dirty(void)
+{
+    x11_dirty = 1;
+}
+
 void x11_render_all(void)
 {
     struct x11_surface dst;
     int order[X11_MAX_WINDOWS];
     int count;
 
+    x11_dirty = 0;
     if (backbuf == NULL || x11_screen_width == 0U || x11_screen_height == 0U)
         return;
     dst = x11_surface_make(backbuf, x11_screen_width, x11_screen_height);
