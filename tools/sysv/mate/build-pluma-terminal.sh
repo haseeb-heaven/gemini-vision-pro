@@ -193,11 +193,15 @@ stage_app_data() {
         cp -R "$ROOT/tools/sysv/mate/icons/." "$PREFIX/usr/share/icons/hicolor/"
     fi
     data_dirs=""
-    for d in gtksourceview-4 pluma applications icons; do
+    for d in gtksourceview-4 pluma applications; do
         if [ -d "$PREFIX/usr/share/$d" ]; then
             data_dirs="$data_dirs $d"
         fi
     done
+    if [ -d "$PREFIX/usr/share/icons/hicolor" ]; then
+        data_dirs="$data_dirs icons/hicolor"
+    fi
+    rm -f "$OUT/pluma-terminal-data.tar"
     if [ -n "$data_dirs" ]; then
         COPYFILE_DISABLE=1 tar --format=ustar -cf "$OUT/pluma-terminal-data.tar" -C "$PREFIX/usr/share" $data_dirs
     fi

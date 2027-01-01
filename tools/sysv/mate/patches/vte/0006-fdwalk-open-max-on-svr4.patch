@@ -1,0 +1,11 @@
+--- a/src/missing.cc
++++ b/src/missing.cc
+@@ -106,7 +106,7 @@
+ }
+ #endif /* __linux__ */
+ 
+-#ifdef __GLIBC__
++#if 1 /* ReUnix: getrlimit(RLIMIT_NOFILE) is available on AT&T SVR4 */
+ {
+         struct rlimit rlim;
+ 

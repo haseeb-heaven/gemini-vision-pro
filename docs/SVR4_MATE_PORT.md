@@ -50,7 +50,7 @@ sh tests/sysv/run-w3-svr4-mate.sh
 | libpeas | 1.36.0 | PASS (with introspection stub) | **PASS** (`libpeas-1.0.a`, `libpeas-gtk-1.0.a`) | loaded by pluma |
 | pluma | 1.28.1 | PASS | **PASS** (`pluma`, static 32-bit ELF, 11 MB) | **PASS** — window shown in guest with menus, document tab and status bar (`tests/sysv/run-w3-svr4-mate-apps.sh`; `REUNIX_PLUMA_ALIVE(_LATE)` and `PIXELS-mate-pluma` green) |
 | vte | 0.70.6 | PASS (C++17 with small libc++ shim) | **PASS** (`libvte-2.91.a` via `libvte-2.91-gtk3.a`) | linked into mate-terminal |
-| mate-terminal | 1.28.3 | PASS | **PASS** (`mate-terminal`, static 32-bit ELF, 10 MB) | **PASS** — window shown in guest (`tests/sysv/run-w3-svr4-mate-apps.sh`; `PIXELS-mate-terminal` green with a 25 s settle) |
+| mate-terminal | 1.28.3 | PASS | **PASS** (`mate-terminal`, static 32-bit ELF, 10 MB) | **PARTIAL** — window maps in the MATE session and the shell child spawns and runs real commands (`REUNIX_TERM_DEMO` marker); VTE does not paint the child output in the guest screendump yet |
 
 Guest evidence (`tests/sysv/run-w3-svr4-mate.sh`, UnixWare 1.0, 96 MiB):
 
@@ -106,16 +106,27 @@ W3_S4_RC=0
   `libwnck-3.0`.
 - **mate-control-center:** needs `libmarco-private` from a built marco.
 - **caja:** needs `gail-3.0` (GTK 3 accessibility module) and `ice`/`sm`.
-- **pluma / mate-terminal (done):** both build and install as static 32-bit
-  ELF binaries and their windows map and paint in the UnixWare 1.0 guest.
-  `tests/sysv/run-w3-svr4-mate-apps.sh` passes all markers
-  (`REUNIX_DBUS_STARTED`, `REUNIX_PLUMA_ALIVE(_LATE)`,
-  `REUNIX_TERMINAL_ALIVE(_LATE)`, `SCREENDUMP-pluma/terminal`,
-  `PIXELS-mate-pluma/terminal`, `W3_S4_RC=0`) and refreshes
-  `docs/screenshots/mate-pluma.png` and `mate-terminal.png`. The test suppresses
-  `SIGPIPE` in the guest shell and restarts `/X` between the two applications
-  so a disconnected X client cannot take the server down before mate-terminal
-  launches.
+- **pluma / mate-terminal:** both build and install as static 32-bit ELF
+  binaries. `tests/sysv/run-w3-svr4-mate-apps.sh` starts a real
+  mate-session + mate-panel session in a private UnixWare 1.0 guest, launches
+  both apps and refreshes `docs/screenshots/mate-pluma.png` and
+  `mate-terminal.png`.
+  - **pluma 1.28.1: PASS.** Opens its text file inside the session and the
+    screendump shows the file text ("ReUnix editor proof", "AT&T System V R4.2 /
+    UnixWare 1.0", "pluma 1.28.1 inside the MATE session").
+  - **mate-terminal 1.28.3: PARTIAL.** The window maps and the spawned shell
+    runs its commands (the marker file `/tmp/reunix-term-ran` is written), but
+    VTE does not paint the child output in the guest screendump yet (only its
+    own startup warning is visible). The `PIXELS-mate-terminal` check passes
+    because the window/panel area is bright, so it does not by itself prove
+    prompt output.
+  - Guest-side fixes needed to spawn the child at all: `posix_openpt` /
+    `ptsname` now use UnixWare's `/dev/ptypN` and `/dev/ttypN` devices
+    (`os/user/posix_shim.c`), and `poll()` maps `POLLIN`/`POLLOUT` to the
+    STREAMS `POLLRDNORM`/`POLLWRNORM` bits for those pty masters only. VTE's
+    `fdwalk` fallback was taught to use `getrlimit(RLIMIT_NOFILE)` on SVR4
+    (`patches/vte/0006-fdwalk-open-max-on-svr4.patch`), with the sysroot
+    `sys/resource.h` declarations wrapped in `extern "C"`.
 - **tooling added:** `tools/sysv/mate/build-pluma-terminal.sh` builds
   gtksourceview 4.8.4, libpeas 1.36.0, pluma 1.28.1, vte 0.70.6 and
   mate-terminal 1.28.3 in dependency order into `build-x86/mate-s4` and
