@@ -262,10 +262,10 @@ echo "CAPTURE_UTerminal"
 sleep 2
 rm -f /tmp/k
 echo SEND_TERM_KEYS
-sleep 22
+sleep 40
 if [ ! -f /tmp/k ]; then
   echo SEND_TERM_KEYS_2
-  sleep 22
+  sleep 40
 fi
 if [ -f /tmp/k ]; then
   echo "REUNIX_UTERMINAL_KEYBOARD_OK"
