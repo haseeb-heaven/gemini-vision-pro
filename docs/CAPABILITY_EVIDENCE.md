@@ -7,7 +7,7 @@ that backs it.
 
 - **Audit date:** 2026-12-27; manifest count and host test count refreshed
   2026-12-28 on `develop` at commit `67217fb9` and again 2026-12-31 on
-  `develop` at `150f2841` (host CTest 54/54, manifest 90 suites, MATE guest
+  `develop` at `150f2841` (host CTest 54/54, manifest 94 suites, MATE guest
   suites in section B)
 - **Repository:** `haseeb-heaven/ReUnix`, branch `develop` at commit `150f2841`
   (the original audit branch was `feature/issue-578-doc-evidence-audit`)
@@ -40,7 +40,7 @@ UnixWare 1.0 QEMU guests on 2026-12-31 at `150f2841`.
 | Historical provenance | `sh tools/verify-provenance.sh` | exit 0, `Provenance OK: 377 TUHS V7 + 888 V7/x86 = 1265 historical files verified.` |
 | Vendored V10 command sources | `(cd vendor/research-unix-v10/v10/cmd && shasum -a 256 -c ../MANIFEST.sha256)` | 41/41 `OK` |
 | Live release and assets | `gh release view v0.2.2-v10` | only `v0.2.2-v10` exists; all six `.img`/`.iso` files named in `README.md` plus one combined `SHA256SUMS` are present as assets |
-| Manifest registrations | `sh tests/check-manifest.sh` | ``MANIFEST_OK 90 entries; all QEMU scripts registered`` |
+| Manifest registrations | `sh tests/check-manifest.sh` | ``MANIFEST_OK 94 entries; all QEMU scripts registered`` |
 
 Reproduce:
 
@@ -55,7 +55,7 @@ sh tests/check-manifest.sh
 
 ## B. Capability to evidence map
 
-The automated suite manifest is `tests/suites.manifest`: 93 suites (66 QEMU,
+The automated suite manifest is `tests/suites.manifest`: 94 suites (66 QEMU,
 7 host, 17 System V, 2 meta, 1 coverage) covering the host, build, boot, kernel,
 memory, process, filesystem, drivers, networking, security, auth, userland,
 desktop, System V, provenance and coverage facets.
@@ -148,7 +148,7 @@ Still not built for this track: `mate-control-center`, `pluma`, `mate-terminal`
 | `docs/ISSUE_MAP.md` | "Audit date 2026-12-25" presented as current reality (#62/#61 NOT STARTED, lock screen NOT PRESENT) | Marked as a historical snapshot at `8e442b4` and given a current-status table pointing at this document |
 | `docs/RELEASE_PROCESS.md` | Releases cut from `master`; gate expects "out of 38" tests | `develop` is the integration/default branch; gate expects all 45 host tests |
 | `docs/BUILDING.md` | "ctest: 100% tests passed out of 16" from 0.0.4-alpha | Current recorded result at `0affae33`: 45/45 |
-| `docs/TESTING.md` | Status matrix shown as current state; manifest implied 44 entries | Matrix explicitly labelled historical (`e161830`, 2026-12-25); manifest now 93 suites; host CTest 52 |
+| `docs/TESTING.md` | Status matrix shown as current state; manifest implied 44 entries | Matrix explicitly labelled historical (`e161830`, 2026-12-25); manifest now 94 suites; host CTest 52 |
 | `docs/screenshots/README.md` | "keeps three full-frame ... entries" | README Showcase has two entries (ReUnix Original, ReUnix Modern with two flavors) |
 | `docs/DESKTOP_COMPLETENESS_AUDIT.md` | Baseline measurements at `72c827b` presented without a supersession note | Superseded banner added at the top; body left intact as historical evidence |
 | `docs/MASTER_REPOSITORY_AUDIT.md` | Historical topology audit at 2026-12-25 | Superseded banner added at the top |

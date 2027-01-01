@@ -120,6 +120,58 @@ stage_menta_metacity() {
     done
 }
 
+# Keep only the icon sizes MATE asks for (menu 16/24, toolbar 22, app 48,
+# panel 24/32, large 64) and regenerate the theme index to match.  The SVG
+# directory cannot be rendered by the guest gdk-pixbuf, and 256x256 is dead
+# weight on a 1280x800 desktop; both stay out of the guest payload.
+prune_mate_icon_theme() {
+    dir="$1"
+    for d in "$dir"/*/; do
+        [ -d "$d" ] || continue
+        name=$(basename "$d")
+        case "$name" in
+            16x16|22x22|24x24|32x32|48x48|64x64) ;;
+            *) rm -rf "$d" ;;
+        esac
+    done
+    dirs=$(cd "$dir" && find . -mindepth 2 -maxdepth 2 -type d | sed 's|^\./||' | sort)
+    csv=$(printf '%s\n' "$dirs" | paste -sd, -)
+    {
+        printf '[Icon Theme]\nName=MATE\nComment=Default MATE Theme\nExample=folder\nInherits=hicolor\n\n'
+        printf 'Directories=%s\n\n' "$csv"
+        for d in $dirs; do
+            ctx=${d#*/}
+            case "$ctx" in
+                actions) context=Actions ;;
+                animations) context=Animations ;;
+                apps) context=Applications ;;
+                categories) context=Categories ;;
+                devices) context=Devices ;;
+                emblems) context=Emblems ;;
+                emotes) context=Emotes ;;
+                mimetypes) context=MimeTypes ;;
+                places) context=Places ;;
+                status) context=Status ;;
+                *) continue ;;
+            esac
+            size=${d%%/*}
+            printf '[%s]\nSize=%s\nType=Fixed\nContext=%s\n\n' "$d" "${size%x*}" "$context"
+        done
+    } > "$dir/index.theme"
+}
+
+stage_mate_wallpaper() {
+    out="$ASSETS/usr/share/backgrounds/reunix/Float-into-MATE.png"
+    src="$ASSET_WORK/src/mate-backgrounds-1.28.0/desktop/Float-into-MATE.png"
+    if [ ! -d "$ASSET_WORK/src/mate-backgrounds-1.28.0" ]; then
+        src="$WORK/work/mate-backgrounds-1.28.0/desktop/Float-into-MATE.png"
+    fi
+    if [ -f "$src" ]; then
+        mkdir -p "$(dirname "$out")"
+        cp "$src" "$out"
+    fi
+}
+
 stage_mate_index() {
     src="$1"
     dst="$2"
@@ -215,6 +267,9 @@ stage_assets() {
         cp "$mb/COPYING" "$doc/COPYING.mate-backgrounds"
         [ -f "$mb/COPYING.CCBY4.0" ] && cp "$mb/COPYING.CCBY4.0" "$doc/COPYING.mate-backgrounds.CCBY4.0"
     fi
+
+    prune_mate_icon_theme "$ASSETS/usr/share/icons/mate"
+    stage_mate_wallpaper
 
     # GTK's icon helper aborts when its built-in fallback icon cannot be
     # loaded from the active theme or hicolor, so every staged theme carries
@@ -320,6 +375,9 @@ stage_schemas() {
     done
 
     cp "$ca"/libcaja-private/*.gschema.xml "$schemas/"
+    if [ -d "$OUT/mcc/schemas" ]; then
+        cp "$OUT/mcc/schemas"/*.gschema.xml "$schemas/"
+    fi
     cp "$PATCH_GSCHEMAS"/*.gschema.xml "$schemas/"
     cp "$PATCH_GSCHEMAS"/*.gschema.override "$schemas/"
 
@@ -371,12 +429,27 @@ build_bridge() {
     echo "built $OUT/reunix-settings-bridge"
 }
 
+build_notifd() {
+    mkdir -p "$OUT"
+    inc="$PREFIX/usr/include"
+    I="-I$inc -I$inc/gtk-3.0 -I$inc/glib-2.0 -I$inc/glib-2.0/glib -I$inc/atk-1.0 -I$inc/cairo -I$inc/pango-1.0 -I$inc/gdk-pixbuf-2.0 -I$inc/pixman-1 -I$inc/epoxy -I$inc/harfbuzz -I$inc/fribidi -I$inc/freetype2"
+    L="-L$PREFIX/usr/lib -L$SYSROOT/usr/lib -Xlinker --start-group -lgtk-3 -lgdk-3 -latk-bridge-2.0 -latk-1.0 -lgdk_pixbuf-2.0 -lpng16 -lpangocairo-1.0 -lpangoft2-1.0 -lpango-1.0 -lcairo-gobject -lcairo -lgobject-2.0 -lglib-2.0 -lgmodule-2.0 -lgio-2.0 -lX11 -lepoxy -lpcre2-8 -lz -lexpat -lffi -lpixman-1 -lfribidi -lharfbuzz -lfreetype -lfontconfig -lintl -lgtk-3 -lgdk-3 -lcairo -lgtk-3 -lgdk-3 -lgdk_pixbuf-2.0 -lpng16 -lcairo -lpango-1.0 -lgobject-2.0 -lglib-2.0 -Xlinker --end-group"
+    REUNIX_W3_PREFIX="$PREFIX" REUNIX_SYSROOT="$SYSROOT" \
+        "$CC" -Os $I -c "$ROOT/tools/sysv/mate/reunix-notification-daemon.c" \
+        -o "$WORK/reunix-notification-daemon.o"
+    REUNIX_LD_GC=1 REUNIX_W3_PREFIX="$PREFIX" REUNIX_SYSROOT="$SYSROOT" \
+        "$CC" "$WORK/reunix-notification-daemon.o" $L -o "$OUT/reunix-notification-daemon"
+    llvm-strip "$OUT/reunix-notification-daemon" 2>/dev/null || true
+    echo "built $OUT/reunix-notification-daemon"
+}
+
 case "$MODE" in
     fetch) fetch_appearance ;;
     assets) stage_assets ;;
     schemas) stage_schemas ;;
     probe) build_probe ;;
     bridge) build_bridge ;;
+    notifd) build_notifd ;;
     keyfile-probe) build_keyfile_probe ;;
     all)
         if ! prefix_assets_present; then
@@ -386,6 +459,7 @@ case "$MODE" in
         stage_schemas
         build_probe
         build_bridge
+        build_notifd
         build_keyfile_probe
         ;;
     *) echo "unknown mode: $MODE" >&2; exit 2 ;;

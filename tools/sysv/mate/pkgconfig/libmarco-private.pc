@@ -1,0 +1,11 @@
+prefix=/usr
+exec_prefix=${prefix}
+libdir=${exec_prefix}/lib
+includedir=${prefix}/include
+
+Name: libmarco-private
+Description: Marco internals shared
+Requires: gtk+-3.0
+Version: 1.28.2
+Libs: -L${libdir} -lmarco-private
+Cflags: -I${includedir}/marco-1

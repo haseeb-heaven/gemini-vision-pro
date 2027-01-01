@@ -6,7 +6,7 @@ buttons-have-icons=true
 font-name='DejaVu Sans 10'
 
 [org.mate.background]
-picture-filename='/usr/share/backgrounds/reunix/Flow.png'
+picture-filename='/usr/share/backgrounds/reunix/Float-into-MATE.png'
 picture-options='zoom'
 primary-color='#2d5a27'
 secondary-color='#0e2a12'
