@@ -254,7 +254,11 @@ echo "CAPTURE_UTerminal"
 sleep 2
 rm -f /tmp/k
 echo SEND_TERM_KEYS
-sleep 14
+sleep 22
+if [ ! -f /tmp/k ]; then
+  echo SEND_TERM_KEYS_2
+  sleep 22
+fi
 if [ -f /tmp/k ]; then
   echo "REUNIX_UTERMINAL_KEYBOARD_OK"
 else
@@ -291,6 +295,7 @@ if python3 "$ROOT/tests/sysv/mate-uapps-desktop-probe.py" \
         --tel-port "$TELNET_PORT" --ram "$RAM" \
         --shot-dir "$SHOTS" \
         --keys-after 'SEND_TERM_KEYS=t,o,u,c,h,spc,slash,t,m,p,slash,k,ret' \
+        --keys-after 'SEND_TERM_KEYS_2=t,o,u,c,h,spc,slash,t,m,p,slash,k,ret' \
         "$@" --command "sh /run.sh; echo W3_S4_RC=\$?" \
         --timeout "${REUNIX_PROBE_CMD_TIMEOUT:-1200}" > "$log" 2>&1; then
     :

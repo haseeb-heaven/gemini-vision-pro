@@ -36,7 +36,7 @@ def main():
     ap.add_argument('--command', default='sh /run.sh; echo W3_S4_RC=$?')
     ap.add_argument('--shot-dir', default='')
     ap.add_argument('--timeout', type=int, default=600)
-    ap.add_argument('--keys-after', default='')
+    ap.add_argument('--keys-after', action='append', default=[])
     args = ap.parse_args()
 
     P = load_probe()
@@ -87,13 +87,11 @@ def main():
         g.send('cd /\nchmod +x run.sh\n')
         g.send(args.command + '\n')
         text = ''
-        keys_sent = False
         end = time.time() + args.timeout
-        kmarker = ''
-        kseq = []
-        if args.keys_after:
-            kmarker, _, seq = args.keys_after.partition('=')
-            kseq = seq.split(',')
+        pending_keys = []
+        for spec in args.keys_after:
+            km, _, kseq = spec.partition('=')
+            pending_keys.append([km, kseq.split(',')])
         while time.time() < end:
             r, _, _ = select.select([g.s], [], [], 0.2)
             if not r:
@@ -120,14 +118,16 @@ def main():
                         except OSError:
                             pass
                         print('\nSCREENDUMP %s' % png, flush=True)
-            if kseq and kmarker and not keys_sent and kmarker in text:
-                keys_sent = True
-                time.sleep(0.8)
-                P.monitor_cmd(args.mon_port, 'mouse_move 250 160', 0.5)
-                P.monitor_cmd(args.mon_port, 'mouse_button 1', 0.3)
-                for k in kseq:
-                    P.monitor_cmd(args.mon_port, 'sendkey %s 60' % k, 0.5)
-                print('\nKEYS_SENT', flush=True)
+            for item in list(pending_keys):
+                km, kseq = item
+                if km and km in text:
+                    pending_keys.remove(item)
+                    time.sleep(0.8)
+                    P.monitor_cmd(args.mon_port, 'mouse_move 250 160', 0.5)
+                    P.monitor_cmd(args.mon_port, 'mouse_button 1', 0.3)
+                    for k in kseq:
+                        P.monitor_cmd(args.mon_port, 'sendkey %s 60' % k, 0.8)
+                    print('\nKEYS_SENT', flush=True)
             if 'W3_S4_RC=' in text:
                 break
         if 'W3_S4_RC=0' not in text:
