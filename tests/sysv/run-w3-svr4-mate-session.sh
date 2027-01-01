@@ -17,6 +17,7 @@ WORK="${REUNIX_SVR4_WORK:-$OUT/guest-mate-session}"
 TFTP="${REUNIX_SVR4_TFTP:-$OUT/tftp-mate-session}"
 PARTS="$WORK/parts"
 SHOT="$ROOT/docs/screenshots/mate-session.png"
+DESKTOP_SHOT="$ROOT/docs/screenshots/mate-desktop.png"
 RAM="${REUNIX_SVR4_RAM:-320}"
 MON_PORT="${REUNIX_SVR4_MON_PORT:-4771}"
 TELNET_PORT="${REUNIX_SVR4_TELNET_PORT:-26711}"
@@ -119,13 +120,99 @@ done
 COPYFILE_DISABLE=1 tar --format=ustar --no-xattrs -cf "$PARTS/menta-theme.tar" \
     -C "$OUT/appearance/usr/share/themes/Menta" metacity-1
 
+# Menta / mate-backgrounds Flow.png as an 800x600 raw RGB wallpaper for
+# reunix-wallpaper, plus the 48x48 Mate icon theme for the desktop icons.
+APPEAR="$OUT/appearance"
+if [ ! -f "$APPEAR/usr/share/backgrounds/reunix/Flow.png" ]; then
+    sh "$ROOT/tools/sysv/mate/build-appearance.sh" assets >&2
+fi
+FLOW="$APPEAR/usr/share/backgrounds/reunix/Flow.png"
+[ -f "$FLOW" ] || { echo "FAIL wallpaper asset missing: $FLOW" >&2; exit 1; }
+if [ ! -f "$OUT/reunix-wallpaper" ]; then
+    echo "building reunix-wallpaper"
+    REUNIX_W3_PREFIX="$PREFIX" REUNIX_SYSROOT="$ROOT/build-x86/sysroot-s4" \
+        "$ROOT/tools/w3/i386-reunix-cc" -w -std=c11 -O2 \
+        "$ROOT/tools/sysv/mate/reunix-wallpaper.c" \
+        -o "$OUT/reunix-wallpaper" -lX11 >&2
+fi
+if command -v magick >/dev/null 2>&1; then
+    magick "$FLOW" -resize 800x600! -depth 8 "rgb:$PARTS/wall.rgb"
+else
+    convert "$FLOW" -resize 800x600! -depth 8 "rgb:$PARTS/wall.rgb"
+fi
+MATE_ICONS="$APPEAR/usr/share/icons/mate"
+[ -d "$MATE_ICONS/48x48" ] || { echo "FAIL mate icon theme missing: $MATE_ICONS" >&2; exit 1; }
+icons_root="$PARTS/iconsroot"
+mkdir -p "$icons_root/Mate"
+cp -R "$MATE_ICONS/48x48" "$icons_root/Mate/48x48"
+cat > "$icons_root/Mate/index.theme" <<'IDXEOF'
+[Icon Theme]
+Name=Mate
+Comment=MATE icon theme 48x48 (ReUnix desktop test)
+Inherits=hicolor
+Directories=48x48/actions,48x48/animations,48x48/apps,48x48/categories,48x48/devices,48x48/emblems,48x48/emotes,48x48/mimetypes,48x48/places,48x48/status
+
+[48x48/actions]
+Size=48
+Type=Fixed
+Context=Actions
+
+[48x48/animations]
+Size=48
+Type=Fixed
+Context=Animations
+
+[48x48/apps]
+Size=48
+Type=Fixed
+Context=Applications
+
+[48x48/categories]
+Size=48
+Type=Fixed
+Context=Categories
+
+[48x48/devices]
+Size=48
+Type=Fixed
+Context=Devices
+
+[48x48/emblems]
+Size=48
+Type=Fixed
+Context=Emblems
+
+[48x48/emotes]
+Size=48
+Type=Fixed
+Context=Emotes
+
+[48x48/mimetypes]
+Size=48
+Type=Fixed
+Context=MimeTypes
+
+[48x48/places]
+Size=48
+Type=Fixed
+Context=Places
+
+[48x48/status]
+Size=48
+Type=Fixed
+Context=Status
+IDXEOF
+(cd "$icons_root" && COPYFILE_DISABLE=1 tar --format ustar --uid 0 --gid 0 \
+    -czf "$PARTS/mate-icons.tar.gz" Mate)
+
 cat > "$PARTS/run-mate-session.sh" <<'RUNEOF'
-mkdir -p /usr/bin /usr/libexec /usr/share/fonts/reunix /etc/fonts /tmp/fonts-cache /tmp/Desktop \
+mkdir -p /usr/bin /usr/libexec /usr/share/fonts/reunix /etc/fonts /tmp/fonts-cache /tmp/Desktop/Project \
          /usr/share/glib-2.0/schemas /usr/share/themes/Menta/metacity-1 \
          /usr/share/themes/Simple/metacity-1 /usr/share/applications \
          /usr/share/caja/ui /usr/share/icons/hicolor/48x48/apps \
          /usr/share/icons/hicolor/48x48/status \
-         /etc/xdg/autostart /usr/share/mate/autostart /tmp/.config/autostart /tmp
+         /etc/xdg/autostart /usr/share/mate/autostart /tmp/.config/autostart /tmp \
+         /usr/share/backgrounds/reunix /tmp/.config/gtk-3.0 /usr/share/icons /tmp/.config/glib-2.0/settings
 cp /ui1 /usr/share/caja/ui/caja-spatial-window-ui.xml
 cp /ui2 /usr/share/caja/ui/caja-directory-view-ui.xml
 cp /ui3 /usr/share/caja/ui/caja-shell-ui.xml
@@ -156,6 +243,39 @@ else
     echo REUNIX_MENTA_THEME_MISSING
 fi
 cp /t /usr/share/themes/Simple/metacity-1/metacity-theme-1.xml
+cp /wallpaper /usr/bin/reunix-wallpaper
+chmod 755 /usr/bin/reunix-wallpaper
+cp /wall.rgb /usr/share/backgrounds/reunix/wall.rgb
+cp /flow.png /usr/share/backgrounds/reunix/Flow.png
+( cd /usr/share/icons && /usr/bin/gzip -dc /icons.tar.gz | tar xf - 2>/dev/null ) || echo REUNIX_MATE_DESKTOP_ICONS_EXTRACT_FAIL
+if [ -f /usr/share/icons/Mate/48x48/apps/system-file-manager.png ] && \
+   [ -f /usr/share/icons/Mate/48x48/devices/drive-harddisk.png ] && \
+   [ -f /usr/share/icons/Mate/48x48/mimetypes/text-x-generic.png ]; then
+    echo REUNIX_MATE_DESKTOP_ICON_THEME_OK
+else
+    echo REUNIX_MATE_DESKTOP_ICON_THEME_MISSING
+fi
+cat > /tmp/.config/gtk-3.0/settings.ini <<'GTKEOF'
+[Settings]
+gtk-icon-theme-name=Mate
+gtk-font-name=DejaVu Sans 10
+gtk-enable-animations=0
+GTKEOF
+cp /appearance.keyfile /tmp/.config/glib-2.0/settings/keyfile
+cat > /tmp/.config/user-dirs.dirs <<'XDGEOF'
+XDG_DESKTOP_DIR="$HOME/Desktop"
+XDGEOF
+for f in /U*.desktop; do [ -f "$f" ] && cp "$f" /tmp/Desktop/; done
+chmod 755 /tmp/Desktop/*.desktop 2>/dev/null || true
+echo "ReUnix desktop file" > /tmp/Desktop/Desktop-Notes.txt
+echo "ReUnix desktop folder file" > /tmp/Desktop/Project/README.txt
+n_launch=`ls /tmp/Desktop/*.desktop 2>/dev/null | wc -l`
+if [ "$n_launch" -ge 6 ] && [ -f /tmp/Desktop/Desktop-Notes.txt ] && \
+   [ -f /tmp/Desktop/Project/README.txt ]; then
+    echo "REUNIX_MATE_DESKTOP_ICONS_STAGED launchers=$n_launch"
+else
+    echo "REUNIX_MATE_DESKTOP_ICONS_MISSING launchers=$n_launch"
+fi
 ls -l /bin/sh /sbin/sh /usr/bin/sh 2>&1 | sed 's/^/REUNIX_SHELLS: /'
 cat > /usr/bin/marco-run <<'EOF'
 #!/sbin/sh
@@ -171,7 +291,8 @@ REUNIX_CAJA_NO_FDBUS=1; export REUNIX_CAJA_NO_FDBUS
 REUNIX_CAJA_NO_VOLUME_MONITOR=1; export REUNIX_CAJA_NO_VOLUME_MONITOR
 REUNIX_CAJA_NO_DESKTOP_LINK_MONITOR=1; export REUNIX_CAJA_NO_DESKTOP_LINK_MONITOR
 REUNIX_CAJA_NO_XDG_WATCH=1; export REUNIX_CAJA_NO_XDG_WATCH
-exec /usr/bin/caja --no-desktop --browser --geometry=480x300+620+470 /tmp/Desktop > /tmp/caja.log 2>&1
+GSETTINGS_BACKEND=keyfile; export GSETTINGS_BACKEND
+exec /usr/bin/caja --force-desktop --no-default-window > /tmp/caja.log 2>&1
 EOF
 cat > /usr/bin/msd-run <<'EOF'
 #!/sbin/sh
@@ -237,12 +358,20 @@ mkdir -p /tmp/.ICE-unix 2>/dev/null || true
 chmod 1777 /tmp/.ICE-unix 2>/dev/null || true
 chmod 755 /X /cb /rm.sh 2>/dev/null || true
 ls -l /X | sed 's/^/REUNIX_XORG_FILE: /'
-ps -e > /tmp/ps.out
-while read pid tty time cmd; do
-    case "$cmd" in
-    X|xdm|Xorg|dtwm) kill -9 $pid ;;
-    esac
-done < /tmp/ps.out
+stop_stock_x() {
+    ps -ef > /tmp/ps.out 2>/dev/null || ps -e > /tmp/ps.out
+    while read uid pid ppid c stime tty time cmd; do
+        case "$cmd" in
+        /usr/X/bin/*|*xdm*|X|xdm|Xorg|dtwm) kill -9 "$pid" 2>/dev/null ;;
+        esac
+    done < /tmp/ps.out
+}
+stop_stock_x
+sleep 1
+stop_stock_x
+if [ -f /usr/X/bin/xdm ]; then mv /usr/X/bin/xdm /usr/X/bin/xdm.reunix-off; fi
+if [ -f /usr/X/bin/X ]; then mv /usr/X/bin/X /usr/X/bin/X.reunix-off; fi
+stop_stock_x
 sleep 1
 cat /m[0-9]* > /usr/bin/marco || echo CAT_MARCO_FAIL
 chmod +x /usr/bin/marco
@@ -271,6 +400,12 @@ XDG_CURRENT_DESKTOP=MATE; export XDG_CURRENT_DESKTOP
 REUNIX_VBE_MODE=800x600; export REUNIX_VBE_MODE
 /X > /tmp/xorg.log 2>&1 &
 xorg_pid=$!
+( n=0
+  while [ $n -lt 45 ]; do
+      sleep 2
+      stop_stock_x
+      n=`expr $n + 1`
+  done ) </dev/null >/dev/null 2>&1 &
 n=0
 while [ $n -lt 30 ]; do
     grep REUNIX_XORG_READY /tmp/xorg.log >/dev/null 2>&1 && break
@@ -279,6 +414,15 @@ while [ $n -lt 30 ]; do
 done
 sleep 5
 echo REUNIX_DISPLAY_PRE=$DISPLAY
+/usr/bin/reunix-wallpaper --hold 600 > /tmp/wallpaper.log 2>&1 &
+wallpid=$!
+sleep 1
+if kill -0 $wallpid 2>/dev/null; then
+    echo REUNIX_MATE_DESKTOP_WALLPAPER_OK
+else
+    echo REUNIX_MATE_DESKTOP_WALLPAPER_FAIL
+    sed 's/^/REUNIX_WALLPAPER_LOG: /' /tmp/wallpaper.log | sed -n '1,5p'
+fi
 /usr/bin/dbus-daemon --config-file=/tmp/session.conf --nofork > /tmp/dbus.log 2>&1 &
 dbus_pid=$!
 sleep 2
@@ -303,6 +447,12 @@ while [ $n -lt 40 ]; do
     n=`expr $n + 1`
 done
 sleep 45
+if ps -e > /tmp/ps40.out 2>&1 && grep 'caja' /tmp/ps40.out >/dev/null 2>&1; then
+    echo REUNIX_MATE_DESKTOP_CAJA_ALIVE_40S
+else
+    echo REUNIX_MATE_DESKTOP_CAJA_DEAD_40S
+    sed 's/^/REUNIX_CAJA40_LOG: /' /tmp/caja.log | tail -12
+fi
 echo REUNIX_MATE_SESSION_STARTED
 if kill -0 $sess_pid 2>/dev/null; then echo REUNIX_MATE_SESSION_ALIVE; else echo REUNIX_MATE_SESSION_DIED; fi
 if kill -0 $sess_pid 2>/dev/null; then echo REUNIX_MATE_SESSION_ALIVE_60S; fi
@@ -347,6 +497,9 @@ echo REUNIX_MATE_SESSION_LOG_END
 sleep 2
 echo CAPTURE_PANEL_BEFORE
 sleep 4
+sleep 15
+echo CAPTURE_MATE_DESKTOP
+sleep 3
 rm -f /tmp/gtk3app-probed /tmp/gtk3app-painted
 /usr/bin/gtk3app --hold 100000 > /tmp/gtk3app.log 2>&1 &
 app_pid=$!
@@ -401,7 +554,18 @@ set -- --upload "$OUT/Xorg=X" --upload "$PARTS/run-mate-session.sh=rm.sh" \
        --screendump-on "MARCO_PROBE_STEP decorated=$ROOT/docs/screenshots/marco-menta.png" \
        --screendump-on "MARCO_PROBE_STEP maximized=$ROOT/docs/screenshots/marco-maximized.png" \
        --screendump-on "MARCO_PROBE_STEP switcher=$ROOT/docs/screenshots/marco-alt-tab.png" \
+       --upload "$OUT/reunix-wallpaper=wallpaper" \
+       --upload "$PARTS/wall.rgb=wall.rgb" \
+       --upload "$FLOW=flow.png" \
+       --upload "$PARTS/mate-icons.tar.gz=icons.tar.gz" \
+       --upload "$ROOT/tools/sysv/mate/keyfile/00-reunix-mate-appearance.keyfile=appearance.keyfile" \
+       --screendump-on "CAPTURE_MATE_DESKTOP=$DESKTOP_SHOT" \
        --screendump-on "CAPTURE_MATE_SCREEN=$SHOT"
+ui=1
+for f in "$ROOT/tools/sysv/mate/apps/desktop/"U*.desktop; do
+    set -- "$@" --upload "$f=$(basename "$f")"
+    ui=$((ui + 1))
+done
 mi=1
 for part in "$PARTS"/marco.part*; do set -- "$@" --upload "$part=m$mi"; mi=$((mi + 1)); done
 si=1
@@ -442,6 +606,11 @@ check_marker 'REUNIX_AUTOSTART_OK_MARCO' REUNIX_AUTOSTART_OK_MARCO
 check_marker 'REUNIX_AUTOSTART_OK_PANEL' REUNIX_AUTOSTART_OK_PANEL
 check_marker 'REUNIX_AUTOSTART_OK_CAJA' REUNIX_AUTOSTART_OK_CAJA
 check_marker 'REUNIX_AUTOSTART_OK_MSD' REUNIX_AUTOSTART_OK_MSD
+check_marker 'REUNIX_MATE_DESKTOP_ICON_THEME_OK' REUNIX_MATE_DESKTOP_ICON_THEME_OK
+check_marker 'REUNIX_MATE_DESKTOP_ICONS_STAGED' REUNIX_MATE_DESKTOP_ICONS_STAGED
+check_marker 'REUNIX_MATE_DESKTOP_WALLPAPER_OK' REUNIX_MATE_DESKTOP_WALLPAPER_OK
+check_marker 'REUNIX_MATE_DESKTOP_CAJA_ALIVE_40S' REUNIX_MATE_DESKTOP_CAJA_ALIVE_40S
+check_marker 'SCREENDUMP .*mate-desktop.png' SCREENDUMP-mate-desktop
 check_marker 'REUNIX_MARCO_ALIVE_AFTER_PROBE' REUNIX_MARCO_ALIVE_AFTER_PROBE
 check_marker 'REUNIX_MATE_SESSION_ALIVE_AFTER_PROBE' REUNIX_MATE_SESSION_ALIVE_AFTER_PROBE
 check_marker 'MARCO_PROBE_PASS FOUND' PROBE_FOUND
