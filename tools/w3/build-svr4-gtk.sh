@@ -630,17 +630,31 @@ p = 'gtk/gen-gtk-gresources-xml.py'
 s = """#!/usr/bin/env python3
 import os, sys
 srcdir = sys.argv[1]
-files = []
+entries = []
+def add(path, attrs=''):
+    if os.path.exists(os.path.join(srcdir, path)):
+        entries.append("    <file%s>%s</file>\\n" % (attrs, path))
+add('theme/Adwaita/gtk.css', " compressed='true'")
+add('theme/Adwaita/gtk-contained.css', " compressed='true'")
 uipath = os.path.join(srcdir, 'ui')
 if os.path.isdir(uipath):
     for f in sorted(os.listdir(uipath)):
         if f.endswith('.ui'):
-            files.append(os.path.join('ui', f))
-files += ['theme/Adwaita/gtk.css', 'theme/Adwaita/gtk-contained.css']
+            add('ui/' + f, " compressed='true'")
+for size in ['16x16', '22x22', '24x24', '32x32', '48x48']:
+    for cat in ['actions', 'status', 'categories']:
+        d = os.path.join(srcdir, 'icons', size, cat)
+        if os.path.isdir(d):
+            for f in sorted(os.listdir(d)):
+                if f.endswith('.png'):
+                    add('icons/%s/%s/%s' % (size, cat, f), " compressed='true'")
+gesture = os.path.join(srcdir, 'gesture')
+if os.path.isdir(gesture):
+    for f in sorted(os.listdir(gesture)):
+        if f.endswith('.symbolic.png'):
+            entries.append("    <file alias='icons/64x64/actions/%s'>gesture/%s</file>\\n" % (f, f))
 xml = "<?xml version='1.0' encoding='UTF-8'?>\\n<gresources>\\n  <gresource prefix='/org/gtk/libgtk'>\\n"
-for f in files:
-    if os.path.exists(os.path.join(srcdir, f)):
-        xml += "    <file compressed='true'>%s</file>\\n" % f
+xml += ''.join(entries)
 xml += '  </gresource>\\n</gresources>\\n'
 if len(sys.argv) > 2:
     open(sys.argv[2], 'w').write(xml)
@@ -648,6 +662,15 @@ else:
     sys.stdout.write(xml)
 """
 open(p, 'w').write(s)
+PYEOF
+    python3 - <<'PYEOF'
+p = 'gtk/meson.build'
+s = open(p).read()
+old = "gtkresources = gnome.compile_resources('gtkresources',\n                                       gtk_gresources_xml,\n"
+new = old + "                                       extra_args: ['--manual-register'],\n"
+if old in s and '--manual-register' not in s:
+    s = s.replace(old, new, 1)
+    open(p, 'w').write(s)
 PYEOF
     python3 - <<'PYEOF'
 p = 'gdk/x11/meson.build'

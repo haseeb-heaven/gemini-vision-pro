@@ -619,6 +619,39 @@ int XFetchName(Display *display, Window w, char **window_name_return)
     return 1;
 }
 
+Status XGetTextProperty(Display *display, Window w, XTextProperty *text_prop,
+                        Atom property)
+{
+    Atom actual_type = None;
+    int actual_format = 0;
+    unsigned long nitems = 0;
+    unsigned long after = 0;
+    unsigned char *data = NULL;
+
+    if (text_prop == NULL)
+        return 0;
+    text_prop->value = NULL;
+    text_prop->encoding = None;
+    text_prop->format = 0;
+    text_prop->nitems = 0;
+    if (property == None)
+        return 0;
+    if (XGetWindowProperty(display, w, property, 0, 1024 * 1024, False,
+                           AnyPropertyType, &actual_type, &actual_format,
+                           &nitems, &after, &data) != Success)
+        return 0;
+    if (actual_type == None || data == NULL) {
+        if (data != NULL)
+            free(data);
+        return 0;
+    }
+    text_prop->value = data;
+    text_prop->encoding = actual_type;
+    text_prop->format = actual_format;
+    text_prop->nitems = nitems;
+    return 1;
+}
+
 int XSetWMProtocols(Display *display, Window w, Atom *protocols, int count)
 {
     Atom wm_protocols = XInternAtom(display, "WM_PROTOCOLS", False);
