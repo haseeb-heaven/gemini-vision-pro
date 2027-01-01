@@ -37,7 +37,7 @@ id|facet|tier|timeout_s|command|markers|requires
 | `timeout_s` | hard bound enforced by the runner with `timeout` (scaled by `--timeout-scale`) |
 | `command` | shell command run from the repo root; placeholders `@ROOT@`, `@BUILD_DIR@`, `@IMAGE@`, `@VERSION@` |
 | `markers` | semicolon-separated substrings that must appear in stdout+stderr on exit 0 |
-| `requires` | semicolon-separated prerequisites checked first: `qemu`, `image`, `host-tools`, `materials`, `clang`, `ld.lld`, `od`, `readelf`, `bash`, `timeout`, `sysv-svr4-disk`, `sysv-unixware-disk` |
+| `requires` | semicolon-separated prerequisites checked first: `qemu`, `image`, `host-tools`, `materials`, `clang`, `ld.lld`, `od`, `readelf`, `bash`, `timeout`, `sysv-svr4-disk`, `sysv-unixware-disk`. Out-of-tree desktop images are deliberately not tokens: those suites invoke `tools/sysv/check-media.sh` and exit 2 with their own `BLOCKED` reason, so the report never shows a bare `missing prerequisite: <token>` |
 
 Runner selectors: `host`, `qemu`, `meta`, `sysv`, `coverage`, `all`
 (host+meta+qemu+sysv), any facet name, or any suite id. Common options:
@@ -294,7 +294,11 @@ telnet 25523, Xfce 4495 / 25533, AT&T tools 4505 / 25543 (override with the
 `E2E_*_MON_PORT` and `E2E_*_TELNET_PORT` env vars; source images with
 `REUNIX_SYSV_E2E_KDE_IMAGE`, `REUNIX_SYSV_E2E_XFCE_IMAGE`,
 `REUNIX_SYSV_E2E_TOOLS_IMAGE`). They exit 2 (`BLOCKED`) when the out-of-tree
-UnixWare image is absent, which is expected on machines without the media. Each
+UnixWare image is absent, which is expected on machines without the media.
+`sysv-e2e-kde` asks `tools/sysv/check-media.sh kde112` for its Stage 4 KDE
+1.1.2 image first, so a machine without the image reports
+`BLOCKED sysv-e2e-kde: missing <image>` rather than a manifest prerequisite
+failure, and a machine with the image runs the full end-to-end suite. Each
 session kills the stock `xdm`/X server and starts X :0 itself (twice, in case
 `xdm` respawns), traps `HUP`, and keeps the telnet connection open until the
 final screendump. Run one suite with `sh tests/run-tests.sh sysv-e2e-kde` or

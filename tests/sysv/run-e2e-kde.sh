@@ -33,6 +33,7 @@ QEMU_LOG="$WORK/qemu.log"
 EVIDENCE_LOG="$WORK/kde112-e2e.txt"
 EVIDENCE_PNG="$WORK/kde112-e2e-session.png"
 
+sh "$E2E_REPO/tools/sysv/check-media.sh" kde112 || exit 2
 e2e_require_media "$IMAGE" "$MODE_LABEL"
 e2e_require_free_ports "$MON_PORT" "$TELNET_PORT"
 
