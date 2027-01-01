@@ -88,6 +88,9 @@ const char *x11_atom_name(uint32_t atom)
 
 /* ---------- reply plumbing ---------- */
 
+#define X11_EAGAIN 11
+#define X11_MAX_OUTBUF (2U * 1024U * 1024U)
+
 static int server_sock_try_send(int fd, const void *buf, uint32_t len)
 {
     struct v7_sock_req req;
@@ -99,10 +102,26 @@ static int server_sock_try_send(int fd, const void *buf, uint32_t len)
     return v7_socketcall(&req);
 }
 
+static void server_sock_set_nonblock(int fd)
+{
+    struct v7_sock_req req;
+    memset(&req, 0, sizeof(req));
+    req.op = V7_SOCKOP_NONBLOCK;
+    req.a0 = fd;
+    req.a1 = 1;
+    (void)v7_socketcall(&req);
+}
+
 static void client_queue_append(int client, const uint8_t *data, uint32_t len)
 {
     struct x11_client *cl = &x11_clients[client];
     uint32_t need = cl->outlen + len;
+    if (cl->out_overflow)
+        return;
+    if (need > X11_MAX_OUTBUF) {
+        cl->out_overflow = 1;
+        return;
+    }
     if (need > cl->outcap) {
         uint32_t cap = cl->outcap ? cl->outcap : 256U;
         uint8_t *nb;
@@ -3099,12 +3118,13 @@ static void client_readable(int c)
         req.a1 = (int32_t)sizeof(tmp);
         req.buf = tmp;
         n = v7_socketcall(&req);
-        if (n <= 0) {
-            if (x11_clients[c].inlen > 0U)
-                process_client_buffer(c);
-            x11_drop_client(c);
-            return;
+        if (n < 0) {
+            if (v7_errno == X11_EAGAIN)
+                return;
+            break;
         }
+        if (n == 0)
+            break;
         if (client_append(c, tmp, (uint32_t)n) < 0) {
             x11_drop_client(c);
             return;
@@ -3112,9 +3132,17 @@ static void client_readable(int c)
         process_client_buffer(c);
         if (!x11_clients[c].used)
             return;
+        if (x11_clients[c].out_overflow) {
+            x11_drop_client(c);
+            return;
+        }
         if (n < (int)sizeof(tmp))
-            break;
+            return;
     }
+    if (x11_clients[c].inlen > 0U)
+        process_client_buffer(c);
+    if (x11_clients[c].used)
+        x11_drop_client(c);
 }
 
 /* ---------- main ---------- */
@@ -3192,6 +3220,7 @@ static void accept_new_client(int srv_fd)
             x11_clients[i].fd = cfd;
             x11_clients[i].resource_base = 0x10000000U + (uint32_t)i * 0x00200000U;
             x11_clients[i].resource_mask = X11_ID_MASK;
+            server_sock_set_nonblock(cfd);
             return;
         }
     }
@@ -3210,7 +3239,8 @@ static void build_poll_set(int srv_fd, struct v7_pollfd *pfds,
     for (int i = 0; i < X11_MAX_CLIENTS; i++) {
         if (x11_clients[i].used) {
             pfds[*nfds].fd = x11_clients[i].fd;
-            pfds[*nfds].events = V7_POLLIN;
+            pfds[*nfds].events = (int16_t)(V7_POLLIN |
+                (x11_clients[i].outlen > 0U ? V7_POLLOUT : 0));
             pfds[*nfds].revents = 0;
             map_idx[*nfds] = i;
             (*nfds)++;
@@ -3232,6 +3262,17 @@ static void handle_poll_events(int srv_fd, struct v7_pollfd *pfds,
     }
 }
 
+static void flush_clients(void)
+{
+    for (int i = 0; i < X11_MAX_CLIENTS; i++) {
+        if (!x11_clients[i].used)
+            continue;
+        client_flush(i);
+        if (x11_clients[i].used && x11_clients[i].out_overflow)
+            x11_drop_client(i);
+    }
+}
+
 static void server_tick(int srv_fd)
 {
     struct v7_pollfd pfds[X11_MAX_CLIENTS + 1];
@@ -3239,17 +3280,11 @@ static void server_tick(int srv_fd)
     static uint32_t panel_clock_sec = ~0U;
     uint32_t nfds = 0;
 
-    for (int i = 0; i < X11_MAX_CLIENTS; i++) {
-        if (x11_clients[i].used)
-            client_flush(i);
-    }
+    flush_clients();
     build_poll_set(srv_fd, pfds, map_idx, &nfds);
     if (v7_poll(pfds, nfds, 1) > 0)
         handle_poll_events(srv_fd, pfds, map_idx, nfds);
-    for (int i = 0; i < X11_MAX_CLIENTS; i++) {
-        if (x11_clients[i].used)
-            client_flush(i);
-    }
+    flush_clients();
     x11_input_poll();
     if (!x11_external_wm && x11_time_now != panel_clock_sec) {
         panel_clock_sec = x11_time_now;

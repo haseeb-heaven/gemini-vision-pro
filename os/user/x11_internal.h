@@ -168,6 +168,7 @@ struct x11_client {
     uint8_t *outbuf;
     uint32_t outlen;
     uint32_t outcap;
+    int out_overflow;
 };
 
 struct x11_selection {
