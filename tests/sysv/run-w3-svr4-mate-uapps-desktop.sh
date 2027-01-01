@@ -222,33 +222,23 @@ launch_app UFiles /tmp
 if grep 'UFiles.err' /tmp/UFiles.out >/dev/null 2>&1; then
   echo REUNIX_UAPP_OUTPUT_OK UFiles
 fi
-stop_session
-start_session
 launch_app UNote
 if grep 'note-line-one' /tmp/UNote.out >/dev/null 2>&1; then
   echo REUNIX_UAPP_OUTPUT_OK UNote
 fi
-stop_session
-start_session
 launch_app UCalculator
 if grep '^5$' /tmp/UCalculator.out >/dev/null 2>&1; then
   echo REUNIX_UAPP_OUTPUT_OK UCalculator
 fi
-stop_session
-start_session
 launch_app UDrive
 if grep 'blocks' /tmp/UDrive.out >/dev/null 2>&1; then
   echo REUNIX_UAPP_OUTPUT_OK UDrive
 fi
-stop_session
-start_session
 launch_app UEditor
 if grep 'edited-file-line' /tmp/UEditor.out >/dev/null 2>&1; then
   echo REUNIX_UAPP_OUTPUT_OK UEditor
 fi
-stop_session
 
-start_session
 cmd=`sed -n 's/^Exec=//p' /usr/share/applications/UTerminal.desktop`
 echo "EXEC_UTerminal=$cmd"
 $cmd > /tmp/UTerminal.out 2>/tmp/UTerminal.err &
