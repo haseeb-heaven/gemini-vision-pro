@@ -128,9 +128,9 @@ void __attribute__((naked)) reunix_crash_tramp(void)
 
 void __attribute__((constructor)) reunix_crash_init(void)
 {
-    int sigs[5] = { 4, 5, 8, 10, 11 };
+    int sigs[6] = { 4, 5, 6, 8, 10, 11 };
     int i;
 
-    for (i = 0; i < 5; i++)
+    for (i = 0; i < 6; i++)
         v7_signal(sigs[i], (int)(intptr_t)&reunix_crash_tramp);
 }

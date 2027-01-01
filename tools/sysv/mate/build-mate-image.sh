@@ -444,7 +444,9 @@ start_component() {
       while [ $tries -lt 3 ]; do
           tries=`expr $tries + 1`
           "$@" > "/work/$name.log" 2>&1
-          echo "REUNIX_AUTOSTART_EXIT $name $? $tries" >> "$LOG"
+          exit_status=$?
+          cp "/work/$name.log" "/work/$name.try$tries.log" 2>/dev/null
+          echo "REUNIX_AUTOSTART_EXIT $name $exit_status $tries" >> "$LOG"
           if [ $tries -lt 3 ]; then
               sleep 1
               echo "REUNIX_AUTOSTART_RESTART $name $tries" >> "$LOG"
@@ -612,16 +614,16 @@ fi
 cp "$FONTS/DejaVuSans.ttf" "$PAYLOAD/usr/share/fonts/reunix/DejaVuSans.ttf"
 cp "$FONTS/fonts.conf" "$PAYLOAD/etc/fonts/fonts.conf"
 
-# Keep the real Menta metacity-1 theme (SVG buttons rasterized by
-# build-appearance.sh) and drop the metacity-theme-2/3 variants so marco
-# picks the Menta frame style.
+# marco in the S4 guest only loads the reviewed minimal Menta frame theme:
+# the full upstream metacity-theme-1.xml drops its element stream partway
+# through parsing (only the first 40 draw_ops reach the parser) and marco
+# then exits with "No frame style set for window type normal".  Stage the
+# minimal theme as the Menta metacity-1 theme and drop the v2/v3 variants.
 rm -f "$PAYLOAD/usr/share/themes/Menta/metacity-1/metacity-theme-2.xml" \
     "$PAYLOAD/usr/share/themes/Menta/metacity-1/metacity-theme-3.xml"
-if [ ! -f "$PAYLOAD/usr/share/themes/Menta/metacity-1/metacity-theme-1.xml" ]; then
-    mkdir -p "$PAYLOAD/usr/share/themes/Menta/metacity-1"
-    cp "$ROOT/tests/kernel/theme-1.xml" \
-        "$PAYLOAD/usr/share/themes/Menta/metacity-1/metacity-theme-1.xml"
-fi
+mkdir -p "$PAYLOAD/usr/share/themes/Menta/metacity-1"
+cp "$ROOT/tests/kernel/theme-1.xml" \
+    "$PAYLOAD/usr/share/themes/Menta/metacity-1/metacity-theme-1.xml"
 
 # 800x600 raw RGB wallpaper for reunix-wallpaper (real MATE Float-into-MATE)
 BG="$PAYLOAD/usr/share/backgrounds/reunix/Float-into-MATE.png"

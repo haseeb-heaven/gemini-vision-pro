@@ -1136,3 +1136,25 @@ parallel QEMU load, so the 11-minute soak took ~26 host minutes):
   switch to a 16 KiB emergency stack and print `REUNIX_CRASH sig= esp= ebp=`
   plus a frame chain and stack dump to stderr; `heap_grow` prints
   `REUNIX_OOM heap_grow failed` when the heap cannot grow.
+
+### MATE boot reliability: marco abort diagnostics and theme (2027-01-02)
+
+- The SIGABRT crash frames that were missing in the normal-boot logs were a
+  gap in `os/user/svr4/s4_crash.c`: it installed handlers for
+  SIGILL/SIGTRAP/SIGFPE/SIGBUS/SIGSEGV but not SIGABRT (signal 6), which is
+  what a GLib/GSlice abort raises.  Signal 6 is now reported too, and the
+  session autostart keeps each attempt's log as `/work/<component>.try<N>.log`
+  so a failed first attempt is not overwritten by its restart.
+- The full upstream Menta `metacity-theme-1.xml` cannot be loaded by marco in
+  the S4 guest: marco 1.28.2's GMarkup element stream receives only the first
+  40 `draw_ops` elements (the parser position stops at line 282 of the file)
+  and validation then fails with `No frame style set for window type
+  "normal"`, so marco exits with status 1.  The payload stages the reviewed
+  minimal theme (`tests/kernel/theme-1.xml`) as the Menta metacity-1 theme.
+- Verified (UnixWare 1.0, headless LEMU QEMU): three consecutive normal boots
+  keep dbus-daemon, mate-session, mate-settings-daemon, mate-panel, caja and
+  marco alive past 60 s with no `REUNIX_AUTOSTART_EXIT`, `REUNIX_CRASH` or
+  `REUNIX_OOM` markers.  A forced `kill -9` of marco gives
+  `REUNIX_AUTOSTART_EXIT marco 137 1` and the restarted marco takes the
+  WM_S0 selection and root SubstructureRedirect without the "already has a
+  window manager" warning.
