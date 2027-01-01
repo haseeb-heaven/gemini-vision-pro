@@ -2067,14 +2067,182 @@ static void civil_from_days(long z, int *year, int *month, int *day)
     *year = (int)(y + (*month <= 2));
 }
 
+/* Parse the POSIX TZ offset that follows the standard time name, e.g. the
+ * "5" in "EST5EDT" or "-5:30" in "IST-5:30".  The value is seconds west of
+ * UTC, as POSIX defines. */
+static long tz_parse_offset(const char *s)
+{
+    long sign = 1;
+    long h = 0;
+    long m = 0;
+    long sec = 0;
+
+    if (*s == '+')
+        s++;
+    else if (*s == '-') {
+        sign = -1;
+        s++;
+    }
+    if (*s < '0' || *s > '9')
+        return 0;
+    while (*s >= '0' && *s <= '9') {
+        h = h * 10L + (long)(*s - '0');
+        s++;
+    }
+    if (*s == ':') {
+        s++;
+        while (*s >= '0' && *s <= '9') {
+            m = m * 10L + (long)(*s - '0');
+            s++;
+        }
+        if (*s == ':') {
+            s++;
+            while (*s >= '0' && *s <= '9') {
+                sec = sec * 10L + (long)(*s - '0');
+                s++;
+            }
+        }
+    }
+    return sign * (h * 3600L + m * 60L + sec);
+}
+
+static unsigned long tz_be32(const unsigned char *p)
+{
+    return ((unsigned long)p[0] << 24) | ((unsigned long)p[1] << 16) |
+           ((unsigned long)p[2] << 8) | (unsigned long)p[3];
+}
+
+/* Read an SVR4 zoneinfo file (TZif) such as TZ=:US/Eastern and return the
+ * UTC offset in seconds west of UTC for the given time. */
+static long tz_file_offset(const char *name, long when)
+{
+    static const char *const roots[3] = {
+        "/usr/lib/locale/TZ/", "/usr/share/lib/zoneinfo/", "/usr/share/zoneinfo/"
+    };
+    unsigned char data[4096];
+    char path[160];
+    int fd = -1;
+    int n = 0;
+    int i;
+    unsigned long isstdcnt;
+    unsigned long timecnt;
+    unsigned long typecnt;
+    unsigned long charcnt;
+    unsigned long off;
+    long idx = -1;
+    unsigned long k;
+    unsigned long type = 0;
+    unsigned long utoff = 0;
+
+    if (name == NULL || name[0] == '\0')
+        return 0;
+    for (i = 0; i < 3 && fd < 0; i++) {
+        size_t rl = strlen(roots[i]);
+        size_t nl = strlen(name);
+        if (rl + nl + 1U > sizeof(path))
+            continue;
+        memcpy(path, roots[i], rl);
+        memcpy(path + rl, name, nl + 1U);
+        fd = v7_open(path, 0);
+    }
+    if (fd < 0)
+        return 0;
+    while (n < (int)sizeof(data)) {
+        int r = v7_read(fd, data + n, (int)sizeof(data) - n);
+        if (r <= 0)
+            break;
+        n += r;
+    }
+    v7_close(fd);
+    if (n < 44 || memcmp(data, "TZif", 4) != 0)
+        return 0;
+    isstdcnt = tz_be32(data + 24);
+    timecnt = tz_be32(data + 32);
+    typecnt = tz_be32(data + 36);
+    charcnt = tz_be32(data + 40);
+    off = 44UL;
+    if (typecnt == 0UL || typecnt > 64UL)
+        return 0;
+    if (off + timecnt * 5UL + typecnt * 6UL + charcnt + isstdcnt > (unsigned long)n)
+        return 0;
+    for (k = 0; k < timecnt; k++) {
+        long tt = (long)(unsigned int)tz_be32(data + off + k * 4UL);
+        if (tt <= when)
+            idx = (long)k;
+        else
+            break;
+    }
+    if (idx >= 0) {
+        unsigned char ti = data[off + timecnt * 4UL + (unsigned long)idx];
+        if ((unsigned long)ti < typecnt)
+            type = (unsigned long)ti;
+    } else {
+        for (k = 0; k < typecnt; k++) {
+            unsigned char isdst = data[off + timecnt * 5UL + k * 6UL + 4UL];
+            if (isdst == 0U) {
+                type = k;
+                break;
+            }
+        }
+    }
+    utoff = tz_be32(data + off + timecnt * 5UL + type * 6UL);
+    return -(long)(int)utoff;
+}
+
+static long tz_offset_seconds(void)
+{
+    char buf[64];
+    const char *tz = getenv("TZ");
+    int fd;
+    int n = 0;
+    const char *p;
+
+    if (tz == NULL || tz[0] == '\0') {
+        fd = v7_open("/etc/TZ", 0);
+        if (fd >= 0) {
+            n = v7_read(fd, buf, (int)sizeof(buf) - 1);
+            v7_close(fd);
+        }
+        if (n <= 0)
+            return 0;
+        buf[n] = '\0';
+        for (n = 0; buf[n] != '\0'; n++) {
+            if (buf[n] == '\n' || buf[n] == '\r') {
+                buf[n] = '\0';
+                break;
+            }
+        }
+        tz = buf;
+    }
+    {
+        long foff = tz_file_offset(tz[0] == ':' ? tz + 1 : tz, (long)v7_time(NULL));
+        if (foff != 0)
+            return foff;
+    }
+    p = tz;
+    if (*p == '<') {
+        while (*p != '\0' && *p != '>')
+            p++;
+        if (*p == '>')
+            p++;
+    } else {
+        while ((*p >= 'A' && *p <= 'Z') || (*p >= 'a' && *p <= 'z'))
+            p++;
+    }
+    return tz_parse_offset(p);
+}
+
 struct tm *localtime(const time_t *timep)
 {
     static struct tm out;
     long t = (long)*timep;
-    long days = t / 86400L;
-    long secs = t % 86400L;
+    long days;
+    long secs;
     int y, m, d;
 
+    t -= tz_offset_seconds();
+    days = t / 86400L;
+    secs = t % 86400L;
     if (secs < 0) {
         secs += 86400L;
         days--;
