@@ -994,3 +994,35 @@ matching `tools/build-reunix-image.sh`. Tests: host CTest and
   and `REUNIX_S4_THREAD_STRESS_OK`; mate-panel and marco both stay alive
   past 68 s with backing files in `/tmp/.reunix-anon.*`, and marco decorates
   the panel window.
+
+## Normal-boot MATE session: bounded autostart, dock-aware X server (2027-01-01)
+
+- `tools/sysv/mate/build-mate-image.sh`: the deterministic session autostart
+  (`reunix-session-components`) now bounds every component wait to 8 seconds
+  and runs each D-Bus `NameHasOwner` probe in the background, killing it after
+  at most 2 seconds; `REUNIX_AUTOSTART_TIMEOUT <name>` / `REUNIX_AUTOSTART_DIED`
+  are logged and the sequence always continues so `marco` starts even when a
+  name never appears. The desktop wrapper's session-bus readiness probe uses
+  the same non-blocking pattern. The payload TFTP transfer is synchronised on
+  a post-tftp `TFTP_DONE` marker instead of an early shell prompt.
+- `os/user/x11_draw.c`, `os/user/x11_internal.h`: the ReUnix X server skips
+  drawing its built-in bottom panel while a mapped client window declares
+  `_NET_WM_WINDOW_TYPE_DOCK` (mate-panel), and only routes bottom-strip
+  clicks to `x11_panel_click` when that server panel is actually shown.
+- `os/user/x11_wm.c`, `os/user/x11_server.c`: the built-in window manager no
+  longer keeps a server-side decoration frame on a dock window; when
+  `_NET_WM_WINDOW_TYPE` names `_NET_WM_WINDOW_TYPE_DOCK` (or the dock window
+  maps), the server drops its frame so the panel stays undecorated and an
+  external window manager (marco) treats it as a dock.
+- `tools/sysv/mate/build-mate-image.sh`: the autostart helper records
+  `REUNIX_AUTOSTART_EXIT <name> <status> <try>` and restarts a component up to
+  three times. `tools/sysv/mate/reunix-settings-bridge.c` now publishes
+  `Gtk/ButtonImages` and `Gtk/MenuImages` as XSETTINGS integers instead of
+  strings, so GTK no longer warns about a type transform for them.
+- Verified in the UnixWare 1.0 guest by a plain headless boot of the rebuilt
+  ReUnix MATE image: the session autostart log completes through
+  `REUNIX_AUTOSTART_ORDER_END`, the screendump shows the MATE panel
+  (Applications/Places/System menu bar and launchers) and no built-in server
+  panel. Open defect: individual GTK session components still exit with a
+  fatal signal (seen on mate-panel and marco, also with the pre-change X
+  server), so the all-six-alive assertion of the new suite is flaky.

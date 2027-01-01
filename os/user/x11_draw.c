@@ -48,6 +48,7 @@ struct panel_hit {
 };
 static struct panel_hit panel_hits[12];
 static int panel_hit_count = 0;
+static int server_panel_shown = 0;
 
 static int in_rect_list(const struct x11_rect *rects, int n, int x, int y)
 {
@@ -636,10 +637,21 @@ void x11_render_all(void)
         else
             render_unmanaged_window(dst, w);
     }
-    if (!x11_fullscreen_window_mapped() && !x11_external_wm)
+    if (!x11_fullscreen_window_mapped() && !x11_external_wm &&
+        !x11_dock_window_mapped()) {
         render_panel(dst);
+        server_panel_shown = 1;
+    } else {
+        panel_hit_count = 0;
+        server_panel_shown = 0;
+    }
     draw_cursor(dst);
     fb_present();
+}
+
+int x11_server_panel_shown(void)
+{
+    return server_panel_shown;
 }
 
 static int panel_hit_find(int x, int y)
