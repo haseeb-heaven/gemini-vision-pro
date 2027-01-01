@@ -3838,3 +3838,11 @@ struct group *getgrent(void) { return NULL; }
 
 unsigned long __stack_chk_guard = 0x5a5a5a5aUL;
 void __stack_chk_fail(void) {}
+
+#ifdef REUNIX_SVR4
+void reunix_crash_init(void);
+void __attribute__((constructor)) reunix_crash_ctor(void)
+{
+    reunix_crash_init();
+}
+#endif

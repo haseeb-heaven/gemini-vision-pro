@@ -190,6 +190,20 @@ else
     echo "WARN: caja binary not built; image will not include the file manager" >&2
 fi
 
+# The guest root filesystem is the binding constraint for the S4 heap: the
+# file-backed heap in os/user/svr4/s4_mmap.c lives on the same 453 MiB SVR4
+# filesystem as the payload, and the payload binaries are unstripped static
+# GTK executables.  Strip them so the session keeps its headroom on disk.
+STRIP="${REUNIX_STRIP:-llvm-strip}"
+if command -v "$STRIP" >/dev/null 2>&1; then
+    for f in "$PAYLOAD/usr/local/mate/bin/"*; do
+        if [ -f "$f" ] && [ ! -L "$f" ]; then
+            # shell helpers (reunix-session-components) are not ELF objects.
+            "$STRIP" "$f" >/dev/null 2>&1 || true
+        fi
+    done
+fi
+
 cat > "$PAYLOAD/usr/local/mate/etc/session.conf" <<'DBUSEOF'
 <!DOCTYPE busconfig PUBLIC "-//freedesktop//DTD D-Bus Bus Configuration 1.0//EN" "http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd">
 <busconfig>
@@ -211,8 +225,7 @@ mkdir -p /usr/share/fonts/reunix /etc/fonts /usr/share/applications /work /tmp/f
 [ -f /usr/share/fonts/reunix/DejaVuSans.ttf ] || cp /usr/local/mate/share/fonts/DejaVuSans.ttf /usr/share/fonts/reunix/DejaVuSans.ttf
 [ -f /etc/fonts/fonts.conf ] || cp /usr/local/mate/share/fonts/fonts.conf /etc/fonts/fonts.conf
 if [ ! -d /usr/share/icons/Adwaita ] && [ -d /usr/share/icons/mate ]; then
-    cp -r /usr/share/icons/mate /usr/share/icons/Adwaita
-    sed 's/^Name=.*/Name=Adwaita/' /usr/share/icons/mate/index.theme > /usr/share/icons/Adwaita/index.theme
+    ln -s mate /usr/share/icons/Adwaita
 fi
 ulimit -f 32768
 ulimit -d unlimited
@@ -586,6 +599,12 @@ GTKEOF
 # appearance (icons, themes, backgrounds, compiled schemas, dconf defaults)
 if [ -d "$OUTBIN/appearance/usr" ]; then
     cp -R "$OUTBIN/appearance/usr/." "$PAYLOAD/usr/"
+fi
+# GTK falls back to the Adwaita icon theme; a symlink to the staged MATE theme
+# costs no guest disk space, a 33 MiB copy comes straight out of the S4 heap
+# budget on the 453 MiB root filesystem.
+if [ -d "$PAYLOAD/usr/share/icons/mate" ] && [ ! -e "$PAYLOAD/usr/share/icons/Adwaita" ]; then
+    ln -s mate "$PAYLOAD/usr/share/icons/Adwaita"
 fi
 if [ -d "$OUTBIN/appearance/etc" ]; then
     cp -R "$OUTBIN/appearance/etc/." "$PAYLOAD/etc/"
