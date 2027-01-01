@@ -1026,3 +1026,33 @@ matching `tools/build-reunix-image.sh`. Tests: host CTest and
   panel. Open defect: individual GTK session components still exit with a
   fatal signal (seen on mate-panel and marco, also with the pre-change X
   server), so the all-six-alive assertion of the new suite is flaky.
+
+## MATE boot reliability: SIGABRT crash frames, per-attempt logs, frame theme (2027-01-02)
+
+- `os/user/svr4/s4_crash.c`: install the fatal-signal reporter for SIGABRT
+  (signal 6 on SVR4) as well as SIGILL/SIGTRAP/SIGFPE/SIGBUS/SIGSEGV.
+  GLib/GSlice aborts arrive as SIGABRT, which the previous handler list did
+  not cover, so the abort context was never printed.
+- `tools/sysv/mate/build-mate-image.sh`: the session autostart helper copies
+  each attempt's component log to `/work/<name>.try<N>.log` after the attempt
+  exits, so the failed first attempt's output survives the restart that
+  overwrites `/work/<name>.log`.
+- `tools/sysv/mate/build-mate-image.sh`: the payload stages the reviewed
+  minimal theme (`tests/kernel/theme-1.xml`) as the Menta metacity-1 theme
+  again.  The full upstream 514-line Menta `metacity-theme-1.xml` does not
+  finish loading in the S4 guest: marco 1.28.2 receives only the first 40
+  `draw_ops` elements and its GMarkup stream stops at line 282, so the theme
+  fails validation with `No frame style set for window type "normal"` and
+  marco exits 1.  The minimal theme loads and marco stays alive.
+- `tools/sysv/mate/xcursor-stub/xcursor-stub.c`: `XcursorSetTheme` and
+  `XcursorSetDefaultSize` return void to match the sysroot `Xcursor.h`
+  declaration so the MATE build (`build-mate.sh`) compiles again.
+- Verified in the UnixWare 1.0 guest (LEMU QEMU, headless): three consecutive
+  boots of the rebuilt image keep dbus-daemon, mate-session,
+  mate-settings-daemon, mate-panel, caja and marco alive past 60 s with no
+  `REUNIX_AUTOSTART_EXIT`, `REUNIX_CRASH` or `REUNIX_OOM` markers.  A forced
+  `kill -9` of marco is recorded as `REUNIX_AUTOSTART_EXIT marco 137 1`, the
+  component restarts, and the restarted marco re-acquires the WM_S0 selection
+  and root SubstructureRedirect (x11_destroy_client_resources clears the dead
+  client's masks and selections) with no "already has a window manager"
+  warning.
