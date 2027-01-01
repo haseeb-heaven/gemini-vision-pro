@@ -1385,7 +1385,7 @@ static void handle_button_press(int px, int py, uint32_t bit)
     struct x11_window *top;
     int button = mouse_to_xbutton(bit);
 
-    if (py >= (int)x11_screen_height - X11_PANEL_H) {
+    if (!x11_external_wm && py >= (int)x11_screen_height - X11_PANEL_H) {
         x11_panel_click(px, py);
         return;
     }

@@ -796,3 +796,49 @@ this `de574487` run.
   run with the full layout payload (`docs/screenshots/mate-panel-full.png`)
   shows the Applications/Places/System menu-bar, the three launcher icons and
   the clock, with the panel alive after 25 s at `0:02` CPU.
+
+### Panel module applets: window-list, workspace switcher, clock (2027-01-01)
+
+- The applets reach the static panel through
+  `tools/sysv/mate/patches/mate-panel/0004-link-builtin-applets-statically.patch`
+  (D-Bus applet manager activates the linked factories
+  `reunix_wncklet_shlib_factory` / `reunix_clock_shlib_factory` in-process) and
+  the objcopy symbol rename plus explicit `LIBS` link in
+  `tools/sysv/mate/build-mate.sh`.
+- `os/user/x11_wm.c`: the built-in bottom-panel click interceptor now only runs
+  when no external window manager is active, so real panel clicks reach marco.
+- `os/user/posix_shim.c`: `localtime()` reads SVR4 TZif zone files under
+  `/usr/lib/locale/TZ` for both the `TZ=:US/Eastern` colon form and a bare zone
+  name, and still parses POSIX `TZ=EST5EDT` strings.
+- Test: `tests/sysv/run-w3-svr4-mate-applets.sh` stages the static panel, two
+  GTK 3 client windows (`tests/sysv/mate-win-probe.c`), the X server, a session
+  bus, marco and the XSETTINGS bridge into the UnixWare 1.0 guest;
+  `tests/sysv/w3-s4-mate-applets.py` boots the LEMU QEMU guest and injects PS/2
+  pointer clicks through the QEMU monitor on guest stage markers;
+  `tests/sysv/mate-applets-probe.c` reads the EWMH root-window state
+  (`_NET_NUMBER_OF_DESKTOPS`, `_NET_CURRENT_DESKTOP`, `_NET_ACTIVE_WINDOW`,
+  `_NET_CLIENT_LIST`, `WM_STATE`, `_NET_WM_STATE_HIDDEN`) and writes the raw
+  `REUNIX_STATE*` markers the script checks.
+- Guest evidence (UnixWare 1.0 under LEMU QEMU, 512 MiB):
+  - `REUNIX_PANEL_ALIVE` and `REUNIX_PANEL_ALIVE_LATE` — mate-panel alive past
+    60 s with the window-list, workspace-switcher and clock applets linked in.
+  - `REUNIX_STATE desktops=4` — the workspace switcher registers four
+    workspaces; clicking its second cell sets `current=1`.
+  - Window list: the panel's task buttons appear for the client windows
+    (`REUNIX_STATE_CLIENT name=ReUnix Alpha Window`, `ReUnix Beta Window`; in a
+    good run the panel showed one "ReUnix ... Window" button per window), and
+    clicking a button sets `active=1` for `ReUnix Alpha Window`
+    (`_NET_ACTIVE_WINDOW=0x10400001`). The committed screendumps
+    (`docs/screenshots/mate-applets-start.png`, `mate-applets-late.png`) are
+    from the last guest run: they show the panel with the menu bar and the
+    clock at guest local time (06:26 EST) next to the `ReUnix Beta Window`
+    client.
+  - Clock: clicking the clock opens the 344x209 `Calendar` window
+    (`REUNIX_STATE_CLIENT id=0x10600119 name=Calendar wmstate=1 active=1`);
+    with `TZ=EST5EDT` the clock and `date` both report guest local time
+    (05:xx EST).
+- Still open in this environment: the guest desktop is timing sensitive — on
+  some boots the panel's applet widgets do not paint after start; the
+  workspace-switcher pager cells and the clock's calendar popup open but paint
+  black; and the second click on an active window-list button (iconify) only
+  registers in some runs.
