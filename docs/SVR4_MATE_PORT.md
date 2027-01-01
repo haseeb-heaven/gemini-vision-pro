@@ -47,8 +47,11 @@ sh tests/sysv/run-w3-svr4-mate.sh
 | mate-panel | 1.28.8 | PASS (with `ice`/`sm`) | **PASS** (static 32-bit `mate-panel`, in-process applets) | **PASS for the panel itself** — registers `org.mate.Panel` and draws the bottom panel (workspace switcher, task button, clock) in `docs/screenshots/mate-session.png`; the `REUNIX_PANEL_ALIVE` marker of the appearance test races with the session-autostarted panel |
 | mate-control-center | 1.28.2 | not built (needs `libmarco-private` staging) | — | — |
 | caja | 1.28.1 | PASS | **PASS** (static 32-bit `caja`) | **FAIL (open)** — starts and takes a window, then aborts on `Icon 'image-missing' not present in theme Adwaita`; see `docs/screenshots/caja-folder.png` |
-| pluma | 1.28.1 | **BLOCKED** — needs `gtksourceview-4`, `libpeas-1.0`, `libpeas-gtk-1.0` | — | — |
-| mate-terminal | 1.28.3 | **BLOCKED** — needs `vte-2.91` | — | — |
+| gtksourceview | 4.8.4 | PASS | **PASS** (`libgtksourceview-4.a`, static 32-bit with linked GResource) | loaded by pluma |
+| libpeas | 1.36.0 | PASS (with introspection stub) | **PASS** (`libpeas-1.0.a`, `libpeas-gtk-1.0.a`) | loaded by pluma |
+| pluma | 1.28.1 | PASS | **PASS** (`pluma`, static 32-bit ELF, 11 MB) | **PASS** — opens its text file inside a real MATE session; screendump shows the file text (`tests/sysv/run-w3-svr4-mate-apps.sh`) |
+| vte | 0.70.6 | PASS (C++17 with small libc++ shim) | **PASS** (`libvte-2.91.a`) | linked into mate-terminal |
+| mate-terminal | 1.28.3 | PASS | **PASS** (`mate-terminal`, static 32-bit ELF, 10 MB) | **PARTIAL** — window maps in the MATE session and the shell child spawns and runs real commands (`REUNIX_TERM_DEMO` marker); VTE does not paint the child output in the guest screendump yet |
 
 Guest evidence (`tests/sysv/run-w3-svr4-mate.sh`, UnixWare 1.0, 96 MiB):
 
@@ -104,10 +107,67 @@ W3_S4_RC=0
   `libwnck-3.0`.
 - **mate-control-center:** needs `libmarco-private` from a built marco.
 - **caja:** needs `gail-3.0` (GTK 3 accessibility module) and `ice`/`sm`.
-- **pluma:** blocks on `gtksourceview-4` and `libpeas-1.0`/`libpeas-gtk-1.0`
-  (or `--disable-spell` removes Enchant, but not the source view/plugin deps).
-- **mate-terminal:** needs `vte-2.91` (VTE terminal widget, itself a GTK 3
-  client library that must be built and ported first).
+- **pluma / mate-terminal:** both build and install as static 32-bit ELF
+  binaries. `tests/sysv/run-w3-svr4-mate-apps.sh` starts a real
+  mate-session + mate-panel session in a private UnixWare 1.0 guest, launches
+  both apps and refreshes `docs/screenshots/mate-pluma.png` and
+  `mate-terminal.png`.
+  - **pluma 1.28.1: PASS.** Opens its text file inside the session and the
+    screendump shows the file text ("ReUnix editor proof", "AT&T System V R4.2 /
+    UnixWare 1.0", "pluma 1.28.1 inside the MATE session").
+  - **mate-terminal 1.28.3: PARTIAL.** The window maps and the spawned shell
+    runs its commands (the marker file `/tmp/reunix-term-ran` is written), but
+    VTE does not paint the child output in the guest screendump yet (only its
+    own startup warning is visible). The `PIXELS-mate-terminal` check passes
+    because the window/panel area is bright, so it does not by itself prove
+    prompt output.
+  - Guest-side fixes needed to spawn the child at all: `posix_openpt` /
+    `ptsname` now use UnixWare's `/dev/ptypN` and `/dev/ttypN` devices
+    (`os/user/posix_shim.c`), and `poll()` maps `POLLIN`/`POLLOUT` to the
+    STREAMS `POLLRDNORM`/`POLLWRNORM` bits for those pty masters only. VTE's
+    `fdwalk` fallback was taught to use `getrlimit(RLIMIT_NOFILE)` on SVR4
+    (`patches/vte/0006-fdwalk-open-max-on-svr4.patch`), with the sysroot
+    `sys/resource.h` declarations wrapped in `extern "C"`.
+- **tooling added:** `tools/sysv/mate/build-pluma-terminal.sh` builds
+  gtksourceview 4.8.4, libpeas 1.36.0, pluma 1.28.1, vte 0.70.6 and
+  mate-terminal 1.28.3 in dependency order into `build-x86/mate-s4` and
+  stages `build-x86/svr4/{pluma,mate-terminal,pluma-terminal-data.tar}`.
+  Its patches live under `tools/sysv/mate/patches/{gtksourceview,libpeas,vte}`.
+  Host prerequisite: network access to the pinned tarballs in
+  `tools/sysv/mate/sources.sha256` and `~/.capy/work/reunix-mate` sources.
+- **S4 platform fixes needed by these apps:**
+  - `os/user/v7_posix_extra.c`: `pthread_sigmask()` is a no-op on S4. The
+    previous implementation called `sigprocmask()`, which returned with EBX
+    clobbered; GLib's `g_get_worker_context()` then crashed on its next
+    global store when called from GTask type init.
+  - `patches/gtksourceview/0002-keep-gresource-linked.patch` keeps the
+    bundled GResource linked into the static library (GtkSourceView's
+    completion UI resource must be registered or GtkSourceView aborts).
+  - `os/user/posix_shim.c`: `poll()` on S4 now busy-polls with `v7_thread_yield()`
+    while waiting, because the S4 pthread implementation is cooperative and a
+    blocking `poll()` (the GLib main loop's idle wait) starved GLib worker
+    threads. Before this change GTask async file loads never completed and
+    GtkApplication windows were never mapped; mate-terminal now maps its
+    window and passes the framebuffer check.
+  - `pluma-terminal-data.tar` must be ustar (no AppleDouble/PAX entries) and
+    extract with `cd /usr/share && tar xf` since the guest's SVR4 tar has no
+    `-C` support; it carries
+    `/usr/share/{gtksourceview-4,pluma,applications,icons}`. The placeholder
+    Hicolor icons under `tools/sysv/mate/icons/` keep GTK's fatal
+    `image-missing` icon lookup satisfied.
+  - `build-pluma-terminal.sh` now cross-builds libpng 1.6.43 (installing
+    `png.h`/`pngconf.h`/`pnglibconf.h` and `libpng16.a`) and rebuilds
+    gdk-pixbuf 2.42.10 with `-Dpng=enabled -Dbuiltin_loaders=png`, appending
+    `-lpng16 -lz` to the staged `gdk-pixbuf-2.0.pc`. The previous GTK chain
+    built gdk-pixbuf with all loaders disabled, so GTK aborted in
+    `ensure_surface_for_gicon` when it tried to load any icon PNG.
+  - The shared `build-mate.sh session` call is made with a clean pkg-config
+    environment so host tool checks do not see the cross wrapper. The
+    GtkSourceView install removes any `libgtksourceview-4.so` left beside the
+    static archive so pluma always links the archive.
+- **shared-file hook for `tools/sysv/mate/build-mate.sh`:**
+  `pluma-terminal) sh "$ROOT/tools/sysv/mate/build-pluma-terminal.sh" all ;;`
+  (one case line; the shared script is not edited here).
 
 Shared-file needs reported to the platform owners (not edited here):
 

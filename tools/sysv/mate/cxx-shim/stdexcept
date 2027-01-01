@@ -1,0 +1,57 @@
+/* ReUnix project code; not part of original Research Unix V7. */
+/* Minimal std::logic_error / std::runtime_error for upstream vte-2.91. */
+#ifndef REUNIX_CXX_STDEXCEPT
+#define REUNIX_CXX_STDEXCEPT
+
+#include <exception>
+#include <string>
+
+namespace std {
+inline namespace __1 {
+
+class logic_error : public exception {
+public:
+    explicit logic_error(const string &s) : m_msg(s) {}
+    explicit logic_error(const char *s) : m_msg(s ? s : "") {}
+    const char *what() const noexcept override { return m_msg.c_str(); }
+protected:
+    string m_msg;
+};
+
+class runtime_error : public exception {
+public:
+    explicit runtime_error(const string &s) : m_msg(s) {}
+    explicit runtime_error(const char *s) : m_msg(s ? s : "") {}
+    const char *what() const noexcept override { return m_msg.c_str(); }
+protected:
+    string m_msg;
+};
+
+class invalid_argument : public logic_error {
+public:
+    explicit invalid_argument(const string &s) : logic_error(s) {}
+    explicit invalid_argument(const char *s) : logic_error(s) {}
+};
+
+class length_error : public logic_error {
+public:
+    explicit length_error(const string &s) : logic_error(s) {}
+    explicit length_error(const char *s) : logic_error(s) {}
+};
+
+class out_of_range : public logic_error {
+public:
+    explicit out_of_range(const string &s) : logic_error(s) {}
+    explicit out_of_range(const char *s) : logic_error(s) {}
+};
+
+class domain_error : public logic_error {
+public:
+    explicit domain_error(const string &s) : logic_error(s) {}
+    explicit domain_error(const char *s) : logic_error(s) {}
+};
+
+} }
+/* namespace std */
+
+#endif

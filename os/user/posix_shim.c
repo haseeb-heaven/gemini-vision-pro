@@ -1350,6 +1350,19 @@ int getsockopt(int sockfd, int level, int optname, void *optval, socklen_t *optl
     return r;
 }
 
+static int pty_master_fds[4] = { -1, -1, -1, -1 };
+
+static int is_pty_master_fd(int fd)
+{
+    int i;
+
+    for (i = 0; i < 4; i++) {
+        if (pty_master_fds[i] == fd)
+            return 1;
+    }
+    return 0;
+}
+
 int poll(struct pollfd *fds, nfds_t nfds, int timeout_ms)
 {
     struct v7_pollfd kfds[32];
@@ -1363,6 +1376,16 @@ int poll(struct pollfd *fds, nfds_t nfds, int timeout_ms)
     for (i = 0; i < nfds; i++) {
         kfds[i].fd = (int32_t)fds[i].fd;
         kfds[i].events = (int16_t)fds[i].events;
+#ifdef REUNIX_SVR4
+        /* SVR4 STREAMS pty masters report POLLRDNORM/POLLWRNORM rather than
+         * POLLIN/POLLOUT; translate only for the pty masters we allocated. */
+        if (is_pty_master_fd(kfds[i].fd)) {
+            if ((kfds[i].events & 0x0001) != 0)
+                kfds[i].events |= 0x0040;
+            if ((kfds[i].events & 0x0004) != 0)
+                kfds[i].events |= 0x0100;
+        }
+#endif
         kfds[i].revents = 0;
     }
 #ifdef REUNIX_SVR4
@@ -1405,8 +1428,18 @@ int poll(struct pollfd *fds, nfds_t nfds, int timeout_ms)
         r = sync_err(v7_poll(kfds, (uint32_t)nfds, (int32_t)timeout_ms));
     }
     if (r >= 0) {
-        for (i = 0; i < nfds; i++)
-            fds[i].revents = (short)kfds[i].revents;
+        for (i = 0; i < nfds; i++) {
+            short re = (short)kfds[i].revents;
+#ifdef REUNIX_SVR4
+            if (is_pty_master_fd(fds[i].fd)) {
+                if ((re & 0x0040) != 0)
+                    re |= 0x0001;
+                if ((re & 0x0100) != 0)
+                    re |= 0x0004;
+            }
+#endif
+            fds[i].revents = re;
+        }
     }
     return r;
 }
@@ -3056,8 +3089,6 @@ int tcsetpgrp(int fd, pid_t pgrp)
 
 /* ---- pseudo-terminal allocation ---- */
 
-static int pty_master_fds[4] = { -1, -1, -1, -1 };
-
 int posix_openpt(int oflag)
 {
     char name[16];
@@ -3066,7 +3097,7 @@ int posix_openpt(int oflag)
     for (i = 0; i < 4; i++) {
         if (pty_master_fds[i] >= 0)
             continue;
-        snprintf(name, sizeof(name), "/dev/ptym%d", i);
+        snprintf(name, sizeof(name), "/dev/ptyp%d", i);
         {
             int fd = v7_open(name, oflag & 3);
             if (fd < 0)
@@ -3098,7 +3129,7 @@ char *ptsname(int fildes)
 
     for (i = 0; i < 4; i++) {
         if (pty_master_fds[i] == fildes) {
-            snprintf(name, sizeof(name), "/dev/ptys%d", i);
+            snprintf(name, sizeof(name), "/dev/ttyp%d", i);
             return name;
         }
     }

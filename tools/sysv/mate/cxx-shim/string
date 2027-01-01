@@ -1,0 +1,425 @@
+/* ReUnix project code; not part of original Research Unix V7. */
+/* Minimal header-only std::basic_string for the cross-built upstream
+ * vte-2.91 (host LLVM libc++ headers rely on out-of-line string code that the
+ * S4 toolchain cannot link). Implements the subset the MATE terminal needs. */
+#ifndef REUNIX_CXX_STRING
+#define REUNIX_CXX_STRING
+
+#include <__fwd/string.h>
+#include <cstddef>
+#include <cstdlib>
+#include <cstring>
+#include <initializer_list>
+#include <string_view>
+#include <type_traits>
+#include <utility>
+
+namespace std {
+inline namespace __1 {
+
+template <typename CharT>
+struct char_traits_impl {
+    typedef CharT char_type;
+    typedef size_t size_type;
+    static size_t length(const CharT *s) { size_t n = 0; while (s[n] != CharT()) n++; return n; }
+    static int compare(const CharT *a, const CharT *b, size_t n) {
+        for (size_t i = 0; i < n; i++) {
+            if (a[i] < b[i]) return -1;
+            if (a[i] > b[i]) return 1;
+        }
+        return 0;
+    }
+    static CharT *copy(CharT *d, const CharT *s, size_t n) { for (size_t i = 0; i < n; i++) d[i] = s[i]; return d; }
+    static CharT *move(CharT *d, const CharT *s, size_t n) { for (size_t i = 0; i < n; i++) d[i] = s[i]; return d; }
+    static CharT *assign(CharT *d, size_t n, CharT c) { for (size_t i = 0; i < n; i++) d[i] = c; return d; }
+    static const CharT *find(const CharT *s, size_t n, const CharT &c) {
+        for (size_t i = 0; i < n; i++) if (s[i] == c) return s + i;
+        return nullptr;
+    }
+    static CharT to_char_type(int c) { return (CharT)c; }
+    static int to_int_type(CharT c) { return (int)c; }
+    static bool eq(CharT a, CharT b) { return a == b; }
+    static bool lt(CharT a, CharT b) { return a < b; }
+};
+
+template <> struct char_traits<char> : char_traits_impl<char> {};
+template <> struct char_traits<char16_t> : char_traits_impl<char16_t> {};
+template <> struct char_traits<char32_t> : char_traits_impl<char32_t> {};
+
+template <typename CharT, typename Traits, typename Alloc>
+class basic_string {
+public:
+    typedef CharT value_type;
+    typedef size_t size_type;
+    typedef CharT *iterator;
+    typedef const CharT *const_iterator;
+    typedef CharT &reference;
+    typedef const CharT &const_reference;
+    static const size_type npos = (size_type)-1;
+
+    basic_string() : m_data(nullptr), m_size(0), m_cap(0) {}
+    basic_string(const CharT *s) : m_data(nullptr), m_size(0), m_cap(0) {
+        if (s) assign_raw(s, char_traits<CharT>::length(s));
+    }
+    basic_string(const CharT *s, size_type n) : m_data(nullptr), m_size(0), m_cap(0) {
+        if (s) assign_raw(s, n);
+    }
+    basic_string(size_type n, CharT c) : m_data(nullptr), m_size(0), m_cap(0) {
+        resize(n, c);
+    }
+    basic_string(const basic_string &o) : m_data(nullptr), m_size(0), m_cap(0) {
+        if (o.m_size) assign_raw(o.m_data, o.m_size);
+    }
+    basic_string(basic_string &&o) noexcept : m_data(o.m_data), m_size(o.m_size), m_cap(o.m_cap) {
+        o.m_data = nullptr; o.m_size = 0; o.m_cap = 0;
+    }
+    template <typename T>
+    basic_string(basic_string_view<T> const &sv) : m_data(nullptr), m_size(0), m_cap(0) {
+        assign_raw(sv.data(), sv.size());
+    }
+    basic_string(initializer_list<CharT> il) : m_data(nullptr), m_size(0), m_cap(0) {
+        assign_raw(il.begin(), il.size());
+    }
+    ~basic_string() { free(m_data); }
+
+    basic_string &operator=(const basic_string &o) {
+        if (this != &o) assign_raw(o.m_data, o.m_size);
+        return *this;
+    }
+    basic_string &operator=(basic_string &&o) noexcept {
+        if (this != &o) {
+            free(m_data);
+            m_data = o.m_data; m_size = o.m_size; m_cap = o.m_cap;
+            o.m_data = nullptr; o.m_size = 0; o.m_cap = 0;
+        }
+        return *this;
+    }
+    basic_string &operator=(const CharT *s) { assign_raw(s, s ? char_traits<CharT>::length(s) : 0); return *this; }
+    basic_string &operator=(CharT c) { assign_raw(&c, 1); return *this; }
+    basic_string &operator=(basic_string_view<CharT> const &sv) { assign_raw(sv.data(), sv.size()); return *this; }
+
+    void assign(const CharT *s, size_type n) { assign_raw(s, n); }
+    void assign(const CharT *s) { assign_raw(s, s ? char_traits<CharT>::length(s) : 0); }
+    void assign(const basic_string &o) { assign_raw(o.m_data, o.m_size); }
+
+    const CharT *c_str() const { return m_data ? m_data : empty_ptr(); }
+    const CharT *data() const { return m_data ? m_data : empty_ptr(); }
+    CharT *data() { return m_data ? m_data : (CharT *)empty_ptr(); }
+    size_type size() const { return m_size; }
+    size_type length() const { return m_size; }
+    size_type capacity() const { return m_cap; }
+    bool empty() const { return m_size == 0; }
+    void clear() { m_size = 0; if (m_data) m_data[0] = CharT(); }
+    void shrink_to_fit() {}
+
+    iterator begin() { return data(); }
+    iterator end() { return data() + m_size; }
+    const_iterator begin() const { return data(); }
+    const_iterator end() const { return data() + m_size; }
+    const_iterator cbegin() const { return begin(); }
+    const_iterator cend() const { return end(); }
+
+    CharT &operator[](size_type i) { return data()[i]; }
+    const CharT &operator[](size_type i) const { return data()[i]; }
+    CharT &at(size_type i) { return data()[i]; }
+    const CharT &at(size_type i) const { return data()[i]; }
+    CharT &front() { return data()[0]; }
+    const CharT &front() const { return data()[0]; }
+    CharT &back() { return data()[m_size - 1]; }
+    const CharT &back() const { return data()[m_size - 1]; }
+
+    void reserve(size_type n) { if (n > m_cap) grow(n); }
+    void resize(size_type n) { resize(n, CharT()); }
+    void resize(size_type n, CharT c) {
+        if (n > m_cap) grow(n);
+        for (size_type i = m_size; i < n; i++) m_data[i] = c;
+        m_size = n;
+        if (m_data) m_data[m_size] = CharT();
+    }
+    void push_back(CharT c) {
+        if (m_size + 1 > m_cap) grow(m_size + 1);
+        m_data[m_size++] = c;
+        m_data[m_size] = CharT();
+    }
+    void pop_back() { if (m_size) { m_size--; m_data[m_size] = CharT(); } }
+
+    basic_string &append(const CharT *s, size_type n) {
+        if (n) {
+            if (m_size + n > m_cap) grow(m_size + n);
+            char_traits<CharT>::copy(m_data + m_size, s, n);
+            m_size += n;
+            m_data[m_size] = CharT();
+        }
+        return *this;
+    }
+    basic_string &append(const CharT *s) { return append(s, s ? char_traits<CharT>::length(s) : 0); }
+    basic_string &append(const basic_string &o) { return append(o.data(), o.size()); }
+    basic_string &append(size_type n, CharT c) {
+        if (n) {
+            if (m_size + n > m_cap) grow(m_size + n);
+            for (size_type i = 0; i < n; i++) m_data[m_size + i] = c;
+            m_size += n;
+            m_data[m_size] = CharT();
+        }
+        return *this;
+    }
+    basic_string &append(CharT c) { return append(&c, 1); }
+    basic_string &append(basic_string_view<CharT> const &sv) { return append(sv.data(), sv.size()); }
+    basic_string &append(const basic_string &o, size_type pos, size_type n = npos) {
+        if (pos > o.size()) pos = o.size();
+        if (n == npos || pos + n > o.size()) n = o.size() - pos;
+        return append(o.data() + pos, n);
+    }
+    basic_string &append(basic_string_view<CharT> const &sv, size_type pos, size_type n = npos) {
+        if (pos > sv.size()) pos = sv.size();
+        if (n == npos || pos + n > sv.size()) n = sv.size() - pos;
+        return append(sv.data() + pos, n);
+    }
+
+    basic_string &operator+=(const basic_string &o) { return append(o); }
+    basic_string &operator+=(const CharT *s) { return append(s); }
+    basic_string &operator+=(CharT c) { return append(c); }
+    basic_string &operator+=(basic_string_view<CharT> const &sv) { return append(sv); }
+
+    void insert(size_type pos, const CharT *s, size_type n) {
+        if (pos > m_size) pos = m_size;
+        if (n == 0) return;
+        if (m_size + n > m_cap) grow(m_size + n);
+        for (size_type i = m_size; i > pos; i--) m_data[i + n - 1] = m_data[i - 1];
+        char_traits<CharT>::copy(m_data + pos, s, n);
+        m_size += n;
+        m_data[m_size] = CharT();
+    }
+    void insert(size_type pos, const basic_string &o) { insert(pos, o.data(), o.size()); }
+    void insert(size_type pos, const CharT *s) { insert(pos, s, s ? char_traits<CharT>::length(s) : 0); }
+
+    basic_string &erase(size_type pos = 0, size_type n = npos) {
+        if (pos >= m_size) return *this;
+        if (n == npos || pos + n > m_size) n = m_size - pos;
+        for (size_type i = pos; i + n < m_size; i++) m_data[i] = m_data[i + n];
+        m_size -= n;
+        if (m_data) m_data[m_size] = CharT();
+        return *this;
+    }
+    iterator erase(iterator it) { size_type p = (size_type)(it - data()); erase(p, 1); return data() + p; }
+
+    basic_string substr(size_type pos = 0, size_type n = npos) const {
+        if (pos > m_size) pos = m_size;
+        if (n == npos || pos + n > m_size) n = m_size - pos;
+        return basic_string(data() + pos, n);
+    }
+
+    size_type find(CharT c, size_type pos = 0) const {
+        for (size_type i = pos; i < m_size; i++) if (data()[i] == c) return i;
+        return npos;
+    }
+    size_type find(const CharT *s, size_type pos = 0) const {
+        if (!s) return npos;
+        size_type n = char_traits<CharT>::length(s);
+        if (n == 0) return pos <= m_size ? pos : npos;
+        for (size_type i = pos; i + n <= m_size; i++) {
+            size_type j = 0;
+            while (j < n && data()[i + j] == s[j]) j++;
+            if (j == n) return i;
+        }
+        return npos;
+    }
+    size_type find(const basic_string &s, size_type pos = 0) const { return find(s.data(), pos); }
+    size_type find(basic_string_view<CharT> const &sv, size_type pos = 0) const {
+        basic_string tmp(sv);
+        return find(tmp.data(), pos);
+    }
+    size_type rfind(CharT c, size_type pos = npos) const {
+        if (m_size == 0) return npos;
+        size_type i = (pos == npos || pos >= m_size) ? m_size - 1 : pos;
+        for (;;) {
+            if (data()[i] == c) return i;
+            if (i == 0) break;
+            i--;
+        }
+        return npos;
+    }
+    size_type find_first_of(const CharT *s, size_type pos = 0) const {
+        if (!s) return npos;
+        for (size_type i = pos; i < m_size; i++)
+            for (const CharT *p = s; *p; p++) if (data()[i] == *p) return i;
+        return npos;
+    }
+    size_type find_first_of(const basic_string &s, size_type pos = 0) const { return find_first_of(s.c_str(), pos); }
+    size_type find_first_of(basic_string_view<CharT> const &sv, size_type pos = 0) const {
+        for (size_type i = pos; i < m_size; i++)
+            for (size_type j = 0; j < sv.size(); j++) if (data()[i] == sv[j]) return i;
+        return npos;
+    }
+    size_type find_last_of(const CharT *s, size_type pos = npos) const {
+        if (!s || m_size == 0) return npos;
+        size_type i = (pos == npos || pos >= m_size) ? m_size - 1 : pos;
+        for (;;) {
+            for (const CharT *p = s; *p; p++) if (data()[i] == *p) return i;
+            if (i == 0) break;
+            i--;
+        }
+        return npos;
+    }
+    size_type find_last_of(const basic_string &s, size_type pos = npos) const { return find_last_of(s.c_str(), pos); }
+
+    int compare(const CharT *s, size_type n) const {
+        size_type min = m_size < n ? m_size : n;
+        int r = char_traits<CharT>::compare(data(), s, min);
+        if (r != 0) return r;
+        if (m_size < n) return -1;
+        if (m_size > n) return 1;
+        return 0;
+    }
+    int compare(const basic_string &o) const { return compare(o.data(), o.size()); }
+    int compare(const CharT *s) const { return compare(s, s ? char_traits<CharT>::length(s) : 0); }
+    int compare(basic_string_view<CharT> const &sv) const { return compare(sv.data(), sv.size()); }
+
+    bool starts_with(const CharT *s) const {
+        size_type n = char_traits<CharT>::length(s);
+        return n <= m_size && char_traits<CharT>::compare(data(), s, n) == 0;
+    }
+    bool ends_with(const CharT *s) const {
+        size_type n = char_traits<CharT>::length(s);
+        return n <= m_size && char_traits<CharT>::compare(data() + m_size - n, s, n) == 0;
+    }
+
+    void swap(basic_string &o) noexcept {
+        CharT *d = m_data; m_data = o.m_data; o.m_data = d;
+        size_type s = m_size; m_size = o.m_size; o.m_size = s;
+        size_type c = m_cap; m_cap = o.m_cap; o.m_cap = c;
+    }
+
+    operator basic_string_view<CharT>() const noexcept { return basic_string_view<CharT>(data(), size()); }
+
+    void replace(size_type pos, size_type n, const CharT *s, size_type sn) {
+        erase(pos, n);
+        insert(pos, s, sn);
+    }
+    basic_string &replace(size_type pos, size_type n, const basic_string &o) { replace(pos, n, o.data(), o.size()); return *this; }
+    basic_string &replace(iterator first, iterator last, const basic_string &o) {
+        replace((size_type)(first - data()), (size_type)(last - first), o.data(), o.size());
+        return *this;
+    }
+
+private:
+    static const CharT *empty_ptr() {
+        static const CharT empty[1] = { CharT() };
+        return empty;
+    }
+    void assign_raw(const CharT *s, size_type n) {
+        if (n > m_cap) {
+            free(m_data);
+            m_cap = n;
+            m_data = (CharT *)malloc((n + 1) * sizeof(CharT));
+        }
+        if (n && s) char_traits<CharT>::copy(m_data, s, n);
+        m_size = n;
+        if (m_data) m_data[m_size] = CharT();
+    }
+    void grow(size_type need) {
+        size_type cap = m_cap ? m_cap * 2 : 16;
+        while (cap < need) cap *= 2;
+        CharT *n = (CharT *)realloc(m_data, (cap + 1) * sizeof(CharT));
+        m_data = n;
+        m_cap = cap;
+        if (m_data) m_data[m_size] = CharT();
+    }
+    CharT *m_data;
+    size_type m_size;
+    size_type m_cap;
+};
+
+typedef basic_string<char, char_traits<char>, allocator<char>> string;
+typedef basic_string<char16_t, char_traits<char16_t>, allocator<char16_t>> u16string;
+typedef basic_string<char32_t, char_traits<char32_t>, allocator<char32_t>> u32string;
+
+template <typename CharT>
+inline bool operator==(const basic_string<CharT> &a, const basic_string<CharT> &b) { return a.compare(b) == 0; }
+template <typename CharT>
+inline bool operator!=(const basic_string<CharT> &a, const basic_string<CharT> &b) { return a.compare(b) != 0; }
+template <typename CharT>
+inline bool operator<(const basic_string<CharT> &a, const basic_string<CharT> &b) { return a.compare(b) < 0; }
+template <typename CharT>
+inline bool operator>(const basic_string<CharT> &a, const basic_string<CharT> &b) { return a.compare(b) > 0; }
+template <typename CharT>
+inline bool operator<=(const basic_string<CharT> &a, const basic_string<CharT> &b) { return a.compare(b) <= 0; }
+template <typename CharT>
+inline bool operator>=(const basic_string<CharT> &a, const basic_string<CharT> &b) { return a.compare(b) >= 0; }
+template <typename CharT>
+inline bool operator==(const basic_string<CharT> &a, const CharT *b) { return a.compare(b) == 0; }
+template <typename CharT>
+inline bool operator!=(const basic_string<CharT> &a, const CharT *b) { return a.compare(b) != 0; }
+template <typename CharT>
+inline bool operator==(const CharT *a, const basic_string<CharT> &b) { return b.compare(a) == 0; }
+template <typename CharT>
+inline bool operator!=(const CharT *a, const basic_string<CharT> &b) { return b.compare(a) != 0; }
+template <typename CharT>
+inline bool operator==(const basic_string<CharT> &a, basic_string_view<CharT> const &b) { return a.compare(b) == 0; }
+template <typename CharT>
+inline bool operator!=(const basic_string<CharT> &a, basic_string_view<CharT> const &b) { return a.compare(b) != 0; }
+template <typename CharT>
+inline bool operator==(basic_string_view<CharT> const &a, const basic_string<CharT> &b) { return b.compare(a) == 0; }
+template <typename CharT>
+inline bool operator!=(basic_string_view<CharT> const &a, const basic_string<CharT> &b) { return b.compare(a) != 0; }
+
+template <typename CharT>
+inline basic_string<CharT> operator+(const basic_string<CharT> &a, const basic_string<CharT> &b) {
+    basic_string<CharT> r(a);
+    r.append(b);
+    return r;
+}
+template <typename CharT>
+inline basic_string<CharT> operator+(const basic_string<CharT> &a, const CharT *b) {
+    basic_string<CharT> r(a);
+    r.append(b);
+    return r;
+}
+template <typename CharT>
+inline basic_string<CharT> operator+(const CharT *a, const basic_string<CharT> &b) {
+    basic_string<CharT> r(a);
+    r.append(b);
+    return r;
+}
+template <typename CharT>
+inline basic_string<CharT> operator+(const basic_string<CharT> &a, CharT b) {
+    basic_string<CharT> r(a);
+    r.push_back(b);
+    return r;
+}
+template <typename CharT>
+inline basic_string<CharT> operator+(CharT a, const basic_string<CharT> &b) {
+    basic_string<CharT> r;
+    r.push_back(a);
+    r.append(b);
+    return r;
+}
+
+inline namespace literals {
+inline namespace string_literals {
+inline string operator""s(const char *str, size_t len) { return string(str, len); }
+inline u16string operator""s(const char16_t *str, size_t len) { return u16string(str, len); }
+inline u32string operator""s(const char32_t *str, size_t len) { return u32string(str, len); }
+}
+}
+
+} }
+/* namespace std */
+
+namespace std {
+inline namespace __1 {
+template <>
+struct hash<::std::string> {
+    size_t operator()(const ::std::string &s) const noexcept {
+        size_t h = 1469598103934665603ULL;
+        for (size_t i = 0; i < s.size(); i++) {
+            h ^= (unsigned char)s[i];
+            h *= 1099511628211ULL;
+        }
+        return h;
+    }
+};
+}
+}
+
+#endif

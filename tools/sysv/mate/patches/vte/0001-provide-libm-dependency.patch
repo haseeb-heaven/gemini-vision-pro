@@ -1,0 +1,11 @@
+--- a/meson.build	2026-12-29 22:10:41
++++ b/meson.build	2026-12-29 22:10:41
+@@ -283,7 +283,7 @@
+ 
+ # Check for functions
+ 
+-libm_dep = cxx.find_library('m')
++libm_dep = declare_dependency(link_args: ['-lm'])
+ 
+ # Note that we cannot use compiler.has_function() due to
+ # https://github.com/mesonbuild/meson/issues/8075 . So

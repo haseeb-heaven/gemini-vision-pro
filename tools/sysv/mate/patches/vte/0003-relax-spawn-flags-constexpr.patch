@@ -1,0 +1,29 @@
+--- a/src/vtepty.cc	2026-12-29 22:12:06
++++ b/src/vtepty.cc	2026-12-29 22:12:06
+@@ -571,7 +571,7 @@
+         return -1;
+ }
+ 
+-static constexpr inline auto
++static inline auto
+ all_spawn_flags() noexcept
+ {
+         return GSpawnFlags(G_SPAWN_LEAVE_DESCRIPTORS_OPEN |
+@@ -588,7 +588,7 @@
+                            VTE_SPAWN_REQUIRE_SYSTEMD_SCOPE);
+ }
+ 
+-static constexpr inline auto
++static inline auto
+ forbidden_spawn_flags() noexcept
+ {
+         return GSpawnFlags(G_SPAWN_LEAVE_DESCRIPTORS_OPEN |
+@@ -597,7 +597,7 @@
+                            G_SPAWN_CHILD_INHERITS_STDIN);
+ }
+ 
+-static constexpr inline auto
++static inline auto
+ ignored_spawn_flags() noexcept
+ {
+         return GSpawnFlags(G_SPAWN_CLOEXEC_PIPES |

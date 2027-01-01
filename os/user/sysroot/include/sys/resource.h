@@ -24,7 +24,15 @@ struct rlimit {
     rlim_t rlim_max;
 };
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 int getrlimit(int resource, struct rlimit *rlim);
 int setrlimit(int resource, const struct rlimit *rlim);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif
