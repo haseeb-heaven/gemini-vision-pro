@@ -119,6 +119,7 @@ S4_SYSCALL v7_setgroups, 91
 S4_SYSCALL v7_getgroups, 92
 S4_SYSCALL v7_fchmod, 93
 S4_SYSCALL v7_fchown, 94
+S4_SYSCALL v7_waitsys, 107
 
 /*
  * SVR4.2 wait(2) returns the reaped pid in %eax and the status word in %edx.

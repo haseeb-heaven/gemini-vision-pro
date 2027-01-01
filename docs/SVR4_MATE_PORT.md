@@ -51,7 +51,7 @@ sh tests/sysv/run-w3-svr4-mate.sh
 | libpeas | 1.36.0 | PASS (with introspection stub) | **PASS** (`libpeas-1.0.a`, `libpeas-gtk-1.0.a`) | loaded by pluma |
 | pluma | 1.28.1 | PASS | **PASS** (`pluma`, static 32-bit ELF, 11 MB) | **PASS** — opens its text file inside a real MATE session; screendump shows the file text (`tests/sysv/run-w3-svr4-mate-apps.sh`) |
 | vte | 0.70.6 | PASS (C++17 with small libc++ shim) | **PASS** (`libvte-2.91.a`) | linked into mate-terminal |
-| mate-terminal | 1.28.3 | PASS | **PASS** (`mate-terminal`, static 32-bit ELF, 10 MB) | **PARTIAL** — window maps in the MATE session and the shell child spawns and runs real commands (`REUNIX_TERM_DEMO` marker); VTE does not paint the child output in the guest screendump yet |
+| mate-terminal | 1.28.3 | PASS | **PASS** (`mate-terminal`, static 32-bit ELF, 10 MB) | **PASS** — window maps in the MATE session, the child shell runs and VTE paints its prompt and command output (`REUNIX_TERM_DEMO` marker plus screendump) |
 
 Guest evidence (`tests/sysv/run-w3-svr4-mate.sh`, UnixWare 1.0, 96 MiB):
 
@@ -115,19 +115,30 @@ W3_S4_RC=0
   - **pluma 1.28.1: PASS.** Opens its text file inside the session and the
     screendump shows the file text ("ReUnix editor proof", "AT&T System V R4.2 /
     UnixWare 1.0", "pluma 1.28.1 inside the MATE session").
-  - **mate-terminal 1.28.3: PARTIAL.** The window maps and the spawned shell
-    runs its commands (the marker file `/tmp/reunix-term-ran` is written), but
-    VTE does not paint the child output in the guest screendump yet (only its
-    own startup warning is visible). The `PIXELS-mate-terminal` check passes
-    because the window/panel area is bright, so it does not by itself prove
-    prompt output.
+  - **mate-terminal 1.28.3: PASS.** The window maps, the spawned shell runs
+    its commands (`REUNIX_TERM_DEMO` in `/tmp/reunix-term-ran`) and the
+    screendump shows VTE painting the "ReUnix UnixWare 1.0 MATE terminal"
+    banner, `uname -a`, `id` and the `reunix#` prompt.
   - Guest-side fixes needed to spawn the child at all: `posix_openpt` /
     `ptsname` now use UnixWare's `/dev/ptypN` and `/dev/ttypN` devices
     (`os/user/posix_shim.c`), and `poll()` maps `POLLIN`/`POLLOUT` to the
-    STREAMS `POLLRDNORM`/`POLLWRNORM` bits for those pty masters only. VTE's
-    `fdwalk` fallback was taught to use `getrlimit(RLIMIT_NOFILE)` on SVR4
-    (`patches/vte/0006-fdwalk-open-max-on-svr4.patch`), with the sysroot
+    STREAMS `POLLRDNORM`/`POLLWRNORM` bits for those pty masters only.
+    `posix_openpt` also honours `O_NONBLOCK`/`O_CLOEXEC` in the shim fd table.
+    VTE's `fdwalk` fallback was taught to use `getrlimit(RLIMIT_NOFILE)` on
+    SVR4 (`patches/vte/0006-fdwalk-open-max-on-svr4.patch`), with the sysroot
     `sys/resource.h` declarations wrapped in `extern "C"`.
+  - **Why VTE showed no output (fixed):** the pty master read path works
+    (a guest probe read `ptyprobe-hi` from `/dev/ptyp0`), and VTE's
+    `g_unix_fd_add_full` source was registered, but `pty_io_read()` never ran.
+    `vte_terminal_watch_child()` calls GLib's `g_child_watch_add_full()`,
+    which calls `waitpid(pid, &status, WNOHANG)` while setting up the watch.
+    The SVR4 shim's `waitpid()` ignored `WNOHANG` and blocked in `wait(2)`
+    until the shell child exited, so the spawn callback and the GLib main loop
+    stalled before VTE could read or paint. SVR4.2 exposes `waitid(2)` as
+    syscall 107 (`waitsys`); `os/user/svr4/s4_syscalls.S` now provides
+    `v7_waitsys`, and `waitpid()` implements `P_PID`/`P_PGID`/`P_ALL` with
+    `WNOHANG`/`WUNTRACED` through it, converting the returned `siginfo_t`
+    (pid/status/code) back to a wait status.
 - **tooling added:** `tools/sysv/mate/build-pluma-terminal.sh` builds
   gtksourceview 4.8.4, libpeas 1.36.0, pluma 1.28.1, vte 0.70.6 and
   mate-terminal 1.28.3 in dependency order into `build-x86/mate-s4` and
@@ -268,7 +279,7 @@ and session bus are up; the session binary itself is alive for the whole test.
 
 ### Shared ReUnix compatibility additions made for this stack
 
-- `os/user/posix_shim.c`: SVR4 `waitpid` via `wait(2)`, `labs`, `socket()`
+- `os/user/posix_shim.c`: SVR4 `waitpid` via `waitsys` (syscall 107, `waitid(2)`) with `WNOHANG`, `labs`, `socket()`
   handling of `SOCK_CLOEXEC`/`SOCK_NONBLOCK`, SVR4 `getrlimit` resource number
   mapping for `RLIMIT_NOFILE`/`RLIMIT_NPROC`.
 - `os/user/v7_posix_extra.c`: `inet_ntoa`, `getgrnam_r`, `initgroups`, syslog

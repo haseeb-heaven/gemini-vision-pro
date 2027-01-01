@@ -91,6 +91,7 @@ static long long reunix_poll_now_ms(void);
 static unsigned int reunix_fd_status[REUNIX_FD_MAX];
 static unsigned char reunix_fd_cloexec[REUNIX_FD_MAX];
 static char reunix_fd_path[REUNIX_FD_MAX][128];
+static int pty_master_fds[4] = { -1, -1, -1, -1 };
 
 static void reunix_fd_forget(int fd)
 {
@@ -441,6 +442,12 @@ ssize_t write(int fd, const void *buf, size_t count)
 
 int close(int fd)
 {
+    int i;
+
+    for (i = 0; i < 4; i++) {
+        if (pty_master_fds[i] == fd)
+            pty_master_fds[i] = -1;
+    }
     reunix_sock_reset(fd);
     reunix_fd_forget(fd);
     return sync_err(v7_close(fd));
@@ -695,24 +702,84 @@ pid_t wait(int *wstatus)
     return (pid_t)sync_err(v7_wait(wstatus));
 }
 
+#ifdef REUNIX_SVR4
+struct reunix_s4_siginfo {
+    int signo;
+    int code;
+    int err;
+    int pid;
+    int pad0;
+    int status;
+    int pad[26];
+};
+
+#define REUNIX_S4_CLD_EXITED 1
+#define REUNIX_S4_CLD_KILLED 2
+#define REUNIX_S4_CLD_DUMPED 3
+#define REUNIX_S4_CLD_STOPPED 5
+#define REUNIX_S4_CLD_CONTINUED 6
+#endif
+
 pid_t waitpid(pid_t pid, int *wstatus, int options)
 {
 #ifdef REUNIX_SVR4
-    /* SVR4.2 has no v7_waitpid syscall; reap via wait(2) like upstream libc. */
-    (void)options;
-    if (pid <= 0)
-        return wait(wstatus);
-    for (;;) {
-        int st = 0;
-        pid_t r = wait(&st);
-        if (r < 0)
-            return -1;
-        if (r == pid) {
-            if (wstatus != NULL)
-                *wstatus = st;
-            return r;
-        }
+    /* SVR4.2 has no waitpid syscall; waitid(2) is waitsys (107) with an
+     * idtype/id pair and supports WNOHANG. */
+    struct reunix_s4_siginfo si;
+    int idtype;
+    int id;
+    int s4opts = 1; /* WEXITED */
+    int r;
+
+    if (pid > 0) {
+        idtype = 0; /* P_PID */
+        id = (int)pid;
+    } else if (pid == 0) {
+        idtype = 2; /* P_PGID */
+        id = (int)getpgrp();
+    } else if (pid == -1) {
+        idtype = 7; /* P_ALL */
+        id = 0;
+    } else {
+        idtype = 2; /* P_PGID */
+        id = (int)-pid;
     }
+    if ((options & 1) != 0) /* WNOHANG in the ReUnix wait.h */
+        s4opts |= 0100;
+    if ((options & 2) != 0) /* WUNTRACED */
+        s4opts |= 0004;
+    memset(&si, 0, sizeof(si));
+    r = sync_err(v7_waitsys(idtype, id, &si, s4opts));
+    if (r < 0)
+        return -1;
+    if (si.pid <= 0)
+        return 0;
+    if (wstatus != NULL) {
+        int st;
+
+        switch (si.code) {
+        case REUNIX_S4_CLD_EXITED:
+            st = (si.status & 0xff) << 8;
+            break;
+        case REUNIX_S4_CLD_KILLED:
+        case REUNIX_S4_CLD_DUMPED:
+            st = si.status & 0x7f;
+            if (si.code == REUNIX_S4_CLD_DUMPED)
+                st |= 0x80;
+            break;
+        case REUNIX_S4_CLD_STOPPED:
+            st = (si.status << 8) | 0x7f;
+            break;
+        case REUNIX_S4_CLD_CONTINUED:
+            st = 0xffff;
+            break;
+        default:
+            st = si.status << 8;
+            break;
+        }
+        *wstatus = st;
+    }
+    return (pid_t)si.pid;
 #else
     int st = 0;
     int r = v7_waitpid(pid, wstatus != NULL ? &st : NULL, options);
@@ -1350,12 +1417,12 @@ int getsockopt(int sockfd, int level, int optname, void *optval, socklen_t *optl
     return r;
 }
 
-static int pty_master_fds[4] = { -1, -1, -1, -1 };
-
 static int is_pty_master_fd(int fd)
 {
     int i;
 
+    if (fd < 0)
+        return 0;
     for (i = 0; i < 4; i++) {
         if (pty_master_fds[i] == fd)
             return 1;
@@ -3102,6 +3169,13 @@ int posix_openpt(int oflag)
             int fd = v7_open(name, oflag & 3);
             if (fd < 0)
                 return sync_err(fd);
+            if (fd < REUNIX_FD_MAX) {
+                unsigned int status = 0;
+                if (oflag & O_NONBLOCK)
+                    status |= O_NONBLOCK;
+                reunix_fd_status[fd] = status;
+                reunix_fd_cloexec[fd] = (oflag & O_CLOEXEC) ? 1 : 0;
+            }
             pty_master_fds[i] = fd;
             return fd;
         }
