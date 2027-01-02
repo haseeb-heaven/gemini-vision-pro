@@ -3205,6 +3205,7 @@ static int server_listen_socket(void)
         printf("FAIL Xorg: listen failed\n");
         return -1;
     }
+    server_sock_set_nonblock(srv_fd);
     return srv_fd;
 }
 
@@ -3280,6 +3281,7 @@ static void flush_clients(void)
 
 static void server_tick(int srv_fd)
 {
+    int ready;
     struct v7_pollfd pfds[X11_MAX_CLIENTS + 1];
     int map_idx[X11_MAX_CLIENTS + 1];
     static uint32_t panel_clock_sec = ~0U;
@@ -3287,7 +3289,8 @@ static void server_tick(int srv_fd)
 
     flush_clients();
     build_poll_set(srv_fd, pfds, map_idx, &nfds);
-    if (v7_poll(pfds, nfds, 1) > 0)
+    ready = v7_poll(pfds, nfds, 0);
+    if (ready > 0)
         handle_poll_events(srv_fd, pfds, map_idx, nfds);
     flush_clients();
     x11_input_poll();
@@ -3297,6 +3300,10 @@ static void server_tick(int srv_fd)
     }
     if (x11_dirty)
         x11_render_all();
+    /* Keep client reads non-blocking and nap on the fd-free timer so the
+     * PS/2 input poll keeps running even when a client stalls. */
+    if (!x11_dirty)
+        v7_poll(NULL, 0U, 5);
 }
 
 int x11_server_main(void)

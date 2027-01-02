@@ -12,7 +12,7 @@
 #define S4_O_RDWR 2
 #define S4_F_GETFL 3
 #define S4_F_SETFL 4
-#define S4_O_NONBLOCK 0x0800
+#define S4_O_NONBLOCK 0x0080
 #define S4_EAGAIN 11
 
 #define S4_STR_IOCTL(c) ((int)(((uint32_t)('S') << 8) | (uint32_t)(c)))
