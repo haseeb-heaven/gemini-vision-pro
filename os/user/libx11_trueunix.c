@@ -3603,7 +3603,7 @@ XImage *XGetImage(Display *display, Drawable d, int x, int y,
 
     if (display == NULL || width == 0U || height == 0U)
         return NULL;
-    if ((uint64_t)width * (uint64_t)height > 16384U)
+    if ((uint64_t)width * (uint64_t)height > 2560U * 1600U)
         return NULL;
     memset(req, 0, sizeof(req));
     req[0] = X11_OP_GET_IMAGE;

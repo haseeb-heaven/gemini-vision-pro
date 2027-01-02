@@ -1158,3 +1158,34 @@ parallel QEMU load, so the 11-minute soak took ~26 host minutes):
   `REUNIX_AUTOSTART_EXIT marco 137 1` and the restarted marco takes the
   WM_S0 selection and root SubstructureRedirect without the "already has a
   window manager" warning.
+
+### Retina display: 2560x1600 MATE mode (2027-01-02)
+
+The guest renders the owner's 2560x1600 Retina panel natively.  The image
+ships `/etc/reunix/vbe.conf` = `2560x1600` and the session wrapper exports
+`REUNIX_VBE_MODE=2560x1600`; the Bochs VBE presenter checks the VGA memory
+size (index `0x0a`) and read-back after enabling, then falls back to
+1920x1080 if the mode is rejected.
+
+Launch the image with QEMU's std VGA and 64 MiB (or 128 MiB) of video
+memory, `-device VGA,vgamem_mb=64` (`-vga std` with
+`-global VGA.vgamem_mb=64` also works; note `-vga std,vgamem_mb=64` is not
+valid QEMU syntax), so the 16 MiB 32bpp framebuffer fits and the banked VBE
+window covers the full frame.  Example with `-device VGA,vgamem_mb=64`:
+
+```sh
+qemu-system-i386 -m 384 -device VGA,vgamem_mb=64 -display cocoa,full-screen=on \
+  -drive file=reunix-sysv-mate-1.0.img,if=none,id=hd0,format=qcow2 \
+  -device ide-hd,drive=hd0,bus=ide.0,unit=0,cyls=987,heads=16,secs=63,bios-chs-trans=none,cmd-during-drq=on \
+  -boot order=c,menu=off
+```
+
+With too little VGA memory (tested with `vgamem_mb=8`) the presenter prints
+`REUNIX_S4_VBE mode 2560x1600 rejected, falling back` and the guest stays at
+1920x1080.
+
+Verified headless in the UnixWare 1.0 guest with `-vga std,vgamem_mb=64`:
+`REUNIX_S4_VBE ready 2560x1600`, `REUNIX_XORG_READY 2560x1600x32`, a
+2560x1600 screendump with the wallpaper and bottom panel spanning the full
+width, and `x11-input-probe --query` showing a 1:1 pointer delta after QEMU
+monitor `mouse_move`.
