@@ -1,0 +1,25 @@
+--- a/mate-panel/panel-toplevel.c
++++ b/mate-panel/panel-toplevel.c
+@@ -2948,16 +2948,12 @@
+ static void
+ panel_toplevel_initially_hide (PanelToplevel *toplevel)
+ {
+-	if (!toplevel->priv->attached) {
+-		toplevel->priv->initial_animation_done = FALSE;
+-
+-		/* We start the panel off hidden until all the applets are
+-		 * loaded, and then finally slide it down when it's ready to be
+-		 * used */
+-		toplevel->priv->state = PANEL_STATE_AUTO_HIDDEN;
+-		gtk_widget_queue_resize (GTK_WIDGET (toplevel));
+-	} else
+-		toplevel->priv->initial_animation_done = TRUE;
++	/* ReUnix S4: the panel's GLib main loop does not reliably service the
++	 * initial-unhide idle after the static in-process applets load, which
++	 * left both panels auto-hidden offscreen.  Keep them visible from the
++	 * start instead. */
++	toplevel->priv->initial_animation_done = TRUE;
++	toplevel->priv->state = PANEL_STATE_NORMAL;
+ }
+ 
+ static void
