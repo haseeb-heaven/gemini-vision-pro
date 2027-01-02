@@ -84,6 +84,14 @@ int main(int argc, char **argv)
                  FocusChangeMask | StructureNotifyMask | EnterWindowMask);
     gc_a = XCreateGC(dpy, win_a, 0, NULL);
     gc_b = XCreateGC(dpy, win_b, 0, NULL);
+    if (getenv("REUNIX_PROBE_FIXED") != NULL) {
+        XSetWindowAttributes swa;
+        swa.override_redirect = True;
+        XChangeWindowAttributes(dpy, win_a, CWOverrideRedirect, &swa);
+        XChangeWindowAttributes(dpy, win_b, CWOverrideRedirect, &swa);
+        XMoveWindow(dpy, win_a, 60, 500);
+        XMoveWindow(dpy, win_b, 450, 500);
+    }
     XMapWindow(dpy, win_a);
     XMapWindow(dpy, win_b);
     XFlush(dpy);

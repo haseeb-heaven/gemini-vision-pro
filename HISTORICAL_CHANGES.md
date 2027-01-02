@@ -1065,3 +1065,28 @@ matching `tools/build-reunix-image.sh`. Tests: host CTest and
   and RandR size range now cover 1920x1080.
 - `tools/sysv/mate/build-mate-image.sh`: the MATE session wrapper exports
   `REUNIX_VBE_MODE=1920x1080` and the image ships `/etc/reunix/vbe.conf`.
+
+## Shipped-boot X server input freeze (2027-01-02)
+
+- `os/user/svr4/s4_tli_sockets.c`: fix the STREAMS non-blocking flag to the
+  SVR4 value `0x0080` (`O_NONBLOCK`), not the Linux `0x0800` value (which is
+  SVR4 `O_NOCTTY`).  `getmsg()` on accepted X11 client sockets stayed blocking
+  even after `V7_SOCKOP_NONBLOCK`, so a readable-looking client stalled the X
+  server in `client_readable()` and froze the PS/2 input poller.
+- `os/user/sysroot/include/fcntl.h`: S4 fcntl flag values corrected
+  (`O_NONBLOCK 0x0080`, `O_CREAT 0x0100`, `O_EXCL 0x0400`, `O_APPEND 0x0008`,
+  `O_NOCTTY 0x0800`) instead of Linux values.
+- `os/user/x11_server.c`: poll client sockets with timeout 0, make the
+  listening socket non-blocking, and sleep on the fd-free timer so the PS/2
+  mouse/keyboard poll runs at a 5 ms cadence instead of the old 1 s poll
+  timeout.  Rapid key presses no longer overflow the i8042 queue.
+- `tests/sysv/x11-input-probe.c`: optional `REUNIX_PROBE_FIXED=1` creates
+  override-redirect probe windows at fixed coordinates for the normal-boot
+  test under marco.
+- `tests/sysv/run-w3-svr4-mate-input.sh`,
+  `tests/sysv/mate-boot-input-probe.py`: normal-boot guest regression test
+  that boots the shipped MATE image, waits past session startup, and drives
+  QEMU monitor mouse/keyboard input through a menu click, focus change and
+  typed text.  Verified with the rebuilt image: pointer diff 1964 px,
+  `INPUT_PROBE_MENU_OPEN win=A`, `INPUT_PROBE_MENU_ITEM win=A`,
+  `INPUT_PROBE_ACTIVATE win=B`, and typed `h`, `i`, `o`, `k` in window B.
