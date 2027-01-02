@@ -1,7 +1,7 @@
 /* ReUnix project code; not part of original Research Unix V7.
  * Present the ReUnix X11 server back buffer on the QEMU/std VGA display of
  * the AT&T SVR4.2 (UnixWare 1.0) guest through the Bochs VBE banked window.
- * The mode defaults to 1280x800 and can be selected with the
+ * The mode defaults to 1920x1080 and can be selected with the
  * REUNIX_VBE_MODE environment variable or /etc/reunix/vbe.conf ("WxH"). */
 
 #include "v7_sys.h"
@@ -11,8 +11,8 @@
 
 int reunix_s4_sysi86(int cmd, int a1, int a2);
 
-#define VBE_DEFAULT_W 1280U
-#define VBE_DEFAULT_H 800U
+#define VBE_DEFAULT_W 1920U
+#define VBE_DEFAULT_H 1080U
 #define VBE_MIN_W 640U
 #define VBE_MIN_H 480U
 #define VBE_MAX_W 1920U

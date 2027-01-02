@@ -441,7 +441,7 @@ GSETTINGS_SCHEMA_DIR=/usr/share/glib-2.0/schemas; export GSETTINGS_SCHEMA_DIR
 GSETTINGS_BACKEND=memory; export GSETTINGS_BACKEND
 HOME=/tmp; export HOME
 XDG_CURRENT_DESKTOP=MATE; export XDG_CURRENT_DESKTOP
-# Keep the MATE image session resolution (1280x800); the probe reads the screen size.
+# Keep the default MATE image session resolution (1920x1080); the probe reads the screen size.
 unset REUNIX_VBE_MODE 2>/dev/null || true
 /X > /tmp/xorg.log 2>&1 &
 xorg_pid=$!

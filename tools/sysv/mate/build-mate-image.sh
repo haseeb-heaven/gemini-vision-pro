@@ -134,7 +134,7 @@ PARTS="$WORK/image-parts"
 TFTP="$WORK/image-tftp"
 rm -rf "$PAYLOAD" "$PARTS" "$TFTP"
 mkdir -p "$PAYLOAD/usr/local/mate/bin" "$PAYLOAD/usr/bin" "$PAYLOAD/usr/local/mate/etc" \
-    "$PAYLOAD/usr/local/sbin" "$PAYLOAD/etc/rc2.d" \
+    "$PAYLOAD/usr/local/sbin" "$PAYLOAD/etc/rc2.d" "$PAYLOAD/etc/reunix" \
     "$PAYLOAD/usr/share/applications" "$PAYLOAD/usr/share/mate-panel/layouts" \
     "$PAYLOAD/usr/share/mate-panel/applets" \
     "$PAYLOAD/etc/xdg/menus" "$PAYLOAD/usr/share/desktop-directories" \
@@ -204,6 +204,8 @@ if command -v "$STRIP" >/dev/null 2>&1; then
     done
 fi
 
+printf '1920x1080\n' > "$PAYLOAD/etc/reunix/vbe.conf"
+
 cat > "$PAYLOAD/usr/local/mate/etc/session.conf" <<'DBUSEOF'
 <!DOCTYPE busconfig PUBLIC "-//freedesktop//DTD D-Bus Bus Configuration 1.0//EN" "http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd">
 <busconfig>
@@ -233,7 +235,7 @@ ulimit -v 700000
 ulimit -m unlimited
 ulimit -n 256
 DISPLAY=:0; export DISPLAY
-REUNIX_VBE_MODE=1280x800; export REUNIX_VBE_MODE
+REUNIX_VBE_MODE=1920x1080; export REUNIX_VBE_MODE
 XDG_DATA_DIRS=/usr/share:/usr/local/share; export XDG_DATA_DIRS
 XDG_CONFIG_DIRS=/etc/xdg; export XDG_CONFIG_DIRS
 XDG_CURRENT_DESKTOP=MATE; export XDG_CURRENT_DESKTOP
