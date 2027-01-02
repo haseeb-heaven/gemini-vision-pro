@@ -32,7 +32,7 @@ main(void)
     GSettings *marco;
     GSettings *panel;
     GSettings *toplevel;
-    GSettings *window_list;
+    GSettings *files_obj;
     GSettings *clock_obj;
     GSettings *menu_bar;
     char *gtk_theme;
@@ -41,12 +41,15 @@ main(void)
     char *background;
     char *marco_theme;
     char *orientation;
-    char *window_list_iid;
+    char *files_type;
     char *clock_iid;
     char *menu_bar_type;
     char *orig_font;
     char *written_font;
     char **toplevel_ids;
+    char **object_ids;
+    guint n_ids;
+    guint n_objects;
     char *keyfile;
     gboolean file_ok;
     int panel_size;
@@ -82,27 +85,34 @@ main(void)
     toplevel_ids = g_settings_get_strv(panel, "toplevel-id-list");
     toplevel = g_settings_new_with_path("org.mate.panel.toplevel",
                                         "/org/mate/panel/toplevels/top/");
-    window_list = g_settings_new_with_path("org.mate.panel.object",
-                                           "/org/mate/panel/objects/window-list/");
+    files_obj = g_settings_new_with_path("org.mate.panel.object",
+                                         "/org/mate/panel/objects/files/");
     clock_obj = g_settings_new_with_path("org.mate.panel.object",
                                          "/org/mate/panel/objects/clock/");
     menu_bar = g_settings_new_with_path("org.mate.panel.object",
                                         "/org/mate/panel/objects/menu-bar/");
     orientation = g_settings_get_string(toplevel, "orientation");
     panel_size = g_settings_get_int(toplevel, "size");
-    window_list_iid = g_settings_get_string(window_list, "applet-iid");
+    files_type = g_settings_get_string(files_obj, "object-type");
     clock_iid = g_settings_get_string(clock_obj, "applet-iid");
     menu_bar_type = g_settings_get_string(menu_bar, "object-type");
     printf("REUNIX_KEYFILE_PANEL toplevel=%s orientation=%s size=%d "
-           "window-list=%s clock=%s menu-bar=%s\n",
+           "files=%s clock=%s menu-bar=%s\n",
            toplevel_ids[0] ? toplevel_ids[0] : "(none)", orientation,
-           panel_size, window_list_iid, clock_iid, menu_bar_type);
+           panel_size, files_type, clock_iid, menu_bar_type);
     check(toplevel_ids[0] != NULL && strcmp(toplevel_ids[0], "top") == 0,
           "panel-toplevel");
     check(strcmp(orientation, "bottom") == 0, "panel-orientation");
     check(panel_size == 32, "panel-size");
-    check(strcmp(window_list_iid, "WnckletFactory::WindowListApplet") == 0,
-          "panel-window-list");
+    check(strcmp(files_type, "launcher") == 0, "panel-files-launcher");
+    n_ids = 0;
+    while (toplevel_ids && toplevel_ids[n_ids])
+        n_ids++;
+    object_ids = g_settings_get_strv(panel, "object-id-list");
+    n_objects = 0;
+    while (object_ids && object_ids[n_objects])
+        n_objects++;
+    check(n_ids == 1 && n_objects == 5, "panel-single-objects");
     check(strcmp(clock_iid, "ClockAppletFactory::ClockApplet") == 0,
           "panel-clock");
     check(strcmp(menu_bar_type, "menu-bar") == 0, "panel-menu-bar");
@@ -141,13 +151,14 @@ main(void)
     g_free(background);
     g_free(marco_theme);
     g_free(orientation);
-    g_free(window_list_iid);
+    g_free(files_type);
     g_free(clock_iid);
     g_free(menu_bar_type);
     g_strfreev(toplevel_ids);
+    g_strfreev(object_ids);
     g_object_unref(panel);
     g_object_unref(toplevel);
-    g_object_unref(window_list);
+    g_object_unref(files_obj);
     g_object_unref(clock_obj);
     g_object_unref(menu_bar);
     g_object_unref(iface);

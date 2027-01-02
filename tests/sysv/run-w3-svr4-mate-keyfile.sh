@@ -145,7 +145,7 @@ fi
 check_marker 'REUNIX_XORG_ALIVE' KEYFILE-xorg-alive
 check_marker 'REUNIX_KEYFILE_BACKEND env=keyfile type=GKeyfileSettingsBackend' KEYFILE-backend
 check_marker 'REUNIX_KEYFILE_DEFAULTS gtk-theme=Menta icon-theme=menta font=DejaVu Sans 10 background=/usr/share/backgrounds/reunix/Flow.png marco-theme=Menta' KEYFILE-defaults
-check_marker 'REUNIX_KEYFILE_PANEL toplevel=top orientation=bottom size=32 window-list=WnckletFactory::WindowListApplet clock=ClockAppletFactory::ClockApplet menu-bar=menu-bar' KEYFILE-panel-layout
+check_marker 'REUNIX_KEYFILE_PANEL toplevel=top orientation=bottom size=32 files=launcher clock=ClockAppletFactory::ClockApplet menu-bar=menu-bar' KEYFILE-panel-layout
 check_marker 'REUNIX_KEYFILE_SET keyfile=.*/glib-2.0/settings/keyfile exists=1 value=DejaVu Sans 11' KEYFILE-set-persists
 check_marker 'REUNIX_KEYFILE_SET_RESTORE value=DejaVu Sans 10' KEYFILE-set-restore
 check_marker 'REUNIX_KEYFILE_SET_OK' KEYFILE-set-get

@@ -251,6 +251,28 @@ XDG_DESKTOP_DIR="$HOME/Desktop"
 XDGEOF
 LANG=C; export LANG
 rm -f /tmp/reunix-bus /tmp/.reunix-anon.*
+# Select the mate-panel profile from /etc/reunix/panel-layout (single|two-panel)
+# before the session components read the GSettings defaults.
+panel_layout=single
+if [ -f /etc/reunix/panel-layout ]; then
+    panel_layout=`cat /etc/reunix/panel-layout 2>/dev/null`
+fi
+case "$panel_layout" in
+    single|two-panel) ;;
+    *) panel_layout=single ;;
+esac
+if [ -f "/etc/reunix/mate-panel-$panel_layout.defaults" ]; then
+    if [ "`cat /tmp/reunix-panel-layout.applied 2>/dev/null`" != "$panel_layout" ]; then
+        rm -f "$XDG_CONFIG_HOME/glib-2.0/settings/keyfile"
+    fi
+    cp "/etc/reunix/mate-panel-$panel_layout.defaults" \
+       /etc/glib-2.0/settings/defaults 2>/dev/null
+    echo "$panel_layout" > /tmp/reunix-panel-layout.applied
+fi
+if [ -f "/usr/share/mate-panel/layouts/reunix-$panel_layout.layout" ]; then
+    cp "/usr/share/mate-panel/layouts/reunix-$panel_layout.layout" \
+       /usr/share/mate-panel/layouts/default.layout 2>/dev/null
+fi
 stop_stock_x() {
     ps -e > /tmp/reunix-ps.out 2>/dev/null || ps -ef > /tmp/reunix-ps.out
     while read uid pid ppid c stime tty time cmd; do
@@ -385,6 +407,21 @@ LOG=/work/reunix-session-order.log
 BUS_WAIT_SECS=8
 qseq=0
 : > "$LOG"
+# Select the panel layout from /etc/reunix/panel-layout (single|two-panel)
+# before mate-panel reads default.layout.
+panel_layout=single
+if [ -f /etc/reunix/panel-layout ]; then
+    panel_layout=`cat /etc/reunix/panel-layout 2>/dev/null`
+fi
+case "$panel_layout" in
+    single|two-panel) ;;
+    *) panel_layout=single ;;
+esac
+if [ -f "/usr/share/mate-panel/layouts/reunix-$panel_layout.layout" ]; then
+    cp "/usr/share/mate-panel/layouts/reunix-$panel_layout.layout" \
+       /usr/share/mate-panel/layouts/default.layout 2>/dev/null
+fi
+echo "REUNIX_AUTOSTART_PANEL_LAYOUT $panel_layout" >> "$LOG"
 echo "REUNIX_AUTOSTART_ORDER_BEGIN" >> "$LOG"
 # Non-blocking name lookup: dbus-send runs in the background and writes a
 # completion marker; the wait is capped at two seconds so a stuck bus or
@@ -493,7 +530,62 @@ for f in "$MENUS_SRC/desktop-directories/"*.directory.in; do
     [ -f "$f" ] || continue
     cp "$f" "$PAYLOAD/usr/share/desktop-directories/$(basename "$f" .in)"
 done
-cat > "$PAYLOAD/usr/share/mate-panel/layouts/default.layout" <<'LAYOUTEOF'
+# Panel layout: the shipped default is the known-good single bottom panel
+# (menu-bar with Applications/Places/System, three launchers, clock) that
+# renders in the UnixWare 1.0 guest.  The notification-area, trash, monitor
+# and window-list applets stall the panel's applet load and stay out of the
+# default layout.  The top/bottom two-panel layout remains staged as
+# reunix-two-panel.layout and is selected by writing "two-panel" to
+# /etc/reunix/panel-layout (or building with REUNIX_MATE_PANEL_LAYOUT).
+PANEL_LAYOUT="${REUNIX_MATE_PANEL_LAYOUT:-single}"
+case "$PANEL_LAYOUT" in
+    single|two-panel) ;;
+    *) fail "REUNIX_MATE_PANEL_LAYOUT must be single or two-panel (got: $PANEL_LAYOUT)" ;;
+esac
+
+cat > "$PAYLOAD/usr/share/mate-panel/layouts/reunix-single.layout" <<'LAYOUTEOF'
+[Toplevel top]
+expand=true
+orientation=bottom
+size=32
+
+[Object menu-bar]
+object-type=menu-bar
+toplevel-id=top
+position=0
+locked=true
+
+[Object files]
+object-type=launcher
+launcher-location=/usr/share/applications/UFiles.desktop
+toplevel-id=top
+position=150
+locked=true
+
+[Object terminal]
+object-type=launcher
+launcher-location=/usr/share/applications/UTerminal.desktop
+toplevel-id=top
+position=200
+locked=true
+
+[Object editor]
+object-type=launcher
+launcher-location=/usr/share/applications/UEditor.desktop
+toplevel-id=top
+position=250
+locked=true
+
+[Object clock]
+object-type=applet
+applet-iid=ClockAppletFactory::ClockApplet
+toplevel-id=top
+position=0
+panel-right-stick=true
+locked=true
+LAYOUTEOF
+
+cat > "$PAYLOAD/usr/share/mate-panel/layouts/reunix-two-panel.layout" <<'LAYOUTEOF'
 [Toplevel top]
 expand=true
 orientation=top
@@ -585,6 +677,10 @@ position=0
 panel-right-stick=true
 locked=true
 LAYOUTEOF
+
+cp "$PAYLOAD/usr/share/mate-panel/layouts/reunix-$PANEL_LAYOUT.layout" \
+    "$PAYLOAD/usr/share/mate-panel/layouts/default.layout"
+printf '%s\n' "$PANEL_LAYOUT" > "$PAYLOAD/etc/reunix/panel-layout"
 for f in "$PREFIX/usr/share/mate-panel/applets"/*.mate-panel-applet; do
     [ -f "$f" ] || continue
     cp "$f" "$PAYLOAD/usr/share/mate-panel/applets/"
@@ -614,6 +710,21 @@ fi
 if [ -d "$OUTBIN/appearance/etc" ]; then
     cp -R "$OUTBIN/appearance/etc/." "$PAYLOAD/etc/"
 fi
+# The mate-panel profile (toplevel/object id lists and per-object keys) is
+# part of the GSettings keyfile defaults, not only the .layout file.  Stage
+# both profiles and install the selected one as the defaults so the single
+# bottom panel is authoritative (and /etc/reunix/panel-layout can switch to
+# the two-panel layout).
+KEYFILE_DIR="$ROOT/tools/sysv/mate/keyfile"
+mkdir -p "$PAYLOAD/etc/glib-2.0/settings" "$PAYLOAD/etc/reunix"
+cat "$KEYFILE_DIR/00-reunix-mate-appearance.keyfile" \
+    "$KEYFILE_DIR/panel-single-profile.keyfile" \
+    > "$PAYLOAD/etc/reunix/mate-panel-single.defaults"
+cat "$KEYFILE_DIR/00-reunix-mate-appearance.keyfile" \
+    "$KEYFILE_DIR/panel-two-panel-profile.keyfile" \
+    > "$PAYLOAD/etc/reunix/mate-panel-two-panel.defaults"
+cp "$PAYLOAD/etc/reunix/mate-panel-$PANEL_LAYOUT.defaults" \
+   "$PAYLOAD/etc/glib-2.0/settings/defaults"
 cp "$FONTS/DejaVuSans.ttf" "$PAYLOAD/usr/share/fonts/reunix/DejaVuSans.ttf"
 cp "$FONTS/fonts.conf" "$PAYLOAD/etc/fonts/fonts.conf"
 

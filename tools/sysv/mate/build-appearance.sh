@@ -293,8 +293,9 @@ stage_assets() {
     cp "$DCONF_DIR/profile-user" "$ASSETS/etc/dconf/profile/user"
     cp "$DCONF_DIR/00-reunix-mate-appearance" \
        "$ASSETS/etc/dconf/db/reunix.d/00-reunix-mate-appearance"
-    cp "$KEYFILE_DIR/00-reunix-mate-appearance.keyfile" \
-       "$ASSETS/etc/glib-2.0/settings/defaults"
+    cat "$KEYFILE_DIR/00-reunix-mate-appearance.keyfile" \
+        "$KEYFILE_DIR/panel-single-profile.keyfile" \
+        > "$ASSETS/etc/glib-2.0/settings/defaults"
     chmod 644 "$ASSETS/etc/glib-2.0/settings/defaults"
 
     rm -rf "$ASSET_WORK/src"
