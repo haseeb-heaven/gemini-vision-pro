@@ -5,6 +5,7 @@
  * SHAPE, RANDR and RENDER extension subsets. */
 
 #include "x11_internal.h"
+#include <signal.h>
 
 /* ---------- atoms ---------- */
 
@@ -158,7 +159,7 @@ static void client_flush(int client)
     }
 }
 
-static void client_write(int client, const uint8_t *data, uint32_t len)
+void x11_client_write(int client, const uint8_t *data, uint32_t len)
 {
     struct x11_client *cl;
     int n;
@@ -182,7 +183,7 @@ static void emit_to_client(int client, const uint8_t ev[32])
         return;
     memcpy(out, ev, 32);
     xw_put16(out + 2, (uint16_t)x11_clients[client].seq);
-    client_write(client, out, 32U);
+    x11_client_write(client, out, 32U);
 }
 
 void x11_send_reply_raw(int client, const uint8_t *buf)
@@ -192,7 +193,7 @@ void x11_send_reply_raw(int client, const uint8_t *buf)
         return;
     memcpy(out, buf, 32);
     xw_put16(out + 2, (uint16_t)x11_clients[client].seq);
-    client_write(client, out, 32U);
+    x11_client_write(client, out, 32U);
 }
 
 void x11_send_reply(int client, const uint8_t *buf, uint32_t len)
@@ -205,15 +206,15 @@ void x11_send_reply(int client, const uint8_t *buf, uint32_t len)
         uint8_t hdr[32];
         memcpy(hdr, buf, 32);
         xw_put16(hdr + 2, (uint16_t)x11_clients[client].seq);
-        client_write(client, hdr, 32U);
-        client_write(client, buf + 32, len - 32U);
+        x11_client_write(client, hdr, 32U);
+        x11_client_write(client, buf + 32, len - 32U);
         return;
     }
     for (int i = 0; i < len; i++)
         tmp[i] = buf[i];
     if (len >= 4U)
         xw_put16(tmp + 2, (uint16_t)x11_clients[client].seq);
-    client_write(client, tmp, len);
+    x11_client_write(client, tmp, len);
 }
 
 /* ---------- properties ---------- */
@@ -495,7 +496,7 @@ static void send_setup_failure(int client, const char *reason)
     xw_put16(buf + 4, 0U);
     xw_put16(buf + 6, (uint16_t)((total - 8U) / 4U));
     memcpy(buf + 8, reason, rl);
-    client_write(client, buf, total);
+    x11_client_write(client, buf, total);
 }
 
 static void send_setup_success(int client)
@@ -567,7 +568,7 @@ static void send_setup_success(int client)
     off += 72U;
 
     xw_put16(buf + 6, (uint16_t)((off - 40U) / 4U));
-    client_write(client, buf, off);
+    x11_client_write(client, buf, off);
 }
 
 void x11_drop_client(int client)
@@ -3302,6 +3303,7 @@ int x11_server_main(void)
 {
     int srv_fd;
 
+    signal(SIGPIPE, SIG_IGN);
     atoms_init();
     for (int i = 0; i < X11_MAX_CLIENTS; i++) {
         memset(&x11_clients[i], 0, sizeof(x11_clients[i]));

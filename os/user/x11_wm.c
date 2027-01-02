@@ -48,33 +48,13 @@ uint32_t x11_now_sec(void)
     return (uint32_t)t - base;
 }
 
-static void sock_send_all(int fd, const void *buf, uint32_t len)
-{
-    const uint8_t *p = (const uint8_t *)buf;
-    uint32_t off = 0;
-    while (off < len) {
-        struct v7_sock_req req;
-        int n;
-        memset(&req, 0, sizeof(req));
-        req.op = V7_SOCKOP_SEND;
-        req.a0 = fd;
-        req.a1 = (int32_t)(len - off);
-        req.buf = (void *)(p + off); /* NOSONAR: kernel socket ABI takes void* */
-        n = v7_socketcall(&req);
-        if (n <= 0) {
-            return;
-        }
-        off += (uint32_t)n;
-    }
-}
-
 void x11_send_event_to_client(int client, const uint8_t ev[32])
 {
     if (client < 0 || client >= X11_MAX_CLIENTS ||
         !x11_clients[client].used || x11_clients[client].fd < 0) {
         return;
     }
-    sock_send_all(x11_clients[client].fd, ev, 32U);
+    x11_client_write(client, ev, 32U);
 }
 
 int x11_other_client_mask(const struct x11_window *w, uint32_t mask, int requester)
