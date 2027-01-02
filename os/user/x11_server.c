@@ -90,7 +90,7 @@ const char *x11_atom_name(uint32_t atom)
 /* ---------- reply plumbing ---------- */
 
 #define X11_EAGAIN 11
-#define X11_MAX_OUTBUF (2U * 1024U * 1024U)
+#define X11_MAX_OUTBUF (18U * 1024U * 1024U)
 
 static int server_sock_try_send(int fd, const void *buf, uint32_t len)
 {
@@ -940,9 +940,10 @@ static const struct {
     { 1280U, 800U, 0x00000104U, "1280x800" },
     { 1600U, 900U, 0x00000105U, "1600x900" },
     { 1920U, 1080U, 0x00000106U, "1920x1080" },
+    { 2560U, 1600U, 0x00000107U, "2560x1600" },
 };
 
-#define RANDR_MODE_COUNT 7
+#define RANDR_MODE_COUNT 8
 
 static int randr_current_mode_index(void)
 {
@@ -1045,8 +1046,8 @@ static void randr_reply_size_range(int c)
     rep[0] = 1;
     xw_put16(rep + 8, 640U);
     xw_put16(rep + 10, 480U);
-    xw_put16(rep + 12, 1920U);
-    xw_put16(rep + 14, 1080U);
+    xw_put16(rep + 12, 2560U);
+    xw_put16(rep + 14, 1600U);
     x11_send_reply_raw(c, rep);
 }
 
@@ -1866,14 +1867,17 @@ static void draw_get_image(int c, const uint8_t *req)
     int16_t y0 = xw_i16(req + 10);
     uint32_t total;
     uint32_t off = 32U;
-    uint8_t out[32 + 65536];
-    if (dp == NULL || (uint32_t)iw * ih > 16384U)
+    uint8_t *out;
+    if (dp == NULL || (uint32_t)iw * ih > 2560U * 1600U)
         return;
-    memset(out, 0, sizeof(out));
+    total = (uint32_t)iw * (uint32_t)ih * 4U;
+    out = (uint8_t *)malloc(32U + total);
+    if (out == NULL)
+        return;
+    memset(out, 0, 32U);
     out[0] = 1;
     out[1] = gd;
     xw_put32(out + 8, X11_ROOT_VISUAL);
-    total = (uint32_t)iw * (uint32_t)ih * 4U;
     xw_put32(out + 4, total / 4U);
     for (int y = 0; y < ih; y++) {
         for (int x = 0; x < iw; x++) {
@@ -1882,13 +1886,12 @@ static void draw_get_image(int c, const uint8_t *req)
             uint32_t color = 0xff000000U;
             if (tx >= 0 && ty >= 0 && tx < (int)gw && ty < (int)gh)
                 color = dp[(uint32_t)ty * gw + (uint32_t)tx];
-            if (off + 4U <= sizeof(out)) {
-                xw_put32(out + off, color);
-                off += 4U;
-            }
+            xw_put32(out + off, color);
+            off += 4U;
         }
     }
     x11_send_reply(c, out, 32U + total);
+    free(out);
 }
 
 static void draw_image_text8(int c, const uint8_t *req, uint32_t len)

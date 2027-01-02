@@ -1,8 +1,9 @@
 /* ReUnix project code; not part of original Research Unix V7.
  * Present the ReUnix X11 server back buffer on the QEMU/std VGA display of
  * the AT&T SVR4.2 (UnixWare 1.0) guest through the Bochs VBE banked window.
- * The mode defaults to 1920x1080 and can be selected with the
- * REUNIX_VBE_MODE environment variable or /etc/reunix/vbe.conf ("WxH"). */
+ * The preferred mode is 2560x1600 (the guest needs -vga std,vgamem_mb=64 or
+ * more for it); REUNIX_VBE_MODE or /etc/reunix/vbe.conf ("WxH") can select
+ * another mode, and modes the VGA memory cannot hold fall back to 1920x1080. */
 
 #include "v7_sys.h"
 #include <stdint.h>
@@ -11,13 +12,16 @@
 
 int reunix_s4_sysi86(int cmd, int a1, int a2);
 
-#define VBE_DEFAULT_W 1920U
-#define VBE_DEFAULT_H 1080U
+#define VBE_DEFAULT_W 2560U
+#define VBE_DEFAULT_H 1600U
+#define VBE_FALLBACK_W 1920U
+#define VBE_FALLBACK_H 1080U
 #define VBE_MIN_W 640U
 #define VBE_MIN_H 480U
-#define VBE_MAX_W 1920U
-#define VBE_MAX_H 1080U
-#define VBE_MAX_BYTES (16U * 1024U * 1024U)
+#define VBE_MAX_W 2560U
+#define VBE_MAX_H 1600U
+#define VBE_MAX_BYTES (VBE_MAX_W * VBE_MAX_H * 4U)
+#define VBE_DEFAULT_VRAM (16U * 1024U * 1024U)
 #define VBE_CONFIG_PATH "/etc/reunix/vbe.conf"
 
 static uint32_t *vbe_win;
@@ -33,6 +37,40 @@ static void vbe_write(uint16_t idx, uint16_t val)
 {
     vbe_outw(0x1ce, idx);
     vbe_outw(0x1cf, val);
+}
+
+static uint16_t vbe_read(uint16_t idx)
+{
+    uint16_t v;
+    vbe_outw(0x1ce, idx);
+    __asm__ volatile("inw %1, %0" : "=a"(v) : "Nd"((uint16_t)0x1cf));
+    return v;
+}
+
+static uint32_t vbe_mem_bytes(void)
+{
+    uint32_t blocks = vbe_read(0x0aU);
+    if (blocks == 0U || blocks > 4096U)
+        return VBE_DEFAULT_VRAM;
+    return blocks * 65536U;
+}
+
+static int vbe_apply_mode(uint32_t w, uint32_t h)
+{
+    uint32_t need = w * h * 4U;
+    if (need > vbe_mem_bytes())
+        return 0;
+    vbe_write(4, 0);
+    vbe_write(1, (uint16_t)w);
+    vbe_write(2, (uint16_t)h);
+    vbe_write(3, 32);
+    vbe_write(6, (uint16_t)w);
+    vbe_write(7, (uint16_t)h);
+    vbe_write(4, 0x41);
+    if (vbe_read(1) != (uint16_t)w || vbe_read(2) != (uint16_t)h ||
+        vbe_read(3) != 32U)
+        return 0;
+    return 1;
 }
 
 static int vbe_parse_mode(const char *text, uint32_t *out_w, uint32_t *out_h)
@@ -141,13 +179,15 @@ int reunix_s4_vbe_init(uint32_t *out_w, uint32_t *out_h)
         return -1;
     }
     vbe_select_mode(&w, &h);
-    vbe_write(4, 0);
-    vbe_write(1, (uint16_t)w);
-    vbe_write(2, (uint16_t)h);
-    vbe_write(3, 32);
-    vbe_write(6, (uint16_t)w);
-    vbe_write(7, (uint16_t)h);
-    vbe_write(4, 0x41);
+    if (!vbe_apply_mode(w, h)) {
+        printf("REUNIX_S4_VBE mode %ux%u rejected, falling back\n", w, h);
+        w = VBE_FALLBACK_W;
+        h = VBE_FALLBACK_H;
+        if (!vbe_apply_mode(w, h)) {
+            printf("REUNIX_S4_VBE mode %ux%u rejected\n", w, h);
+            return -1;
+        }
+    }
     memfd = v7_open("/dev/mem", 2);
     if (memfd < 0) {
         printf("REUNIX_S4_VBE mem open fail\n");

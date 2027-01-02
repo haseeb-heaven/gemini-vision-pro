@@ -1057,6 +1057,28 @@ matching `tools/build-reunix-image.sh`. Tests: host CTest and
   client's masks and selections) with no "already has a window manager"
   warning.
 
+## MATE guest display mode 2560x1600 (Retina) (2027-01-02)
+
+- `os/user/svr4/s4_vbe_present.c`: Bochs VBE modes up to 2560x1600 are
+  accepted.  The VBE memory size (index 0x0a) is checked and the mode is read
+  back after enabling; the preferred default is now 2560x1600 and a rejected
+  mode falls back to 1920x1080.  QEMU needs the std VGA with more video
+  memory: `-device VGA,vgamem_mb=64` (or 128; `-vga std` plus
+  `-global VGA.vgamem_mb=64`, since `-vga std,vgamem_mb=64` is not valid
+  QEMU syntax) so the 16 MiB (2560x1600x32bpp) framebuffer fits and the
+  banked window covers the full frame.
+- `os/user/x11_draw.c`: fallback screen size is 2560x1600 (1920x1080 stays
+  the VBE fallback).
+- `os/user/x11_server.c`: RandR mode list and size range now include
+  2560x1600; the GetImage bitmap limit is raised to 2560x1600 pixels with a
+  heap-allocated reply buffer, and the per-client reply queue grows to fit it.
+- `os/user/libx11_trueunix.c`: XGetImage pixel limit raised to 2560x1600.
+- `tools/sysv/mate/build-mate-image.sh`: the image ships
+  `/etc/reunix/vbe.conf` = 2560x1600 and the session wrapper exports
+  `REUNIX_VBE_MODE=2560x1600`.
+- `docs/SVR4_MATE_PORT.md`: documented the host QEMU launch needs
+  `-device VGA,vgamem_mb=64` (or `vgamem_mb=128`).
+
 ## Default MATE guest display mode 1920x1080 (2027-01-02)
 
 - `os/user/svr4/s4_vbe_present.c`: default Bochs VBE mode is now 1920x1080
