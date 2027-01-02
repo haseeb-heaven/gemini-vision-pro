@@ -1044,8 +1044,8 @@ static void randr_reply_size_range(int c)
     rep[0] = 1;
     xw_put16(rep + 8, 640U);
     xw_put16(rep + 10, 480U);
-    xw_put16(rep + 12, 1280U);
-    xw_put16(rep + 14, 720U);
+    xw_put16(rep + 12, 1920U);
+    xw_put16(rep + 14, 1080U);
     x11_send_reply_raw(c, rep);
 }
 

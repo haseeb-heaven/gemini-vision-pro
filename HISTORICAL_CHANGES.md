@@ -1056,3 +1056,12 @@ matching `tools/build-reunix-image.sh`. Tests: host CTest and
   and root SubstructureRedirect (x11_destroy_client_resources clears the dead
   client's masks and selections) with no "already has a window manager"
   warning.
+
+## Default MATE guest display mode 1920x1080 (2027-01-02)
+
+- `os/user/svr4/s4_vbe_present.c`: default Bochs VBE mode is now 1920x1080
+  (still overridable by `REUNIX_VBE_MODE` or `/etc/reunix/vbe.conf`).
+- `os/user/x11_draw.c`, `os/user/x11_server.c`: X server fallback screen size
+  and RandR size range now cover 1920x1080.
+- `tools/sysv/mate/build-mate-image.sh`: the MATE session wrapper exports
+  `REUNIX_VBE_MODE=1920x1080` and the image ships `/etc/reunix/vbe.conf`.
