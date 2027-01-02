@@ -1013,27 +1013,121 @@ static int in_rect(int px, int py, int x, int y, int w, int h)
     return px >= x && py >= y && px < x + w && py < y + h;
 }
 
+static int window_is_viewable(const struct x11_window *w)
+{
+    const struct x11_window *cur = w;
+    int guard = 0;
+
+    while (cur != NULL && !cur->is_root && guard++ < 16) {
+        if (!cur->used || !cur->mapped)
+            return 0;
+        if (cur->is_frame &&
+            (cur->workspace != x11_current_workspace || cur->minimized))
+            return 0;
+        if (cur->parent == X11_ROOT_WINDOW)
+            break;
+        cur = x11_window_at(cur->parent);
+    }
+    return cur != NULL;
+}
+
+static int window_contains_point(const struct x11_window *w, int px, int py,
+                                 int *lx, int *ly)
+{
+    int ax;
+    int ay;
+    int x;
+    int y;
+    int ww;
+    int hh;
+
+    if (w == NULL || !window_is_viewable(w))
+        return 0;
+    x11_window_abs_xy(w, &ax, &ay);
+    ww = (int)w->w + 2 * (int)w->bw;
+    hh = (int)w->h + 2 * (int)w->bw;
+    if (!in_rect(px, py, ax, ay, ww, hh))
+        return 0;
+    x = px - ax - (int)w->bw;
+    y = py - ay - (int)w->bw;
+    if (w->n_shape_input > 0) {
+        if (!x11_shape_contains(w, w->shape_input, w->n_shape_input, x, y))
+            return 0;
+    } else if (w->n_shape_bounding > 0) {
+        if (!x11_shape_contains(w, w->shape_bounding, w->n_shape_bounding,
+                                x, y))
+            return 0;
+    }
+    if (lx != NULL) *lx = x;
+    if (ly != NULL) *ly = y;
+    return 1;
+}
+
+static struct x11_window *deepest_pointer_window(struct x11_window *top,
+                                                 int px, int py)
+{
+    struct x11_window *cur = top;
+    int guard = 0;
+
+    while (cur != NULL && guard++ < 16) {
+        struct x11_window *next = NULL;
+        int best_z = -1;
+        for (int i = 0; i < X11_MAX_WINDOWS; i++) {
+            struct x11_window *c = &x11_windows[i];
+            if (!c->used || !c->mapped || c->is_root ||
+                c->parent != cur->id || c->is_frame)
+                continue;
+            if (!window_contains_point(c, px, py, NULL, NULL))
+                continue;
+            if (c->z > best_z) {
+                next = c;
+                best_z = c->z;
+            }
+        }
+        if (next == NULL)
+            break;
+        cur = next;
+    }
+    return cur;
+}
+
+static struct x11_window *find_toplevel_window(const struct x11_window *content)
+{
+    const struct x11_window *cur = content;
+    int guard = 0;
+
+    if (cur == NULL)
+        return NULL;
+    while (cur->parent != X11_ROOT_WINDOW && guard++ < 16) {
+        struct x11_window *par = x11_window_at(cur->parent);
+        if (par == NULL)
+            break;
+        cur = par;
+        if (cur->is_frame)
+            break;
+    }
+    return (struct x11_window *)cur;
+}
+
 static int find_top_window(int px, int py)
 {
     int best = -1;
     int best_z = -1;
     for (int i = 0; i < X11_MAX_WINDOWS; i++) {
         struct x11_window *w = &x11_windows[i];
-        int ax;
-        int ay;
         if (!w->used || !w->mapped || w->is_root)
             continue;
         if (w->is_frame) {
             if (w->workspace != x11_current_workspace || w->minimized)
                 continue;
-            ax = w->x;
-            ay = w->y;
         } else if (w->parent == X11_ROOT_WINDOW && w->frame_id == 0U) {
-            x11_window_abs_xy(w, &ax, &ay);
+            /* external WM frame or override-redirect top-level */
         } else {
             continue;
         }
-        if (in_rect(px, py, ax, ay, w->w, w->h) && w->z > best_z) {
+        if (!window_contains_point(w, px, py, NULL, NULL))
+            continue;
+        if (w->z > best_z) {
             best = i;
             best_z = w->z;
         }
@@ -1106,13 +1200,9 @@ static int hit_unmanaged(int px, int py, struct x11_window *w,
                          int *region, int *lx, int *ly,
                          struct x11_window **content_out)
 {
-    int ax;
-    int ay;
-    x11_window_abs_xy(w, &ax, &ay);
-    *lx = px - ax;
-    *ly = py - ay;
-    if (w->n_shape_bounding > 0 &&
-        !x11_shape_contains(w, w->shape_bounding, w->n_shape_bounding, *lx, *ly)) {
+    *lx = 0;
+    *ly = 0;
+    if (!window_contains_point(w, px, py, lx, ly)) {
         *region = 0;
         *content_out = NULL;
         return 0;
@@ -1132,7 +1222,8 @@ static int top_hit(int px, int py, int *region, int *lx, int *ly,
     w = &x11_windows[best];
     if (w->is_frame)
         return hit_frame(px, py, w, region, lx, ly, content_out);
-    return hit_unmanaged(px, py, w, region, lx, ly, content_out);
+    return hit_unmanaged(px, py, deepest_pointer_window(w, px, py),
+                         region, lx, ly, content_out);
 }
 
 static int mouse_to_xbutton(unsigned int bit)
@@ -1330,17 +1421,19 @@ int x11_fullscreen_window_mapped(void)
     return 0;
 }
 
-static struct x11_window *find_top_for_content(const struct x11_window *content)
+static struct x11_window *outermost_child(struct x11_window *top,
+                                          struct x11_window *deep)
 {
-    for (int i = 0; i < X11_MAX_WINDOWS; i++) {
-        struct x11_window *w = &x11_windows[i];
-        if (!w->used || !w->mapped)
-            continue;
-        if ((w->is_frame && content != NULL && w->client_win == content->id) ||
-            (w == content && !w->is_frame))
-            return w;
+    struct x11_window *cur = deep;
+    int guard = 0;
+
+    while (cur != NULL && cur != top && guard++ < 16) {
+        struct x11_window *par = x11_window_at(cur->parent);
+        if (par == NULL || par == top)
+            break;
+        cur = par;
     }
-    return NULL;
+    return cur != NULL ? cur : deep;
 }
 
 static void begin_frame_drag(struct x11_window *top, int region, int px, int py,
@@ -1375,78 +1468,73 @@ static void handle_frame_button(int region, struct x11_window *top,
     }
 }
 
-static struct x11_window *pointer_child_target(struct x11_window *top, int px, int py,
-                                             uint32_t mask, int *tx, int *ty)
+static struct x11_window *pointer_event_target(struct x11_window *deep,
+                                               struct x11_window *top,
+                                               int px, int py, uint32_t mask,
+                                               int *tx, int *ty)
 {
-    struct x11_window *cur = top;
+    struct x11_window *cur = deep;
     int guard = 0;
 
-    if (top == NULL)
+    if (deep == NULL)
         return NULL;
-    while (cur != NULL && guard++ < 16) {
-        struct x11_window *next = NULL;
-        int bestz = -1;
-        for (int i = 0; i < X11_MAX_WINDOWS; i++) {
-            struct x11_window *c = &x11_windows[i];
-            int ax = 0;
-            int ay = 0;
-            if (!c->used || !c->mapped || c->parent != cur->id || c->is_root)
-                continue;
-            x11_window_abs_xy(c, &ax, &ay);
-            if (px >= ax && py >= ay && px < ax + (int)c->w &&
-                py < ay + (int)c->h && c->z > bestz) {
-                next = c;
-                bestz = c->z;
-            }
-        }
-        if (next == NULL)
-            break;
-        cur = next;
+    if (mask == 0U) {
+        x11_window_abs_xy(deep, tx, ty);
+        *tx = px - *tx;
+        *ty = py - *ty;
+        return deep;
     }
-    while (cur != NULL) {
-        int ax = 0;
-        int ay = 0;
+    while (cur != NULL && !cur->is_root && guard++ < 16) {
         if (cur->client >= 0 && cur->client < X11_MAX_CLIENTS &&
             (cur->client_masks[cur->client] & mask) != 0U) {
+            int ax = 0;
+            int ay = 0;
             x11_window_abs_xy(cur, &ax, &ay);
             *tx = px - ax;
             *ty = py - ay;
             return cur;
         }
+        if ((cur->do_not_propagate & mask) != 0U)
+            break;
         if (cur == top)
             break;
         cur = x11_window_at(cur->parent);
     }
-    if (top != NULL) {
+    {
         int ax = 0;
         int ay = 0;
-        x11_window_abs_xy(top, &ax, &ay);
+        x11_window_abs_xy(deep, &ax, &ay);
         *tx = px - ax;
         *ty = py - ay;
     }
-    return top;
+    return deep;
 }
 
 static void handle_content_press(struct x11_window *top, struct x11_window *content,
-                                 int px, int py, int lx, int ly, int button)
+                                 int px, int py, int button)
 {
     struct x11_point pt;
     struct x11_window *target;
-    int tx = lx;
-    int ty = ly;
-    x11_focus_set(content->id, 1);
+    struct x11_window *client;
+    int tx = 0;
+    int ty = 0;
+
+    client = outermost_child(top, content);
+    x11_focus_set(client->id, 1);
     if (top != NULL && top->is_frame)
         x11_raise_window(top);
     button_target = content->id;
     drag_mode = 3;
     if (button == 0)
         return;
-    target = pointer_child_target(content, px, py, X11_MASK_BUTTON_PRESS, &tx, &ty);
+    target = pointer_event_target(content, top, px, py,
+                                  X11_MASK_BUTTON_PRESS, &tx, &ty);
     if (target == NULL)
         target = content;
     button_target = target->id;
-    printf("REUNIX_X11_BUTTON_DOWN x=%d y=%d button=%d win=0x%lx\n",
-           px, py, button, (unsigned long)target->id);
+    printf("REUNIX_X11_BUTTON_DOWN x=%d y=%d button=%d win=0x%lx top=0x%lx\n",
+           px, py, button, (unsigned long)target->id,
+           (unsigned long)(top != NULL ? top->id : 0U));
     fflush(stdout);
     pt.px = px;
     pt.py = py;
@@ -1472,11 +1560,11 @@ static void handle_button_press(int px, int py, uint32_t bit)
     }
     if (!top_hit(px, py, &region, &lx, &ly, &content))
         return;
-    top = find_top_for_content(content);
+    top = find_toplevel_window(content);
     if (region >= 2 && region <= 6) {
         handle_frame_button(region, top, content, px, py);
     } else if ((region == 7 || region == 8) && content != NULL) {
-        handle_content_press(top, content, px, py, lx, ly, button);
+        handle_content_press(top, content, px, py, button);
     }
 }
 
@@ -1590,9 +1678,7 @@ static void update_hover(int px, int py)
 
     if (top_hit(px, py, &region, &lx, &ly, &content) &&
         (region == 7 || region == 8) && content != NULL) {
-        struct x11_window *ct = pointer_child_target(content, px, py, 0U, &lx, &ly);
-        if (ct != NULL)
-            new_hover = ct->id;
+        new_hover = content->id;
     }
     if (new_hover != hover_window) {
         struct x11_window *oldw = x11_window_at(hover_window);

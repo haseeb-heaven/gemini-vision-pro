@@ -18,16 +18,14 @@ void XcursorImageDestroy(XcursorImage *image)
     (void)image;
 }
 
-int XcursorSetTheme(Display *dpy, const char *theme)
+void XcursorSetTheme(Display *dpy, const char *theme)
 {
     (void)dpy;
     (void)theme;
-    return 0;
 }
 
-int XcursorSetDefaultSize(Display *dpy, int size)
+void XcursorSetDefaultSize(Display *dpy, int size)
 {
     (void)dpy;
     (void)size;
-    return 0;
 }

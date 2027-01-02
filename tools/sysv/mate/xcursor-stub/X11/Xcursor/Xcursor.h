@@ -21,7 +21,7 @@ typedef struct _XcursorImage {
 XcursorImage *XcursorLibraryLoadImage(const char *file, const char *theme,
                                       int size);
 void XcursorImageDestroy(XcursorImage *image);
-int XcursorSetTheme(Display *dpy, const char *theme);
-int XcursorSetDefaultSize(Display *dpy, int size);
+void XcursorSetTheme(Display *dpy, const char *theme);
+void XcursorSetDefaultSize(Display *dpy, int size);
 
 #endif
