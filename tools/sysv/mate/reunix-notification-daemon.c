@@ -2,48 +2,20 @@
 /*
  * Minimal desktop notification daemon for the AT&T SVR4.2 MATE session.
  *
- * Owns org.freedesktop.Notifications on the session bus and answers the
- * standard method calls (Notify, CloseNotification, GetCapabilities,
- * GetServerInformation) with a GTK 3 popup.  The mate-panel notification
- * area applet handles the tray side; this daemon is the notification server
- * that a standard MATE notification daemon provides.
+ * Owns org.freedesktop.Notifications on the session bus through libdbus
+ * (the GLib GDBus server path does not deliver method calls in the S4
+ * runtime) and answers the standard method calls (Notify, CloseNotification,
+ * GetCapabilities, GetServerInformation) with a GTK 3 popup.
  */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <gio/gio.h>
+#include <dbus/dbus.h>
 #include <gtk/gtk.h>
 
-static const char notif_xml[] =
-    "<node>"
-    "<interface name='org.freedesktop.Notifications'>"
-    "<method name='Notify'>"
-    "<arg type='s' name='app_name' direction='in'/>"
-    "<arg type='u' name='replaces_id' direction='in'/>"
-    "<arg type='s' name='app_icon' direction='in'/>"
-    "<arg type='s' name='summary' direction='in'/>"
-    "<arg type='s' name='body' direction='in'/>"
-    "<arg type='as' name='actions' direction='in'/>"
-    "<arg type='a{sv}' name='hints' direction='in'/>"
-    "<arg type='i' name='expire_timeout' direction='in'/>"
-    "<arg type='u' name='id' direction='out'/>"
-    "</method>"
-    "<method name='CloseNotification'><arg type='u' name='id' direction='in'/></method>"
-    "<method name='GetCapabilities'><arg type='as' name='capabilities' direction='out'/></method>"
-    "<method name='GetServerInformation'>"
-    "<arg type='s' name='name' direction='out'/>"
-    "<arg type='s' name='vendor' direction='out'/>"
-    "<arg type='s' name='version' direction='out'/>"
-    "<arg type='s' name='spec_version' direction='out'/>"
-    "</method>"
-    "<signal name='NotificationClosed'>"
-    "<arg type='u' name='id'/><arg type='u' name='reason'/>"
-    "</signal>"
-    "<signal name='ActionInvoked'>"
-    "<arg type='u' name='id'/><arg type='s' name='action_key'/>"
-    "</signal>"
-    "</interface>"
-    "</node>";
+#define NOTIFY_BUS_NAME "org.freedesktop.Notifications"
+#define NOTIFY_OBJECT_PATH "/org/freedesktop/Notifications"
+#define NOTIFY_INTERFACE "org.freedesktop.Notifications"
 
 typedef struct {
     guint32 id;
@@ -51,21 +23,29 @@ typedef struct {
     guint timeout_id;
 } ReunixNotification;
 
-static GDBusConnection *bus_conn;
+static DBusConnection *bus_conn;
 static guint32 next_id = 1;
 static GHashTable *notifications;
 static GtkWidget *popup;
 static guint32 popup_id;
-static guint popup_timeout;
 
 static void emit_closed(guint32 id, guint32 reason)
 {
+    DBusMessage *sig;
+    dbus_uint32_t uid = id;
+    dbus_uint32_t cause = reason;
+
     if (!bus_conn)
         return;
-    g_dbus_connection_emit_signal(
-        bus_conn, NULL, "/org/freedesktop/Notifications",
-        "org.freedesktop.Notifications", "NotificationClosed",
-        g_variant_new("(uu)", id, reason), NULL);
+    sig = dbus_message_new_signal(NOTIFY_OBJECT_PATH, NOTIFY_INTERFACE,
+                                  "NotificationClosed");
+    if (!sig)
+        return;
+    dbus_message_append_args(sig, DBUS_TYPE_UINT32, &uid,
+                             DBUS_TYPE_UINT32, &cause, DBUS_TYPE_INVALID);
+    dbus_connection_send(bus_conn, sig, NULL);
+    dbus_connection_flush(bus_conn);
+    dbus_message_unref(sig);
 }
 
 static void notification_destroy(ReunixNotification *n, guint32 reason)
@@ -88,7 +68,6 @@ static void on_popup_destroyed(GtkWidget *widget, gpointer data)
     (void)data;
     popup = NULL;
     popup_id = 0;
-    popup_timeout = 0;
 }
 
 static void on_popup_clicked(GtkWidget *widget, GdkEventButton *event, gpointer data)
@@ -114,7 +93,7 @@ static GtkWidget *notification_popup_new(const char *app_name, const char *icon,
     GtkWidget *win, *box, *hbox, *label;
     GtkWidget *image = NULL;
     GdkScreen *screen;
-    gint width = 320, height = 64, sw = 1280, sh = 800;
+    gint width = 320, sw = 1280;
 
     win = gtk_window_new(GTK_WINDOW_POPUP);
     gtk_window_set_decorated(GTK_WINDOW(win), FALSE);
@@ -165,28 +144,22 @@ static GtkWidget *notification_popup_new(const char *app_name, const char *icon,
     gtk_container_add(GTK_CONTAINER(win), box);
 
     screen = gdk_screen_get_default();
-    if (screen) {
+    if (screen)
         sw = gdk_screen_get_width(screen);
-        sh = gdk_screen_get_height(screen);
-    }
-    (void)height;
     gtk_window_move(GTK_WINDOW(win), sw - width - 12, 40);
     gtk_widget_show_all(win);
-    (void)sh;
     return win;
 }
 
-static void handle_notify(GDBusMethodInvocation *invocation,
-                          const char *app_name, guint32 replaces_id,
+static void handle_notify(DBusMessage *msg, const char *app_name, guint32 replaces_id,
                           const char *icon, const char *summary,
-                          const char *body, GVariant *actions,
-                          GVariant *hints, gint expire_timeout)
+                          const char *body, gint expire_timeout)
 {
     ReunixNotification *n;
     guint32 id = replaces_id;
+    DBusMessage *reply;
+    dbus_uint32_t reply_id;
 
-    (void)hints;
-    (void)actions;
     if (replaces_id && g_hash_table_contains(notifications, GUINT_TO_POINTER(replaces_id))) {
         n = g_hash_table_lookup(notifications, GUINT_TO_POINTER(replaces_id));
         if (n->window) {
@@ -220,118 +193,170 @@ static void handle_notify(GDBusMethodInvocation *invocation,
         expire_timeout = 5000;
     if (expire_timeout > 15000)
         expire_timeout = 15000;
-    popup_timeout = (guint)expire_timeout;
     n->timeout_id = g_timeout_add((guint)expire_timeout, on_popup_timeout, n);
     printf("REUNIX_NOTIFY id=%u summary=%s\n", id, summary ? summary : "");
     fflush(stdout);
-    g_dbus_method_invocation_return_value(invocation, g_variant_new("(u)", id));
+
+    reply_id = id;
+    reply = dbus_message_new_method_return(msg);
+    if (reply) {
+        dbus_message_append_args(reply, DBUS_TYPE_UINT32, &reply_id, DBUS_TYPE_INVALID);
+        dbus_connection_send(bus_conn, reply, NULL);
+        dbus_connection_flush(bus_conn);
+        dbus_message_unref(reply);
+    }
 }
 
-static void handle_method(GDBusConnection *connection, const char *sender,
-                          const char *object_path, const char *interface_name,
-                          const char *method_name, GVariant *parameters,
-                          GDBusMethodInvocation *invocation, gpointer user_data)
+static void send_method_reply(DBusMessage *msg)
 {
-    (void)connection; (void)sender; (void)object_path;
-    (void)interface_name; (void)user_data;
-
-    if (g_str_equal(method_name, "Notify")) {
-        const char *app_name, *icon, *summary, *body;
-        guint32 replaces;
-        GVariant *actions, *hints;
-        gint expire;
-        g_variant_get(parameters, "(&su&s&s&s@as@a{sv}i)", &app_name, &replaces,
-                      &icon, &summary, &body, &actions, &hints, &expire);
-        handle_notify(invocation, app_name, replaces, icon, summary, body,
-                      actions, hints, expire);
-        g_variant_unref(actions);
-        g_variant_unref(hints);
-        return;
+    DBusMessage *reply = dbus_message_new_method_return(msg);
+    if (reply) {
+        dbus_connection_send(bus_conn, reply, NULL);
+        dbus_connection_flush(bus_conn);
+        dbus_message_unref(reply);
     }
-    if (g_str_equal(method_name, "CloseNotification")) {
-        guint32 id;
-        g_variant_get(parameters, "(u)", &id);
-        if (g_hash_table_contains(notifications, GUINT_TO_POINTER(id))) {
-            ReunixNotification *n = g_hash_table_lookup(notifications, GUINT_TO_POINTER(id));
-            notification_destroy(n, 3);
-        }
-        g_dbus_method_invocation_return_value(invocation, NULL);
-        return;
-    }
-    if (g_str_equal(method_name, "GetCapabilities")) {
-        const char *caps[] = { "body", "actions", "body-markup", NULL };
-        g_dbus_method_invocation_return_value(invocation,
-                                               g_variant_new("(^as)", caps));
-        return;
-    }
-    if (g_str_equal(method_name, "GetServerInformation")) {
-        g_dbus_method_invocation_return_value(
-            invocation, g_variant_new("(ssss)", "ReUnix Notification Daemon",
-                                      "ReUnix", "1.0", "1.2"));
-        return;
-    }
-    g_dbus_method_invocation_return_error(invocation, G_DBUS_ERROR,
-                                          G_DBUS_ERROR_UNKNOWN_METHOD,
-                                          "Unknown method %s", method_name);
 }
 
-static const GDBusInterfaceVTable vtable = {
-    handle_method, NULL, NULL, { 0 }
-};
-
-static void on_bus_acquired(GDBusConnection *connection, const char *name, gpointer user_data)
+static DBusHandlerResult notify_message(DBusConnection *conn, DBusMessage *msg,
+                                        void *user_data)
 {
-    GDBusNodeInfo *info;
-    GError *error = NULL;
-    guint reg_id;
-
-    (void)name;
+    (void)conn;
     (void)user_data;
-    bus_conn = g_object_ref(connection);
-    info = g_dbus_node_info_new_for_xml(notif_xml, &error);
-    if (!info) {
-        fprintf(stderr, "REUNIX_NOTIFY_XML_FAIL %s\n", error ? error->message : "?");
-        return;
+
+    if (dbus_message_is_method_call(msg, NOTIFY_INTERFACE, "Notify")) {
+        DBusMessageIter it, sub;
+        const char *app_name = "", *icon = "", *summary = "", *body = "";
+        dbus_uint32_t replaces = 0;
+        dbus_int32_t expire = 0;
+
+        if (!dbus_message_iter_init(msg, &it))
+            return DBUS_HANDLER_RESULT_NOT_YET_HANDLED;
+        if (dbus_message_iter_get_arg_type(&it) != DBUS_TYPE_STRING)
+            return DBUS_HANDLER_RESULT_NOT_YET_HANDLED;
+        dbus_message_iter_get_basic(&it, &app_name);
+        dbus_message_iter_next(&it);
+        if (dbus_message_iter_get_arg_type(&it) == DBUS_TYPE_UINT32)
+            dbus_message_iter_get_basic(&it, &replaces);
+        dbus_message_iter_next(&it);
+        if (dbus_message_iter_get_arg_type(&it) == DBUS_TYPE_STRING)
+            dbus_message_iter_get_basic(&it, &icon);
+        dbus_message_iter_next(&it);
+        if (dbus_message_iter_get_arg_type(&it) == DBUS_TYPE_STRING)
+            dbus_message_iter_get_basic(&it, &summary);
+        dbus_message_iter_next(&it);
+        if (dbus_message_iter_get_arg_type(&it) == DBUS_TYPE_STRING)
+            dbus_message_iter_get_basic(&it, &body);
+        dbus_message_iter_next(&it);
+        if (dbus_message_iter_get_arg_type(&it) == DBUS_TYPE_ARRAY) {
+            dbus_message_iter_recurse(&it, &sub);
+            while (dbus_message_iter_get_arg_type(&sub) != DBUS_TYPE_INVALID)
+                dbus_message_iter_next(&sub);
+        }
+        dbus_message_iter_next(&it);
+        if (dbus_message_iter_get_arg_type(&it) == DBUS_TYPE_ARRAY) {
+            dbus_message_iter_recurse(&it, &sub);
+            while (dbus_message_iter_get_arg_type(&sub) != DBUS_TYPE_INVALID)
+                dbus_message_iter_next(&sub);
+        }
+        dbus_message_iter_next(&it);
+        if (dbus_message_iter_get_arg_type(&it) == DBUS_TYPE_INT32)
+            dbus_message_iter_get_basic(&it, &expire);
+        handle_notify(msg, app_name, replaces, icon, summary, body, expire);
+        return DBUS_HANDLER_RESULT_HANDLED;
     }
-    reg_id = g_dbus_connection_register_object(connection,
-                                               "/org/freedesktop/Notifications",
-                                               info->interfaces[0], &vtable,
-                                               NULL, NULL, &error);
-    if (!reg_id) {
-        fprintf(stderr, "REUNIX_NOTIFY_REGISTER_FAIL %s\n",
-                error ? error->message : "?");
+    if (dbus_message_is_method_call(msg, NOTIFY_INTERFACE, "CloseNotification")) {
+        dbus_uint32_t id = 0;
+        if (dbus_message_get_args(msg, NULL, DBUS_TYPE_UINT32, &id, DBUS_TYPE_INVALID)) {
+            if (g_hash_table_contains(notifications, GUINT_TO_POINTER(id))) {
+                ReunixNotification *n = g_hash_table_lookup(notifications, GUINT_TO_POINTER(id));
+                notification_destroy(n, 3);
+            }
+        }
+        send_method_reply(msg);
+        return DBUS_HANDLER_RESULT_HANDLED;
     }
-    g_dbus_node_info_unref(info);
+    if (dbus_message_is_method_call(msg, NOTIFY_INTERFACE, "GetCapabilities")) {
+        DBusMessage *reply = dbus_message_new_method_return(msg);
+        if (reply) {
+            DBusMessageIter it, arr;
+            const char *caps[] = { "body", "actions", "body-markup" };
+            int i;
+            dbus_message_iter_init_append(reply, &it);
+            dbus_message_iter_open_container(&it, DBUS_TYPE_ARRAY, "s", &arr);
+            for (i = 0; i < 3; i++)
+                dbus_message_iter_append_basic(&arr, DBUS_TYPE_STRING, &caps[i]);
+            dbus_message_iter_close_container(&it, &arr);
+            dbus_connection_send(bus_conn, reply, NULL);
+            dbus_connection_flush(bus_conn);
+            dbus_message_unref(reply);
+        }
+        return DBUS_HANDLER_RESULT_HANDLED;
+    }
+    if (dbus_message_is_method_call(msg, NOTIFY_INTERFACE, "GetServerInformation")) {
+        DBusMessage *reply = dbus_message_new_method_return(msg);
+        if (reply) {
+            const char *name = "ReUnix Notification Daemon";
+            const char *vendor = "ReUnix";
+            const char *version = "1.0";
+            const char *spec = "1.2";
+            dbus_message_append_args(reply, DBUS_TYPE_STRING, &name,
+                                     DBUS_TYPE_STRING, &vendor,
+                                     DBUS_TYPE_STRING, &version,
+                                     DBUS_TYPE_STRING, &spec, DBUS_TYPE_INVALID);
+            dbus_connection_send(bus_conn, reply, NULL);
+            dbus_connection_flush(bus_conn);
+            dbus_message_unref(reply);
+        }
+        return DBUS_HANDLER_RESULT_HANDLED;
+    }
+    return DBUS_HANDLER_RESULT_NOT_YET_HANDLED;
 }
 
-static void on_name_acquired(GDBusConnection *connection, const char *name, gpointer user_data)
+static gboolean on_bus_poll(gpointer data)
 {
-    (void)connection; (void)user_data;
-    printf("REUNIX_NOTIFICATION_DAEMON_READY %s\n", name ? name : "");
-    fflush(stdout);
-}
-
-static void on_name_lost(GDBusConnection *connection, const char *name, gpointer user_data)
-{
-    (void)connection; (void)user_data;
-    fprintf(stderr, "REUNIX_NOTIFICATION_DAEMON_NAMELOST %s\n", name ? name : "");
-    fflush(stderr);
+    (void)data;
+    if (bus_conn)
+        dbus_connection_read_write_dispatch(bus_conn, 0);
+    return G_SOURCE_CONTINUE;
 }
 
 int main(int argc, char **argv)
 {
-    guint owner_id;
-    GMainLoop *loop;
+    DBusError error;
+    DBusObjectPathVTable vtable;
 
     notifications = g_hash_table_new_full(g_direct_hash, g_direct_equal, NULL, g_free);
     gtk_init(&argc, &argv);
-    owner_id = g_bus_own_name(G_BUS_TYPE_SESSION,
-                              "org.freedesktop.Notifications",
-                              G_BUS_NAME_OWNER_FLAGS_NONE,
-                              on_bus_acquired, on_name_acquired, on_name_lost,
-                              NULL, NULL);
-    loop = g_main_loop_new(NULL, FALSE);
-    g_main_loop_run(loop);
-    g_bus_unown_name(owner_id);
+
+    dbus_error_init(&error);
+    bus_conn = dbus_bus_get(DBUS_BUS_SESSION, &error);
+    if (!bus_conn) {
+        fprintf(stderr, "REUNIX_NOTIFICATION_DAEMON_BUS_FAIL %s\n",
+                error.message ? error.message : "?");
+        dbus_error_free(&error);
+        return 1;
+    }
+    dbus_connection_set_exit_on_disconnect(bus_conn, FALSE);
+
+    memset(&vtable, 0, sizeof(vtable));
+    vtable.message_function = notify_message;
+    if (!dbus_connection_register_object_path(bus_conn, NOTIFY_OBJECT_PATH,
+                                              &vtable, NULL)) {
+        fprintf(stderr, "REUNIX_NOTIFICATION_DAEMON_REGISTER_FAIL\n");
+        return 1;
+    }
+    if (dbus_bus_request_name(bus_conn, NOTIFY_BUS_NAME,
+                              DBUS_NAME_FLAG_DO_NOT_QUEUE, &error) !=
+            DBUS_REQUEST_NAME_REPLY_PRIMARY_OWNER) {
+        fprintf(stderr, "REUNIX_NOTIFICATION_DAEMON_NAMELOST %s\n",
+                error.message ? error.message : "name not owned");
+        dbus_error_free(&error);
+        return 1;
+    }
+    printf("REUNIX_NOTIFICATION_DAEMON_READY %s\n", NOTIFY_BUS_NAME);
+    fflush(stdout);
+
+    g_timeout_add(20, on_bus_poll, NULL);
+    gtk_main();
     return 0;
 }

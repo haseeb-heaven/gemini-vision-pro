@@ -116,6 +116,9 @@ def main():
     parser.add_argument('--shot', required=True, help='desktop screendump PNG')
     parser.add_argument('--menu-shot', required=True, help='Applications menu PNG')
     parser.add_argument('--window-shot', default='', help='Menta window PNG')
+    parser.add_argument('--notify-shot', default='', help='notification bubble PNG')
+    parser.add_argument('--notify-probe', default='', help='libnotify probe binary')
+    parser.add_argument('--tftp', default='', help='QEMU TFTP root for the notify probe')
     parser.add_argument('--mon-port', type=int, default=4797)
     parser.add_argument('--telnet-port', type=int, default=26737)
     parser.add_argument('--ram', default='384')
@@ -138,7 +141,7 @@ def main():
         '-device', 'ide-hd,drive=hd0,bus=ide.0,unit=0,cyls=987,heads=16,secs=63,bios-chs-trans=none,cmd-during-drq=on',
         '-drive', 'if=floppy,index=0,id=fd0', '-global', 'isa-fdc.fallback=144',
         '-boot', 'order=c,menu=off', '-serial', 'null',
-        '-netdev', 'user,id=n0,net=192.168.1.0/24,host=192.168.1.10,dns=192.168.1.1,hostfwd=tcp:127.0.0.1:%d-192.168.1.112:23' % args.telnet_port,
+        '-netdev', 'user,id=n0,net=192.168.1.0/24,host=192.168.1.10,dns=192.168.1.1,hostfwd=tcp:127.0.0.1:%d-192.168.1.112:23%s' % (args.telnet_port, (',tftp=%s' % args.tftp) if args.tftp else ''),
         '-device', 'wd8003,netdev=n0,iobase=0x300,irq=3',
         '-monitor', 'telnet:127.0.0.1:%d,server,nowait' % args.mon_port,
     ], stdout=log, stderr=subprocess.STDOUT)
@@ -261,6 +264,25 @@ def main():
             print('REUNIX_COMPLETE_APPLETS_MISSING')
             ok = False
 
+        # The right-hand applets (notification area, trash, monitor) must
+        # occupy their own slots to the left of the clock in the top panel.
+        top_right = non_background(raw, 400, 2, w - 120, 26, 2)
+        print('REUNIX_PANEL_TOP_RIGHT_PIXELS %d' % top_right)
+        if top_right > 300:
+            print('REUNIX_COMPLETE_APPLET_SLOTS')
+        else:
+            print('REUNIX_COMPLETE_APPLET_SLOTS_MISSING')
+            ok = False
+        g.send('cat /work/mate-panel.log 2>/dev/null; echo PANEL_LOG_END\n')
+        panel_log, _ = g.read_until('PANEL_LOG_END', 20)
+        if 'Failed to load applet' in panel_log or 'Failed to reactivate factory' in panel_log:
+            print('REUNIX_APPLET_LOAD_FAILED')
+            ok = False
+        else:
+            print('REUNIX_APPLET_LOAD_OK')
+        if 'REUNIX_MONITOR_FACTORY' in panel_log:
+            print('REUNIX_APPLET_MONITOR_LOADED')
+
         # Open the Applications menu by clicking the menu-bar entry.
         click(args.mon_port, 42, 14)
         menu = shot(args.mon_port, args.menu_shot)
@@ -318,6 +340,43 @@ def main():
                     print('REUNIX_COMPLETE_NO_THEMED_WINDOW')
                     ok = False
 
+        # A real libnotify call must show a bubble through the daemon.
+        if args.notify_probe and args.tftp and args.notify_shot:
+            g.send('cd /tmp; rm -f notify-probe; tftp 192.168.1.10 <<EOF\nbinary\nget notify-probe\nquit\nEOF\nchmod 755 /tmp/notify-probe; echo TFTP_NOTIFY_DONE\n')
+            _, tftp_ok = g.read_until('TFTP_NOTIFY_DONE', 60)
+            if not tftp_ok:
+                print('REUNIX_COMPLETE_NOTIFY_UPLOAD_FAIL')
+                ok = False
+            time.sleep(1)
+            g.send('DBUS_SESSION_BUS_ADDRESS=unix:path=/tmp/reunix-bus /tmp/notify-probe; echo NOTIFY_PROBE_END\n')
+            nout, _ = g.read_until('NOTIFY_PROBE_END', 30)
+            if 'REUNIX_NOTIFY_SHOW ok=1' in nout:
+                print('REUNIX_COMPLETE_NOTIFY_CALL')
+            else:
+                print('REUNIX_COMPLETE_NOTIFY_CALL_FAIL')
+                ok = False
+            time.sleep(1)
+            nb = shot(args.mon_port, args.notify_shot)
+            if nb:
+                print('SCREENDUMP_NOTIFY ' + args.notify_shot)
+                nppm = os.path.join(args.work, 'notify-analysis.ppm')
+                subprocess.run(['magick', nb, nppm], check=False)
+                nw, nh, nraw = read_ppm(nppm)
+                changed_n = 0
+                if nw == w and nh == h:
+                    for y in range(30, min(h, 220)):
+                        for x in range(max(0, w - 500), w):
+                            i = (y * w + x) * 3
+                            if abs(nraw[i] - raw[i]) + abs(nraw[i + 1] - raw[i + 1]) + abs(nraw[i + 2] - raw[i + 2]) > 60:
+                                changed_n += 1
+                print('REUNIX_NOTIFY_BUBBLE_PIXELS %d' % changed_n)
+                if changed_n > 1000:
+                    print('REUNIX_COMPLETE_NOTIFY_BUBBLE')
+                else:
+                    print('REUNIX_COMPLETE_NOTIFY_BUBBLE_MISSING')
+                    ok = False
+            P.monitor_cmd(args.mon_port, 'sendkey esc', 0.5)
+            time.sleep(1)
         # Notification daemon answers a Notify call.
         g.send('cat /work/reunix-notification-daemon.log 2>/dev/null; echo ND_LOG_END\n')
         nd_out, _ = g.read_until('ND_LOG_END', 20)

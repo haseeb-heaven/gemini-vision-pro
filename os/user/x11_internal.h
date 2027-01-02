@@ -233,6 +233,7 @@ void x11_emit_event_except(uint32_t win_id, const uint8_t ev[32], uint32_t mask,
                            int except_client);
 int x11_other_client_mask(const struct x11_window *w, uint32_t mask, int requester);
 void x11_send_event_to_client(int client, const uint8_t ev[32]);
+void x11_client_write(int client, const uint8_t *data, uint32_t len);
 void x11_send_error(int client, uint8_t code, uint16_t seq, uint32_t bad_value,
                     uint8_t major, uint16_t minor);
 struct x11_window *x11_create_window(const struct x11_win_create *cr);
