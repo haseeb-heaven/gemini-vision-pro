@@ -1,0 +1,58 @@
+# ReUnix project code; not part of original AT&T Unix.
+# Known-good single bottom panel profile for mate-panel on AT&T SVR4.2 /
+# UnixWare 1.0: menu-bar (Applications/Places/System), three launchers and
+# the clock.  The notification-area, trash, monitor and window-list applets
+# stall the panel's applet load and stay out of this default profile.
+
+[org/mate/panel/general]
+default-layout='default'
+toplevel-id-list=['top']
+object-id-list=['menu-bar', 'files', 'terminal', 'editor', 'clock']
+
+[org/mate/panel/toplevels/top]
+expand=true
+orientation='bottom'
+size=32
+screen=0
+monitor=0
+x=0
+y=0
+x-centered=false
+y-centered=false
+auto-hide=false
+enable-animations=false
+
+[org/mate/panel/objects/menu-bar]
+object-type='menu-bar'
+toplevel-id='top'
+position=0
+locked=true
+
+[org/mate/panel/objects/files]
+object-type='launcher'
+launcher-location='/usr/share/applications/UFiles.desktop'
+toplevel-id='top'
+position=150
+locked=true
+
+[org/mate/panel/objects/terminal]
+object-type='launcher'
+launcher-location='/usr/share/applications/UTerminal.desktop'
+toplevel-id='top'
+position=200
+locked=true
+
+[org/mate/panel/objects/editor]
+object-type='launcher'
+launcher-location='/usr/share/applications/UEditor.desktop'
+toplevel-id='top'
+position=250
+locked=true
+
+[org/mate/panel/objects/clock]
+object-type='applet'
+applet-iid='ClockAppletFactory::ClockApplet'
+toplevel-id='top'
+position=0
+panel-right-stick=true
+locked=true

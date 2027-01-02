@@ -4,6 +4,12 @@
 # so every MATE process reads the same Menta appearance and panel layout
 # without a dconf daemon. User writes land in
 # $XDG_CONFIG_HOME/glib-2.0/settings/keyfile.
+#
+# The panel profile ([org/mate/panel/general] toplevel/object lists and the
+# toplevel/object groups) lives in panel-single-profile.keyfile and
+# panel-two-panel-profile.keyfile; build-appearance.sh appends the selected
+# profile when it stages the defaults file, and the image build installs both
+# profiles under /etc/reunix so /etc/reunix/panel-layout selects one.
 
 [org/mate/interface]
 gtk-theme='Menta'
@@ -22,120 +28,8 @@ color-shading-type='vertical-gradient'
 [org/mate/marco/general]
 theme='Menta'
 
-[org/mate/panel/general]
-default-layout='default'
-toplevel-id-list=['top', 'bottom']
-object-id-list=['menu-bar', 'files', 'terminal', 'editor', 'show-desktop', 'window-list', 'workspace-switcher', 'notification-area', 'trash', 'monitor', 'clock']
-
 [org/mate/panel/menubar]
 show-icon=true
 icon-name='start-here'
 icon-size='24px'
 item-icon-size='24px'
-
-[org/mate/panel/toplevels/top]
-expand=true
-orientation='top'
-size=28
-screen=0
-monitor=0
-x=0
-y=0
-x-centered=false
-y-centered=false
-auto-hide=false
-enable-animations=false
-
-[org/mate/panel/toplevels/bottom]
-expand=true
-orientation='bottom'
-size=28
-screen=0
-monitor=0
-x=0
-y=0
-x-centered=false
-y-centered=false
-auto-hide=false
-enable-animations=false
-
-[org/mate/panel/objects/menu-bar]
-object-type='menu-bar'
-toplevel-id='top'
-position=0
-locked=true
-
-[org/mate/panel/objects/files]
-object-type='launcher'
-launcher-location='/usr/share/applications/UFiles.desktop'
-toplevel-id='top'
-position=150
-locked=true
-
-[org/mate/panel/objects/terminal]
-object-type='launcher'
-launcher-location='/usr/share/applications/UTerminal.desktop'
-toplevel-id='top'
-position=200
-locked=true
-
-[org/mate/panel/objects/editor]
-object-type='launcher'
-launcher-location='/usr/share/applications/UEditor.desktop'
-toplevel-id='top'
-position=250
-locked=true
-
-[org/mate/panel/objects/notification-area]
-object-type='applet'
-applet-iid='NotificationAreaAppletFactory::NotificationArea'
-toplevel-id='top'
-position=60
-panel-right-stick=true
-locked=true
-
-[org/mate/panel/objects/trash]
-object-type='applet'
-applet-iid='TrashAppletFactory::TrashApplet'
-toplevel-id='top'
-position=40
-panel-right-stick=true
-locked=true
-
-[org/mate/panel/objects/monitor]
-object-type='applet'
-applet-iid='ReUnixMonitorAppletFactory::ReUnixMonitorApplet'
-toplevel-id='top'
-position=20
-panel-right-stick=true
-locked=true
-
-[org/mate/panel/objects/clock]
-object-type='applet'
-applet-iid='ClockAppletFactory::ClockApplet'
-toplevel-id='top'
-position=0
-panel-right-stick=true
-locked=true
-
-[org/mate/panel/objects/show-desktop]
-object-type='applet'
-applet-iid='WnckletFactory::ShowDesktopApplet'
-toplevel-id='bottom'
-position=0
-locked=true
-
-[org/mate/panel/objects/window-list]
-object-type='applet'
-applet-iid='WnckletFactory::WindowListApplet'
-toplevel-id='bottom'
-position=20
-locked=true
-
-[org/mate/panel/objects/workspace-switcher]
-object-type='applet'
-applet-iid='WnckletFactory::WorkspaceSwitcherApplet'
-toplevel-id='bottom'
-position=0
-panel-right-stick=true
-locked=true

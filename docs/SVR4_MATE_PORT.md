@@ -1189,3 +1189,32 @@ Verified headless in the UnixWare 1.0 guest with `-vga std,vgamem_mb=64`:
 2560x1600 screendump with the wallpaper and bottom panel spanning the full
 width, and `x11-input-probe --query` showing a 1:1 pointer delta after QEMU
 monitor `mouse_move`.
+
+### Default single bottom panel layout (2027-01-02)
+
+- The shipped default panel profile is the known-good single bottom panel
+  proven in #670/#674: the menu-bar applet (Applications / Places / System),
+  the UFiles, UTerminal and UEditor launchers and the clock.  The
+  notification-area, trash, monitor and window-list applets are left out of
+  the default until the applet-load stall is fixed.
+- Root cause of the layout being ignored: `mate-panel` reads its
+  `toplevel-id-list` / `object-id-list` and the per-toplevel/object keys from
+  the GSettings keyfile defaults (`/etc/glib-2.0/settings/defaults`), which
+  still seeded the two-panel profile with all applets; the
+  `/usr/share/mate-panel/layouts/default.layout` file is only used when that
+  profile is empty.  The profile was split out of
+  `tools/sysv/mate/keyfile/00-reunix-mate-appearance.keyfile` into
+  `panel-single-profile.keyfile` and `panel-two-panel-profile.keyfile`.
+  `build-mate-image.sh` stages both complete defaults files under
+  `/etc/reunix/mate-panel-single.defaults` and
+  `/etc/reunix/mate-panel-two-panel.defaults`, installs the selected one as
+  `/etc/glib-2.0/settings/defaults`, and the session wrapper selects the
+  profile from `/etc/reunix/panel-layout` before starting the components.
+  Build-time default: `REUNIX_MATE_PANEL_LAYOUT=single`; write `two-panel` to
+  `/etc/reunix/panel-layout` to get the top/bottom two-panel layout back.
+- `tests/sysv/run-w3-svr4-mate-panel-single.sh` (suite
+  `sysv-mate-panel-single`) boots the image headless, waits for the bottom
+  panel widgets, captures `docs/screenshots/mate-single-desktop.png`, clicks
+  the Applications entry with the in-guest X11 click probe
+  (`tests/sysv/mate-panel-click-probe.c`) and captures
+  `docs/screenshots/mate-single-menu.png`.
